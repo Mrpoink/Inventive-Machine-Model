@@ -61,6 +61,7 @@ tokens / features
 | **5b** | Never-seen answers + spawn on full stack | **MIXED** (`RESULTS_STACK_NEVERSEEN.md`): spawn OK; holdout invent fails rotate bar |
 | **5c** | Remedies: lattice / factorized / combo | **PASS (lattice)** (`RESULTS_NEVERSEEN_REMEDIES.md`); baseline/factorized/combo still FAIL invent |
 | **5d** | Distance decode `idea_e→(c,p)→tok` | **PASS** (`RESULTS_DECODE_DISTANCE.md`): profiles work when direct NN is random under rotation |
+| **5e** | Idea-gated token softmax | **PASS (idea_soft)** (`RESULTS_IDEA_GATED_SOFTMAX.md`); flat_ce/cabinet/attend FAIL invent |
 
 **Decode note:** prefer distance-to-distance (or Idea-native space) over raw `idea_e→tok_emb` NN unless spaces are known-aligned.
 
