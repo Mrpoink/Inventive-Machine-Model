@@ -87,6 +87,11 @@ def prototype_fill(
         assert isinstance(model, FlatUntied)
         h = model.trunk(xb)
         vec = h[mask].mean(dim=0)
+        # Norm-match other class rows so proto cannot win via ‖h‖² inflation.
+        other = torch.ones(model.out.weight.shape[0], dtype=torch.bool, device=device)
+        other[word] = False
+        target_norm = model.out.weight.data[other].norm(dim=1).median().clamp(min=1e-3)
+        vec = vec / (vec.norm() + 1e-8) * target_norm
         model.out.weight.data[word] = vec
         return out
 

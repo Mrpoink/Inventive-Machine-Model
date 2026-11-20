@@ -96,3 +96,16 @@ python3 experiment_phase2_oneshot.py \
 - For distance heads, **placing** `E[h]=mean(ê)` is almost as good as Adam (lattice 0.918 vs 0.930).
 - Lattice prototype doubles raw (0.92 vs 0.49): trunk ê for a held-out type is **consistent across contexts**.
 - SGD still needed for 2.2-style “contain anywhere” support; here support is already next=`h` windows, so prototype matches the decode objective.
+
+**Next:** Phase **2.4 definition → usage** — [`PHASE2_DEFINE.md`](PHASE2_DEFINE.md)
+
+## 2.4 Definition teach → usage query (run locally)
+
+```bash
+python3 experiment_phase2_define.py \
+  --max-vocab 2000 --n-seeds 2 --pretrain-epochs 30 \
+  --n-acquire 30 --support-k 8 --query-q 16 --adapt-steps 80 \
+  --fixed-cs 512,8
+```
+
+Support = synthetic naming frames (“this is called a WORD”); query = real WikiText next=WORD. Flat proto is norm-matched (no ‖h‖² cheat).
