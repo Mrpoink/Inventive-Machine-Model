@@ -63,11 +63,12 @@ python3 experiment_phase2_acquire.py \
 | raw_dist | 0.000 | 0.410 | +0.410 |
 | **lattice_A** | 0.000 | **0.941** | **+0.941** |
 
-**Verdict: `P22_IDEAS_COMPETE`** (A1–A4). Blind useless; SGD emb-row adapt works; lattice ≫ baselines. Oracle≈0 (trunk never saw true GloVe for those types).
+**Logged verdict was `P22_IDEAS_COMPETE` — RETRACTED as acquisition claim.**  
+See [`AUDIT_PHASE2_ACQUIRE.md`](AUDIT_PHASE2_ACQUIRE.md): recall-only metric, support/query overlap, one-word-at-a-time, lattice eval not in trained mode.
 
-### Inference
-- Cold invent (2.1) fails; **support → adapt row → produce** works.
-- Lattice trunk leaves geometry where a new point lands cleanly.
+### Inference (post-audit)
+- Numbers are real; interpretation (“taught the word”) is not justified.
+- Treat as target-conditioned recall after writing one row, not lexical invent.
 
 **Next:** Phase **2.3 oneshot / no-SGD** — [`PHASE2_ONESHOT.md`](PHASE2_ONESHOT.md)
 
@@ -89,13 +90,8 @@ python3 experiment_phase2_oneshot.py \
 
 \*flat proto=1.0 is an **artifact**: setting `out.weight[h]=mean(hidden)` makes `logit_h ≈ ‖h‖²` vs ordinary rows — not fair acquisition. Ignore flat for O2.
 
-**Verdict: `P23_IDEAS_ONESHOT`** (O1–O4; lattice ≫ raw on proto).
-
-### Inference
-- Blind still useless.
-- For distance heads, **placing** `E[h]=mean(ê)` is almost as good as Adam (lattice 0.918 vs 0.930).
-- Lattice prototype doubles raw (0.92 vs 0.49): trunk ê for a held-out type is **consistent across contexts**.
-- SGD still needed for 2.2-style “contain anywhere” support; here support is already next=`h` windows, so prototype matches the decode objective.
+**Logged verdict was `P23_IDEAS_ONESHOT` — RETRACTED as acquisition claim.**  
+Same audit: placing a row at the output-cone center + recall-only scoring; multi-word write collapses; swap ≈ own for lattice.
 
 **Next:** Phase **2.4 definition → usage** — [`PHASE2_DEFINE.md`](PHASE2_DEFINE.md)
 
@@ -115,10 +111,7 @@ python3 experiment_phase2_define.py \
 | raw_dist | 0.000 | 0.310 | 0.274 |
 | **lattice_A** | 0.000 | **0.915** | **0.911** |
 
-**Verdict: `P24_IDEAS_DEFINE`** (D1–D4).
+**Logged verdict was `P24_IDEAS_DEFINE` — RETRACTED.**  
+Definition templates never feed the novel word as input (`xb = seq[:, :-1]` while `{w}` is last token) → all words get **identical** prototypes (cosine 1.0). FP rate ≈ recall. Not definition→usage transfer.
 
-### Inference
-- Teaching only naming frames (“this is called WORD”) transfers to **real WikiText** use for lattice (~0.92).
-- Raw/tied/flat mostly fail that transfer (~0.09–0.31).
-- Proto ≈ SGD again for lattice — placing `mean(ê)` is enough; Adam adds nothing.
-- Flat no longer at 1.0 (norm-match worked).
+**Source of truth on 2.2–2.4:** [`AUDIT_PHASE2_ACQUIRE.md`](AUDIT_PHASE2_ACQUIRE.md)
