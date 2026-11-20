@@ -55,11 +55,11 @@ tokens / features
 |------|-------------|--------|
 | **1** | Unsupervised **Idea** discovery | **PASS (messy)** — peel / `alt_slot_first` + `auto_peel` (`RESULTS_IDEAS_PEEL.md`) |
 | **2** | Shared **position** hand + joint encode | **PASS** — `experiment_step2.py` / `RESULTS_STEP2.md` (fixed S; unknown-S deferred) |
-| **3** | Encode **sequences** into `(c,s)` / `e` | **NEXT** — stable sequence round-trip |
-| **4** | Horizontal LM in Idea language | Pending |
+| **3** | Encode **sequences** into `(c,s)` / `e=μ+σ` | **MIXED/PASS encode** — round-trip+token recovery strong; LM-on-e not yet > raw (`RESULTS_STEP3.md`) |
+| **4** | Horizontal LM in Idea language | **Opened** — need LM that *uses* the language better than raw bypass |
 | **5** | Decode + never-seen / spawn | Pending |
 
-**Current focus: Step 3.**
+**Current focus: Step 3/4 boundary** — serialization `e=μ+σ` is locked; improve LM surface / task.
 
 ---
 
@@ -82,18 +82,20 @@ cd python && python3 experiment_step2.py --scales S M --n-seeds 5
 
 ---
 
-## Step 3 — problem statement (next)
+## Step 3 — status
 
-**Goal:** Take a *sequence* of raw embeddings `[x₀, x₁, …, xₜ]` and emit a *sequence* of Idea-language addresses `[(c₀,s₀), …]` or composed `[e₀, …]` using the Step 2 codebook — deterministically, with round-trip fidelity.
+**Locked design:** `(c,p) → e = μ_c + σ_p` as the LM-facing machine language; joint codebook encode; no free `<tok_emb>→<emb>` as the definition of the language.
 
-**What is new vs Step 2:**  
-Step 2 encodes **independent points**. Step 3 must handle **ordered context**: same codebook, but decisions may use neighbors (smoothing, consistency), and we must prove:
+**Test:** `python/experiment_step3.py` → `RESULTS_STEP3.md`
 
-1. **Round-trip:** encode then compose ≈ original (or nearest lattice point stays stable).  
-2. **Temporal consistency:** slot/Idea paths don’t flicker spuriously frame-to-frame on smooth walks.  
-3. **Sequence metrics:** token-id recovery when each `(c,s)` maps to a vocab entry; hold up on rotate-style synthetic sequences.
+| Check | Result |
+|-------|--------|
+| Sequence encode → codebook token recovery | **~1.0** |
+| Round-trip cosine | **≳0.94** |
+| LM(`idea_e`) ≈ LM(`oracle_e`) | **yes** |
+| LM(`idea_e`) > LM(`raw`) | **not yet** (raw often better on rotate walks) |
 
-**Not Step 3:** training the horizontal LM (that’s Step 4).
+**Open:** make the horizontal model prefer/use this language (discrete `(c,p)` channels, harder tasks, etc.).
 
 ---
 

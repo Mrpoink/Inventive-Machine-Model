@@ -5,7 +5,7 @@ Research prototype with a small usable train/generate/spawn API.
 
 ## Method roadmap
 
-Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Step 2 **PASS**; current focus: Step 3 sequence encode).
+Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Step 2 **PASS**; Step 3 encode OK, LM-on-`e=μ+σ` not yet > raw).
 
 ## Validity (read this first)
 
