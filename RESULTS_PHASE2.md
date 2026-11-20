@@ -71,7 +71,7 @@ python3 experiment_phase2_acquire.py \
 
 **Next:** Phase **2.3 oneshot / no-SGD** — [`PHASE2_ONESHOT.md`](PHASE2_ONESHOT.md)
 
-## 2.3 One-shot prototype (run locally)
+## 2.3 One-shot prototype — DONE
 
 ```bash
 python3 experiment_phase2_oneshot.py \
@@ -80,4 +80,19 @@ python3 experiment_phase2_oneshot.py \
   --fixed-cs 512,8
 ```
 
-Compares **none** vs **prototype** (mean ê, no Adam) vs **sgd** on disjoint support/query.
+| Arm | none | proto | sgd |
+|-----|------|-------|-----|
+| flat_untied | 0.000 | **1.000*** | 0.128 |
+| tied_ce | 0.000 | 0.427 | 0.237 |
+| raw_dist | 0.000 | 0.490 | 0.393 |
+| **lattice_A** | 0.000 | **0.918** | **0.930** |
+
+\*flat proto=1.0 is an **artifact**: setting `out.weight[h]=mean(hidden)` makes `logit_h ≈ ‖h‖²` vs ordinary rows — not fair acquisition. Ignore flat for O2.
+
+**Verdict: `P23_IDEAS_ONESHOT`** (O1–O4; lattice ≫ raw on proto).
+
+### Inference
+- Blind still useless.
+- For distance heads, **placing** `E[h]=mean(ê)` is almost as good as Adam (lattice 0.918 vs 0.930).
+- Lattice prototype doubles raw (0.92 vs 0.49): trunk ê for a held-out type is **consistent across contexts**.
+- SGD still needed for 2.2-style “contain anywhere” support; here support is already next=`h` windows, so prototype matches the decode objective.
