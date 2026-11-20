@@ -1,33 +1,32 @@
 # Phase 1.1–1.3 — real GloVe slice
 
-## Space-align retest (train/decode same space)
+## Drawer disambiguation + time/space (current)
 
-Previous Ideas arms quantized input to `μ+σ` but scored against raw GloVe `E` (space mismatch). New arms:
+Address invent works (~0.92); token spelling fails on collisions. New arms use idea-context `h` to pick inside the predicted drawer:
 
-| Arm | What it does |
-|-----|----------------|
-| `raw_dist` | Control: raw E → ê → score vs E |
-| `lattice_A` | **Option A:** μ+σ → ê → score vs lattice catalog L |
-| `lattice_A_cabfirst` | Option A + cabinet-then-slot encode (position-in-cluster) |
-| `idea_aux` | **Option B:** concat(raw, μ+σ) → ê in E → score vs E |
+| Arm | Decode |
+|-----|--------|
+| `raw_dist` | control |
+| `lattice_A` | address→token via tied address logits (collision baseline) |
+| `lattice_drawer` | addr on L, then **Transformer** `h·E` inside drawer |
+| `lattice_drawer_lstm` | same with **LSTM** idea-state |
 
-Also prints a **slot/position diagnostic**: joint vs cab-first disagreement, within-cabinet residual explained by shared σ, NN same-cabinet rate.
+Each arm logs: `train_seconds`, `eval_seconds`, `peak_alloc_mb` (CUDA) / `rss_peak_mb`, `n_params`, `param_mb`, `table_buffer_mb`, `mean_drawer_size`.
 
 ```bash
 cd python
 python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn
-# default arms = raw_dist lattice_A lattice_A_cabfirst idea_aux
-
-# optional: force larger cabinets
-python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 \
-  --grid "64,8;128,8;256,8;128,16" --arms raw_dist lattice_A lattice_A_cabfirst idea_aux
+# default: raw_dist lattice_A lattice_drawer lattice_drawer_lstm
 ```
 
 **What to look for**
-- `lattice_A` **addr_hold** / **addr_seen** — honest closed lattice metric (before token collision).
-- `lattice_A` vs `lattice_A_cabfirst` — if cab-first wins, joint (c,s) search was the slot bug.
-- `idea_aux` vs `raw_dist` — if aux ≈ raw_dist, Ideas add nothing on this walk; if worse, concat noise.
-- Slot diag: high `joint_vs_cabfirst_disagree` or low `within_cab_resid_explained_by_sigma` → shared drawers ≠ position-in-cluster.
+- Token **hold** of drawer arms vs `lattice_A` (~0.57) and `raw_dist` (~0.91).
+- **addr_hold** still high (address path intact).
+- Time/mem: LSTM vs Transformer; drawer vs `raw_dist` peak MB.
+
+## Prior space-align result
+
+`lattice_A` addr_hold≈0.92 / token hold≈0.57; `idea_aux`≈`raw_dist`; cab-first≈joint. Slot residual explained by σ≈0.07.
 
 ---
 

@@ -2,22 +2,16 @@
 """
 Phase 1.1–1.3 — real embedding slice (audit GO_WITH_GUARDS).
 
-Space-alignment patch (train/decode same space):
-  lattice_A          — Option A: input μ+σ, predict next μ+σ, score vs lattice catalog L
-  lattice_A_cabfirst — same as A but encode = cabinet-then-slot (position-in-cluster)
-  idea_aux           — Option B: concat(raw E, μ+σ) → predict in raw E → score vs E
+Drawer-disambiguation patch (address OK → token pick with idea context):
+  lattice_drawer      — μ+σ stream → Transformer h → address on L + drawer-local h·E
+  lattice_drawer_lstm — same with LSTM idea-state (cheaper sequential memory)
 
-Legacy hybrid (quantize input, decode vs raw E — known mismatch):
-  idea_soft, lattice
-
-Controls:
-  flat_untied, tied_ce, raw_dist
+Also reports per-arm wall time + peak memory (CUDA alloc or CPU RSS).
 
 ```bash
 cd python && python3 phase1_download_glove.py
-# space-aligned Ideas test (recommended):
 python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn \\
-  --arms raw_dist lattice_A lattice_A_cabfirst idea_aux
+  --arms raw_dist lattice_A lattice_drawer lattice_drawer_lstm
 ```
 """
 
@@ -25,6 +19,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import resource
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -47,9 +43,49 @@ ARMS = [
     "lattice_A",
     "lattice_A_cabfirst",
     "idea_aux",
+    "lattice_drawer",
+    "lattice_drawer_lstm",
 ]
-IDEA_ARMS = ("idea_soft", "lattice", "lattice_A", "lattice_A_cabfirst", "idea_aux")
+IDEA_ARMS = (
+    "idea_soft",
+    "lattice",
+    "lattice_A",
+    "lattice_A_cabfirst",
+    "idea_aux",
+    "lattice_drawer",
+    "lattice_drawer_lstm",
+)
 SPACE_ALIGN_ARMS = ("lattice_A", "lattice_A_cabfirst", "idea_aux")
+DRAWER_ARMS = ("lattice_drawer", "lattice_drawer_lstm")
+
+
+def _rss_peak_mb() -> float:
+    """Max RSS of this process in MiB (Linux: ru_maxrss is KiB; macOS: bytes)."""
+    rss = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    if sys.platform == "darwin":
+        return rss / (1024.0 * 1024.0)
+    return rss / 1024.0
+
+
+def _reset_peak_mem(device: torch.device) -> None:
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats(device)
+
+
+def _peak_mem_mb(device: torch.device) -> dict[str, float]:
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+        return {
+            "peak_alloc_mb": torch.cuda.max_memory_allocated(device) / (1024.0 ** 2),
+            "peak_reserved_mb": torch.cuda.max_memory_reserved(device) / (1024.0 ** 2),
+            "rss_peak_mb": _rss_peak_mb(),
+        }
+    return {
+        "peak_alloc_mb": float("nan"),
+        "peak_reserved_mb": float("nan"),
+        "rss_peak_mb": _rss_peak_mb(),
+    }
 
 
 def load_glove(path: Path, max_vocab: int) -> tuple[list[str], np.ndarray]:
@@ -209,6 +245,74 @@ class DistHead(nn.Module):
 
     def forward(self, x: torch.Tensor, temp: float) -> torch.Tensor:
         return dist_logits(self.forward_e(x), self.E, temp)
+
+
+class LstmTrunk(nn.Module):
+    """Compressed running idea-state (O(T) vs Transformer O(T²))."""
+
+    def __init__(self, dim: int, hidden: int = 128, n_layers: int = 2):
+        super().__init__()
+        self.in_proj = nn.Linear(dim, hidden)
+        self.lstm = nn.LSTM(
+            hidden, hidden, num_layers=n_layers, batch_first=True, dropout=0.1 if n_layers > 1 else 0.0
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h, _ = self.lstm(self.in_proj(x))
+        return h
+
+
+class LatticeDrawer(nn.Module):
+    """
+    Address on lattice L, then disambiguate tokens inside the predicted drawer
+    using idea-context state h (Transformer or LSTM) scored against raw E.
+    """
+
+    def __init__(
+        self,
+        dim: int,
+        lattice: np.ndarray,
+        emb: np.ndarray,
+        token_addr: np.ndarray,
+        hidden: int = 128,
+        backbone: str = "transformer",
+    ):
+        super().__init__()
+        if backbone == "transformer":
+            self.trunk: nn.Module = Trunk(dim, hidden)
+        elif backbone == "lstm":
+            self.trunk = LstmTrunk(dim, hidden)
+        else:
+            raise ValueError(backbone)
+        self.backbone = backbone
+        self.to_e = nn.Linear(hidden, dim)
+        self.to_q = nn.Linear(hidden, dim)
+        self.register_buffer("L", torch.tensor(lattice, dtype=torch.float32), persistent=False)
+        self.register_buffer("E", torch.tensor(emb, dtype=torch.float32), persistent=False)
+        self.register_buffer(
+            "token_addr", torch.tensor(token_addr, dtype=torch.long), persistent=False
+        )
+
+    def forward_h(self, x: torch.Tensor) -> torch.Tensor:
+        return self.trunk(x)
+
+    def addr_logits(self, h: torch.Tensor, temp: float) -> torch.Tensor:
+        return dist_logits(self.to_e(h), self.L, temp)
+
+    def token_scores(self, h: torch.Tensor) -> torch.Tensor:
+        q = F.normalize(self.to_q(h), dim=-1)
+        e = F.normalize(self.E, dim=-1)
+        return q @ e.T
+
+    def drawer_token_logits(
+        self,
+        h: torch.Tensor,
+        addr_for_mask: torch.Tensor,
+    ) -> torch.Tensor:
+        """Mask token scores to the drawer of addr_for_mask (B,T) address ids."""
+        scores = self.token_scores(h)
+        allowed = self.token_addr.view(1, 1, -1) == addr_for_mask.unsqueeze(-1)
+        return scores.masked_fill(~allowed, -1.0e4)
 
 
 def _mask_holdout(tgt: torch.Tensor, hold: torch.Tensor) -> torch.Tensor:
@@ -521,18 +625,32 @@ def run_one(
     prev_te = y[n_train:][:, :-1]
     addr_seen = float("nan")
     addr_hold = float("nan")
+    eval_meta: dict[str, float] = {}
+    decode_table_rows = float(n_vocab)
+    mean_drawer_size = float("nan")
+
+    _reset_peak_mem(device)
+    rss_before = _rss_peak_mb()
+    t_arm0 = time.perf_counter()
+    t_train0 = time.perf_counter()
 
     if arm == "flat_untied":
         x = emb[seq_ids]
-        model = FlatUntied(dim, n_vocab)
+        model: nn.Module = FlatUntied(dim, n_vocab)
         model = train_ce_model(model, x[:n_train], y[:n_train], holdout, epochs, seed, device)
+        train_s = time.perf_counter() - t_train0
+        t_eval0 = time.perf_counter()
         lg = logits_ce(model, x[n_train:], device)
+        eval_s = time.perf_counter() - t_eval0
 
     elif arm == "tied_ce":
         x = emb[seq_ids]
         model = TiedCE(dim, emb)
         model = train_ce_model(model, x[:n_train], y[:n_train], holdout, epochs, seed, device)
+        train_s = time.perf_counter() - t_train0
+        t_eval0 = time.perf_counter()
         lg = logits_ce(model, x[n_train:], device)
+        eval_s = time.perf_counter() - t_eval0
 
     elif arm == "raw_dist":
         x = emb[seq_ids]
@@ -540,10 +658,12 @@ def run_one(
         model = train_dist_model(
             model, x[:n_train], y[:n_train], holdout, epochs, seed, device, temp, ce_weight, False
         )
+        train_s = time.perf_counter() - t_train0
+        t_eval0 = time.perf_counter()
         lg = logits_dist(model, x[n_train:], temp, device)
+        eval_s = time.perf_counter() - t_eval0
 
     elif arm in ("idea_soft", "lattice"):
-        # Legacy hybrid: quantize input/target space via MSE on μ+σ, decode vs raw E
         assert codebook is not None
         x, _, _ = _encode_seq(emb, seq_ids, codebook, "joint")
         model = DistHead(dim, dim, emb)
@@ -560,20 +680,26 @@ def run_one(
             0.0 if pure else ce_weight,
             pure,
         )
+        train_s = time.perf_counter() - t_train0
+        t_eval0 = time.perf_counter()
         lg = logits_dist(model, x[n_train:], temp, device)
+        eval_s = time.perf_counter() - t_eval0
 
     elif arm in ("lattice_A", "lattice_A_cabfirst"):
-        # Option A: train + decode in lattice space L[c*S+s] = μ+σ
         assert codebook is not None
         mode = "cabfirst" if arm == "lattice_A_cabfirst" else "joint"
         x, clusters, slots = _encode_seq(emb, seq_ids, codebook, mode)
         L = codebook.composed_catalog()
+        decode_table_rows = float(L.shape[0])
         if mode == "cabfirst":
             enc_all = codebook.encode_cabinet_then_slot(emb)
         else:
             enc_all = codebook.encode(emb)
         token_addr = enc_all.cluster * codebook.n_slots + enc_all.slot
         addr_y = clusters * codebook.n_slots + slots
+        # mean tokens per occupied address
+        _, counts = np.unique(token_addr, return_counts=True)
+        mean_drawer_size = float(counts.mean())
         model = DistHead(dim, dim, L)
         model = _train_lattice_A(
             model,
@@ -587,7 +713,10 @@ def run_one(
             temp,
             ce_weight,
         )
+        train_s = time.perf_counter() - t_train0
+        t_eval0 = time.perf_counter()
         addr_lg = logits_dist(model, x[n_train:], temp, device)
+        eval_s = time.perf_counter() - t_eval0
         gold_addr = addr_y[n_train:][:, 1:]
         hold_m = np.isin(gold_te, list(holdout))
         seen_m = ~hold_m
@@ -599,7 +728,6 @@ def run_one(
         lg = addr_logits_to_token_logits(addr_lg, token_addr)
 
     elif arm == "idea_aux":
-        # Option B: Ideas as auxiliary channels; predict/decode in raw E
         assert codebook is not None
         compose, _, _ = _encode_seq(emb, seq_ids, codebook, "joint")
         raw = emb[seq_ids]
@@ -618,15 +746,78 @@ def run_one(
             False,
             target_e=raw[:n_train],
         )
+        train_s = time.perf_counter() - t_train0
+        t_eval0 = time.perf_counter()
         lg = logits_dist(model, x[n_train:], temp, device)
+        eval_s = time.perf_counter() - t_eval0
+
+    elif arm in DRAWER_ARMS:
+        assert codebook is not None
+        x, clusters, slots = _encode_seq(emb, seq_ids, codebook, "joint")
+        L = codebook.composed_catalog()
+        decode_table_rows = float(L.shape[0] + emb.shape[0])  # L for addr + E for drawer
+        enc_all = codebook.encode(emb)
+        token_addr = enc_all.cluster * codebook.n_slots + enc_all.slot
+        _, counts = np.unique(token_addr, return_counts=True)
+        mean_drawer_size = float(counts.mean())
+        addr_y = clusters * codebook.n_slots + slots
+        backbone = "lstm" if arm == "lattice_drawer_lstm" else "transformer"
+        model = LatticeDrawer(dim, L, emb, token_addr, backbone=backbone)
+        model = _train_lattice_drawer(
+            model,
+            x[:n_train],
+            addr_y[:n_train],
+            y[:n_train],
+            holdout,
+            epochs,
+            seed,
+            device,
+            temp,
+            ce_weight,
+        )
+        train_s = time.perf_counter() - t_train0
+        lg, addr_lg, eval_meta = logits_lattice_drawer(model, x[n_train:], temp, device)
+        eval_s = float(eval_meta.get("eval_forward_seconds", 0.0))
+        gold_addr = addr_y[n_train:][:, 1:]
+        hold_m = np.isin(gold_te, list(holdout))
+        seen_m = ~hold_m
+        pred_a = addr_lg.argmax(-1)
+        if seen_m.any():
+            addr_seen = float((pred_a[seen_m] == gold_addr[seen_m]).mean())
+        if hold_m.any():
+            addr_hold = float((pred_a[hold_m] == gold_addr[hold_m]).mean())
 
     else:
         raise ValueError(arm)
 
+    wall_s = time.perf_counter() - t_arm0
+    mem = _peak_mem_mb(device)
     n_params = sum(p.numel() for p in model.parameters())
+    # Static table footprint (float32)
+    table_mb = 0.0
+    for buf in model.buffers():
+        table_mb += buf.numel() * buf.element_size() / (1024.0 ** 2)
+    param_mb = sum(p.numel() * p.element_size() for p in model.parameters()) / (1024.0 ** 2)
+
     metrics = eval_logits(lg, gold_te, prev_te, holdout, n_vocab, nearest)
     metrics["addr_seen_acc"] = addr_seen
     metrics["addr_holdout_acc"] = addr_hold
+    metrics.update(
+        {
+            "train_seconds": float(train_s),
+            "eval_seconds": float(eval_s),
+            "wall_seconds": float(wall_s),
+            "peak_alloc_mb": float(mem["peak_alloc_mb"]),
+            "peak_reserved_mb": float(mem["peak_reserved_mb"]),
+            "rss_peak_mb": float(mem["rss_peak_mb"]),
+            "rss_delta_mb": float(mem["rss_peak_mb"] - rss_before),
+            "param_mb": float(param_mb),
+            "table_buffer_mb": float(table_mb),
+            "decode_table_rows": decode_table_rows,
+            "mean_drawer_size": mean_drawer_size,
+            **{k: float(v) for k, v in eval_meta.items()},
+        }
+    )
     return {"arm": arm, "seed": seed, "n_params": int(n_params), **metrics}
 
 
@@ -681,6 +872,92 @@ def _train_lattice_A(
     return model
 
 
+def _train_lattice_drawer(
+    model: LatticeDrawer,
+    x: np.ndarray,
+    addr_y: np.ndarray,
+    token_y: np.ndarray,
+    holdout: set[int],
+    epochs: int,
+    seed: int,
+    device: torch.device,
+    temp: float,
+    ce_weight: float,
+    tok_weight: float = 1.0,
+) -> LatticeDrawer:
+    """
+    Address CE (+ MSE to next μ+σ) with gold-drawer token CE using h·E.
+    Holdout token targets excluded from all losses.
+    """
+    torch.manual_seed(seed)
+    model = model.to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
+    hold_t = torch.tensor(sorted(holdout), device=device, dtype=torch.long)
+    loader = DataLoader(
+        TensorDataset(
+            torch.tensor(x, dtype=torch.float32),
+            torch.tensor(addr_y, dtype=torch.long),
+            torch.tensor(token_y, dtype=torch.long),
+        ),
+        batch_size=64,
+        shuffle=True,
+    )
+    model.train()
+    for _ in range(epochs):
+        for xb, ab, tb in loader:
+            xb, ab, tb = xb.to(device), ab.to(device), tb.to(device)
+            h = model.forward_h(xb[:, :-1])
+            addr_tgt = ab[:, 1:]
+            tok_tgt = tb[:, 1:]
+            allowed_2d = ~torch.isin(tok_tgt, hold_t)
+            if int(allowed_2d.sum()) == 0:
+                continue
+            e_hat = model.to_e(h)
+            mse = ((e_hat - xb[:, 1:]) ** 2)[allowed_2d].mean()
+            a_logits = dist_logits(e_hat, model.L, temp)
+            allowed = allowed_2d.reshape(-1)
+            addr_ce = F.cross_entropy(
+                a_logits.reshape(-1, a_logits.shape[-1])[allowed],
+                addr_tgt.reshape(-1)[allowed],
+            )
+            # Teacher-forced drawer: gold next address (not predicted)
+            t_logits = model.drawer_token_logits(h, addr_tgt)
+            tok_ce = F.cross_entropy(
+                t_logits.reshape(-1, t_logits.shape[-1])[allowed],
+                tok_tgt.reshape(-1)[allowed],
+            )
+            loss = mse + ce_weight * addr_ce + tok_weight * tok_ce
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+    return model
+
+
+@torch.no_grad()
+def logits_lattice_drawer(
+    model: LatticeDrawer, x: np.ndarray, temp: float, device: torch.device
+) -> tuple[np.ndarray, np.ndarray, dict[str, float]]:
+    """Returns (token_logits, addr_logits, cost meta)."""
+    model.eval()
+    xb = torch.tensor(x, dtype=torch.float32, device=device)
+    t0 = time.perf_counter()
+    h = model.forward_h(xb[:, :-1])
+    a_lg = model.addr_logits(h, temp)
+    pred_a = a_lg.argmax(-1)
+    t_lg = model.drawer_token_logits(h, pred_a)
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    eval_s = time.perf_counter() - t0
+    # Approx activation footprint for one forward (bytes)
+    act_bytes = float(h.numel() * h.element_size() + a_lg.numel() * a_lg.element_size() + t_lg.numel() * t_lg.element_size())
+    return (
+        t_lg.cpu().numpy(),
+        a_lg.cpu().numpy(),
+        {"eval_forward_seconds": eval_s, "eval_activation_mb": act_bytes / (1024.0 ** 2)},
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -700,8 +977,8 @@ def main() -> None:
     ap.add_argument(
         "--arms",
         nargs="+",
-        default=["raw_dist", "lattice_A", "lattice_A_cabfirst", "idea_aux"],
-        help="Default = space-align suite. Pass full ARMS list for legacy hybrids too.",
+        default=["raw_dist", "lattice_A", "lattice_drawer", "lattice_drawer_lstm"],
+        help="Default = drawer disambiguation suite (+ raw_dist / lattice_A controls).",
     )
     ap.add_argument(
         "--grid",
@@ -775,6 +1052,8 @@ def main() -> None:
             "lattice_A",
             "lattice_A_cabfirst",
             "idea_aux",
+            "lattice_drawer",
+            "lattice_drawer_lstm",
         }
         slot_diag = diagnose_slot_encode(cb, emb)
         print(f"  slot_diag: {slot_diag}", flush=True)
@@ -805,17 +1084,20 @@ def main() -> None:
                 }
             )
             extra = ""
-            if r.get("addr_holdout_acc") == r.get("addr_holdout_acc"):  # not NaN
-                if not np.isnan(r["addr_holdout_acc"]):
-                    extra = (
-                        f" addr_seen={r['addr_seen_acc']:.3f} "
-                        f"addr_hold={r['addr_holdout_acc']:.3f}"
-                    )
+            if not np.isnan(r.get("addr_holdout_acc", float("nan"))):
+                extra = (
+                    f" addr_seen={r['addr_seen_acc']:.3f} "
+                    f"addr_hold={r['addr_holdout_acc']:.3f}"
+                )
+            peak = r["peak_alloc_mb"]
+            peak_s = f"{peak:.1f}MB" if peak == peak else f"rss={r['rss_peak_mb']:.0f}MB"
             print(
-                f"→ s{seed}/{arm:20s} "
+                f"→ s{seed}/{arm:22s} "
                 f"seen={r['seen_acc']:.3f} hold={r['holdout_acc']:.3f} "
-                f"seen_mrr={r['seen_mrr']:.3f} hold_mrr={r['holdout_mrr']:.3f} "
-                f"Δnn={r['seen_minus_nn_baseline']:+.3f}{extra}",
+                f"sMRR={r['seen_mrr']:.3f} hMRR={r['holdout_mrr']:.3f} "
+                f"t={r['train_seconds']:.1f}s/{r['eval_seconds']:.2f}s "
+                f"peak={peak_s} params={r['n_params']} "
+                f"drawer≈{r['mean_drawer_size']:.2f}{extra}",
                 flush=True,
             )
             runs.append(r)
@@ -836,6 +1118,16 @@ def main() -> None:
         "addr_seen_acc",
         "addr_holdout_acc",
         "n_params",
+        "train_seconds",
+        "eval_seconds",
+        "wall_seconds",
+        "peak_alloc_mb",
+        "peak_reserved_mb",
+        "rss_peak_mb",
+        "param_mb",
+        "table_buffer_mb",
+        "mean_drawer_size",
+        "decode_table_rows",
     ]
     summary = {
         a: {
@@ -870,11 +1162,16 @@ def main() -> None:
     ideas_beat_mrr = any(
         mean_of(a, "holdout_mrr") > stronger_ctrl_mrr + 0.02 for a in idea_eval_arms
     )
-    # Option A also judged on address accuracy (honest lattice metric)
+    addr_arms = ("lattice_A", "lattice_A_cabfirst", "lattice_drawer", "lattice_drawer_lstm")
     ideas_beat_addr = any(
         mean_of(a, "addr_holdout_acc") > 0.5
-        for a in ("lattice_A", "lattice_A_cabfirst")
+        for a in addr_arms
         if a in summary and "addr_holdout_acc" in summary.get(a, {})
+    )
+    drawer_beats_lattice_a = any(
+        mean_of(a, "holdout_acc") > mean_of("lattice_A", "holdout_acc") + 0.02
+        for a in DRAWER_ARMS
+        if a in summary and "lattice_A" in summary
     )
     # Task learnable: some arm approaches NN baseline on seen (det_nn)
     nn_base = float(walk_meta_last.get("nn_baseline_acc", 0.0))
@@ -916,11 +1213,16 @@ def main() -> None:
         "claims": claims
         + [
             {
-                "claim": "lattice_A addr_holdout_acc mean>0.5 (closed lattice loop)",
+                "claim": "lattice addr_holdout_acc mean>0.5 (closed lattice loop)",
                 "supported": bool(ideas_beat_addr),
-            }
+            },
+            {
+                "claim": "drawer arms beat lattice_A token holdout by >0.02",
+                "supported": bool(drawer_beats_lattice_a),
+            },
         ],
-        "audit": "GO_WITH_GUARDS + space-align (A=lattice L, B=idea_aux)",
+        "drawer_beats_lattice_A": bool(drawer_beats_lattice_a),
+        "audit": "GO_WITH_GUARDS + drawer disambiguation + time/mem",
         "slot_diag_seed0": slot_diag0,
     }
 
@@ -929,11 +1231,11 @@ def main() -> None:
     out.write_text(
         json.dumps(
             {
-                "title": "Phase 1 space-align (Option A lattice / Option B aux)",
+                "title": "Phase 1 drawer decode (Transformer vs LSTM) + time/mem",
                 "protocol": (
                     f"walk={args.walk}; type holdout; "
-                    "lattice_A scores vs L; idea_aux concat(raw,μ+σ)→E; "
-                    "cabfirst tests position-within-cluster encode."
+                    "lattice_drawer: addr on L then h·E inside drawer; "
+                    "lstm backbone ablation; per-arm train/eval seconds + peak MB."
                 ),
                 "config": vars(args) | {"device": str(device), "seeds": seeds},
                 "walk_meta": walk_meta_last,
@@ -963,6 +1265,14 @@ def main() -> None:
             line += (
                 f" addr_s={e['addr_seen_acc']['mean']:.3f} "
                 f"addr_h={e['addr_holdout_acc']['mean']:.3f}"
+            )
+        if "train_seconds" in e:
+            peak = e.get("peak_alloc_mb", {}).get("mean", float("nan"))
+            peak_s = f"{peak:.1f}MB" if peak == peak else f"rss={e['rss_peak_mb']['mean']:.0f}"
+            line += (
+                f" | t={e['train_seconds']['mean']:.1f}s "
+                f"eval={e['eval_seconds']['mean']:.2f}s peak={peak_s} "
+                f"params={e['n_params']['mean']:.0f}"
             )
         print(line)
     print(f"\nWrote {out}")
