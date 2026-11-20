@@ -55,12 +55,12 @@ tokens / features
 | Step | Deliverable | Pass bar (honest) |
 |------|-------------|-------------------|
 | **1** | Unsupervised **Idea** discovery from embeddings | **Messy progress** (`RESULTS_IDEAS.md`): roadblock = non-separable cabinets (esp. slot-dominates). `alt_slot_first` recovers that case; selector / unknown-C / real embeds still open. |
-| **2** | Shared **position** hand given Ideas | Prefer-true-slot, transfer, compose; residual/hybrid > radial |
+| **2** | Shared **position** hand given Ideas | **Started** (`RESULTS_POSITIONS.md`): oracle/peel Ideas + labeled residual drawers → prefer≈1; radial weak. Harden transfer / unknown-S next. |
 | **3** | Encode sequences into `(c,s)` / `e` | Stable round-trip encode→compose |
 | **4** | Horizontal LM in Idea language | Beat trivial baselines on a task that is **not** pure rotate (or beat rotate CI_low>0) |
 | **5** | Decode + never-seen / spawn | Holdout invent only with no label leak; beat rotate/Bayes |
 
-**Current focus: Step 1.**
+**Current focus: Step 2** (Step 1 peel test passed — see `RESULTS_IDEAS_PEEL.md`).
 
 ---
 
