@@ -183,11 +183,37 @@ class IdeaPositionCodebook:
         emb = self.compose(best_c, best_s)
         return EncodeResult(best_c, best_s, emb)
 
+    def encode_cabinet_then_slot(self, x: np.ndarray) -> EncodeResult:
+        """
+        Position-within-cluster encode:
+          1) c* = argmin_c ||x - μ_c||
+          2) s* = argmin_s ||(x - μ_c*) - σ_s||
+        Tests whether joint (c,s) search vs true 'drawer inside cabinet' matters.
+        """
+        assert self.mu is not None and self.sigma is not None
+        x = x.astype(np.float32)
+        d_mu = ((x[:, None, :] - self.mu[None, :, :]) ** 2).sum(axis=2)
+        best_c = d_mu.argmin(axis=1).astype(np.int64)
+        resid = x - self.mu[best_c]
+        d_sig = ((resid[:, None, :] - self.sigma[None, :, :]) ** 2).sum(axis=2)
+        best_s = d_sig.argmin(axis=1).astype(np.int64)
+        emb = self.compose(best_c, best_s)
+        return EncodeResult(best_c, best_s, emb)
+
     def encode_cabinet_raw(self, x: np.ndarray) -> np.ndarray:
         """Legacy weak assigner (for ablation)."""
         assert self.mu is not None
         d2 = ((x[:, None, :] - self.mu[None, :, :]) ** 2).sum(axis=2)
         return d2.argmin(axis=1).astype(np.int64)
+
+    def composed_catalog(self) -> np.ndarray:
+        """All C×S lattice points, row a = c*S + s → μ_c + σ_s."""
+        assert self.mu is not None and self.sigma is not None
+        rows = []
+        for c in range(self.n_ideas):
+            for s in range(self.n_slots):
+                rows.append(self.mu[c] + self.sigma[s])
+        return np.stack(rows, axis=0).astype(np.float32)
 
     def catalog_coverage(self, prototypes: np.ndarray) -> dict[str, float]:
         """How many distinct lattice addresses the prototypes occupy."""

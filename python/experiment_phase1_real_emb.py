@@ -2,19 +2,22 @@
 """
 Phase 1.1–1.3 — real embedding slice (audit GO_WITH_GUARDS).
 
-Patch: default sequences are *deterministic* 1-NN walks (high Bayes),
-plus MRR / recall@k. Stochastic kNN walk kept as --walk stoch_knn (low exact-acc ceiling).
+Space-alignment patch (train/decode same space):
+  lattice_A          — Option A: input μ+σ, predict next μ+σ, score vs lattice catalog L
+  lattice_A_cabfirst — same as A but encode = cabinet-then-slot (position-in-cluster)
+  idea_aux           — Option B: concat(raw E, μ+σ) → predict in raw E → score vs E
 
-Arms:
-  A flat_untied — untied CE
-  B tied_ce     — frozen E CE (h @ Eᵀ)
-  C raw_dist    — no codebook; ê + distance-softmax
-  D idea_soft   — codebook encode → ê + distance-softmax
-  E lattice     — Idea encode; pure MSE ê; distance decode
+Legacy hybrid (quantize input, decode vs raw E — known mismatch):
+  idea_soft, lattice
+
+Controls:
+  flat_untied, tied_ce, raw_dist
 
 ```bash
 cd python && python3 phase1_download_glove.py
-python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 40 --walk det_nn
+# space-aligned Ideas test (recommended):
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn \\
+  --arms raw_dist lattice_A lattice_A_cabfirst idea_aux
 ```
 """
 
@@ -35,7 +38,18 @@ from torch.utils.data import DataLoader, TensorDataset
 from ideas.codebook import IdeaPositionCodebook
 from statsutil import mean_ci_95
 
-ARMS = ["flat_untied", "tied_ce", "raw_dist", "idea_soft", "lattice"]
+ARMS = [
+    "flat_untied",
+    "tied_ce",
+    "raw_dist",
+    "idea_soft",
+    "lattice",
+    "lattice_A",
+    "lattice_A_cabfirst",
+    "idea_aux",
+]
+IDEA_ARMS = ("idea_soft", "lattice", "lattice_A", "lattice_A_cabfirst", "idea_aux")
+SPACE_ALIGN_ARMS = ("lattice_A", "lattice_A_cabfirst", "idea_aux")
 
 
 def load_glove(path: Path, max_vocab: int) -> tuple[list[str], np.ndarray]:
@@ -176,11 +190,19 @@ class TiedCE(nn.Module):
 
 
 class DistHead(nn.Module):
-    def __init__(self, dim: int, emb: np.ndarray, hidden: int = 128):
+    """Predict continuous ê; score by distance to a decode table (raw E or lattice L)."""
+
+    def __init__(
+        self,
+        in_dim: int,
+        out_dim: int,
+        table: np.ndarray,
+        hidden: int = 128,
+    ):
         super().__init__()
-        self.trunk = Trunk(dim, hidden)
-        self.to_e = nn.Linear(hidden, dim)
-        self.register_buffer("E", torch.tensor(emb, dtype=torch.float32), persistent=False)
+        self.trunk = Trunk(in_dim, hidden)
+        self.to_e = nn.Linear(hidden, out_dim)
+        self.register_buffer("E", torch.tensor(table, dtype=torch.float32), persistent=False)
 
     def forward_e(self, x: torch.Tensor) -> torch.Tensor:
         return self.to_e(self.trunk(x))
@@ -241,26 +263,36 @@ def train_dist_model(
     temp: float,
     ce_weight: float,
     pure_mse: bool,
+    target_e: np.ndarray | None = None,
 ) -> DistHead:
+    """
+    target_e: optional next-vector supervision in the same space as ê / decode table.
+    Defaults to x (input) when shapes match. For idea_aux, pass raw emb[seq] while x is concat.
+    """
     torch.manual_seed(seed)
     model = model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
     hold_t = torch.tensor(sorted(holdout), device=device, dtype=torch.long)
+    te = x if target_e is None else target_e
     loader = DataLoader(
-        TensorDataset(torch.tensor(x, dtype=torch.float32), torch.tensor(y, dtype=torch.long)),
+        TensorDataset(
+            torch.tensor(x, dtype=torch.float32),
+            torch.tensor(te, dtype=torch.float32),
+            torch.tensor(y, dtype=torch.long),
+        ),
         batch_size=64,
         shuffle=True,
     )
     model.train()
     for _ in range(epochs):
-        for xb, yb in loader:
-            xb, yb = xb.to(device), yb.to(device)
+        for xb, eb, yb in loader:
+            xb, eb, yb = xb.to(device), eb.to(device), yb.to(device)
             e_hat = model.forward_e(xb[:, :-1])
             tgt = yb[:, 1:]
             allowed_2d = ~torch.isin(tgt, hold_t)
             if int(allowed_2d.sum()) == 0:
                 continue
-            mse = ((e_hat - xb[:, 1:]) ** 2)[allowed_2d].mean()
+            mse = ((e_hat - eb[:, 1:]) ** 2)[allowed_2d].mean()
             if pure_mse or ce_weight <= 0:
                 loss = mse
             else:
@@ -340,7 +372,83 @@ def eval_logits(
         "holdout_mrr": hold_rank["mrr"],
         "holdout_r5": hold_rank["r5"],
         "holdout_r10": hold_rank["r10"],
+        "addr_seen_acc": float("nan"),
+        "addr_holdout_acc": float("nan"),
     }
+
+
+def diagnose_slot_encode(
+    cb: IdeaPositionCodebook, emb: np.ndarray
+) -> dict[str, float]:
+    """
+    Probe the user's concern: is 'position within cluster' well-defined?
+
+    Compares joint (c,s) encode vs cabinet-then-slot, and reports collisions /
+    how much residual variance global shared drawers explain inside each cabinet.
+    """
+    joint = cb.encode(emb)
+    cab = cb.encode_cabinet_then_slot(emb)
+    disagree = float((joint.cluster != cab.cluster).mean() + (joint.slot != cab.slot).mean()) / 2.0
+    addr_j = joint.cluster * cb.n_slots + joint.slot
+    addr_c = cab.cluster * cb.n_slots + cab.slot
+    n = len(emb)
+    cov_j = len(np.unique(addr_j)) / n
+    cov_c = len(np.unique(addr_c)) / n
+    # within-cabinet residual fit of global σ
+    assert cb.mu is not None and cb.sigma is not None
+    resid_norms = []
+    explained = []
+    for c in range(cb.n_ideas):
+        m = joint.cluster == c
+        if int(m.sum()) < 2:
+            continue
+        r = emb[m] - cb.mu[c]
+        r_norm = float((r ** 2).mean())
+        recon_s = cb.sigma[joint.slot[m]]
+        err = float(((r - recon_s) ** 2).mean())
+        resid_norms.append(r_norm)
+        explained.append(1.0 - err / (r_norm + 1e-8))
+    # NN preservation: does encode(NN(w)) share cabinet with encode(w)?
+    sim = emb @ emb.T
+    np.fill_diagonal(sim, -np.inf)
+    nn = sim.argmax(axis=1)
+    same_cab = float((joint.cluster == joint.cluster[nn]).mean())
+    same_addr = float((addr_j == addr_j[nn]).mean())
+    return {
+        "joint_vs_cabfirst_disagree": disagree,
+        "coverage_joint": float(cov_j),
+        "coverage_cabfirst": float(cov_c),
+        "within_cab_resid_explained_by_sigma": float(np.mean(explained)) if explained else float("nan"),
+        "mean_within_cab_resid": float(np.mean(resid_norms)) if resid_norms else float("nan"),
+        "nn_same_cabinet": same_cab,
+        "nn_same_address": same_addr,
+    }
+
+
+def _encode_seq(
+    emb: np.ndarray,
+    seq_ids: np.ndarray,
+    cb: IdeaPositionCodebook,
+    mode: str,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Returns (compose_x, cluster, slot) shaped like seq."""
+    flat = emb[seq_ids.reshape(-1)]
+    if mode == "joint":
+        enc = cb.encode(flat)
+    elif mode == "cabfirst":
+        enc = cb.encode_cabinet_then_slot(flat)
+    else:
+        raise ValueError(mode)
+    shape = seq_ids.shape
+    x = enc.embedding.reshape(*shape, -1)
+    c = enc.cluster.reshape(shape)
+    s = enc.slot.reshape(shape)
+    return x, c, s
+
+
+def addr_logits_to_token_logits(addr_logits: np.ndarray, token_addr: np.ndarray) -> np.ndarray:
+    """Expand (..., A) address logits to (..., V) by copying each token's address score."""
+    return addr_logits[..., token_addr]
 
 
 @torch.no_grad()
@@ -405,58 +513,172 @@ def run_one(
     codebook: IdeaPositionCodebook | None,
     nearest: np.ndarray,
 ) -> dict[str, Any]:
-    if arm in ("idea_soft", "lattice"):
-        assert codebook is not None
-        flat = emb[seq_ids.reshape(-1)]
-        enc = codebook.encode(flat)
-        x = enc.embedding.reshape(*seq_ids.shape, -1)
-    else:
-        x = emb[seq_ids]
-
     y = seq_ids
     n_train = int(0.8 * len(y))
     dim = emb.shape[1]
     n_vocab = emb.shape[0]
+    gold_te = y[n_train:][:, 1:]
+    prev_te = y[n_train:][:, :-1]
+    addr_seen = float("nan")
+    addr_hold = float("nan")
 
     if arm == "flat_untied":
+        x = emb[seq_ids]
         model = FlatUntied(dim, n_vocab)
         model = train_ce_model(model, x[:n_train], y[:n_train], holdout, epochs, seed, device)
         lg = logits_ce(model, x[n_train:], device)
+
     elif arm == "tied_ce":
+        x = emb[seq_ids]
         model = TiedCE(dim, emb)
         model = train_ce_model(model, x[:n_train], y[:n_train], holdout, epochs, seed, device)
         lg = logits_ce(model, x[n_train:], device)
+
     elif arm == "raw_dist":
-        model = DistHead(dim, emb)
+        x = emb[seq_ids]
+        model = DistHead(dim, dim, emb)
         model = train_dist_model(
             model, x[:n_train], y[:n_train], holdout, epochs, seed, device, temp, ce_weight, False
         )
         lg = logits_dist(model, x[n_train:], temp, device)
-    elif arm == "idea_soft":
-        model = DistHead(dim, emb)
+
+    elif arm in ("idea_soft", "lattice"):
+        # Legacy hybrid: quantize input/target space via MSE on μ+σ, decode vs raw E
+        assert codebook is not None
+        x, _, _ = _encode_seq(emb, seq_ids, codebook, "joint")
+        model = DistHead(dim, dim, emb)
+        pure = arm == "lattice"
         model = train_dist_model(
-            model, x[:n_train], y[:n_train], holdout, epochs, seed, device, temp, ce_weight, False
+            model,
+            x[:n_train],
+            y[:n_train],
+            holdout,
+            epochs,
+            seed,
+            device,
+            temp,
+            0.0 if pure else ce_weight,
+            pure,
         )
         lg = logits_dist(model, x[n_train:], temp, device)
-    elif arm == "lattice":
-        model = DistHead(dim, emb)
+
+    elif arm in ("lattice_A", "lattice_A_cabfirst"):
+        # Option A: train + decode in lattice space L[c*S+s] = μ+σ
+        assert codebook is not None
+        mode = "cabfirst" if arm == "lattice_A_cabfirst" else "joint"
+        x, clusters, slots = _encode_seq(emb, seq_ids, codebook, mode)
+        L = codebook.composed_catalog()
+        if mode == "cabfirst":
+            enc_all = codebook.encode_cabinet_then_slot(emb)
+        else:
+            enc_all = codebook.encode(emb)
+        token_addr = enc_all.cluster * codebook.n_slots + enc_all.slot
+        addr_y = clusters * codebook.n_slots + slots
+        model = DistHead(dim, dim, L)
+        model = _train_lattice_A(
+            model,
+            x[:n_train],
+            addr_y[:n_train],
+            y[:n_train],
+            holdout,
+            epochs,
+            seed,
+            device,
+            temp,
+            ce_weight,
+        )
+        addr_lg = logits_dist(model, x[n_train:], temp, device)
+        gold_addr = addr_y[n_train:][:, 1:]
+        hold_m = np.isin(gold_te, list(holdout))
+        seen_m = ~hold_m
+        pred_a = addr_lg.argmax(-1)
+        if seen_m.any():
+            addr_seen = float((pred_a[seen_m] == gold_addr[seen_m]).mean())
+        if hold_m.any():
+            addr_hold = float((pred_a[hold_m] == gold_addr[hold_m]).mean())
+        lg = addr_logits_to_token_logits(addr_lg, token_addr)
+
+    elif arm == "idea_aux":
+        # Option B: Ideas as auxiliary channels; predict/decode in raw E
+        assert codebook is not None
+        compose, _, _ = _encode_seq(emb, seq_ids, codebook, "joint")
+        raw = emb[seq_ids]
+        x = np.concatenate([raw, compose], axis=-1)
+        model = DistHead(2 * dim, dim, emb)
         model = train_dist_model(
-            model, x[:n_train], y[:n_train], holdout, epochs, seed, device, temp, 0.0, True
+            model,
+            x[:n_train],
+            y[:n_train],
+            holdout,
+            epochs,
+            seed,
+            device,
+            temp,
+            ce_weight,
+            False,
+            target_e=raw[:n_train],
         )
         lg = logits_dist(model, x[n_train:], temp, device)
+
     else:
         raise ValueError(arm)
 
     n_params = sum(p.numel() for p in model.parameters())
-    metrics = eval_logits(
-        lg,
-        y[n_train:][:, 1:],
-        y[n_train:][:, :-1],
-        holdout,
-        n_vocab,
-        nearest,
-    )
+    metrics = eval_logits(lg, gold_te, prev_te, holdout, n_vocab, nearest)
+    metrics["addr_seen_acc"] = addr_seen
+    metrics["addr_holdout_acc"] = addr_hold
     return {"arm": arm, "seed": seed, "n_params": int(n_params), **metrics}
+
+
+def _train_lattice_A(
+    model: DistHead,
+    x: np.ndarray,
+    addr_y: np.ndarray,
+    token_y: np.ndarray,
+    holdout: set[int],
+    epochs: int,
+    seed: int,
+    device: torch.device,
+    temp: float,
+    ce_weight: float,
+) -> DistHead:
+    """MSE to next compose (in x) + CE over address ids; holdout masked by token id."""
+    torch.manual_seed(seed)
+    model = model.to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
+    hold_t = torch.tensor(sorted(holdout), device=device, dtype=torch.long)
+    loader = DataLoader(
+        TensorDataset(
+            torch.tensor(x, dtype=torch.float32),
+            torch.tensor(addr_y, dtype=torch.long),
+            torch.tensor(token_y, dtype=torch.long),
+        ),
+        batch_size=64,
+        shuffle=True,
+    )
+    model.train()
+    for _ in range(epochs):
+        for xb, ab, tb in loader:
+            xb, ab, tb = xb.to(device), ab.to(device), tb.to(device)
+            e_hat = model.forward_e(xb[:, :-1])
+            addr_tgt = ab[:, 1:]
+            tok_tgt = tb[:, 1:]
+            allowed_2d = ~torch.isin(tok_tgt, hold_t)
+            if int(allowed_2d.sum()) == 0:
+                continue
+            mse = ((e_hat - xb[:, 1:]) ** 2)[allowed_2d].mean()
+            logits = dist_logits(e_hat, model.E, temp)
+            allowed = allowed_2d.reshape(-1)
+            ce = F.cross_entropy(
+                logits.reshape(-1, model.E.shape[0])[allowed],
+                addr_tgt.reshape(-1)[allowed],
+            )
+            loss = mse + ce_weight * ce
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+    return model
 
 
 def main() -> None:
@@ -475,7 +697,17 @@ def main() -> None:
     ap.add_argument("--ce-weight", type=float, default=0.25)
     ap.add_argument("--walk", choices=["det_nn", "stoch_knn"], default="det_nn")
     ap.add_argument("--knn", type=int, default=16)
-    ap.add_argument("--arms", nargs="+", default=ARMS)
+    ap.add_argument(
+        "--arms",
+        nargs="+",
+        default=["raw_dist", "lattice_A", "lattice_A_cabfirst", "idea_aux"],
+        help="Default = space-align suite. Pass full ARMS list for legacy hybrids too.",
+    )
+    ap.add_argument(
+        "--grid",
+        default="32,4;48,4;64,4;32,8;48,8;64,8;128,4;128,8",
+        help="Codebook (C,S) grid as C,S;C,S;...",
+    )
     ap.add_argument(
         "--out",
         default=str(
@@ -499,15 +731,24 @@ def main() -> None:
     words, emb = load_glove(glove_path, args.max_vocab)
     print(f"Loaded {len(words)}×{emb.shape[1]} embeddings", flush=True)
 
-    grid = [(32, 4), (48, 4), (64, 4), (32, 8), (48, 8), (64, 8)]
-    # shrink grid for tiny vocabs
+    grid = []
+    for part in args.grid.split(";"):
+        part = part.strip()
+        if not part:
+            continue
+        c_s = part.split(",")
+        grid.append((int(c_s[0]), int(c_s[1])))
     grid = [(c, s) for c, s in grid if c * s <= len(words)]
+    if not grid:
+        raise SystemExit("Empty codebook grid after filtering by vocab size")
     cb0, meta0 = fit_codebook_grid(emb, seed=0, grid=grid)
     print(
         f"1.1 codebook chosen C={meta0['chosen_C']} S={meta0['chosen_S']} "
         f"peel={meta0['peel']} cov={meta0['coverage']:.3f} recon={meta0['val_recon']:.5f}",
         flush=True,
     )
+    slot_diag0 = diagnose_slot_encode(cb0, emb)
+    print(f"1.1 slot/position diagnostic: {slot_diag0}", flush=True)
 
     nearest = _nn_graph(emb, max(2, args.knn))[:, 0]
     seeds = list(range(args.n_seeds))
@@ -528,6 +769,15 @@ def main() -> None:
             f"cov={meta['coverage']:.3f} nn_baseline={walk_meta['nn_baseline_acc']:.3f}",
             flush=True,
         )
+        needs_cb = {
+            "idea_soft",
+            "lattice",
+            "lattice_A",
+            "lattice_A_cabfirst",
+            "idea_aux",
+        }
+        slot_diag = diagnose_slot_encode(cb, emb)
+        print(f"  slot_diag: {slot_diag}", flush=True)
         for arm in args.arms:
             r = run_one(
                 emb,
@@ -539,7 +789,7 @@ def main() -> None:
                 args.max_epochs,
                 args.temp,
                 args.ce_weight,
-                cb if arm in ("idea_soft", "lattice") else None,
+                cb if arm in needs_cb else None,
                 nearest,
             )
             r.update(
@@ -551,13 +801,21 @@ def main() -> None:
                     "catalog_coverage": meta["coverage"],
                     "walk": args.walk,
                     "walk_nn_baseline": walk_meta["nn_baseline_acc"],
+                    "slot_diag": slot_diag,
                 }
             )
+            extra = ""
+            if r.get("addr_holdout_acc") == r.get("addr_holdout_acc"):  # not NaN
+                if not np.isnan(r["addr_holdout_acc"]):
+                    extra = (
+                        f" addr_seen={r['addr_seen_acc']:.3f} "
+                        f"addr_hold={r['addr_holdout_acc']:.3f}"
+                    )
             print(
-                f"→ s{seed}/{arm:12s} "
+                f"→ s{seed}/{arm:20s} "
                 f"seen={r['seen_acc']:.3f} hold={r['holdout_acc']:.3f} "
                 f"seen_mrr={r['seen_mrr']:.3f} hold_mrr={r['holdout_mrr']:.3f} "
-                f"Δnn={r['seen_minus_nn_baseline']:+.3f}",
+                f"Δnn={r['seen_minus_nn_baseline']:+.3f}{extra}",
                 flush=True,
             )
             runs.append(r)
@@ -575,33 +833,48 @@ def main() -> None:
         "seen_r5",
         "holdout_r5",
         "seen_minus_nn_baseline",
+        "addr_seen_acc",
+        "addr_holdout_acc",
         "n_params",
     ]
     summary = {
-        a: {m: mean_ci_95([float(x[m]) for x in rs]) for m in metrics}
+        a: {
+            m: mean_ci_95([float(x[m]) for x in rs if x[m] == x[m]])
+            for m in metrics
+            if any(x[m] == x[m] for x in rs)
+        }
         for a, rs in sorted(by.items())
     }
 
     def mean_of(arm: str, key: str) -> float:
-        return summary[arm][key]["mean"] if arm in summary else float("nan")
+        if arm not in summary or key not in summary[arm]:
+            return float("nan")
+        return summary[arm][key]["mean"]
 
-    stronger_ctrl_hold = max(
-        mean_of("tied_ce", "holdout_acc") if "tied_ce" in summary else -1.0,
-        mean_of("raw_dist", "holdout_acc") if "raw_dist" in summary else -1.0,
-    )
-    stronger_ctrl_mrr = max(
-        mean_of("tied_ce", "holdout_mrr") if "tied_ce" in summary else -1.0,
-        mean_of("raw_dist", "holdout_mrr") if "raw_dist" in summary else -1.0,
-    )
+    ctrl_candidates = [
+        mean_of(a, "holdout_acc")
+        for a in ("tied_ce", "raw_dist")
+        if a in summary and "holdout_acc" in summary[a]
+    ]
+    stronger_ctrl_hold = max(ctrl_candidates) if ctrl_candidates else -1.0
+    ctrl_mrr = [
+        mean_of(a, "holdout_mrr")
+        for a in ("tied_ce", "raw_dist")
+        if a in summary and "holdout_mrr" in summary[a]
+    ]
+    stronger_ctrl_mrr = max(ctrl_mrr) if ctrl_mrr else -1.0
+    idea_eval_arms = [a for a in IDEA_ARMS if a in summary]
     ideas_beat_acc = any(
-        mean_of(a, "holdout_acc") > stronger_ctrl_hold + 0.02
-        for a in ("idea_soft", "lattice")
-        if a in summary
+        mean_of(a, "holdout_acc") > stronger_ctrl_hold + 0.02 for a in idea_eval_arms
     )
     ideas_beat_mrr = any(
-        mean_of(a, "holdout_mrr") > stronger_ctrl_mrr + 0.02
-        for a in ("idea_soft", "lattice")
-        if a in summary
+        mean_of(a, "holdout_mrr") > stronger_ctrl_mrr + 0.02 for a in idea_eval_arms
+    )
+    # Option A also judged on address accuracy (honest lattice metric)
+    ideas_beat_addr = any(
+        mean_of(a, "addr_holdout_acc") > 0.5
+        for a in ("lattice_A", "lattice_A_cabfirst")
+        if a in summary and "addr_holdout_acc" in summary.get(a, {})
     )
     # Task learnable: some arm approaches NN baseline on seen (det_nn)
     nn_base = float(walk_meta_last.get("nn_baseline_acc", 0.0))
@@ -639,8 +912,16 @@ def main() -> None:
         ),
         "task_learnable": bool(task_ok),
         "ideas_beat_controls": bool(ideas_help),
-        "claims": claims,
-        "audit": "GO_WITH_GUARDS — beating untied CE insufficient; use tied_ce + raw_dist",
+        "lattice_address_ok": bool(ideas_beat_addr),
+        "claims": claims
+        + [
+            {
+                "claim": "lattice_A addr_holdout_acc mean>0.5 (closed lattice loop)",
+                "supported": bool(ideas_beat_addr),
+            }
+        ],
+        "audit": "GO_WITH_GUARDS + space-align (A=lattice L, B=idea_aux)",
+        "slot_diag_seed0": slot_diag0,
     }
 
     out = Path(args.out)
@@ -648,14 +929,16 @@ def main() -> None:
     out.write_text(
         json.dumps(
             {
-                "title": "Phase 1 real GloVe slice (det_nn walk + MRR)",
+                "title": "Phase 1 space-align (Option A lattice / Option B aux)",
                 "protocol": (
-                    f"walk={args.walk}; type holdout; arms A–E; "
-                    "Ideas-help if beat tied_ce & raw_dist on holdout acc or MRR."
+                    f"walk={args.walk}; type holdout; "
+                    "lattice_A scores vs L; idea_aux concat(raw,μ+σ)→E; "
+                    "cabfirst tests position-within-cluster encode."
                 ),
                 "config": vars(args) | {"device": str(device), "seeds": seeds},
                 "walk_meta": walk_meta_last,
                 "codebook_selection_seed0": meta0,
+                "slot_diag_seed0": slot_diag0,
                 "codebooks_per_seed": codebooks_meta,
                 "runs": runs,
                 "summary": summary,
@@ -671,11 +954,17 @@ def main() -> None:
     print(f"\nnn_baseline (predict 1-NN of prev)={nn_base:.3f} walk={args.walk}")
     print("=== means ===")
     for a, e in summary.items():
-        print(
-            f"{a:14s} seen={e['seen_acc']['mean']:.3f} hold={e['holdout_acc']['mean']:.3f} "
+        line = (
+            f"{a:22s} seen={e['seen_acc']['mean']:.3f} hold={e['holdout_acc']['mean']:.3f} "
             f"sMRR={e['seen_mrr']['mean']:.3f} hMRR={e['holdout_mrr']['mean']:.3f} "
             f"Δnn={e['seen_minus_nn_baseline']['mean']:+.3f}"
         )
+        if "addr_holdout_acc" in e:
+            line += (
+                f" addr_s={e['addr_seen_acc']['mean']:.3f} "
+                f"addr_h={e['addr_holdout_acc']['mean']:.3f}"
+            )
+        print(line)
     print(f"\nWrote {out}")
 
 

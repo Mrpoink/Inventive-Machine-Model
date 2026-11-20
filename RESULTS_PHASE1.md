@@ -1,7 +1,41 @@
 # Phase 1.1–1.3 — real GloVe slice
 
+## Space-align retest (train/decode same space)
+
+Previous Ideas arms quantized input to `μ+σ` but scored against raw GloVe `E` (space mismatch). New arms:
+
+| Arm | What it does |
+|-----|----------------|
+| `raw_dist` | Control: raw E → ê → score vs E |
+| `lattice_A` | **Option A:** μ+σ → ê → score vs lattice catalog L |
+| `lattice_A_cabfirst` | Option A + cabinet-then-slot encode (position-in-cluster) |
+| `idea_aux` | **Option B:** concat(raw, μ+σ) → ê in E → score vs E |
+
+Also prints a **slot/position diagnostic**: joint vs cab-first disagreement, within-cabinet residual explained by shared σ, NN same-cabinet rate.
+
 ```bash
-python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 40 --walk det_nn
+cd python
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn
+# default arms = raw_dist lattice_A lattice_A_cabfirst idea_aux
+
+# optional: force larger cabinets
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 \
+  --grid "64,8;128,8;256,8;128,16" --arms raw_dist lattice_A lattice_A_cabfirst idea_aux
+```
+
+**What to look for**
+- `lattice_A` **addr_hold** / **addr_seen** — honest closed lattice metric (before token collision).
+- `lattice_A` vs `lattice_A_cabfirst` — if cab-first wins, joint (c,s) search was the slot bug.
+- `idea_aux` vs `raw_dist` — if aux ≈ raw_dist, Ideas add nothing on this walk; if worse, concat noise.
+- Slot diag: high `joint_vs_cabfirst_disagree` or low `within_cab_resid_explained_by_sigma` → shared drawers ≠ position-in-cluster.
+
+---
+
+## Prior result (legacy hybrid; mismatch)
+
+```bash
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 40 --walk det_nn \
+  --arms flat_untied tied_ce raw_dist idea_soft lattice
 ```
 
 Verdict: **`PHASE1_TASK_OK_NO_IDEA_WIN`**
@@ -9,7 +43,7 @@ Verdict: **`PHASE1_TASK_OK_NO_IDEA_WIN`**
 - Task learnable (`nn_baseline=1.0`, best seen ~0.91)
 - Ideas do **not** beat controls (`tied_ce`, `raw_dist`)
 
-## Means (3 seeds)
+### Means (3 seeds)
 
 | Arm | Seen acc | Hold acc | Seen MRR | Hold MRR |
 |-----|----------|----------|----------|----------|
@@ -20,12 +54,3 @@ Verdict: **`PHASE1_TASK_OK_NO_IDEA_WIN`**
 | lattice | 0.125 | 0.042 | 0.267 | 0.177 |
 
 Codebook: C=64,S=8, coverage ~0.38–0.40 (crowded; many words/address).
-
-## Reading
-1. Deterministic 1-NN walk fixed the probe (earlier ~4% was Bayes-capped stoch walks).
-2. **Winner = `raw_dist`** (no codebook): distance-softmax on raw GloVe already invents holdouts.
-3. **Idea encode hurts** vs raw emb on this slice — lattice quantization loses signal.
-4. Untied CE still cannot invent (holdout 0) — head-contract plague remains.
-5. Tied CE invents moderately without Ideas.
-
-**Implication for theory:** geometric spelling works on real emb; **μ+σ Idea codebook is not buying anything here** vs using E directly. Next: richer/real text (Phase 2), or rethink when a codebook helps (sparser roles, less crowding, fit on contexts not types).
