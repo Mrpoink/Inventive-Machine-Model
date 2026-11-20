@@ -361,9 +361,8 @@ def train_structural(
     device: torch.device,
 ) -> None:
     """
-    Train on full rotate sequences, but MASK any position whose target ∈ holdout.
-    Predict cluster + relative slot Δ (not absolute s) so holdout pairs are not
-    suppressed by zero absolute-label counts.
+    Train on full sequences but MASK *all* losses on holdout targets
+    (jump, Δ, cluster, emb, InfoNCE) — no factor-label leak on H.
     """
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=1e-4)
     table = emb_table(lattice, device)
@@ -390,32 +389,32 @@ def train_structural(
             e_gold = table[tgt]
             b, t, _ = e_hat.shape
             flat_tgt = tgt.reshape(-1)
-            # Relative structure (jump + Δ) trained on ALL positions, including
-            # holdout: this teaches the rule without an ID softmax row for H.
-            # Absolute emb/InfoNCE only on non-holdout (no reward-max on H ids).
             allowed = ~torch.isin(flat_tgt, hold_t)
-            loss = F.cross_entropy(jump_log.reshape(b * t, -1), jump_gold.reshape(-1))
-            loss = loss + F.cross_entropy(
-                d_log.reshape(b * t, -1), delta_gold.reshape(-1)
+            if int(allowed.sum().item()) == 0:
+                continue
+            loss = F.cross_entropy(
+                jump_log.reshape(b * t, -1)[allowed], jump_gold.reshape(-1)[allowed]
             )
-            jump_flat = jump_gold.reshape(-1) == 1
-            if int(jump_flat.sum().item()) > 0:
+            loss = loss + F.cross_entropy(
+                d_log.reshape(b * t, -1)[allowed], delta_gold.reshape(-1)[allowed]
+            )
+            jump_allowed = allowed & (jump_gold.reshape(-1) == 1)
+            if int(jump_allowed.sum().item()) > 0:
                 loss = loss + F.cross_entropy(
-                    c_log.reshape(b * t, -1)[jump_flat],
-                    c_gold.reshape(-1)[jump_flat],
+                    c_log.reshape(b * t, -1)[jump_allowed],
+                    c_gold.reshape(-1)[jump_allowed],
                 )
-            if int(allowed.sum().item()) > 0:
-                loss = loss + F.mse_loss(
-                    e_hat.reshape(b * t, -1)[allowed],
-                    e_gold.reshape(b * t, -1)[allowed],
-                )
-                logits = cosine_logits(e_hat.reshape(b * t, -1)[allowed], train_bank)
-                pos = torch.tensor(
-                    [tid_to_bank[int(x)] for x in flat_tgt[allowed].detach().cpu().tolist()],
-                    device=device,
-                    dtype=torch.long,
-                )
-                loss = loss + 0.5 * F.cross_entropy(logits, pos)
+            loss = loss + F.mse_loss(
+                e_hat.reshape(b * t, -1)[allowed],
+                e_gold.reshape(b * t, -1)[allowed],
+            )
+            logits = cosine_logits(e_hat.reshape(b * t, -1)[allowed], train_bank)
+            pos = torch.tensor(
+                [tid_to_bank[int(x)] for x in flat_tgt[allowed].detach().cpu().tolist()],
+                device=device,
+                dtype=torch.long,
+            )
+            loss = loss + 0.5 * F.cross_entropy(logits, pos)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -531,6 +530,8 @@ def eval_open(
         "seen_n": seen_n,
         "chance": chance,
         "holdout_minus_chance": hold_ok / max(hold_n, 1) - chance,
+        # Trivial Bayes/rotate rule on this task: always (c, s+1)
+        "rotate_rule_holdout_acc": float("nan"),  # filled by caller if available
     }
 
 
@@ -584,6 +585,22 @@ METHOD_LATTICE = {
 }
 
 
+def rotate_rule_holdout_acc(
+    seqs: torch.Tensor, holdout: set[int], n_slots: int
+) -> float:
+    """Trivial rule: always predict same cluster, slot+1."""
+    inp, tgt = seqs[:, :-1], seqs[:, 1:]
+    c = inp // n_slots
+    s = inp % n_slots
+    pred = c * n_slots + ((s + 1) % n_slots)
+    gold = tgt.reshape(-1)
+    pred_f = pred.reshape(-1)
+    hold_m = torch.tensor([int(g) in holdout for g in gold.tolist()], dtype=torch.bool)
+    if int(hold_m.sum().item()) == 0:
+        return float("nan")
+    return float((pred_f[hold_m] == gold[hold_m]).float().mean().item())
+
+
 def run_one(method: str, cfg: Scale, seed: int, device: torch.device) -> dict[str, Any]:
     set_seed(seed)
     world = make_synthetic_world(cfg.n_clusters, cfg.n_slots, cfg.feature_dim, seed=seed)
@@ -608,6 +625,7 @@ def run_one(method: str, cfg: Scale, seed: int, device: torch.device) -> dict[st
         seed + 707,
         forbidden_targets=None,
     )
+    rot_hold = rotate_rule_holdout_acc(test_seq, holdout, cfg.n_slots)
 
     out: dict[str, Any] = {
         "method": method,
@@ -615,6 +633,7 @@ def run_one(method: str, cfg: Scale, seed: int, device: torch.device) -> dict[st
         "seed": seed,
         "n_holdout": len(holdout),
         "n_train_tokens": len(train_ids),
+        "rotate_rule_holdout_acc": rot_hold,
     }
 
     if method.startswith("open_"):
@@ -645,6 +664,8 @@ def run_one(method: str, cfg: Scale, seed: int, device: torch.device) -> dict[st
         metrics = eval_closed(model, lattice, test_seq, out_ids, holdout, device)
 
     out.update(metrics)
+    out["rotate_rule_holdout_acc"] = rot_hold
+    out["holdout_minus_rotate"] = float(out["holdout_acc"] - rot_hold)
     return out
 
 
@@ -661,6 +682,8 @@ def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
             "holdout_minus_chance",
             "holdout_factor_acc",
             "seen_factor_acc",
+            "rotate_rule_holdout_acc",
+            "holdout_minus_rotate",
         ):
             vals = [float(r[m]) for r in rows if r.get(m) is not None and r[m] == r[m]]
             if vals:
@@ -750,8 +773,26 @@ def verdict(summary: dict[str, Any]) -> dict[str, Any]:
         }
     )
 
+    # Audit: holdout accuracy must beat the rotate/Bayes rule, not just chance
+    beats_rotate = []
+    for method in ("open_true", "open_residual", "open_hybrid"):
+        for key, entry in summary["by_scale_method"].items():
+            if not key.endswith("/" + method):
+                continue
+            m = entry["metrics"].get("holdout_minus_rotate")
+            if m and m["ci95_low"] > 0.05:
+                beats_rotate.append(key)
+    claims.append(
+        {
+            "claim": "open factor models beat rotate/Bayes holdout (Δ CI_low>0.05)",
+            "supported": bool(beats_rotate),
+            "supported_by": beats_rotate,
+        }
+    )
+
     n = sum(1 for c in claims if c["supported"])
-    if n >= 7:
+    # Never auto-SUPPORT without beating the rotate ceiling on holdout
+    if n >= 8 and beats_rotate:
         overall = "NEVER_SEEN_ANSWERS_SUPPORTED"
     elif n >= 3:
         overall = "NEVER_SEEN_ANSWERS_MIXED"
@@ -823,6 +864,7 @@ def main() -> None:
                 print(
                     f"  holdout={r['holdout_acc']:.3f} seen={r['seen_acc']:.3f} "
                     f"chance={r['chance']:.3f} Δ={r['holdout_minus_chance']:.3f} "
+                    f"vs_rot={r.get('holdout_minus_rotate', float('nan')):.3f} "
                     f"hold_fac={r.get('holdout_factor_acc', float('nan')):.3f}"
                 )
 

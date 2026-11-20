@@ -443,8 +443,24 @@ def verdict(summary: dict[str, Any]) -> dict[str, Any]:
         claims.append({"claim": f"{method} LM not significantly worse than continuous", "supported": bool(matches_cont), "supported_by": matches_cont})
         claims.append({"claim": f"{method} recovers structure (clus+slot_perm >0.5)", "supported": bool(struct_ok), "supported_by": struct_ok})
 
+    # Require beating the rotate/Bayes ceiling on at least one scale, else MIXED max
+    beats_rotate = []
+    for key, entry in summary["by_scale_method"].items():
+        if not any(key.endswith("/" + m) for m in TOKENIZER_METHODS):
+            continue
+        m = entry["metrics"].get("lm_minus_rotate")
+        if m and m["ci95_low"] > 0:
+            beats_rotate.append(key)
+    claims.append(
+        {
+            "claim": "tokenizer LM beats rotate/Bayes ceiling (CI_low>0)",
+            "supported": bool(beats_rotate),
+            "supported_by": beats_rotate,
+        }
+    )
     n = sum(1 for c in claims if c["supported"])
-    if n >= 9:
+    # Never auto-PASS without beating rotate ceiling (audit)
+    if n >= 10 and beats_rotate:
         overall = "SHARED_SLOTS_PASS_HARD_LM"
     elif n >= 5:
         overall = "SHARED_SLOTS_MIXED_HARD_LM"
