@@ -1,0 +1,1039 @@
+{
+  "title": "Unsupervised OOD / compositional Slotform test",
+  "question": "Can early layers develop clusters/embeddings for tokens (cluster\u00d7slot pairs) never seen in training?",
+  "config": {
+    "scales": [
+      {
+        "name": "S",
+        "n_clusters": 8,
+        "n_slots": 5,
+        "feature_dim": 32,
+        "hidden_dim": 64,
+        "embed_dim": 32,
+        "n_axes": 5,
+        "n_options": 5,
+        "steps": 1000,
+        "lm_epochs": 6,
+        "holdout_frac": 0.25,
+        "noise": 0.12,
+        "lr": 0.002,
+        "batch_size": 128,
+        "seq_len": 24
+      },
+      {
+        "name": "M",
+        "n_clusters": 24,
+        "n_slots": 5,
+        "feature_dim": 64,
+        "hidden_dim": 128,
+        "embed_dim": 64,
+        "n_axes": 5,
+        "n_options": 5,
+        "steps": 1600,
+        "lm_epochs": 8,
+        "holdout_frac": 0.25,
+        "noise": 0.15,
+        "lr": 0.002,
+        "batch_size": 128,
+        "seq_len": 24
+      }
+    ],
+    "methods": [
+      "continuous",
+      "flat_codebook",
+      "slotform_unsupervised"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "holdout": "25% of (c,s) pairs never trained as classes"
+  },
+  "runs": [
+    {
+      "method": "continuous",
+      "scale": "S",
+      "seed": 0,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.97802734375,
+      "holdout_nn_share_cluster": 0.7,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 5.6,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 1.0,
+      "lm_seen_acc": 0.65845787525177,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 3.7803733348846436
+    },
+    {
+      "method": "continuous",
+      "scale": "S",
+      "seed": 1,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.97607421875,
+      "holdout_nn_share_cluster": 0.6,
+      "holdout_nn_share_slot": 0.2,
+      "holdout_lift_cluster": 4.8,
+      "holdout_lift_slot": 1.0,
+      "holdout_arith_acc": 1.0,
+      "lm_seen_acc": 0.6466541886329651,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 3.722496747970581
+    },
+    {
+      "method": "continuous",
+      "scale": "S",
+      "seed": 2,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.97216796875,
+      "holdout_nn_share_cluster": 0.6,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 4.8,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 1.0,
+      "lm_seen_acc": 0.5788043737411499,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 3.759376049041748
+    },
+    {
+      "method": "flat_codebook",
+      "scale": "S",
+      "seed": 0,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.396484375,
+      "holdout_nn_share_cluster": 1.0,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 8.0,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 0.5,
+      "lm_seen_acc": 0.318359375,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 4.239092588424683
+    },
+    {
+      "method": "flat_codebook",
+      "scale": "S",
+      "seed": 1,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.38525390625,
+      "holdout_nn_share_cluster": 0.8,
+      "holdout_nn_share_slot": 0.1,
+      "holdout_lift_cluster": 6.4,
+      "holdout_lift_slot": 0.5,
+      "holdout_arith_acc": 0.6,
+      "lm_seen_acc": 0.3120754063129425,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 4.326197385787964
+    },
+    {
+      "method": "flat_codebook",
+      "scale": "S",
+      "seed": 2,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.38232421875,
+      "holdout_nn_share_cluster": 0.9,
+      "holdout_nn_share_slot": 0.1,
+      "holdout_lift_cluster": 7.2,
+      "holdout_lift_slot": 0.5,
+      "holdout_arith_acc": 0.2,
+      "lm_seen_acc": 0.2562839686870575,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 4.292507886886597
+    },
+    {
+      "method": "slotform_unsupervised",
+      "scale": "S",
+      "seed": 0,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.90380859375,
+      "holdout_nn_share_cluster": 0.7,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 5.6,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 0.5,
+      "lm_seen_acc": 0.637822687625885,
+      "cluster_acc_hungarian_full": 0.725,
+      "cluster_acc_hungarian_holdout": 0.7,
+      "n_clusters_used": 7,
+      "diagonal_rate_full": 0.0,
+      "diagonal_rate_holdout": 0.0,
+      "wall_seconds": 5.683488368988037
+    },
+    {
+      "method": "slotform_unsupervised",
+      "scale": "S",
+      "seed": 1,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.90185546875,
+      "holdout_nn_share_cluster": 0.6,
+      "holdout_nn_share_slot": 0.1,
+      "holdout_lift_cluster": 4.8,
+      "holdout_lift_slot": 0.5,
+      "holdout_arith_acc": 0.9,
+      "lm_seen_acc": 0.59816575050354,
+      "cluster_acc_hungarian_full": 0.5,
+      "cluster_acc_hungarian_holdout": 0.5,
+      "n_clusters_used": 7,
+      "diagonal_rate_full": 0.0,
+      "diagonal_rate_holdout": 0.0,
+      "wall_seconds": 5.255088806152344
+    },
+    {
+      "method": "slotform_unsupervised",
+      "scale": "S",
+      "seed": 2,
+      "n_seen": 30,
+      "n_hold": 10,
+      "seen_token_acc": 0.9033203125,
+      "holdout_nn_share_cluster": 0.9,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 7.2,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 0.7,
+      "lm_seen_acc": 0.55638587474823,
+      "cluster_acc_hungarian_full": 0.625,
+      "cluster_acc_hungarian_holdout": 0.8,
+      "n_clusters_used": 7,
+      "diagonal_rate_full": 0.0,
+      "diagonal_rate_holdout": 0.0,
+      "wall_seconds": 5.230226993560791
+    },
+    {
+      "method": "continuous",
+      "scale": "M",
+      "seed": 0,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.93505859375,
+      "holdout_nn_share_cluster": 0.5,
+      "holdout_nn_share_slot": 0.43333333333333335,
+      "holdout_lift_cluster": 12.0,
+      "holdout_lift_slot": 2.1666666666666665,
+      "holdout_arith_acc": 1.0,
+      "lm_seen_acc": 0.6482676863670349,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 6.903936386108398
+    },
+    {
+      "method": "continuous",
+      "scale": "M",
+      "seed": 1,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.93505859375,
+      "holdout_nn_share_cluster": 0.36666666666666664,
+      "holdout_nn_share_slot": 0.5666666666666667,
+      "holdout_lift_cluster": 8.8,
+      "holdout_lift_slot": 2.833333333333333,
+      "holdout_arith_acc": 1.0,
+      "lm_seen_acc": 0.6094599366188049,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 6.823932647705078
+    },
+    {
+      "method": "continuous",
+      "scale": "M",
+      "seed": 2,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.92626953125,
+      "holdout_nn_share_cluster": 0.5333333333333333,
+      "holdout_nn_share_slot": 0.4666666666666667,
+      "holdout_lift_cluster": 12.8,
+      "holdout_lift_slot": 2.333333333333333,
+      "holdout_arith_acc": 1.0,
+      "lm_seen_acc": 0.6594768762588501,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 6.819998741149902
+    },
+    {
+      "method": "flat_codebook",
+      "scale": "M",
+      "seed": 0,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.31884765625,
+      "holdout_nn_share_cluster": 0.9333333333333333,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 22.400000000000002,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 0.36666666666666664,
+      "lm_seen_acc": 0.29262906312942505,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 10.424478769302368
+    },
+    {
+      "method": "flat_codebook",
+      "scale": "M",
+      "seed": 1,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.35107421875,
+      "holdout_nn_share_cluster": 1.0,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 24.0,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 0.36666666666666664,
+      "lm_seen_acc": 0.330927312374115,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 11.453867435455322
+    },
+    {
+      "method": "flat_codebook",
+      "scale": "M",
+      "seed": 2,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.3125,
+      "holdout_nn_share_cluster": 0.9333333333333333,
+      "holdout_nn_share_slot": 0.0,
+      "holdout_lift_cluster": 22.400000000000002,
+      "holdout_lift_slot": 0.0,
+      "holdout_arith_acc": 0.43333333333333335,
+      "lm_seen_acc": 0.28201428055763245,
+      "cluster_acc_hungarian_full": null,
+      "cluster_acc_hungarian_holdout": null,
+      "n_clusters_used": null,
+      "diagonal_rate_full": null,
+      "wall_seconds": 11.90355134010315
+    },
+    {
+      "method": "slotform_unsupervised",
+      "scale": "M",
+      "seed": 0,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.88330078125,
+      "holdout_nn_share_cluster": 0.6,
+      "holdout_nn_share_slot": 0.23333333333333334,
+      "holdout_lift_cluster": 14.4,
+      "holdout_lift_slot": 1.1666666666666665,
+      "holdout_arith_acc": 0.9666666666666667,
+      "lm_seen_acc": 0.6476732492446899,
+      "cluster_acc_hungarian_full": 0.6083333333333333,
+      "cluster_acc_hungarian_holdout": 0.6666666666666666,
+      "n_clusters_used": 21,
+      "diagonal_rate_full": 0.0,
+      "diagonal_rate_holdout": 0.0,
+      "wall_seconds": 12.057938575744629
+    },
+    {
+      "method": "slotform_unsupervised",
+      "scale": "M",
+      "seed": 1,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.89111328125,
+      "holdout_nn_share_cluster": 0.7333333333333333,
+      "holdout_nn_share_slot": 0.13333333333333333,
+      "holdout_lift_cluster": 17.6,
+      "holdout_lift_slot": 0.6666666666666666,
+      "holdout_arith_acc": 0.9666666666666667,
+      "lm_seen_acc": 0.60962975025177,
+      "cluster_acc_hungarian_full": 0.5583333333333333,
+      "cluster_acc_hungarian_holdout": 0.7666666666666667,
+      "n_clusters_used": 20,
+      "diagonal_rate_full": 0.0,
+      "diagonal_rate_holdout": 0.0,
+      "wall_seconds": 11.691533088684082
+    },
+    {
+      "method": "slotform_unsupervised",
+      "scale": "M",
+      "seed": 2,
+      "n_seen": 90,
+      "n_hold": 30,
+      "seen_token_acc": 0.8740234375,
+      "holdout_nn_share_cluster": 0.7333333333333333,
+      "holdout_nn_share_slot": 0.26666666666666666,
+      "holdout_lift_cluster": 17.6,
+      "holdout_lift_slot": 1.3333333333333333,
+      "holdout_arith_acc": 0.8666666666666667,
+      "lm_seen_acc": 0.658542811870575,
+      "cluster_acc_hungarian_full": 0.6583333333333333,
+      "cluster_acc_hungarian_holdout": 0.7666666666666667,
+      "n_clusters_used": 20,
+      "diagonal_rate_full": 0.0,
+      "diagonal_rate_holdout": 0.0,
+      "wall_seconds": 11.129564762115479
+    }
+  ],
+  "summary": {
+    "by_scale_method": {
+      "M/continuous": {
+        "n_seeds": 3,
+        "metrics": {
+          "seen_token_acc": {
+            "mean": 0.93212890625,
+            "std": 0.005074367600299445,
+            "n": 3,
+            "sem": 0.0029296875000000004,
+            "ci95_low": 0.9195224609375,
+            "ci95_high": 0.9447353515625
+          },
+          "holdout_nn_share_cluster": {
+            "mean": 0.4666666666666666,
+            "std": 0.08819171036881969,
+            "n": 3,
+            "sem": 0.05091750772173156,
+            "ci95_low": 0.24756863094005574,
+            "ci95_high": 0.6857647023932775
+          },
+          "holdout_nn_share_slot": {
+            "mean": 0.48888888888888893,
+            "std": 0.06938886664887108,
+            "n": 3,
+            "sem": 0.04006168083848876,
+            "ci95_low": 0.31650347624087183,
+            "ci95_high": 0.661274301536906
+          },
+          "holdout_lift_cluster": {
+            "mean": 11.200000000000001,
+            "std": 2.116601048851672,
+            "n": 3,
+            "sem": 1.2220201853215573,
+            "ci95_low": 5.94164714256134,
+            "ci95_high": 16.458352857438662
+          },
+          "holdout_lift_slot": {
+            "mean": 2.444444444444444,
+            "std": 0.34694433324435536,
+            "n": 3,
+            "sem": 0.2003084041924438,
+            "ci95_low": 1.5825173812043585,
+            "ci95_high": 3.30637150768453
+          },
+          "holdout_arith_acc": {
+            "mean": 1.0,
+            "std": 0.0,
+            "n": 3,
+            "sem": 0.0,
+            "ci95_low": 1.0,
+            "ci95_high": 1.0
+          },
+          "lm_seen_acc": {
+            "mean": 0.6390681664148966,
+            "std": 0.026246846253432484,
+            "n": 3,
+            "sem": 0.015153623749797967,
+            "ci95_low": 0.5738621234195159,
+            "ci95_high": 0.7042742094102773
+          }
+        }
+      },
+      "M/flat_codebook": {
+        "n_seeds": 3,
+        "metrics": {
+          "seen_token_acc": {
+            "mean": 0.3274739583333333,
+            "std": 0.020683384727067853,
+            "n": 3,
+            "sem": 0.01194155773992522,
+            "ci95_low": 0.2760894353784351,
+            "ci95_high": 0.3788584812882315
+          },
+          "holdout_nn_share_cluster": {
+            "mean": 0.9555555555555556,
+            "std": 0.03849001794597504,
+            "n": 3,
+            "sem": 0.02222222222222222,
+            "ci95_low": 0.8599333333333334,
+            "ci95_high": 1.0511777777777778
+          },
+          "holdout_nn_share_slot": {
+            "mean": 0.0,
+            "std": 0.0,
+            "n": 3,
+            "sem": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0
+          },
+          "holdout_lift_cluster": {
+            "mean": 22.933333333333337,
+            "std": 0.9237604307034,
+            "n": 3,
+            "sem": 0.5333333333333327,
+            "ci95_low": 20.638400000000008,
+            "ci95_high": 25.228266666666666
+          },
+          "holdout_lift_slot": {
+            "mean": 0.0,
+            "std": 0.0,
+            "n": 3,
+            "sem": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0
+          },
+          "holdout_arith_acc": {
+            "mean": 0.38888888888888884,
+            "std": 0.03849001794597508,
+            "n": 3,
+            "sem": 0.02222222222222224,
+            "ci95_low": 0.29326666666666656,
+            "ci95_high": 0.4845111111111111
+          },
+          "lm_seen_acc": {
+            "mean": 0.3018568853537242,
+            "std": 0.02572908272019253,
+            "n": 3,
+            "sem": 0.014854692834505308,
+            "ci95_low": 0.23793714208684785,
+            "ci95_high": 0.3657766286206005
+          }
+        }
+      },
+      "M/slotform_unsupervised": {
+        "n_seeds": 3,
+        "metrics": {
+          "seen_token_acc": {
+            "mean": 0.8828125,
+            "std": 0.00855537864645275,
+            "n": 3,
+            "sem": 0.004939450164548671,
+            "ci95_low": 0.8615580459419471,
+            "ci95_high": 0.9040669540580529
+          },
+          "holdout_nn_share_cluster": {
+            "mean": 0.6888888888888888,
+            "std": 0.07698003589195009,
+            "n": 3,
+            "sem": 0.04444444444444444,
+            "ci95_low": 0.49764444444444433,
+            "ci95_high": 0.8801333333333332
+          },
+          "holdout_nn_share_slot": {
+            "mean": 0.2111111111111111,
+            "std": 0.06938886664887109,
+            "n": 3,
+            "sem": 0.040061680838488774,
+            "ci95_low": 0.03872569846309393,
+            "ci95_high": 0.3834965237591283
+          },
+          "holdout_lift_cluster": {
+            "mean": 16.533333333333335,
+            "std": 1.847520861406803,
+            "n": 3,
+            "sem": 1.066666666666667,
+            "ci95_low": 11.943466666666666,
+            "ci95_high": 21.123200000000004
+          },
+          "holdout_lift_slot": {
+            "mean": 1.0555555555555556,
+            "std": 0.3469443332443554,
+            "n": 3,
+            "sem": 0.20030840419244383,
+            "ci95_low": 0.19362849231546975,
+            "ci95_high": 1.9174826187956415
+          },
+          "holdout_arith_acc": {
+            "mean": 0.9333333333333332,
+            "std": 0.05773502691896257,
+            "n": 3,
+            "sem": 0.03333333333333333,
+            "ci95_low": 0.7898999999999999,
+            "ci95_high": 1.0767666666666666
+          },
+          "lm_seen_acc": {
+            "mean": 0.6386152704556783,
+            "std": 0.025683791270719566,
+            "n": 3,
+            "sem": 0.014828543803960103,
+            "ci95_low": 0.574808046467238,
+            "ci95_high": 0.7024224944441186
+          },
+          "cluster_acc_hungarian_full": {
+            "mean": 0.6083333333333333,
+            "std": 0.04999999999999999,
+            "n": 3,
+            "sem": 0.028867513459481284,
+            "ci95_low": 0.4841164229171853,
+            "ci95_high": 0.7325502437494813
+          },
+          "cluster_acc_hungarian_holdout": {
+            "mean": 0.7333333333333334,
+            "std": 0.05773502691896263,
+            "n": 3,
+            "sem": 0.03333333333333337,
+            "ci95_low": 0.5898999999999999,
+            "ci95_high": 0.8767666666666669
+          },
+          "diagonal_rate_full": {
+            "mean": 0.0,
+            "std": 0.0,
+            "n": 3,
+            "sem": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0
+          }
+        }
+      },
+      "S/continuous": {
+        "n_seeds": 3,
+        "metrics": {
+          "seen_token_acc": {
+            "mean": 0.9754231770833334,
+            "std": 0.002983447718070208,
+            "n": 3,
+            "sem": 0.0017224943431410095,
+            "ci95_low": 0.9680112839247976,
+            "ci95_high": 0.9828350702418691
+          },
+          "holdout_nn_share_cluster": {
+            "mean": 0.6333333333333333,
+            "std": 0.05773502691896257,
+            "n": 3,
+            "sem": 0.03333333333333333,
+            "ci95_low": 0.4899,
+            "ci95_high": 0.7767666666666666
+          },
+          "holdout_nn_share_slot": {
+            "mean": 0.06666666666666667,
+            "std": 0.11547005383792516,
+            "n": 3,
+            "sem": 0.06666666666666668,
+            "ci95_low": -0.22020000000000006,
+            "ci95_high": 0.35353333333333337
+          },
+          "holdout_lift_cluster": {
+            "mean": 5.066666666666666,
+            "std": 0.46188021535170054,
+            "n": 3,
+            "sem": 0.26666666666666666,
+            "ci95_low": 3.9192,
+            "ci95_high": 6.214133333333333
+          },
+          "holdout_lift_slot": {
+            "mean": 0.3333333333333333,
+            "std": 0.5773502691896258,
+            "n": 3,
+            "sem": 0.33333333333333337,
+            "ci95_low": -1.1010000000000002,
+            "ci95_high": 1.7676666666666667
+          },
+          "holdout_arith_acc": {
+            "mean": 1.0,
+            "std": 0.0,
+            "n": 3,
+            "sem": 0.0,
+            "ci95_low": 1.0,
+            "ci95_high": 1.0
+          },
+          "lm_seen_acc": {
+            "mean": 0.627972145875295,
+            "std": 0.042987604224068485,
+            "n": 3,
+            "sem": 0.024818904870583035,
+            "ci95_low": 0.5211763982171762,
+            "ci95_high": 0.7347678935334139
+          }
+        }
+      },
+      "S/flat_codebook": {
+        "n_seeds": 3,
+        "metrics": {
+          "seen_token_acc": {
+            "mean": 0.3880208333333333,
+            "std": 0.007474584963024111,
+            "n": 3,
+            "sem": 0.0043154536404827,
+            "ci95_low": 0.36945143631833627,
+            "ci95_high": 0.40659023034833036
+          },
+          "holdout_nn_share_cluster": {
+            "mean": 0.9,
+            "std": 0.09999999999999998,
+            "n": 3,
+            "sem": 0.05773502691896257,
+            "ci95_low": 0.6515661791677041,
+            "ci95_high": 1.148433820832296
+          },
+          "holdout_nn_share_slot": {
+            "mean": 0.06666666666666667,
+            "std": 0.05773502691896258,
+            "n": 3,
+            "sem": 0.03333333333333334,
+            "ci95_low": -0.07676666666666669,
+            "ci95_high": 0.2101
+          },
+          "holdout_lift_cluster": {
+            "mean": 7.2,
+            "std": 0.7999999999999998,
+            "n": 3,
+            "sem": 0.46188021535170054,
+            "ci95_low": 5.212529433341633,
+            "ci95_high": 9.187470566658368
+          },
+          "holdout_lift_slot": {
+            "mean": 0.3333333333333333,
+            "std": 0.2886751345948129,
+            "n": 3,
+            "sem": 0.16666666666666669,
+            "ci95_low": -0.3838333333333334,
+            "ci95_high": 1.0505
+          },
+          "holdout_arith_acc": {
+            "mean": 0.43333333333333335,
+            "std": 0.20816659994661327,
+            "n": 3,
+            "sem": 0.12018504251546631,
+            "ci95_low": -0.08382290461071817,
+            "ci95_high": 0.9504895712773849
+          },
+          "lm_seen_acc": {
+            "mean": 0.2955729166666667,
+            "std": 0.0341699888882526,
+            "n": 3,
+            "sem": 0.01972805228283916,
+            "ci95_low": 0.21068310769360976,
+            "ci95_high": 0.3804627256397236
+          }
+        }
+      },
+      "S/slotform_unsupervised": {
+        "n_seeds": 3,
+        "metrics": {
+          "seen_token_acc": {
+            "mean": 0.9029947916666666,
+            "std": 0.0010164384763018228,
+            "n": 3,
+            "sem": 0.0005868410279075505,
+            "ci95_low": 0.9004696147235804,
+            "ci95_high": 0.9055199686097528
+          },
+          "holdout_nn_share_cluster": {
+            "mean": 0.7333333333333334,
+            "std": 0.1527525231651947,
+            "n": 3,
+            "sem": 0.0881917103688197,
+            "ci95_low": 0.3538444036163022,
+            "ci95_high": 1.1128222630503646
+          },
+          "holdout_nn_share_slot": {
+            "mean": 0.03333333333333333,
+            "std": 0.05773502691896258,
+            "n": 3,
+            "sem": 0.03333333333333334,
+            "ci95_low": -0.11010000000000003,
+            "ci95_high": 0.17676666666666668
+          },
+          "holdout_lift_cluster": {
+            "mean": 5.866666666666667,
+            "std": 1.2220201853215575,
+            "n": 3,
+            "sem": 0.7055336829505576,
+            "ci95_low": 2.8307552289304176,
+            "ci95_high": 8.902578104402917
+          },
+          "holdout_lift_slot": {
+            "mean": 0.16666666666666666,
+            "std": 0.2886751345948129,
+            "n": 3,
+            "sem": 0.16666666666666669,
+            "ci95_low": -0.5505000000000001,
+            "ci95_high": 0.8838333333333334
+          },
+          "holdout_arith_acc": {
+            "mean": 0.7000000000000001,
+            "std": 0.2,
+            "n": 3,
+            "sem": 0.11547005383792516,
+            "ci95_low": 0.2031323583354081,
+            "ci95_high": 1.196867641664592
+          },
+          "lm_seen_acc": {
+            "mean": 0.5974581042925516,
+            "std": 0.040723018003182114,
+            "n": 3,
+            "sem": 0.02351144540635117,
+            "ci95_low": 0.49628835470902255,
+            "ci95_high": 0.6986278538760807
+          },
+          "cluster_acc_hungarian_full": {
+            "mean": 0.6166666666666667,
+            "std": 0.11273124382057234,
+            "n": 3,
+            "sem": 0.06508541396588878,
+            "ci95_low": 0.33660413037144726,
+            "ci95_high": 0.8967292029618861
+          },
+          "cluster_acc_hungarian_holdout": {
+            "mean": 0.6666666666666666,
+            "std": 0.1527525231651947,
+            "n": 3,
+            "sem": 0.0881917103688197,
+            "ci95_low": 0.28717773694963544,
+            "ci95_high": 1.0461555963836977
+          },
+          "diagonal_rate_full": {
+            "mean": 0.0,
+            "std": 0.0,
+            "n": 3,
+            "sem": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0
+          }
+        }
+      }
+    },
+    "pairwise": [
+      {
+        "scale": "M",
+        "treatment": "slotform_unsupervised",
+        "control": "continuous",
+        "metric": "holdout_nn_share_cluster",
+        "n": 3,
+        "mean_diff": 0.22222222222222218,
+        "t": 2.857142857142856,
+        "df": 2,
+        "p_value": 0.10377857010355829,
+        "cohens_d": 1.6495721976846445,
+        "significant_0_05": false,
+        "treatment_mean": 0.6888888888888888,
+        "control_mean": 0.4666666666666666
+      },
+      {
+        "scale": "M",
+        "treatment": "slotform_unsupervised",
+        "control": "continuous",
+        "metric": "holdout_nn_share_slot",
+        "n": 3,
+        "mean_diff": -0.2777777777777778,
+        "t": -3.5714285714285707,
+        "df": 2,
+        "p_value": 0.07023999586799778,
+        "cohens_d": -2.0619652471058063,
+        "significant_0_05": false,
+        "treatment_mean": 0.2111111111111111,
+        "control_mean": 0.48888888888888893
+      },
+      {
+        "scale": "M",
+        "treatment": "slotform_unsupervised",
+        "control": "continuous",
+        "metric": "holdout_arith_acc",
+        "n": 3,
+        "mean_diff": -0.06666666666666665,
+        "t": -1.9999999999999996,
+        "df": 2,
+        "p_value": 0.18350341907227397,
+        "cohens_d": -1.1547005383792515,
+        "significant_0_05": false,
+        "treatment_mean": 0.9333333333333332,
+        "control_mean": 1.0
+      },
+      {
+        "scale": "M",
+        "treatment": "slotform_unsupervised",
+        "control": "flat_codebook",
+        "metric": "holdout_nn_share_cluster",
+        "n": 3,
+        "mean_diff": -0.2666666666666667,
+        "t": -6.928203230275512,
+        "df": 2,
+        "p_value": 0.020204102886728803,
+        "cohens_d": -4.000000000000002,
+        "significant_0_05": true,
+        "treatment_mean": 0.6888888888888888,
+        "control_mean": 0.9555555555555556
+      },
+      {
+        "scale": "M",
+        "treatment": "slotform_unsupervised",
+        "control": "flat_codebook",
+        "metric": "holdout_nn_share_slot",
+        "n": 3,
+        "mean_diff": 0.2111111111111111,
+        "t": 5.269651864139676,
+        "df": 2,
+        "p_value": 0.034175721226836986,
+        "cohens_d": 3.0424349222966556,
+        "significant_0_05": true,
+        "treatment_mean": 0.2111111111111111,
+        "control_mean": 0.0
+      },
+      {
+        "scale": "M",
+        "treatment": "slotform_unsupervised",
+        "control": "flat_codebook",
+        "metric": "holdout_arith_acc",
+        "n": 3,
+        "mean_diff": 0.5444444444444445,
+        "t": 9.799999999999995,
+        "df": 2,
+        "p_value": 0.010252475022698437,
+        "cohens_d": 5.65803263805833,
+        "significant_0_05": true,
+        "treatment_mean": 0.9333333333333332,
+        "control_mean": 0.38888888888888884
+      },
+      {
+        "scale": "S",
+        "treatment": "slotform_unsupervised",
+        "control": "continuous",
+        "metric": "holdout_nn_share_cluster",
+        "n": 3,
+        "mean_diff": 0.10000000000000002,
+        "t": 1.0,
+        "df": 2,
+        "p_value": 0.4226497308103747,
+        "cohens_d": 0.5773502691896257,
+        "significant_0_05": false,
+        "treatment_mean": 0.7333333333333334,
+        "control_mean": 0.6333333333333333
+      },
+      {
+        "scale": "S",
+        "treatment": "slotform_unsupervised",
+        "control": "continuous",
+        "metric": "holdout_nn_share_slot",
+        "n": 3,
+        "mean_diff": -0.03333333333333333,
+        "t": -0.9999999999999998,
+        "df": 2,
+        "p_value": 0.42264973081037427,
+        "cohens_d": -0.5773502691896257,
+        "significant_0_05": false,
+        "treatment_mean": 0.03333333333333333,
+        "control_mean": 0.06666666666666667
+      },
+      {
+        "scale": "S",
+        "treatment": "slotform_unsupervised",
+        "control": "continuous",
+        "metric": "holdout_arith_acc",
+        "n": 3,
+        "mean_diff": -0.3,
+        "t": -2.5980762113533156,
+        "df": 2,
+        "p_value": 0.12168993434632025,
+        "cohens_d": -1.4999999999999998,
+        "significant_0_05": false,
+        "treatment_mean": 0.7000000000000001,
+        "control_mean": 1.0
+      },
+      {
+        "scale": "S",
+        "treatment": "slotform_unsupervised",
+        "control": "flat_codebook",
+        "metric": "holdout_nn_share_cluster",
+        "n": 3,
+        "mean_diff": -0.1666666666666667,
+        "t": -1.8898223650461363,
+        "df": 2,
+        "p_value": 0.1993592309745642,
+        "cohens_d": -1.091089451179962,
+        "significant_0_05": false,
+        "treatment_mean": 0.7333333333333334,
+        "control_mean": 0.9
+      },
+      {
+        "scale": "S",
+        "treatment": "slotform_unsupervised",
+        "control": "flat_codebook",
+        "metric": "holdout_nn_share_slot",
+        "n": 3,
+        "mean_diff": -0.03333333333333333,
+        "t": -0.9999999999999998,
+        "df": 2,
+        "p_value": 0.42264973081037427,
+        "cohens_d": -0.5773502691896257,
+        "significant_0_05": false,
+        "treatment_mean": 0.03333333333333333,
+        "control_mean": 0.06666666666666667
+      },
+      {
+        "scale": "S",
+        "treatment": "slotform_unsupervised",
+        "control": "flat_codebook",
+        "metric": "holdout_arith_acc",
+        "n": 3,
+        "mean_diff": 0.26666666666666666,
+        "t": 1.835325870964494,
+        "df": 2,
+        "p_value": 0.207881965618661,
+        "cohens_d": 1.059625885652035,
+        "significant_0_05": false,
+        "treatment_mean": 0.7000000000000001,
+        "control_mean": 0.43333333333333335
+      }
+    ]
+  },
+  "verdict": {
+    "overall": "UNSUPERVISED_OOD_MIXED",
+    "claims": [
+      {
+        "claim": "Unsupervised Slotform: held-out tokens NN-match true cluster above chance (lift CI>1)",
+        "supported": true,
+        "supported_by": [
+          "M/slotform_unsupervised",
+          "S/slotform_unsupervised"
+        ]
+      },
+      {
+        "claim": "Unsupervised Slotform: held-out tokens NN-match true slot above chance (lift CI>1)",
+        "supported": false,
+        "supported_by": []
+      },
+      {
+        "claim": "Held-out compositional arithmetic (cluster+slot proto) prefers true slot (CI>0.55)",
+        "supported": true,
+        "supported_by": [
+          "M/slotform_unsupervised"
+        ]
+      },
+      {
+        "claim": "Significant holdout-cluster NN win vs continuous/flat",
+        "supported": false,
+        "supported_by": []
+      }
+    ],
+    "note": "This tests whether unsupervised early layers organize held-out tokens by cluster/slot structure \u2014 i.e. invent usable structure for unseen (c,s) pairs."
+  },
+  "elapsed_seconds": 129.51042413711548,
+  "clarification": {
+    "prior_statement": "Earlier 'unsupervised failed' meant: failed to learn the intended diagonal shared-slot codes \u2014 NOT that it created no embeddings at all.",
+    "embeddings_vs_geometry": "Unsupervised Slotform still invents discrete embeddings that recover seen tokens; the open question is whether early clustering generalizes to unseen (c,s) combinations."
+  }
+}
