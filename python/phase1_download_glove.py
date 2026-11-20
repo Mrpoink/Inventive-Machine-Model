@@ -16,7 +16,17 @@ import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
-URL = "https://nlp.stanford.edu/data/glove.6B.zip"
+URLS = [
+    "https://nlp.stanford.edu/data/glove.6B.zip",
+    # Hugging Face mirror of the same Stanford zip
+    "https://huggingface.co/stanfordnlp/glove/resolve/main/glove.6B.zip",
+]
+
+
+def _download(url: str) -> bytes:
+    print(f"Trying {url} …")
+    with urlopen(url, timeout=600) as resp:
+        return resp.read()
 
 
 def main() -> None:
@@ -33,9 +43,17 @@ def main() -> None:
     if target.exists() and target.stat().st_size > 1_000_000:
         print(f"Already present: {target}")
         return
-    print(f"Downloading {URL} …")
-    with urlopen(URL, timeout=600) as resp:
-        data = resp.read()
+    data = None
+    last_err: Exception | None = None
+    for url in URLS:
+        try:
+            data = _download(url)
+            break
+        except Exception as e:  # noqa: BLE001 — try next mirror
+            last_err = e
+            print(f"  failed: {e}")
+    if data is None:
+        raise SystemExit(f"All downloads failed. Last error: {last_err}")
     print(f"Downloaded {len(data) / 1e6:.1f} MB; extracting glove.6B.{args.dim}d.txt …")
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
         name = f"glove.6B.{args.dim}d.txt"
