@@ -219,3 +219,92 @@ class FlatKMeansTokenizer:
     def compose_from_ids(self, ids: np.ndarray) -> np.ndarray:
         assert self.codebook is not None
         return self.codebook[ids]
+
+
+@dataclass
+class HybridEncodeResult:
+    cluster: np.ndarray
+    radial: np.ndarray
+    direction: np.ndarray
+    slot: np.ndarray  # flattened = radial * n_dir + direction
+    embedding: np.ndarray
+    residual: np.ndarray
+    distance: np.ndarray
+
+
+class HybridRadialResidualTokenizer:
+    """
+    Hybrid: radial typicality + shared residual direction.
+
+    e = μ_c + σ_radial[r] + δ_dir[d]
+
+    Slot index for discrete coding: flat = r * n_dir + d
+    (keeps shared formal positions; radial ranks typicality, δ separates directions).
+    """
+
+    def __init__(self, n_clusters: int, n_radial: int = 5, n_dir: int = 5):
+        self.n_clusters = n_clusters
+        self.n_radial = n_radial
+        self.n_dir = n_dir
+        self.n_slots = n_radial * n_dir
+        self.mu: np.ndarray | None = None
+        self.sigma_radial: np.ndarray | None = None
+        self.delta: np.ndarray | None = None
+        self.thresholds: np.ndarray | None = None
+
+    def fit(self, x: np.ndarray, seed: int = 0) -> "HybridRadialResidualTokenizer":
+        x = x.astype(np.float32)
+        self.mu, labels = _kmeans(x, self.n_clusters, seed=seed)
+        resid = x - self.mu[labels]
+        dist = np.linalg.norm(resid, axis=1)
+        qs = np.linspace(0, 1, self.n_radial + 1)[1:]
+        self.thresholds = np.quantile(dist, qs).astype(np.float32)
+        for i in range(1, len(self.thresholds)):
+            if self.thresholds[i] <= self.thresholds[i - 1]:
+                self.thresholds[i] = self.thresholds[i - 1] + 1e-6
+        radial = np.digitize(dist, self.thresholds[:-1], right=False)
+        radial = np.clip(radial, 0, self.n_radial - 1)
+        self.sigma_radial = np.zeros((self.n_radial, x.shape[1]), dtype=np.float32)
+        for r in range(self.n_radial):
+            mask = radial == r
+            if mask.any():
+                self.sigma_radial[r] = resid[mask].mean(axis=0)
+            else:
+                self.sigma_radial[r] = resid.mean(axis=0) * ((r + 0.5) / self.n_radial)
+        # Residual after radial prototype
+        after = resid - self.sigma_radial[radial]
+        self.delta, _ = _kmeans(after, self.n_dir, seed=seed + 2)
+        return self
+
+    def _radial_from_dist(self, dist: np.ndarray) -> np.ndarray:
+        assert self.thresholds is not None
+        radial = np.digitize(dist, self.thresholds[:-1], right=False)
+        return np.clip(radial, 0, self.n_radial - 1).astype(np.int64)
+
+    def encode(self, x: np.ndarray) -> HybridEncodeResult:
+        assert self.mu is not None and self.sigma_radial is not None and self.delta is not None
+        x = x.astype(np.float32)
+        d2 = ((x[:, None, :] - self.mu[None, :, :]) ** 2).sum(axis=2)
+        c = d2.argmin(axis=1)
+        resid = x - self.mu[c]
+        dist = np.linalg.norm(resid, axis=1)
+        radial = self._radial_from_dist(dist)
+        after = resid - self.sigma_radial[radial]
+        r2 = ((after[:, None, :] - self.delta[None, :, :]) ** 2).sum(axis=2)
+        direction = r2.argmin(axis=1)
+        emb = self.mu[c] + self.sigma_radial[radial] + self.delta[direction]
+        flat = radial * self.n_dir + direction
+        return HybridEncodeResult(c, radial, direction, flat, emb, resid, dist)
+
+    def compose(
+        self, clusters: np.ndarray, radial: np.ndarray, direction: np.ndarray
+    ) -> np.ndarray:
+        assert self.mu is not None and self.sigma_radial is not None and self.delta is not None
+        return self.mu[clusters] + self.sigma_radial[radial] + self.delta[direction]
+
+    def spawn_cluster(self, center: np.ndarray) -> int:
+        assert self.mu is not None
+        center = center.astype(np.float32).reshape(1, -1)
+        self.mu = np.concatenate([self.mu, center], axis=0)
+        self.n_clusters = int(self.mu.shape[0])
+        return self.n_clusters - 1
