@@ -42,6 +42,14 @@ export function SlotTable({ results, selectedCluster }: Props) {
       </div>
 
       <div className="overflow-x-auto border border-[var(--ink-line)]">
+        <div
+          className="border-b border-[var(--ink-line)] bg-black/20 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ember)]"
+          data-testid="slot-table-filter"
+        >
+          {selectedCluster === "all"
+            ? `Token table · ${points.length} rows`
+            : `Token table · cluster C${selectedCluster} · ${points.length} rows`}
+        </div>
         <table className="min-w-full text-left text-sm">
           <thead className="bg-black/30 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
             <tr>

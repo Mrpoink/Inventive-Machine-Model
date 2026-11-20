@@ -143,7 +143,7 @@ export function DemoApp({ results }: Props) {
             </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap gap-2">
+          <div className="mt-10 flex flex-wrap items-center gap-2">
             <FilterChip
               active={clusterFilter === "all"}
               onClick={() => setClusterFilter("all")}
@@ -158,6 +158,17 @@ export function DemoApp({ results }: Props) {
                 color={CLUSTER_COLORS[c % CLUSTER_COLORS.length]}
               />
             ))}
+            <p
+              className="w-full font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ember)] sm:ml-2 sm:w-auto"
+              data-testid="cluster-filter-status"
+            >
+              {clusterFilter === "all"
+                ? `Showing all ${results.points.length} tokens`
+                : `Showing cluster C${clusterFilter} · ${
+                    results.points.filter((p) => p.true_cluster === clusterFilter)
+                      .length
+                  } tokens`}
+            </p>
           </div>
 
           <div className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -266,6 +277,7 @@ function FilterChip({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={[
         "inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition",
         active
