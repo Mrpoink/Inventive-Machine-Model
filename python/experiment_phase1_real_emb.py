@@ -1353,6 +1353,65 @@ def main() -> None:
     best_seen = max((summary[a]["seen_acc"]["mean"] for a in summary), default=0.0)
     task_ok = best_seen >= max(0.25, 0.5 * nn_base) if args.walk == "det_nn" else best_seen > 0.05
 
+    # Phase 1.5 claims (PHASE1_NEXT.md) — score vs flat / tied separately from raw_dist
+    flat_h = mean_of("flat_untied", "holdout_acc")
+    tied_h = mean_of("tied_ce", "holdout_acc")
+    raw_h = mean_of("raw_dist", "holdout_acc")
+    lat_h = mean_of("lattice_A", "holdout_acc")
+    lat_addr = mean_of("lattice_A", "addr_holdout_acc")
+    c1 = ("flat_untied" not in summary) or (flat_h == flat_h and flat_h <= 0.02)
+    c2 = ("tied_ce" not in summary) or (tied_h == tied_h and tied_h >= 0.40)
+    c3 = (
+        "raw_dist" in summary
+        and "tied_ce" in summary
+        and raw_h == raw_h
+        and tied_h == tied_h
+        and raw_h >= tied_h + 0.05
+    )
+    c4 = (
+        "lattice_A" in summary
+        and lat_h == lat_h
+        and lat_h >= 0.60
+        and (lat_addr != lat_addr or lat_addr >= 0.75)  # nan addr → skip addr part
+    )
+    if "lattice_A" in summary and lat_addr == lat_addr:
+        c4 = lat_h >= 0.60 and lat_addr >= 0.75
+    c5 = (
+        "lattice_A" in summary
+        and "flat_untied" in summary
+        and lat_h == lat_h
+        and flat_h == flat_h
+        and lat_h >= flat_h + 0.50
+    )
+    c6 = (
+        "lattice_A" in summary
+        and "tied_ce" in summary
+        and lat_h == lat_h
+        and tied_h == tied_h
+        and lat_h >= tied_h + 0.02
+    )
+    c7 = (
+        "lattice_A" in summary
+        and "raw_dist" in summary
+        and lat_h == lat_h
+        and raw_h == raw_h
+        and lat_h >= raw_h + 0.02
+    )
+    if c7:
+        p15 = "P15_IDEAS_BEAT_RAW"
+    elif c6 and c1 and c4:
+        p15 = "P15_IDEAS_BEAT_TIED"
+    elif c1 and c4 and c5:
+        p15 = "P15_BASELINE_TABLE_OK"
+    elif task_ok:
+        p15 = "P15_PARTIAL"
+    else:
+        p15 = "P15_FAIL"
+    if c3 and not c7 and task_ok:
+        p15_probe = "P15_RAW_WINS_PROBE"
+    else:
+        p15_probe = "P15_PROBE_MIXED"
+
     claims = [
         {
             "claim": "1.1 codebook coverage mean>0.3 OR V large",
@@ -1374,6 +1433,13 @@ def main() -> None:
             "supported": bool(ideas_beat_mrr),
             "stronger_control": stronger_ctrl_mrr,
         },
+        {"claim": "C1 flat_untied hold≤0.02 (plague)", "supported": bool(c1)},
+        {"claim": "C2 tied_ce hold≥0.40", "supported": bool(c2)},
+        {"claim": "C3 raw_dist hold≥tied+0.05", "supported": bool(c3)},
+        {"claim": "C4 lattice_A hold≥0.60 and addr_hold≥0.75", "supported": bool(c4)},
+        {"claim": "C5 lattice_A hold≥flat+0.50", "supported": bool(c5)},
+        {"claim": "C6 lattice_A hold≥tied+0.02", "supported": bool(c6)},
+        {"claim": "C7 lattice_A hold≥raw_dist+0.02", "supported": bool(c7)},
     ]
     ideas_help = ideas_beat_acc or ideas_beat_mrr
     verd = {
@@ -1382,8 +1448,12 @@ def main() -> None:
             if task_ok and ideas_help
             else ("PHASE1_TASK_OK_NO_IDEA_WIN" if task_ok else "PHASE1_TASK_NOT_LEARNED")
         ),
+        "phase15": p15,
+        "phase15_probe": p15_probe,
         "task_learnable": bool(task_ok),
         "ideas_beat_controls": bool(ideas_help),
+        "ideas_beat_tied": bool(c6),
+        "ideas_beat_flat": bool(c5),
         "lattice_address_ok": bool(ideas_beat_addr),
         "claims": claims
         + [
@@ -1402,7 +1472,7 @@ def main() -> None:
         ],
         "drawer_beats_lattice_A": bool(drawer_beats_lattice_a),
         "geom_beats_id_drawer": bool(geom_beats_id_drawer),
-        "audit": "GO_WITH_GUARDS + geom drawer (MSE / neg CE) + time/mem",
+        "audit": "GO_WITH_GUARDS + Phase 1.5 claims (C1–C7)",
         "slot_diag_seed0": slot_diag0,
     }
 

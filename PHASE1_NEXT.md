@@ -1,7 +1,8 @@
 # Phase 1.5 — Baseline transformer head-to-head
 
-**Status:** ready to run locally  
-**Depends on:** GloVe download; space-align + high-coverage catalog findings from Phase 1.1–1.4
+**Status:** **DONE** (reproduced) — label `P15_IDEAS_BEAT_TIED` + `P15_RAW_WINS_PROBE`  
+**Depends on:** GloVe download; space-align + high-coverage catalog findings from Phase 1.1–1.4  
+**Results:** `RESULTS_PHASE1.md` § Phase 1.5
 
 ## Why this test
 

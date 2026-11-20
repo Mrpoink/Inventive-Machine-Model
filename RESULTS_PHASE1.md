@@ -1,8 +1,26 @@
 # Phase 1.1–1.3 — real GloVe slice
 
-## Next test
+## Phase 1.5 result (locked)
 
-See **[`PHASE1_NEXT.md`](PHASE1_NEXT.md)** — Phase 1.5: `flat_untied` vs `tied_ce` vs `raw_dist` vs `lattice_A` at `--fixed-cs 512,8`.
+```bash
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 \
+  --walk det_nn --fixed-cs 512,8 --arms flat_untied tied_ce raw_dist lattice_A
+```
+
+| Arm | Seen | Hold | Peak |
+|-----|------|------|------|
+| **raw_dist** | **0.913** | **0.895** | 78MB |
+| **lattice_A** | 0.752 | **0.729** | 179MB |
+| tied_ce | 0.698 | 0.592 | 72MB |
+| flat_untied | 0.828 | **0.000** | 72MB |
+
+addr_hold (`lattice_A`) ≈ **0.866**
+
+**Label:** `P15_IDEAS_BEAT_TIED` + `P15_RAW_WINS_PROBE`  
+- C1–C6 pass (plague; invent; Ideas ≫ untied; Ideas > tied; raw strongest on probe)  
+- C7 fail (Ideas do not beat `raw_dist`)
+
+Reproduced twice (with/without drawer arm). Phase 1 GloVe/`det_nn` ladder is **done** → Phase 2 = real text.
 
 ## Geometric drawer (prior)
 
