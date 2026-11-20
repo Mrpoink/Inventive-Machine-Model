@@ -372,7 +372,10 @@ def train_one(method: str, cfg: Cfg, seed: int, device: torch.device) -> dict[st
         feats = lm.token_features[inp].reshape(b * t, -1)
         e = encode_hard(encoder, feats)["embedding"].reshape(b, t, -1)
         pos = torch.arange(t, device=device).unsqueeze(0).expand(b, t)
-        logits = lm.head(lm.blocks(e + lm.pos(pos), is_causal=True))
+        attn_mask = torch.nn.Transformer.generate_square_subsequent_mask(
+            t, device=device
+        )
+        logits = lm.head(lm.blocks(e + lm.pos(pos), mask=attn_mask, is_causal=True))
         lm_acc = (logits.argmax(-1) == tgt).float().mean().item()
 
     return {

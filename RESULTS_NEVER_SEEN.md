@@ -1,5 +1,9 @@
 # Never-seen answer experiments
 
+> **Audit update:** numbers below are historical. Independent review judged the
+> “never-seen invention” claim **INVALID** under this protocol (Δ-from-slot-only
+> + jump/Δ trained on holdout ≈ trivial rotate rule). See `AUDIT.md`.
+
 Protocol: hold out ~25% of `(c,s)` answer tokens from ID-style losses; train structural jump + Δslot (including on holdout positions); decode by compose `μ_c+σ_s` + NN. Closed-exclude cannot emit holdouts; closed-include is leaky upper bound.
 
 ```bash

@@ -1,48 +1,26 @@
-# Slotform
+# Slotform (CPA — Cluster Position Attention)
 
-A **shared cluster × slot** embedding system:  
-\(e = \mu_c + \sigma_s\). New clusters reuse the same slot codebook. A small structural LM predicts **jump + Δslot**, then decodes by composing embeddings (open-set), so it can use answer tokens it never trained as ID targets.
+Shared **cluster × slot** embeddings: \(e = \mu_c + \sigma_s\).  
+Research prototype with a small usable train/generate/spawn API.
 
-## What works (verified)
+## Validity (read this first)
 
-| Claim | Result |
-|-------|--------|
-| Shared-slot lattice + new cluster spawn | Works (residual / radial tests) |
-| Hard next-token LM with residual/hybrid | Near continuous baseline |
-| Never-seen answers via compose | True lattice ≈ ceiling; residual/hybrid ≫ flat |
-| Unsupervised net invents the geometry alone | Does **not** (impose the lattice) |
+An independent audit found several overclaims. **Source of truth: [`AUDIT.md`](AUDIT.md).**
 
-See `RESULTS_NEVER_SEEN.md`, `RESULTS_HARD_SHARED.md`, `RESULTS_SHARED_SLOTS.md`.
+| Area | Honest status |
+|------|----------------|
+| Residual shared-slot structure on synthetic additive data | **Plausible / MIXED** |
+| Hard LM with residual/hybrid vs continuous | **Close, MIXED** — not a clean “beats SOTA” win |
+| Never-seen answers as “invention” | **Not supported** as advertised — matches a trivial rotate rule under our protocol |
+| Unsupervised discovery of the geometry | **Not shown** |
 
-## Usable model (train / generate / spawn)
+## Usable API (toy synthetic)
 
 ```bash
 pip install -r python/requirements.txt
 cd python && python3 train_usable.py
-```
-
-Or via CLI:
-
-```bash
-cd python
-python3 -m slotform train --scale S --out ../artifacts/slotform_model.pt
-python3 -m slotform generate --model ../artifacts/slotform_model.pt --start 0 --steps 8
-python3 -m slotform spawn-cluster --model ../artifacts/slotform_model.pt
-python3 -m slotform next --model ../artifacts/slotform_model.pt --context 0 1 2
-```
-
-Artifact: `artifacts/slotform_model.pt`  
-Demo JSON: `public/data/slotform_usable.json`
-
-### Python API
-
-```python
-from slotform import SlotformSystem
-
-sys = SlotformSystem.load("artifacts/slotform_model.pt")
-print(sys.generate([0], steps=5))
-new_c = sys.spawn_cluster()          # extend embedding store
-print(sys.generate_next([new_c * sys.n_slots]))
+python3 -m slotform generate --start 0 --steps 8
+python3 -m slotform spawn-cluster
 ```
 
 ## Web demo
@@ -56,8 +34,7 @@ npm run dev
 
 | Path | Role |
 |------|------|
-| `python/slotform/` | **Usable package** (lattice, LM, train/generate/spawn) |
-| `python/shared_slot_tokenizers.py` | Radial / residual / hybrid tokenizers |
-| `python/experiment_*.py` | Benchmarks |
-| `public/data/` | Experiment + demo artifacts |
-| `src/components/demo/` | Lab UI |
+| `AUDIT.md` | Independent validity review + corrected claims |
+| `python/slotform/` | Lattice + structural LM package |
+| `python/experiment_*.py` | Benchmarks (regen after eval fixes before citing numbers) |
+| `RESULTS_*.md` | Historical result writeups — defer to `AUDIT.md` on conflicts |

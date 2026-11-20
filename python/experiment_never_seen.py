@@ -238,11 +238,14 @@ class Lattice:
             self.tok = tok
         elif kind == "flat":
             tok = FlatKMeansTokenizer(n_codes=n_tokens).fit(x_fit, seed=seed)
+            # Flat has no (c,s) factorization — store codebook vectors only.
+            # token_c/token_s kept as placeholders for API compatibility; unused at decode.
             for tid in range(n_tokens):
-                ids, emb = tok.encode(feats[tid : tid + 1])
+                _ids, emb = tok.encode(feats[tid : tid + 1])
                 self.token_emb[tid] = emb[0]
-                self.token_c[tid] = int(ids[0] % self.n_clusters)
-                self.token_s[tid] = int(ids[0] % self.n_slots)
+                # Dummy factors so StructuralLM can run; decode ignores them.
+                self.token_c[tid] = 0
+                self.token_s[tid] = 0
             self.tok = tok
         else:
             raise ValueError(kind)
@@ -251,10 +254,9 @@ class Lattice:
         if self.kind == "true":
             return self.mu[c] + self.sigma[s]
         if self.kind == "flat":
-            # no real compose — return token emb lookup by c*S+s best-effort
-            tids = c * self.n_slots + s
-            tids = np.clip(tids, 0, len(self.token_emb) - 1)
-            return self.token_emb[tids]
+            raise RuntimeError(
+                "flat lattice has no factor compose; decode with embedding NN only"
+            )
         if self.kind == "hybrid":
             radial = np.full(len(c), 1, dtype=np.int64)
             return self.tok.compose(c, radial, s)
@@ -491,21 +493,27 @@ def eval_open(
         inp, tgt = batch[:, :-1], batch[:, 1:]
         c_prev = c_table[inp]
         s_prev = s_table[inp]
-        jump_log, c_log, d_log, _ = model(table[inp], s_prev)
-        jump = jump_log.argmax(-1) == 1
-        c_hat = torch.where(jump, c_log.argmax(-1), c_prev)
-        delta_hat = d_log.argmax(-1)
-        s_hat = (s_prev + delta_hat) % lattice.n_slots
-        composed = lattice.compose_factors(
-            c_hat.reshape(-1).cpu().numpy(), s_hat.reshape(-1).cpu().numpy()
-        )
-        pred = torch.tensor(composed, device=device, dtype=torch.float32)
-        nn_ids = cosine_logits(pred, table, temp=1.0).argmax(-1)
+        jump_log, c_log, d_log, e_hat = model(table[inp], s_prev)
+        b, tlen = tgt.shape
         gold = tgt.reshape(-1)
-        c_flat = c_hat.reshape(-1)
-        s_flat = s_hat.reshape(-1)
+        if lattice.kind == "flat":
+            # No fake (c,s) compose — score continuous head against codebook table.
+            pred = e_hat.reshape(b * tlen, -1)
+            factor_ok = torch.zeros(b * tlen, dtype=torch.bool, device=device)
+        else:
+            jump = jump_log.argmax(-1) == 1
+            c_hat = torch.where(jump, c_log.argmax(-1), c_prev)
+            delta_hat = d_log.argmax(-1)
+            s_hat = (s_prev + delta_hat) % lattice.n_slots
+            composed = lattice.compose_factors(
+                c_hat.reshape(-1).cpu().numpy(), s_hat.reshape(-1).cpu().numpy()
+            )
+            pred = torch.tensor(composed, device=device, dtype=torch.float32)
+            factor_ok = (c_hat.reshape(-1) == c_table[gold]) & (
+                s_hat.reshape(-1) == s_table[gold]
+            )
+        nn_ids = cosine_logits(pred, table, temp=1.0).argmax(-1)
         ok = nn_ids == gold
-        factor_ok = (c_flat == c_table[gold]) & (s_flat == s_table[gold])
         is_hold = hold_mask_tokens[gold]
         hold_n += int(is_hold.sum().item())
         seen_n += int((~is_hold).sum().item())

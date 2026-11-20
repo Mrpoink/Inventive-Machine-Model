@@ -324,7 +324,10 @@ def train_one(method: str, cfg: HardScale, seed: int, device: torch.device) -> d
         feats = lm.token_features[inp].reshape(b * t, -1)
         emb = encode_for_eval(encoder, feats)["embedding"].reshape(b, t, -1)
         positions = torch.arange(t, device=device).unsqueeze(0).expand(b, t)
-        h = lm.blocks(emb + lm.pos(positions), is_causal=True)
+        attn_mask = torch.nn.Transformer.generate_square_subsequent_mask(
+            t, device=device
+        )
+        h = lm.blocks(emb + lm.pos(positions), mask=attn_mask, is_causal=True)
         logits = lm.head(h)
         lm_acc = (logits.argmax(-1) == tgt).float().mean().item()
 
@@ -422,11 +425,18 @@ def verdict(summary: dict[str, Any]) -> dict[str, Any]:
         for p in summary["pairwise_lm"]:
             if p["treatment"] != method or p["metric"] != "lm_next_token_acc":
                 continue
-            if p["control"] == "flat_codebook" and p.get("significant") and p["treatment_mean"] > p["control_mean"]:
+            if (
+                p["control"] == "flat_codebook"
+                and p.get("significant_0_05")
+                and p["treatment_mean"] > p["control_mean"]
+            ):
                 beats_flat.append(f"{p['scale']}/{method}")
             if p["control"] == "continuous":
                 # match if not significantly worse
-                if not (p.get("significant") and p["treatment_mean"] < p["control_mean"]):
+                if not (
+                    p.get("significant_0_05")
+                    and p["treatment_mean"] < p["control_mean"]
+                ):
                     matches_cont.append(f"{p['scale']}/{method}")
         claims.append({"claim": f"{method} LM beats repeat", "supported": bool(beats_repeat), "supported_by": beats_repeat})
         claims.append({"claim": f"{method} LM beats flat (sig)", "supported": bool(beats_flat), "supported_by": beats_flat})

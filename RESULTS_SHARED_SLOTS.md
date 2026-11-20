@@ -1,5 +1,9 @@
 # Shared-slot tokenizer tests
 
+> **Audit update:** residual shared-slot recovery on synthetic additive data is
+> the solid part; radial / “new cluster” / several threshold claims were
+> overstated or tautological. See `AUDIT.md`.
+
 Your idea: cluster normally; formal within-cluster positions shared across clusters;  
 \(e=\mu_c+\sigma_s\); new clusters reuse \(\sigma\).
 

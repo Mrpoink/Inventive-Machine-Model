@@ -1,5 +1,10 @@
 # Hard LM suite on shared-slot tokenizers
 
+> **Audit update:** verdict `PASS` was **invalid** (wrong significance key;
+> missing causal masks in eval; weak flat Gumbel baseline; task ≈ rotate
+> ceiling). Treat as MIXED. See `AUDIT.md`. Eval fixes landed in code; regenerate
+> JSON before citing new numbers.
+
 Same previous hard test (`experiment_hard.py`: 80% slot-rotate sequences, repeat≈0.001, rotate≈0.80) run on:
 
 - **radial** — distance-from-centroid slots  
