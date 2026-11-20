@@ -3,6 +3,10 @@
 Shared **cluster × slot** embeddings: \(e = \mu_c + \sigma_s\).  
 Research prototype with a small usable train/generate/spawn API.
 
+## Method roadmap
+
+Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (current focus: Step 1 Idea discovery).
+
 ## Validity (read this first)
 
 An independent audit found several overclaims. **Source of truth: [`AUDIT.md`](AUDIT.md).**

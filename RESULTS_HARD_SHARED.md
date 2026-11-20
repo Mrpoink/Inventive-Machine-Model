@@ -1,42 +1,40 @@
 # Hard LM suite on shared-slot tokenizers
 
-> **Audit update:** verdict `PASS` was **invalid** (wrong significance key;
-> missing causal masks in eval; weak flat Gumbel baseline; task ≈ rotate
-> ceiling). Treat as MIXED. See `AUDIT.md`. Eval fixes landed in code; regenerate
-> JSON before citing new numbers.
-
-Same previous hard test (`experiment_hard.py`: 80% slot-rotate sequences, repeat≈0.001, rotate≈0.80) run on:
-
-- **radial** — distance-from-centroid slots  
-- **residual_vq** — shared residual codebook  
-- **hybrid** — radial + residual direction  
-- baselines: **continuous**, **flat_codebook**
+Post-fix rerun (causal masks + `significant_0_05` + rotate-ceiling gate).
 
 ```bash
 python python/experiment_hard_shared.py --scales S M M_wide --n-seeds 5
 ```
 
 Artifact: `public/data/experiment_hard_shared.json`  
-Verdict: `SHARED_SLOTS_PASS_HARD_LM`
+Verdict: **`SHARED_SLOTS_MIXED_HARD_LM` (10 / 13)**
 
-## LM means (5 seeds)
+## What held
+- residual / hybrid: beat repeat, beat flat, recover structure; hybrid ≈ continuous on all scales
+- residual ≈ continuous on S only
+- radial: beats repeat + recovers structure; **not** ≈ continuous; **not** > flat
 
-| Scale/method | token | lm | Δ vs repeat | clus_H | slot_perm |
-|--------------|------:|---:|------------:|-------:|----------:|
-| S/continuous | 0.957 | **0.816** | +0.814 | — | — |
-| S/hybrid | 0.899 | **0.786** | +0.784 | 0.935 | 0.965 |
-| S/residual_vq | 0.898 | 0.773 | +0.771 | 0.935 | 0.965 |
-| S/flat | 0.270 | 0.267 | +0.265 | — | — |
-| S/radial | 0.234 | 0.197 | +0.195 | 0.935 | 0.900 |
-| M/continuous | 0.917 | **0.804** | +0.803 | — | — |
-| M/hybrid | 0.887 | **0.792** | +0.791 | 0.947 | 0.997 |
-| M/residual_vq | 0.887 | 0.772 | +0.771 | 0.947 | 0.998 |
-| M/flat | 0.253 | 0.342 | +0.341 | — | — |
-| M/radial | 0.203 | 0.177 | +0.176 | 0.947 | 0.972 |
-| M_wide/continuous | 0.913 | **0.804** | +0.803 | — | — |
-| M_wide/hybrid | 0.887 | **0.794** | +0.793 | 0.947 | 0.997 |
-| M_wide/residual_vq | 0.886 | 0.771 | +0.771 | 0.947 | 0.998 |
-| M_wide/flat | 0.274 | 0.435 | +0.434 | — | — |
-| M_wide/radial | 0.208 | 0.186 | +0.185 | 0.947 | 0.972 |
+## What failed
+- **No tokenizer LM beats the rotate/Bayes ceiling** (`lm_minus_rotate` CI_low > 0)
 
-Hybrid vs continuous LM: not significantly different (p≈0.22–0.29). Radial fails the hard LM.
+## LM means (cloud regen, 5 seeds)
+
+| Scale/method | lm | Δ vs rotate |
+|--------------|---:|------------:|
+| S/continuous | 0.816 | 0.000 |
+| S/hybrid | 0.802 | −0.014 |
+| S/residual_vq | 0.784 | −0.032 |
+| S/flat | 0.330 | −0.486 |
+| S/radial | 0.204 | −0.612 |
+| M/continuous | 0.804 | 0.000 |
+| M/hybrid | 0.791 | −0.014 |
+| M/residual_vq | 0.772 | −0.032 |
+| M/flat | 0.405 | −0.399 |
+| M/radial | 0.181 | −0.623 |
+| M_wide/continuous | 0.804 | 0.000 |
+| M_wide/hybrid | 0.792 | −0.012 |
+| M_wide/residual_vq | 0.771 | −0.033 |
+| M_wide/flat | 0.453 | −0.351 |
+| M_wide/radial | 0.191 | −0.613 |
+
+See `METHOD.md` — hard LM is Step 4 territory; main line is now Step 1→2.
