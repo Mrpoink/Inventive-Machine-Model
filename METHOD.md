@@ -55,11 +55,11 @@ tokens / features
 |------|-------------|--------|
 | **1** | Unsupervised **Idea** discovery | **PASS (messy)** — peel / `alt_slot_first` + `auto_peel` (`RESULTS_IDEAS_PEEL.md`) |
 | **2** | Shared **position** hand + joint encode | **PASS** — `experiment_step2.py` / `RESULTS_STEP2.md` (fixed S; unknown-S deferred) |
-| **3** | Encode **sequences** into `(c,s)` / `e=μ+σ` | **MIXED/PASS encode** — round-trip+token recovery strong; LM-on-e not yet > raw (`RESULTS_STEP3.md`) |
-| **4** | Horizontal LM in Idea language | **Opened** — need LM that *uses* the language better than raw bypass |
-| **5** | Decode + never-seen / spawn | Pending |
+| **3** | Encode **sequences** into `(c,s)` / `e=μ+σ` | **PASS encode** (`RESULTS_STEP3.md`) |
+| **4** | Horizontal LM in Idea language only | **PASS** — discrete `(c,p)` LM ~0.85; no raw bypass (`RESULTS_STEP4.md`) |
+| **5** | Decode + never-seen / spawn | **NEXT** |
 
-**Current focus: Step 3/4 boundary** — serialization `e=μ+σ` is locked; improve LM surface / task.
+**Current focus: Step 5** — decode LM outputs back to tokens; honest never-seen / spawn under the new stack.
 
 ---
 
