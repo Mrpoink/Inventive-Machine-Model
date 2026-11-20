@@ -57,9 +57,10 @@ tokens / features
 | **2** | Shared **position** hand + joint encode | **PASS** — `experiment_step2.py` / `RESULTS_STEP2.md` (fixed S; unknown-S deferred) |
 | **3** | Encode **sequences** into `(c,s)` / `e=μ+σ` | **PASS encode** (`RESULTS_STEP3.md`) |
 | **4** | Horizontal LM in Idea language only | **PASS** — discrete `(c,p)` LM ~0.85; no raw bypass (`RESULTS_STEP4.md`) |
-| **5** | Decode `(c,p)` → `e=μ+σ` → tok_emb / token | **PASS** (`RESULTS_STEP5.md`); never-seen/spawn still open |
+| **5** | Decode `(c,p)` → `e=μ+σ` → tok_emb / token | **PASS** (`RESULTS_STEP5.md`) |
+| **5b** | Never-seen answers + spawn on full stack | **MIXED** (`RESULTS_STACK_NEVERSEEN.md`): spawn OK; holdout invent fails rotate bar |
 
-**Current focus:** honest never-seen / spawn under Steps 1–5; optional align S/additive catalog NN.
+**Current focus:** optional hardenings (catalog align, harder tasks) or productize Steps 1–5 for *seen* addresses; do not claim never-seen invention.
 
 ---
 
