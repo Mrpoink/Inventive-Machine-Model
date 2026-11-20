@@ -47,7 +47,7 @@ Seen rose toward bigram (~0.18); **invent still ~0**. Undertrain explained weak 
 
 **Next:** Phase **2.2 lexical acquisition** — [`PHASE2_ACQUIRE.md`](PHASE2_ACQUIRE.md)
 
-## 2.2 Lexical acquisition (run locally)
+## 2.2 Lexical acquisition — DONE
 
 ```bash
 python3 experiment_phase2_acquire.py \
@@ -56,6 +56,28 @@ python3 experiment_phase2_acquire.py \
   --fixed-cs 512,8
 ```
 
-Smoke (CPU): no_adapt=0; after adapt tied/raw/lattice →1.0 on tiny query; flat stays 0. Full GPU run will stress-test with more words/queries.
+| Arm | no_adapt | adapt | Δ |
+|-----|----------|-------|---|
+| flat_untied | 0.000 | 0.362 | +0.362 |
+| tied_ce | 0.000 | 0.257 | +0.257 |
+| raw_dist | 0.000 | 0.410 | +0.410 |
+| **lattice_A** | 0.000 | **0.941** | **+0.941** |
 
-*(Paste means after full run.)*
+**Verdict: `P22_IDEAS_COMPETE`** (A1–A4). Blind useless; SGD emb-row adapt works; lattice ≫ baselines. Oracle≈0 (trunk never saw true GloVe for those types).
+
+### Inference
+- Cold invent (2.1) fails; **support → adapt row → produce** works.
+- Lattice trunk leaves geometry where a new point lands cleanly.
+
+**Next:** Phase **2.3 oneshot / no-SGD** — [`PHASE2_ONESHOT.md`](PHASE2_ONESHOT.md)
+
+## 2.3 One-shot prototype (run locally)
+
+```bash
+python3 experiment_phase2_oneshot.py \
+  --max-vocab 2000 --n-seeds 2 --pretrain-epochs 30 \
+  --n-acquire 30 --support-k 8 --query-q 16 --adapt-steps 80 \
+  --fixed-cs 512,8
+```
+
+Compares **none** vs **prototype** (mean ê, no Adam) vs **sgd** on disjoint support/query.
