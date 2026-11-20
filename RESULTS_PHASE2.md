@@ -99,7 +99,7 @@ python3 experiment_phase2_oneshot.py \
 
 **Next:** Phase **2.4 definition → usage** — [`PHASE2_DEFINE.md`](PHASE2_DEFINE.md)
 
-## 2.4 Definition teach → usage query (run locally)
+## 2.4 Definition teach → usage query — DONE
 
 ```bash
 python3 experiment_phase2_define.py \
@@ -108,4 +108,17 @@ python3 experiment_phase2_define.py \
   --fixed-cs 512,8
 ```
 
-Support = synthetic naming frames (“this is called a WORD”); query = real WikiText next=WORD. Flat proto is norm-matched (no ‖h‖² cheat).
+| Arm | none | proto | sgd |
+|-----|------|-------|-----|
+| flat_untied | 0.000 | 0.090 | 0.024 |
+| tied_ce | 0.000 | 0.235 | 0.208 |
+| raw_dist | 0.000 | 0.310 | 0.274 |
+| **lattice_A** | 0.000 | **0.915** | **0.911** |
+
+**Verdict: `P24_IDEAS_DEFINE`** (D1–D4).
+
+### Inference
+- Teaching only naming frames (“this is called WORD”) transfers to **real WikiText** use for lattice (~0.92).
+- Raw/tied/flat mostly fail that transfer (~0.09–0.31).
+- Proto ≈ SGD again for lattice — placing `mean(ê)` is enough; Adam adds nothing.
+- Flat no longer at 1.0 (norm-match worked).
