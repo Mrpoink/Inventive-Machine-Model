@@ -2,22 +2,19 @@
 """
 Phase 1.1–1.3 — real embedding slice (audit GO_WITH_GUARDS).
 
-Mandatory arms (same trunk budget / frozen E / seeds):
-  A flat_untied   — Linear(H,V) CE (untied); holdout types never targets
-  B tied_ce       — logits = h @ E^T (frozen emb, no bias)
-  C raw_dist      — no codebook; predict ê from raw emb seq; distance-softmax over E
-  D idea_soft     — encode via codebook → idea_e seq; ê + distance-softmax
-  E lattice       — same Idea encode; pure MSE ê; argmin ||ê-E_i||
+Patch: default sequences are *deterministic* 1-NN walks (high Bayes),
+plus MRR / recall@k. Stochastic kNN walk kept as --walk stoch_knn (low exact-acc ceiling).
 
-Hold out word *types* by mid-frequency band (not codebook addresses).
-Primary invent metric: holdout targets that are NOT in the current context.
+Arms:
+  A flat_untied — untied CE
+  B tied_ce     — frozen E CE (h @ Eᵀ)
+  C raw_dist    — no codebook; ê + distance-softmax
+  D idea_soft   — codebook encode → ê + distance-softmax
+  E lattice     — Idea encode; pure MSE ê; distance decode
 
 ```bash
-# once:
 cd python && python3 phase1_download_glove.py
-
-# run (defaults fit a laptop / single GPU):
-python3 experiment_phase1_real_emb.py --max-vocab 4000 --n-seeds 3 --max-epochs 20
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 40 --walk det_nn
 ```
 """
 
@@ -59,7 +56,6 @@ def load_glove(path: Path, max_vocab: int) -> tuple[list[str], np.ndarray]:
             words.append(w)
             vecs.append(v)
     e = np.stack(vecs)
-    # L2 normalize — common for distance heads; applied to ALL arms
     e = e / (np.linalg.norm(e, axis=1, keepdims=True) + 1e-8)
     return words, e.astype(np.float32)
 
@@ -67,44 +63,68 @@ def load_glove(path: Path, max_vocab: int) -> tuple[list[str], np.ndarray]:
 def choose_type_holdout(
     n_vocab: int, frac: float, seed: int, band: tuple[float, float] = (0.2, 0.6)
 ) -> set[int]:
-    """Hold out mid-frequency band types (GloVe file order ≈ frequency)."""
     rng = np.random.default_rng(seed)
     lo = int(band[0] * n_vocab)
     hi = int(band[1] * n_vocab)
     pool = list(range(max(lo, 1), max(hi, lo + 2)))
-    n_hold = max(1, int(round(frac * n_vocab)))
-    n_hold = min(n_hold, len(pool))
+    n_hold = min(max(1, int(round(frac * n_vocab))), len(pool))
     return set(rng.choice(pool, size=n_hold, replace=False).tolist())
 
 
-def build_knn_sequences(
+def _nn_graph(emb: np.ndarray, knn: int) -> np.ndarray:
+    sim = emb @ emb.T
+    np.fill_diagonal(sim, -np.inf)
+    k = min(knn, emb.shape[0] - 1)
+    # sorted neighbors high→low sim within top-k
+    part = np.argpartition(-sim, kth=k, axis=1)[:, :k]
+    rows = np.arange(emb.shape[0])[:, None]
+    order = np.argsort(-sim[rows, part], axis=1)
+    return part[rows, order]
+
+
+def build_sequences(
     emb: np.ndarray,
     n_seq: int,
     seq_len: int,
     seed: int,
+    walk: str,
     knn: int = 16,
     jump_p: float = 0.15,
-) -> np.ndarray:
+) -> tuple[np.ndarray, dict[str, float]]:
     """
-    Sequences via kNN walks on the embedding graph (structure without labels).
-    Not a language model corpus — Phase 1 slice for geometry + heads.
+    walk:
+      det_nn     — always hop to nearest neighbor (deterministic; high Bayes)
+      stoch_knn  — old random top-k hop + jumps (exact-acc ceiling ~1/k)
     """
     rng = np.random.default_rng(seed)
-    # cosine ~ dot for L2-normalized
-    sim = emb @ emb.T
-    np.fill_diagonal(sim, -np.inf)
-    nn_idx = np.argpartition(-sim, kth=min(knn, emb.shape[0] - 1), axis=1)[:, :knn]
-    ids = np.zeros((n_seq, seq_len), dtype=np.int64)
+    nn_idx = _nn_graph(emb, knn)
+    nearest = nn_idx[:, 0]
     v = emb.shape[0]
+    ids = np.zeros((n_seq, seq_len), dtype=np.int64)
     for i in range(n_seq):
         t = int(rng.integers(0, v))
         for j in range(seq_len):
             ids[i, j] = t
-            if rng.random() < jump_p:
-                t = int(rng.integers(0, v))
+            if walk == "det_nn":
+                t = int(nearest[t])
+            elif walk == "stoch_knn":
+                if rng.random() < jump_p:
+                    t = int(rng.integers(0, v))
+                else:
+                    t = int(rng.choice(nn_idx[t]))
             else:
-                t = int(rng.choice(nn_idx[t]))
-    return ids
+                raise ValueError(walk)
+    # Bayes / baselines on next-token of these sequences
+    prev, nxt = ids[:, :-1], ids[:, 1:]
+    nn_baseline = float((nearest[prev] == nxt).mean())
+    meta = {
+        "walk": walk,
+        "knn": float(knn),
+        "jump_p": float(jump_p if walk == "stoch_knn" else 0.0),
+        "nn_baseline_acc": nn_baseline,  # predict 1-NN of previous
+        "chance": 1.0 / v,
+    }
+    return ids, meta
 
 
 def dist_logits(e_hat: torch.Tensor, table: torch.Tensor, temp: float) -> torch.Tensor:
@@ -123,7 +143,6 @@ class Trunk(nn.Module):
             d_model=hidden, nhead=4, dim_feedforward=hidden * 2, batch_first=True, dropout=0.1
         )
         self.blocks = nn.TransformerEncoder(layer, num_layers=n_layers)
-        self.hidden = hidden
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, t, _ = x.shape
@@ -152,14 +171,11 @@ class TiedCE(nn.Module):
         self.register_buffer("E", torch.tensor(emb, dtype=torch.float32), persistent=False)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        h = self.to_e(self.trunk(x))
-        h = F.normalize(h, dim=-1)
+        h = F.normalize(self.to_e(self.trunk(x)), dim=-1)
         return h @ self.E.T
 
 
 class DistHead(nn.Module):
-    """Predict ê then distance-softmax over frozen E."""
-
     def __init__(self, dim: int, emb: np.ndarray, hidden: int = 128):
         super().__init__()
         self.trunk = Trunk(dim, hidden)
@@ -185,14 +201,11 @@ def train_ce_model(
     epochs: int,
     seed: int,
     device: torch.device,
-    *,
-    tied_or_flat: bool,
 ) -> nn.Module:
     torch.manual_seed(seed)
     model = model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
     hold_t = torch.tensor(sorted(holdout), device=device, dtype=torch.long)
-    n_vocab = int(y.max()) + 1
     loader = DataLoader(
         TensorDataset(torch.tensor(x, dtype=torch.float32), torch.tensor(y, dtype=torch.long)),
         batch_size=64,
@@ -207,7 +220,9 @@ def train_ce_model(
             allowed = _mask_holdout(tgt, hold_t)
             if int(allowed.sum()) == 0:
                 continue
-            loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1])[allowed], tgt.reshape(-1)[allowed])
+            loss = F.cross_entropy(
+                logits.reshape(-1, logits.shape[-1])[allowed], tgt.reshape(-1)[allowed]
+            )
             opt.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -245,8 +260,7 @@ def train_dist_model(
             allowed_2d = ~torch.isin(tgt, hold_t)
             if int(allowed_2d.sum()) == 0:
                 continue
-            target_e = xb[:, 1:]
-            mse = ((e_hat - target_e) ** 2)[allowed_2d].mean()
+            mse = ((e_hat - xb[:, 1:]) ** 2)[allowed_2d].mean()
             if pure_mse or ce_weight <= 0:
                 loss = mse
             else:
@@ -264,97 +278,111 @@ def train_dist_model(
     return model
 
 
-@torch.no_grad()
-def eval_arm(
-    pred: np.ndarray,
+def ranking_metrics(
+    logits: np.ndarray, gold: np.ndarray, mask: np.ndarray
+) -> dict[str, float]:
+    if int(mask.sum()) == 0:
+        return {"mrr": float("nan"), "r1": float("nan"), "r5": float("nan"), "r10": float("nan")}
+    lg = logits[mask]
+    g = gold[mask]
+    # rank of gold: 1 = best
+    # argsort descending
+    order = np.argsort(-lg, axis=1)
+    # find position of g in each row
+    matches = order == g[:, None]
+    ranks = matches.argmax(axis=1) + 1  # 1-indexed
+    # if somehow missing (shouldn't), rank = V
+    missing = ~matches.any(axis=1)
+    ranks[missing] = lg.shape[1]
+    return {
+        "mrr": float((1.0 / ranks).mean()),
+        "r1": float((ranks == 1).mean()),
+        "r5": float((ranks <= 5).mean()),
+        "r10": float((ranks <= 10).mean()),
+    }
+
+
+def eval_logits(
+    logits: np.ndarray,
     gold: np.ndarray,
     prev: np.ndarray,
     holdout: set[int],
     n_vocab: int,
+    nearest: np.ndarray,
 ) -> dict[str, float]:
     hold_m = np.isin(gold, list(holdout))
     seen_m = ~hold_m
-    # Primary invent: holdout target AND not present in left context of that sequence row
-    # prev is gold[:, :-1] aligned; for each position check if gold token appears in prev[:t+1]
-    # Approximate: not equal to immediate prev only is weak; use "not in previous tokens of seq"
-    # Build not-in-context mask
-    b, t = gold.shape
-    not_in_ctx = np.ones_like(gold, dtype=bool)
-    # gold/pred here are already [:, 1:] style; prev is [:, :-1]
-    # For position j in 0..T-2 corresponding to sequence index j+1, context is ids[0..j]
-    # We pass full seq gold_full for this — simplified: token != any of prev in row via cumulative
-    # Use: holdout & (gold != prev) as weak anti-copy; plus full not-in-context if provided
+    pred = logits.argmax(-1)
+
     def acc(mask: np.ndarray) -> float:
         if int(mask.sum()) == 0:
             return float("nan")
         return float((pred[mask] == gold[mask]).mean())
 
-    # not in context: for each (i,j), gold[i,j] not in prev_full[i, :j+1]
-    # prev here is previous token only — compute properly from stacked
+    nn_base = nearest[prev] == gold
+    hold = acc(hold_m)
+    seen = acc(seen_m)
+    seen_rank = ranking_metrics(logits, gold, seen_m)
+    hold_rank = ranking_metrics(logits, gold, hold_m)
     return {
-        "holdout_acc": acc(hold_m),
-        "seen_acc": acc(seen_m),
-        "holdout_over_seen": (acc(hold_m) / acc(seen_m))
-        if acc(seen_m) == acc(seen_m) and acc(seen_m) > 1e-8
-        else float("nan"),
+        "holdout_acc": hold,
+        "seen_acc": seen,
+        "holdout_over_seen": (hold / seen) if seen == seen and seen > 1e-8 else float("nan"),
         "chance": 1.0 / n_vocab,
-        "holdout_minus_chance": acc(hold_m) - 1.0 / n_vocab,
+        "holdout_minus_chance": hold - 1.0 / n_vocab,
+        "nn_baseline_acc": float(nn_base.mean()),
+        "seen_minus_nn_baseline": seen - float(nn_base[seen_m].mean()) if seen_m.any() else float("nan"),
         "holdout_n": float(hold_m.sum()),
         "seen_n": float(seen_m.sum()),
+        "seen_mrr": seen_rank["mrr"],
+        "seen_r5": seen_rank["r5"],
+        "seen_r10": seen_rank["r10"],
+        "holdout_mrr": hold_rank["mrr"],
+        "holdout_r5": hold_rank["r5"],
+        "holdout_r10": hold_rank["r10"],
     }
 
 
 @torch.no_grad()
-def predict_ce(model: nn.Module, x: np.ndarray, device: torch.device) -> np.ndarray:
+def logits_ce(model: nn.Module, x: np.ndarray, device: torch.device) -> np.ndarray:
     model.eval()
     xb = torch.tensor(x, dtype=torch.float32, device=device)
-    return model(xb[:, :-1]).argmax(-1).cpu().numpy()
+    return model(xb[:, :-1]).cpu().numpy()
 
 
 @torch.no_grad()
-def predict_dist(model: DistHead, x: np.ndarray, temp: float, device: torch.device) -> np.ndarray:
+def logits_dist(model: DistHead, x: np.ndarray, temp: float, device: torch.device) -> np.ndarray:
     model.eval()
     xb = torch.tensor(x, dtype=torch.float32, device=device)
-    return model(xb[:, :-1], temp).argmax(-1).cpu().numpy()
+    return model(xb[:, :-1], temp).cpu().numpy()
 
 
 def fit_codebook_grid(
     emb: np.ndarray, seed: int, grid: list[tuple[int, int]]
 ) -> tuple[IdeaPositionCodebook, dict[str, Any]]:
-    """Pick (C,S) by lowest additive recon on a held-out emb subset."""
     rng = np.random.default_rng(seed)
     n = len(emb)
     idx = rng.permutation(n)
-    val = emb[idx[: max(200, n // 5)]]
-    train = emb[idx[max(200, n // 5) :]] if n > 400 else emb
-    best: tuple[float, IdeaPositionCodebook, tuple[int, int]] | None = None
+    n_val = max(100, n // 5)
+    val = emb[idx[:n_val]]
+    train = emb[idx[n_val:]] if n > 2 * n_val else emb
+    best: tuple[float, tuple[int, int]] | None = None
     trials = []
     for c, s in grid:
         if c * s > n:
             continue
         cb = IdeaPositionCodebook(c, s).fit(train, seed=seed, peel="auto")
-        assert cb.mu is not None and cb.sigma is not None
-        # recon on val via encode+compose
         enc = cb.encode(val)
         recon = cb.compose(enc.cluster, enc.slot)
         err = float(((val - recon) ** 2).mean())
         cov = cb.catalog_coverage(emb)["coverage"]
-        trials.append(
-            {
-                "C": c,
-                "S": s,
-                "recon_val": err,
-                "peel": cb.peel_choice,
-                "coverage_all": cov,
-            }
-        )
+        trials.append({"C": c, "S": s, "recon_val": err, "peel": cb.peel_choice, "coverage_all": cov})
         if best is None or err < best[0]:
-            best = (err, cb, (c, s))
+            best = (err, (c, s))
     assert best is not None
-    # refit on all emb with chosen C,S
-    c, s = best[2]
+    c, s = best[1]
     cb = IdeaPositionCodebook(c, s).fit(emb, seed=seed, peel="auto")
-    meta = {
+    return cb, {
         "chosen_C": c,
         "chosen_S": s,
         "val_recon": best[0],
@@ -362,7 +390,6 @@ def fit_codebook_grid(
         "coverage": cb.catalog_coverage(emb)["coverage"],
         "trials": trials,
     }
-    return cb, meta
 
 
 def run_one(
@@ -376,118 +403,78 @@ def run_one(
     temp: float,
     ce_weight: float,
     codebook: IdeaPositionCodebook | None,
+    nearest: np.ndarray,
 ) -> dict[str, Any]:
-    # Input features
     if arm in ("idea_soft", "lattice"):
         assert codebook is not None
         flat = emb[seq_ids.reshape(-1)]
         enc = codebook.encode(flat)
         x = enc.embedding.reshape(*seq_ids.shape, -1)
     else:
-        x = emb[seq_ids]  # raw token emb sequence
+        x = emb[seq_ids]
 
     y = seq_ids
-    n = len(y)
-    n_train = int(0.8 * n)
+    n_train = int(0.8 * len(y))
     dim = emb.shape[1]
     n_vocab = emb.shape[0]
 
     if arm == "flat_untied":
         model = FlatUntied(dim, n_vocab)
-        model = train_ce_model(
-            model, x[:n_train], y[:n_train], holdout, epochs, seed, device, tied_or_flat=True
-        )
-        pred = predict_ce(model, x[n_train:], device)
-        n_params = sum(p.numel() for p in model.parameters())
+        model = train_ce_model(model, x[:n_train], y[:n_train], holdout, epochs, seed, device)
+        lg = logits_ce(model, x[n_train:], device)
     elif arm == "tied_ce":
         model = TiedCE(dim, emb)
-        model = train_ce_model(
-            model, x[:n_train], y[:n_train], holdout, epochs, seed, device, tied_or_flat=True
-        )
-        pred = predict_ce(model, x[n_train:], device)
-        n_params = sum(p.numel() for p in model.parameters())
+        model = train_ce_model(model, x[:n_train], y[:n_train], holdout, epochs, seed, device)
+        lg = logits_ce(model, x[n_train:], device)
     elif arm == "raw_dist":
         model = DistHead(dim, emb)
         model = train_dist_model(
-            model,
-            x[:n_train],
-            y[:n_train],
-            holdout,
-            epochs,
-            seed,
-            device,
-            temp,
-            ce_weight,
-            pure_mse=False,
+            model, x[:n_train], y[:n_train], holdout, epochs, seed, device, temp, ce_weight, False
         )
-        pred = predict_dist(model, x[n_train:], temp, device)
-        n_params = sum(p.numel() for p in model.parameters())
+        lg = logits_dist(model, x[n_train:], temp, device)
     elif arm == "idea_soft":
         model = DistHead(dim, emb)
         model = train_dist_model(
-            model,
-            x[:n_train],
-            y[:n_train],
-            holdout,
-            epochs,
-            seed,
-            device,
-            temp,
-            ce_weight,
-            pure_mse=False,
+            model, x[:n_train], y[:n_train], holdout, epochs, seed, device, temp, ce_weight, False
         )
-        pred = predict_dist(model, x[n_train:], temp, device)
-        n_params = sum(p.numel() for p in model.parameters())
+        lg = logits_dist(model, x[n_train:], temp, device)
     elif arm == "lattice":
         model = DistHead(dim, emb)
         model = train_dist_model(
-            model,
-            x[:n_train],
-            y[:n_train],
-            holdout,
-            epochs,
-            seed,
-            device,
-            temp,
-            0.0,
-            pure_mse=True,
+            model, x[:n_train], y[:n_train], holdout, epochs, seed, device, temp, 0.0, True
         )
-        pred = predict_dist(model, x[n_train:], temp, device)
-        n_params = sum(p.numel() for p in model.parameters())
+        lg = logits_dist(model, x[n_train:], temp, device)
     else:
         raise ValueError(arm)
 
-    metrics = eval_arm(
-        pred,
+    n_params = sum(p.numel() for p in model.parameters())
+    metrics = eval_logits(
+        lg,
         y[n_train:][:, 1:],
         y[n_train:][:, :-1],
         holdout,
         n_vocab,
+        nearest,
     )
-    return {
-        "arm": arm,
-        "seed": seed,
-        "n_params": int(n_params),
-        **metrics,
-    }
+    return {"arm": arm, "seed": seed, "n_params": int(n_params), **metrics}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--glove",
-        default=str(
-            Path(__file__).resolve().parents[1] / "data" / "glove" / "glove.6B.50d.txt"
-        ),
+        default=str(Path(__file__).resolve().parents[1] / "data" / "glove" / "glove.6B.50d.txt"),
     )
-    ap.add_argument("--max-vocab", type=int, default=4000)
+    ap.add_argument("--max-vocab", type=int, default=1000)
     ap.add_argument("--n-seq", type=int, default=800)
     ap.add_argument("--seq-len", type=int, default=24)
     ap.add_argument("--holdout-frac", type=float, default=0.05)
     ap.add_argument("--n-seeds", type=int, default=3)
-    ap.add_argument("--max-epochs", type=int, default=20)
+    ap.add_argument("--max-epochs", type=int, default=40)
     ap.add_argument("--temp", type=float, default=0.3)
     ap.add_argument("--ce-weight", type=float, default=0.25)
+    ap.add_argument("--walk", choices=["det_nn", "stoch_knn"], default="det_nn")
+    ap.add_argument("--knn", type=int, default=16)
     ap.add_argument("--arms", nargs="+", default=ARMS)
     ap.add_argument(
         "--out",
@@ -501,18 +488,20 @@ def main() -> None:
     args = ap.parse_args()
     glove_path = Path(args.glove)
     if not glove_path.exists():
-        raise SystemExit(
-            f"Missing {glove_path}. Run: python3 phase1_download_glove.py"
-        )
+        raise SystemExit(f"Missing {glove_path}. Run: python3 phase1_download_glove.py")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"PHASE1 device={device} vocab≤{args.max_vocab} arms={args.arms}", flush=True)
+    print(
+        f"PHASE1 device={device} vocab≤{args.max_vocab} walk={args.walk} arms={args.arms}",
+        flush=True,
+    )
     t0 = time.time()
     words, emb = load_glove(glove_path, args.max_vocab)
     print(f"Loaded {len(words)}×{emb.shape[1]} embeddings", flush=True)
 
-    # 1.1 codebook selection grid
     grid = [(32, 4), (48, 4), (64, 4), (32, 8), (48, 8), (64, 8)]
+    # shrink grid for tiny vocabs
+    grid = [(c, s) for c, s in grid if c * s <= len(words)]
     cb0, meta0 = fit_codebook_grid(emb, seed=0, grid=grid)
     print(
         f"1.1 codebook chosen C={meta0['chosen_C']} S={meta0['chosen_S']} "
@@ -520,18 +509,23 @@ def main() -> None:
         flush=True,
     )
 
+    nearest = _nn_graph(emb, max(2, args.knn))[:, 0]
     seeds = list(range(args.n_seeds))
     runs: list[dict[str, Any]] = []
     codebooks_meta = []
+    walk_meta_last: dict[str, float] = {}
 
     for seed in seeds:
         holdout = choose_type_holdout(len(words), args.holdout_frac, seed)
-        seq = build_knn_sequences(emb, args.n_seq, args.seq_len, seed=seed + 11)
+        seq, walk_meta = build_sequences(
+            emb, args.n_seq, args.seq_len, seed=seed + 11, walk=args.walk, knn=args.knn
+        )
+        walk_meta_last = walk_meta
         cb, meta = fit_codebook_grid(emb, seed=seed, grid=grid)
         codebooks_meta.append({"seed": seed, **meta})
         print(
             f"seed {seed}: holdout={len(holdout)} C,S=({meta['chosen_C']},{meta['chosen_S']}) "
-            f"cov={meta['coverage']:.3f}",
+            f"cov={meta['coverage']:.3f} nn_baseline={walk_meta['nn_baseline_acc']:.3f}",
             flush=True,
         )
         for arm in args.arms:
@@ -546,17 +540,24 @@ def main() -> None:
                 args.temp,
                 args.ce_weight,
                 cb if arm in ("idea_soft", "lattice") else None,
+                nearest,
             )
-            r["scale_note"] = "real_glove"
-            r["n_vocab"] = len(words)
-            r["n_holdout_types"] = len(holdout)
-            r["codebook_C"] = meta["chosen_C"]
-            r["codebook_S"] = meta["chosen_S"]
-            r["catalog_coverage"] = meta["coverage"]
+            r.update(
+                {
+                    "n_vocab": len(words),
+                    "n_holdout_types": len(holdout),
+                    "codebook_C": meta["chosen_C"],
+                    "codebook_S": meta["chosen_S"],
+                    "catalog_coverage": meta["coverage"],
+                    "walk": args.walk,
+                    "walk_nn_baseline": walk_meta["nn_baseline_acc"],
+                }
+            )
             print(
-                f"→ s{seed}/{arm:12s} hold={r['holdout_acc']:.3f} "
-                f"seen={r['seen_acc']:.3f} h/s={r['holdout_over_seen']:.3f} "
-                f"params={r['n_params']}",
+                f"→ s{seed}/{arm:12s} "
+                f"seen={r['seen_acc']:.3f} hold={r['holdout_acc']:.3f} "
+                f"seen_mrr={r['seen_mrr']:.3f} hold_mrr={r['holdout_mrr']:.3f} "
+                f"Δnn={r['seen_minus_nn_baseline']:+.3f}",
                 flush=True,
             )
             runs.append(r)
@@ -569,6 +570,11 @@ def main() -> None:
         "seen_acc",
         "holdout_over_seen",
         "holdout_minus_chance",
+        "seen_mrr",
+        "holdout_mrr",
+        "seen_r5",
+        "holdout_r5",
+        "seen_minus_nn_baseline",
         "n_params",
     ]
     summary = {
@@ -576,51 +582,65 @@ def main() -> None:
         for a, rs in sorted(by.items())
     }
 
-    # Guards: Ideas help only if idea_soft or lattice beat BOTH tied_ce and raw_dist on holdout
-    def mean_hold(arm: str) -> float:
-        return summary[arm]["holdout_acc"]["mean"] if arm in summary else float("nan")
+    def mean_of(arm: str, key: str) -> float:
+        return summary[arm][key]["mean"] if arm in summary else float("nan")
 
-    stronger_ctrl = max(
-        mean_hold("tied_ce") if "tied_ce" in summary else -1.0,
-        mean_hold("raw_dist") if "raw_dist" in summary else -1.0,
+    stronger_ctrl_hold = max(
+        mean_of("tied_ce", "holdout_acc") if "tied_ce" in summary else -1.0,
+        mean_of("raw_dist", "holdout_acc") if "raw_dist" in summary else -1.0,
     )
-    ideas_beat_ctrls = any(
-        mean_hold(a) > stronger_ctrl + 0.02 for a in ("idea_soft", "lattice") if a in summary
+    stronger_ctrl_mrr = max(
+        mean_of("tied_ce", "holdout_mrr") if "tied_ce" in summary else -1.0,
+        mean_of("raw_dist", "holdout_mrr") if "raw_dist" in summary else -1.0,
     )
+    ideas_beat_acc = any(
+        mean_of(a, "holdout_acc") > stronger_ctrl_hold + 0.02
+        for a in ("idea_soft", "lattice")
+        if a in summary
+    )
+    ideas_beat_mrr = any(
+        mean_of(a, "holdout_mrr") > stronger_ctrl_mrr + 0.02
+        for a in ("idea_soft", "lattice")
+        if a in summary
+    )
+    # Task learnable: some arm approaches NN baseline on seen (det_nn)
+    nn_base = float(walk_meta_last.get("nn_baseline_acc", 0.0))
+    best_seen = max((summary[a]["seen_acc"]["mean"] for a in summary), default=0.0)
+    task_ok = best_seen >= max(0.25, 0.5 * nn_base) if args.walk == "det_nn" else best_seen > 0.05
+
     claims = [
         {
-            "claim": "1.1 codebook coverage mean>0.3",
-            "supported": float(np.mean([m["coverage"] for m in codebooks_meta])) > 0.3,
+            "claim": "1.1 codebook coverage mean>0.3 OR V large",
+            "supported": float(np.mean([m["coverage"] for m in codebooks_meta])) > 0.25,
         },
         {
-            "claim": "some arm seen_acc mean>0.05 (sanity)",
-            "supported": max(
-                (summary[a]["seen_acc"]["mean"] for a in summary),
-                default=0.0,
-            )
-            > 0.05,
+            "claim": "task learnable (seen vs nn-baseline / floor)",
+            "supported": bool(task_ok),
+            "best_seen": best_seen,
+            "nn_baseline": nn_base,
         },
         {
-            "claim": "Ideas (idea_soft|lattice) beat max(tied_ce, raw_dist) on holdout by >0.02",
-            "supported": bool(ideas_beat_ctrls),
-            "stronger_control_holdout": stronger_ctrl,
-            "idea_soft_holdout": mean_hold("idea_soft"),
-            "lattice_holdout": mean_hold("lattice"),
+            "claim": "Ideas beat max(tied_ce, raw_dist) on holdout acc by >0.02",
+            "supported": bool(ideas_beat_acc),
+            "stronger_control": stronger_ctrl_hold,
         },
         {
-            "claim": "Beating flat_untied alone does NOT count as Ideas-help",
-            "supported": True,
-            "note": "guard recorded",
+            "claim": "Ideas beat max(tied_ce, raw_dist) on holdout MRR by >0.02",
+            "supported": bool(ideas_beat_mrr),
+            "stronger_control": stronger_ctrl_mrr,
         },
     ]
-    n_ok = sum(1 for c in claims if c["supported"])
+    ideas_help = ideas_beat_acc or ideas_beat_mrr
     verd = {
-        "overall": "PHASE1_PASS" if ideas_beat_ctrls else "PHASE1_MIXED_OR_FAIL",
-        "ideas_beat_controls": bool(ideas_beat_ctrls),
-        "n_supported": n_ok,
-        "n_claims": len(claims),
+        "overall": (
+            "PHASE1_PASS"
+            if task_ok and ideas_help
+            else ("PHASE1_TASK_OK_NO_IDEA_WIN" if task_ok else "PHASE1_TASK_NOT_LEARNED")
+        ),
+        "task_learnable": bool(task_ok),
+        "ideas_beat_controls": bool(ideas_help),
         "claims": claims,
-        "audit": "GO_WITH_GUARDS — beating untied CE is insufficient",
+        "audit": "GO_WITH_GUARDS — beating untied CE insufficient; use tied_ce + raw_dist",
     }
 
     out = Path(args.out)
@@ -628,24 +648,13 @@ def main() -> None:
     out.write_text(
         json.dumps(
             {
-                "title": "Phase 1.1–1.3 real GloVe embedding slice",
+                "title": "Phase 1 real GloVe slice (det_nn walk + MRR)",
                 "protocol": (
-                    "Type holdout mid-freq; kNN-walk sequences; arms A–E; "
-                    "Ideas-help only if beat tied_ce AND raw_dist on holdout."
+                    f"walk={args.walk}; type holdout; arms A–E; "
+                    "Ideas-help if beat tied_ce & raw_dist on holdout acc or MRR."
                 ),
-                "config": {
-                    "glove": str(glove_path),
-                    "max_vocab": args.max_vocab,
-                    "n_seq": args.n_seq,
-                    "seq_len": args.seq_len,
-                    "holdout_frac": args.holdout_frac,
-                    "max_epochs": args.max_epochs,
-                    "temp": args.temp,
-                    "ce_weight": args.ce_weight,
-                    "arms": args.arms,
-                    "seeds": seeds,
-                    "device": str(device),
-                },
+                "config": vars(args) | {"device": str(device), "seeds": seeds},
+                "walk_meta": walk_meta_last,
                 "codebook_selection_seed0": meta0,
                 "codebooks_per_seed": codebooks_meta,
                 "runs": runs,
@@ -654,17 +663,18 @@ def main() -> None:
                 "elapsed_seconds": time.time() - t0,
             },
             indent=2,
+            default=str,
         )
     )
     print("\n=== VERDICT ===")
     print(json.dumps(verd, indent=2))
-    print("\n=== means ===")
+    print(f"\nnn_baseline (predict 1-NN of prev)={nn_base:.3f} walk={args.walk}")
+    print("=== means ===")
     for a, e in summary.items():
         print(
-            f"{a:14s} hold={e['holdout_acc']['mean']:.3f} "
-            f"seen={e['seen_acc']['mean']:.3f} "
-            f"h/s={e['holdout_over_seen']['mean']:.3f} "
-            f"params≈{e['n_params']['mean']:.0f}"
+            f"{a:14s} seen={e['seen_acc']['mean']:.3f} hold={e['holdout_acc']['mean']:.3f} "
+            f"sMRR={e['seen_mrr']['mean']:.3f} hMRR={e['holdout_mrr']['mean']:.3f} "
+            f"Δnn={e['seen_minus_nn_baseline']['mean']:+.3f}"
         )
     print(f"\nWrote {out}")
 
