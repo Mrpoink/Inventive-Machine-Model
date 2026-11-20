@@ -111,5 +111,7 @@ Phase 1 real emb slice  →  Phase 2 tiny language  →  Phase 3 matched protoco
 Phase 4 scale ladder    →  Phase 5 harder probes / public compare
 ```
 
-**Next concrete action:** Phase 1.1–1.3 — see `PHASE1.md`.  
-Audit **GO_WITH_GUARDS**: opponent set is tied CE + raw distance head + untied CE; Ideas must beat the stronger geometric/tied controls, not only untied CE.
+**Phase 1 result:** `PHASE1_TASK_OK_NO_IDEA_WIN` — see `RESULTS_PHASE1.md`.  
+`raw_dist` ≫ Idea arms on GloVe det-NN walks; untied CE holdout=0.  
+
+**Next:** Phase 2 (real text) and/or diagnose when a codebook helps (less crowding, context-fit, different compose). Do not scale Idea stack on the claim that it beats raw geometry yet.
