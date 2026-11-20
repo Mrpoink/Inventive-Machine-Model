@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  // Prevent Next.js from rewriting AGENTS.md on every `next dev`
-  // @ts-expect-error agentRules is supported by this Next build
+const nextConfig = {
   agentRules: false,
-};
+} as NextConfig;
 
 export default nextConfig;
