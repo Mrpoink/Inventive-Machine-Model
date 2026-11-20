@@ -5,7 +5,7 @@ Research prototype with a small usable train/generate/spawn API.
 
 ## Method roadmap
 
-Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (current focus: Step 2 shared positions).
+Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Step 2 **PASS**; current focus: Step 3 sequence encode).
 
 ## Validity (read this first)
 

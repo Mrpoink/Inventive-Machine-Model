@@ -15,16 +15,15 @@ tokens / features
         ▼
 ┌───────────────────────┐
 │ 1. Idea discovery     │  unsupervised: partition embeddings → Ideas (cabinets)
-│    (THIS RUNG)        │  deterministic once fitted: x ↦ c
 └───────────┬───────────┘
             ▼
 ┌───────────────────────┐
-│ 2. Position / hand    │  shared slots inside each Idea (hybrid / residual)
-│                       │  deterministic: (x,c) ↦ s ; compose e = μ_c + σ_s
+│ 2. Position / hand    │  shared slots σ_s ; compose e = μ_c + σ_s
+│    (PASSED)           │  encode: joint argmin_{c,s} ||x - μ_c - σ_s||
 └───────────┬───────────┘
             ▼
 ┌───────────────────────┐
-│ 3. Vertical encode    │  sequence → [(c,s) or e] under that codebook
+│ 3. Vertical encode    │  sequence → [(c,s) or e] under that codebook  ← CURRENT
 └───────────┬───────────┘
             ▼
 ┌───────────────────────┐
@@ -46,55 +45,65 @@ tokens / features
 ### Design goals (as stated)
 - Token ↔ Idea(+position) mapping should be **algorithmic / determinate** once the codebook is fixed.
 - Horizontal LM should reason in that easier language, not raw tokenizer space.
-- Later: spawn Ideas, compose never-seen `(c,s)` — **only after** discovery + hand are solid.
+- Later: spawn/merge Ideas, compose never-seen `(c,s)` — after discovery + hand + encode are solid.
 
 ---
 
 ## Build ladder (do in order)
 
-| Step | Deliverable | Pass bar (honest) |
-|------|-------------|-------------------|
-| **1** | Unsupervised **Idea** discovery from embeddings | **Messy progress** (`RESULTS_IDEAS.md`): roadblock = non-separable cabinets (esp. slot-dominates). `alt_slot_first` recovers that case; selector / unknown-C / real embeds still open. |
-| **2** | Shared **position** hand given Ideas | Positions OK (`RESULTS_POSITIONS.md`). **Cross-Idea transfer measured** (`RESULTS_TRANSFER.md`): LOO≈in-sample on synth; fixed S for now (unknown-S deferred). |
-| **3** | Encode sequences into `(c,s)` / `e` | Stable round-trip encode→compose |
-| **4** | Horizontal LM in Idea language | Beat trivial baselines on a task that is **not** pure rotate (or beat rotate CI_low>0) |
-| **5** | Decode + never-seen / spawn | Holdout invent only with no label leak; beat rotate/Bayes |
+| Step | Deliverable | Status |
+|------|-------------|--------|
+| **1** | Unsupervised **Idea** discovery | **PASS (messy)** — peel / `alt_slot_first` + `auto_peel` (`RESULTS_IDEAS_PEEL.md`) |
+| **2** | Shared **position** hand + joint encode | **PASS** — `experiment_step2.py` / `RESULTS_STEP2.md` (fixed S; unknown-S deferred) |
+| **3** | Encode **sequences** into `(c,s)` / `e` | **NEXT** — stable sequence round-trip |
+| **4** | Horizontal LM in Idea language | Pending |
+| **5** | Decode + never-seen / spawn | Pending |
 
-**Current focus: Step 2** (Step 1 peel test passed — see `RESULTS_IDEAS_PEEL.md`).
+**Current focus: Step 3.**
 
 ---
 
-## Step 1 — problem statement
+## Step 2 — locked in
 
-**Roadblock:** Decompose a set (or sequence) of embeddings into distinct **Idea** clusters without labels.
+**Code:** `python/ideas/codebook.py` (`IdeaPositionCodebook`)  
+**Test:** `python/experiment_step2.py` → `public/data/experiment_step2.json`
 
-What we already know from prior work:
-- Imposed / residual structure can recover cabinets **when the geometry is baked in**.
-- **Radial (distance-to-centroid alone)** is a weak Idea+hand joint method.
-- End-to-end “unsupervised Slotform discovers the intended geometry” was **not** established as a product claim.
+What passed:
+1. Fit drawers with slot-first peel on catalog; **joint** encode on noisy samples (not cabinet-raw).
+2. `prefer_true_slot` ≈ 1 with oracle Ideas + labeled residual hand.
+3. Leave-one-Idea-out transfer ≈ in-sample (gap ~0).
+4. On `slot_dominates`, joint encode lifts sample Idea H from ~0.72–0.75 → ~1.0.
 
-Step 1 isolates **cabinet discovery only** (ignore shared drawers until Step 2).
+Deferred: unknown drawer count S; real embeddings; cabinet merge API.
 
-### Experiment entrypoint
 ```bash
-cd python && python3 experiment_ideas.py --scales S M --n-seeds 5
+cd python && python3 experiment_step2.py --scales S M --n-seeds 5
 ```
-Artifact: `public/data/experiment_ideas.json`  
-Notes: `RESULTS_IDEAS.md`
 
-### Methods under test (Step 1)
-- `kmeans` — L2 k-means on embeddings  
-- `spherical_kmeans` — k-means on L2-normalized embeddings  
-- `kmeans_seq_mean` — mean-pool each token’s contexts in sequences, then k-means (sequence-aware)  
-- Controls: `random`, `oracle_mu` (cheat: nearest true Idea centroid)
+---
 
-### Worlds
-1. **blobs** — separated Gaussian Ideas (sanity: must pass)  
-2. **additive** — \(x = μ_c + σ_s + noise\) (Ideas blurred by shared positions — expected hard for plain k-means)  
-3. **additive_hi_sep** — larger Idea separation (bridge between 1 and 2)
+## Step 3 — problem statement (next)
+
+**Goal:** Take a *sequence* of raw embeddings `[x₀, x₁, …, xₜ]` and emit a *sequence* of Idea-language addresses `[(c₀,s₀), …]` or composed `[e₀, …]` using the Step 2 codebook — deterministically, with round-trip fidelity.
+
+**What is new vs Step 2:**  
+Step 2 encodes **independent points**. Step 3 must handle **ordered context**: same codebook, but decisions may use neighbors (smoothing, consistency), and we must prove:
+
+1. **Round-trip:** encode then compose ≈ original (or nearest lattice point stays stable).  
+2. **Temporal consistency:** slot/Idea paths don’t flicker spuriously frame-to-frame on smooth walks.  
+3. **Sequence metrics:** token-id recovery when each `(c,s)` maps to a vocab entry; hold up on rotate-style synthetic sequences.
+
+**Not Step 3:** training the horizontal LM (that’s Step 4).
+
+---
+
+## Step 1 notes (earlier)
+
+Entry: `experiment_ideas.py`, `experiment_ideas_peel.py`  
+Roadblock was non-separable cabinets when drawers dominate; peel order fixed fit; joint encode fixed noisy assign.
 
 ---
 
 ## Explicitly deferred
-- Hybrid slot layout, LM, encoder/decoder towers, never-seen invention, spawn-driven generation.
-- Do not re-run full hard/never-seen suites as the main line until Steps 1–2 pass.
+- Unknown S, real tokenizer embeddings, hybrid hand details, LM, never-seen invention, spawn/merge UX.
+- Do not re-litigate hard/never-seen LM suites until Steps 3–4 exist under the new codebook.
