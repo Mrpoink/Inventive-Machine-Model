@@ -103,7 +103,7 @@ def run_one(scale_name: str, world: str, seed: int) -> dict[str, Any]:
 
     # Unsupervised fit on prototypes (Step 1 peel + Step 2 σ)
     cb = IdeaPositionCodebook(w["n_ideas"], w["n_slots"]).fit(
-        w["prototypes"], seed=seed, slot_first=True
+        w["prototypes"], seed=seed, peel="auto"
     )
     enc = cb.encode(x)
     raw = cb.encode_cabinet_raw(x)

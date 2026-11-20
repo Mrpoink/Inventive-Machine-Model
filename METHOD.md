@@ -59,9 +59,9 @@ tokens / features
 | **4** | Horizontal LM in Idea language only | **PASS** — discrete `(c,p)` LM ~0.85; no raw bypass (`RESULTS_STEP4.md`) |
 | **5** | Decode `(c,p)` → `e=μ+σ` → tok_emb / token | **PASS** (`RESULTS_STEP5.md`) |
 | **5b** | Never-seen answers + spawn on full stack | **MIXED** (`RESULTS_STACK_NEVERSEEN.md`): spawn OK; holdout invent fails rotate bar |
-| **5c** | Remedies: lattice / factorized / combo | **MIXED** (`RESULTS_NEVERSEEN_REMEDIES.md`): (1) lattice sometimes invents; (2)/(1+2) fail bars |
+| **5c** | Remedies: lattice / factorized / combo | **re-run after audit fixes** — `LOCAL_RERUN_AUDIT_FIXES.md` |
 
-**Current focus:** harden continuous lattice decode (stabilize M / clear rotate CI) or rethink factorized transfer; do not claim never-seen solved.
+**Audit fixes (2026-11-20):** `auto_peel` codebook; world-space rotate; 48 epochs; pass = holdout≈seen≈world-rotate (not beat rotate). Prior S≫M lattice story was under-training + bad rotate index space.
 
 ---
 

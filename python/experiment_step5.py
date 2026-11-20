@@ -215,7 +215,7 @@ def run_one(scale_name: str, world: str, seed: int, device: torch.device) -> dic
     n_tokens = n_ideas * n_slots
 
     codebook = IdeaPositionCodebook(n_ideas, n_slots).fit(
-        w["prototypes"], seed=seed, slot_first=True
+        w["prototypes"], seed=seed, peel="auto"
     )
     # tok_emb table = world prototypes (human/tokenizer side)
     tok_table = w["prototypes"].astype(np.float32)

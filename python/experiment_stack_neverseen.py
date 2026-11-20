@@ -139,7 +139,7 @@ def eval_lm(
     p: np.ndarray,
     gold_ids: np.ndarray,
     world_ids: np.ndarray,
-    holdout: set[int],
+    holdout_world: set[int],
     codebook: IdeaPositionCodebook,
     tok_table: np.ndarray,
     n_slots: int,
@@ -151,37 +151,39 @@ def eval_lm(
     lc, lp = model(ca[:, :-1], pa[:, :-1])
     pc = lc.argmax(-1).cpu().numpy()
     pp = lp.argmax(-1).cpu().numpy()
-    pred_ids = pc * n_slots + pp
-    gold = gold_ids[:, 1:]
     world_gold = world_ids[:, 1:]
     e_hat = codebook.mu[pc.reshape(-1)] + codebook.sigma[pp.reshape(-1)]
     world_pred = _nn_ids(e_hat, tok_table).reshape(pc.shape)
 
-    hold_m = np.isin(gold, list(holdout))
+    # Holdout mask / rotate in WORLD id space (audit: codebook slot ids are arbitrary).
+    hold_m = np.isin(world_gold, list(holdout_world))
     seen_m = ~hold_m
 
-    def acc(mask: np.ndarray) -> float:
+    def wacc(mask: np.ndarray) -> float:
         if int(mask.sum()) == 0:
             return float("nan")
-        return float((pred_ids[mask] == gold[mask]).mean())
+        return float((world_pred[mask] == world_gold[mask]).mean())
 
-    prev = gold_ids[:, :-1]
-    rotate = (prev // n_slots) * n_slots + ((prev % n_slots + 1) % n_slots)
-    rot_hold = float((rotate[hold_m] == gold[hold_m]).mean()) if hold_m.any() else float("nan")
+    prev_w = world_ids[:, :-1]
+    rotate_w = (prev_w // n_slots) * n_slots + ((prev_w % n_slots + 1) % n_slots)
+    rot_hold = (
+        float((rotate_w[hold_m] == world_gold[hold_m]).mean()) if hold_m.any() else float("nan")
+    )
+    world_hold_acc = wacc(hold_m)
 
     chance = 1.0 / (codebook.n_ideas * n_slots)
     return {
-        "holdout_acc": acc(hold_m),
-        "seen_acc": acc(seen_m),
+        "holdout_acc": world_hold_acc,
+        "seen_acc": wacc(seen_m),
         "holdout_n": float(hold_m.sum()),
         "seen_n": float(seen_m.sum()),
         "chance": chance,
-        "holdout_minus_chance": acc(hold_m) - chance,
+        "holdout_minus_chance": world_hold_acc - chance,
         "rotate_holdout_acc": rot_hold,
-        "holdout_minus_rotate": acc(hold_m) - rot_hold if rot_hold == rot_hold else float("nan"),
-        "holdout_world_nn_acc": float((world_pred[hold_m] == world_gold[hold_m]).mean())
-        if hold_m.any()
+        "holdout_minus_rotate": world_hold_acc - rot_hold
+        if rot_hold == rot_hold
         else float("nan"),
+        "holdout_world_nn_acc": world_hold_acc,
     }
 
 
@@ -231,7 +233,7 @@ def run_one(
     else:
         fit_x = proto  # geometry_all
 
-    codebook = IdeaPositionCodebook(n_ideas, n_slots).fit(fit_x, seed=seed, slot_first=True)
+    codebook = IdeaPositionCodebook(n_ideas, n_slots).fit(fit_x, seed=seed, peel="auto")
     tok_table = proto.astype(np.float32)
 
     world_ids, seq_feats = make_sequences(w, n_seq=640, seq_len=24, seed=seed + 11)
@@ -250,7 +252,7 @@ def run_one(
 
     n = len(gold_cb)
     n_train = int(0.8 * n)
-    epochs = 16 if scale_name == "S" else 14
+    epochs = 48
     model = train_lm_masked(
         c_seq[:n_train],
         p_seq[:n_train],
@@ -268,7 +270,7 @@ def run_one(
         p_seq[n_train:],
         gold_cb[n_train:],
         world_ids[n_train:],
-        holdout_cb,
+        holdout,  # world-space holdout set
         codebook,
         tok_table,
         n_slots,
@@ -276,7 +278,7 @@ def run_one(
     )
 
     # spawn on a fresh codebook copy
-    cb2 = IdeaPositionCodebook(n_ideas, n_slots).fit(proto, seed=seed, slot_first=True)
+    cb2 = IdeaPositionCodebook(n_ideas, n_slots).fit(proto, seed=seed, peel="auto")
     spawn = spawn_test(cb2, proto.shape[1], n_slots, seed + 3)
 
     return {

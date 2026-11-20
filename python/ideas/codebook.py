@@ -1,7 +1,7 @@
 """
 Step 1+2 codebook: Idea cabinets + shared drawers with encode-order fix.
 
-Fit: alt_slot_first on catalog features (prototypes or sample bank).
+Fit: auto_peel by default (idea-first vs slot-first; keep lower additive recon).
 Encode: joint argmin_{c,s} ||x - μ_c - σ_s||  (drawer+cabinet together).
 Compose: e = μ_c + σ_s
 """
@@ -22,6 +22,33 @@ class EncodeResult:
     embedding: np.ndarray
 
 
+def _additive_recon_error(
+    x: np.ndarray, mu: np.ndarray, lab: np.ndarray, n_slots: int, seed: int
+) -> float:
+    resid = x - mu[lab]
+    if float((resid ** 2).sum()) < 1e-10 * len(x):
+        return 0.0
+    sigma, slot_lab = _kmeans(resid, n_slots, seed=seed)
+    recon = mu[lab] + sigma[slot_lab]
+    return float(((x - recon) ** 2).mean())
+
+
+def _fit_mu_sigma(
+    x: np.ndarray, n_ideas: int, n_slots: int, seed: int, *, slot_first: bool
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    mu, lab = _alt_minimize(x, n_ideas, n_slots, seed=seed, slot_first=slot_first)
+    resid = x - mu[lab]
+    if float((resid ** 2).sum()) < 1e-10 * len(x):
+        sigma = np.zeros((n_slots, x.shape[1]), dtype=np.float32)
+    else:
+        sigma, _ = _kmeans(resid, n_slots, seed=seed + 11)
+    for j in range(n_ideas):
+        m = lab == j
+        if m.any():
+            mu[j] = x[m].mean(axis=0)
+    return mu.astype(np.float32), sigma.astype(np.float32), lab.astype(np.int64)
+
+
 class IdeaPositionCodebook:
     """Fitted (μ, σ) lattice with joint encode."""
 
@@ -30,29 +57,61 @@ class IdeaPositionCodebook:
         self.n_slots = n_slots
         self.mu: np.ndarray | None = None
         self.sigma: np.ndarray | None = None
+        self.peel_choice: str | None = None
+        self.recon_error: float | None = None
 
     def fit(
         self,
         features: np.ndarray,
         seed: int = 0,
         *,
-        slot_first: bool = True,
+        peel: str = "auto",
+        slot_first: bool | None = None,
     ) -> "IdeaPositionCodebook":
+        """
+        peel:
+          - "auto": try idea-first and slot-first; keep lower additive recon (Step 1 fix)
+          - "slot_first" / "idea_first": force one order
+        slot_first: legacy bool override (True→slot_first, False→idea_first).
+        """
         x = features.astype(np.float32)
-        mu, lab = _alt_minimize(
-            x, self.n_ideas, self.n_slots, seed=seed, slot_first=slot_first
-        )
-        resid = x - mu[lab]
-        if float((resid ** 2).sum()) < 1e-10 * len(x):
-            sigma = np.zeros((self.n_slots, x.shape[1]), dtype=np.float32)
+        if slot_first is not None:
+            peel = "slot_first" if slot_first else "idea_first"
+
+        if peel == "auto":
+            cands: list[tuple[float, np.ndarray, np.ndarray, str]] = []
+            for name, sf in (("idea_first", False), ("slot_first", True)):
+                mu, sigma, lab = _fit_mu_sigma(
+                    x, self.n_ideas, self.n_slots, seed, slot_first=sf
+                )
+                err = _additive_recon_error(
+                    x, mu, lab, self.n_slots, seed=seed + 7
+                )
+                cands.append((err, mu, sigma, name))
+            err, mu, sigma, choice = min(cands, key=lambda t: t[0])
+            self.mu, self.sigma = mu, sigma
+            self.peel_choice = choice
+            self.recon_error = err
+        elif peel == "slot_first":
+            mu, sigma, lab = _fit_mu_sigma(
+                x, self.n_ideas, self.n_slots, seed, slot_first=True
+            )
+            self.mu, self.sigma = mu, sigma
+            self.peel_choice = "slot_first"
+            self.recon_error = _additive_recon_error(
+                x, mu, lab, self.n_slots, seed=seed + 7
+            )
+        elif peel == "idea_first":
+            mu, sigma, lab = _fit_mu_sigma(
+                x, self.n_ideas, self.n_slots, seed, slot_first=False
+            )
+            self.mu, self.sigma = mu, sigma
+            self.peel_choice = "idea_first"
+            self.recon_error = _additive_recon_error(
+                x, mu, lab, self.n_slots, seed=seed + 7
+            )
         else:
-            sigma, _ = _kmeans(resid, self.n_slots, seed=seed + 11)
-        for j in range(self.n_ideas):
-            m = lab == j
-            if m.any():
-                mu[j] = x[m].mean(axis=0)
-        self.mu = mu.astype(np.float32)
-        self.sigma = sigma.astype(np.float32)
+            raise ValueError(f"unknown peel={peel!r}")
         return self
 
     def fit_from_idea_labels(
@@ -72,7 +131,6 @@ class IdeaPositionCodebook:
         resid = x - mu[lab]
         sigma, pred_s = _kmeans(resid, self.n_slots, seed=seed)
         if true_slots is not None:
-            # align σ rows to true slot ids for evaluation / stable indexing
             k = self.n_slots
             conf = np.zeros((k, k), dtype=np.int64)
             for p, t in zip(pred_s.tolist(), true_slots.tolist()):
@@ -98,6 +156,8 @@ class IdeaPositionCodebook:
             sigma = sigma[mapping]
         self.mu = mu
         self.sigma = sigma.astype(np.float32)
+        self.peel_choice = "labeled"
+        self.recon_error = None
         return self
 
     def compose(self, clusters: np.ndarray, slots: np.ndarray) -> np.ndarray:
@@ -128,6 +188,17 @@ class IdeaPositionCodebook:
         assert self.mu is not None
         d2 = ((x[:, None, :] - self.mu[None, :, :]) ** 2).sum(axis=2)
         return d2.argmin(axis=1).astype(np.int64)
+
+    def catalog_coverage(self, prototypes: np.ndarray) -> dict[str, float]:
+        """How many distinct lattice addresses the prototypes occupy."""
+        enc = self.encode(prototypes.astype(np.float32))
+        ids = enc.cluster * self.n_slots + enc.slot
+        n_unique = float(len(np.unique(ids)))
+        return {
+            "n_proto": float(len(prototypes)),
+            "n_unique_addresses": n_unique,
+            "coverage": n_unique / float(len(prototypes)),
+        }
 
 
 def idea_accuracy(

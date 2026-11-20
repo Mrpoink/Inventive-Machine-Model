@@ -8,10 +8,11 @@ Methods:
   factorized — (2) c-copy bias + shared Idea-agnostic p-head; compose (c,p)
   combo      — (1+2) soft α over μ + soft β over σ → ê; MSE on seen; lattice decode
 
-Holdout: ~25% of (c,s) never used as LM targets. Geometry known (codebook on all protos).
+Audit fixes: auto_peel codebook; world-space rotate bar; default 48 epochs;
+pass = holdout≈seen and holdout≈world-rotate (not "beat rotate").
 
 ```bash
-cd python && python3 experiment_neverseen_remedies.py --scales S M --n-seeds 5
+cd python && python3 experiment_neverseen_remedies.py --scales S M --n-seeds 5 --max-epochs 48
 ```
 """
 
@@ -370,39 +371,65 @@ def train_combo(
 
 
 @torch.no_grad()
-def eval_preds(
-    pred_ids: np.ndarray,
-    gold: np.ndarray,
-    holdout: set[int],
+def eval_preds_world(
+    pred_world: np.ndarray,
+    gold_world: np.ndarray,
+    holdout_world: set[int],
+    n_ideas: int,
     n_slots: int,
-    n_tokens: int,
 ) -> dict[str, float]:
-    hold_m = np.isin(gold, list(holdout))
+    """Score in world token-id space (honest rotate / Bayes bar)."""
+    hold_m = np.isin(gold_world, list(holdout_world))
     seen_m = ~hold_m
 
     def acc(mask: np.ndarray) -> float:
         if int(mask.sum()) == 0:
             return float("nan")
-        return float((pred_ids[mask] == gold[mask]).mean())
+        return float((pred_world[mask] == gold_world[mask]).mean())
 
-    # rotate from previous gold in the *input* sense: gold[:, :-1] aligned with pred on [:,1:]
-    # caller passes gold = gold_ids[:, 1:], prev = gold_ids[:, :-1]
+    n_tokens = n_ideas * n_slots
+    hold = acc(hold_m)
+    seen = acc(seen_m)
+    cabinet_floor = 1.0 / n_ideas  # drawer is often trivial; informative floor
     return {
-        "holdout_acc": acc(hold_m),
-        "seen_acc": acc(seen_m),
+        "holdout_acc": hold,
+        "seen_acc": seen,
         "holdout_n": float(hold_m.sum()),
         "seen_n": float(seen_m.sum()),
         "chance": 1.0 / n_tokens,
-        "holdout_minus_chance": acc(hold_m) - 1.0 / n_tokens,
+        "cabinet_floor": cabinet_floor,
+        "holdout_minus_chance": hold - 1.0 / n_tokens,
+        "holdout_minus_cabinet_floor": hold - cabinet_floor,
+        "holdout_over_seen": (hold / seen) if seen == seen and seen > 1e-8 else float("nan"),
     }
 
 
-def rotate_acc(prev: np.ndarray, gold: np.ndarray, holdout: set[int], n_slots: int) -> float:
-    hold_m = np.isin(gold, list(holdout))
+def world_rotate_acc(
+    prev_world: np.ndarray,
+    gold_world: np.ndarray,
+    holdout_world: set[int],
+    n_slots: int,
+) -> float:
+    """Rotate rule in WORLD drawer indices (Bayes on this generator)."""
+    hold_m = np.isin(gold_world, list(holdout_world))
     if not hold_m.any():
         return float("nan")
-    rotate = (prev // n_slots) * n_slots + ((prev % n_slots + 1) % n_slots)
-    return float((rotate[hold_m] == gold[hold_m]).mean())
+    rotate = (prev_world // n_slots) * n_slots + ((prev_world % n_slots + 1) % n_slots)
+    return float((rotate[hold_m] == gold_world[hold_m]).mean())
+
+
+def cb_ids_to_world(
+    pred_cb: np.ndarray,
+    codebook: IdeaPositionCodebook,
+    proto: np.ndarray,
+    n_slots: int,
+) -> np.ndarray:
+    """Map codebook-native (c,p) ids → world token ids via compose + L2 NN."""
+    flat = pred_cb.reshape(-1)
+    c = flat // n_slots
+    s = flat % n_slots
+    e = codebook.compose(c, s)
+    return nn_lattice(e, proto).reshape(pred_cb.shape)
 
 
 @torch.no_grad()
@@ -447,6 +474,7 @@ def run_one(
     seed: int,
     device: torch.device,
     holdout_frac: float,
+    max_epochs: int,
 ) -> dict[str, Any]:
     scale = SCALES[scale_name]
     w = make_world(world, scale, seed)
@@ -454,9 +482,10 @@ def run_one(
     holdout_world = choose_holdout(n_ideas, n_slots, holdout_frac, seed)
 
     proto = w["prototypes"].astype(np.float32)
-    codebook = IdeaPositionCodebook(n_ideas, n_slots).fit(proto, seed=seed, slot_first=True)
+    codebook = IdeaPositionCodebook(n_ideas, n_slots).fit(proto, seed=seed, peel="auto")
     assert codebook.mu is not None and codebook.sigma is not None
     table = lattice_table(codebook.mu, codebook.sigma)
+    coverage = codebook.catalog_coverage(proto)
 
     world_ids, seq_feats = make_sequences(w, n_seq=640, seq_len=24, seed=seed + 11)
     clean = codebook.encode(proto)
@@ -468,14 +497,13 @@ def run_one(
     c_seq = enc.cluster.reshape(world_ids.shape)
     p_seq = enc.slot.reshape(world_ids.shape)
     gold_cb = world_to_cb[world_ids]
-    # continuous idea_e for lattice / combo targets: compose from encoded (c,p)
     e_seq = codebook.compose(c_seq.reshape(-1), p_seq.reshape(-1)).reshape(
         *c_seq.shape, -1
     )
 
     n = len(gold_cb)
     n_train = int(0.8 * n)
-    epochs = 16 if scale_name == "S" else 14
+    epochs = max_epochs
 
     if method == "baseline":
         model = train_baseline(
@@ -489,7 +517,7 @@ def run_one(
             seed,
             device,
         )
-        pred = predict_baseline(model, c_seq[n_train:], p_seq[n_train:], n_slots, device)
+        pred_cb = predict_baseline(model, c_seq[n_train:], p_seq[n_train:], n_slots, device)
     elif method == "lattice":
         model = train_lattice(
             e_seq[:n_train],
@@ -500,7 +528,7 @@ def run_one(
             seed,
             device,
         )
-        pred = predict_lattice(model, e_seq[n_train:], table, device)
+        pred_cb = predict_lattice(model, e_seq[n_train:], table, device)
     elif method == "factorized":
         model = train_factorized(
             c_seq[:n_train],
@@ -513,7 +541,7 @@ def run_one(
             seed,
             device,
         )
-        pred = predict_factorized(model, c_seq[n_train:], p_seq[n_train:], n_slots, device)
+        pred_cb = predict_factorized(model, c_seq[n_train:], p_seq[n_train:], n_slots, device)
     elif method == "combo":
         model = train_combo(
             c_seq[:n_train],
@@ -529,15 +557,19 @@ def run_one(
             seed,
             device,
         )
-        pred = predict_combo(model, c_seq[n_train:], p_seq[n_train:], table, device)
+        pred_cb = predict_combo(model, c_seq[n_train:], p_seq[n_train:], table, device)
     else:
         raise ValueError(method)
 
-    gold = gold_cb[n_train:][:, 1:]
-    prev = gold_cb[n_train:][:, :-1]
-    metrics = eval_preds(pred, gold, holdout_cb, n_slots, n_ideas * n_slots)
-    rot = rotate_acc(prev, gold, holdout_cb, n_slots)
+    pred_world = cb_ids_to_world(pred_cb, codebook, proto, n_slots)
+    gold_world = world_ids[n_train:][:, 1:]
+    prev_world = world_ids[n_train:][:, :-1]
+    metrics = eval_preds_world(
+        pred_world, gold_world, holdout_world, n_ideas, n_slots
+    )
+    rot = world_rotate_acc(prev_world, gold_world, holdout_world, n_slots)
     metrics["rotate_holdout_acc"] = rot
+    # On this generator rotate ≈ Bayes; report gap (expect ~0 when composition works)
     metrics["holdout_minus_rotate"] = (
         metrics["holdout_acc"] - rot if rot == rot else float("nan")
     )
@@ -546,7 +578,13 @@ def run_one(
         "world": world,
         "method": method,
         "seed": seed,
-        "n_holdout": len(holdout_cb),
+        "n_holdout_world": len(holdout_world),
+        "n_holdout_cb": len(holdout_cb),
+        "peel_choice": codebook.peel_choice,
+        "recon_error": codebook.recon_error,
+        "catalog_coverage": coverage["coverage"],
+        "n_unique_addresses": coverage["n_unique_addresses"],
+        "max_epochs": epochs,
         **metrics,
     }
 
@@ -558,6 +596,12 @@ def main() -> None:
     ap.add_argument("--methods", nargs="+", default=METHODS)
     ap.add_argument("--holdout-frac", type=float, default=0.25)
     ap.add_argument("--n-seeds", type=int, default=5)
+    ap.add_argument(
+        "--max-epochs",
+        type=int,
+        default=48,
+        help="Training epochs (audit: 14–16 under-trained lattice on M)",
+    )
     ap.add_argument(
         "--out",
         default=str(
@@ -572,7 +616,8 @@ def main() -> None:
     seeds = list(range(args.n_seeds))
     print(
         f"NEVER-SEEN REMEDIES device={device} scales={args.scales} "
-        f"worlds={args.worlds} methods={args.methods} holdout={args.holdout_frac}",
+        f"worlds={args.worlds} methods={args.methods} holdout={args.holdout_frac} "
+        f"epochs={args.max_epochs}",
         flush=True,
     )
     t0 = time.time()
@@ -581,12 +626,21 @@ def main() -> None:
         for world in args.worlds:
             for method in args.methods:
                 for seed in seeds:
-                    r = run_one(sn, world, method, seed, device, args.holdout_frac)
+                    r = run_one(
+                        sn,
+                        world,
+                        method,
+                        seed,
+                        device,
+                        args.holdout_frac,
+                        args.max_epochs,
+                    )
                     print(
                         f"→ {sn}/{world}/{method}/s{seed}  "
                         f"hold={r['holdout_acc']:.3f} seen={r['seen_acc']:.3f} "
-                        f"Δch={r['holdout_minus_chance']:+.3f} "
-                        f"Δrot={r['holdout_minus_rotate']:+.3f}",
+                        f"h/s={r['holdout_over_seen']:.3f} "
+                        f"Δrot={r['holdout_minus_rotate']:+.3f} "
+                        f"cov={r['catalog_coverage']:.2f} peel={r['peel_choice']}",
                         flush=True,
                     )
                     runs.append(r)
@@ -598,30 +652,40 @@ def main() -> None:
     metrics = [
         "holdout_acc",
         "seen_acc",
+        "holdout_over_seen",
         "holdout_minus_chance",
+        "holdout_minus_cabinet_floor",
         "rotate_holdout_acc",
         "holdout_minus_rotate",
+        "catalog_coverage",
     ]
     summary = {
         k: {m: mean_ci_95([float(x[m]) for x in rs]) for m in metrics}
         for k, rs in sorted(by.items())
     }
 
-    # Per-method aggregate claims
+    # Honest bars (audit): match seen; match world-rotate (≈ Bayes). Do NOT require beating rotate.
     claims = []
     for method in args.methods:
         keys = [k for k in summary if k.endswith(f"/{method}")]
-        beat_ch = [
-            k
-            for k in keys
-            if summary[k]["holdout_minus_chance"]["ci95_low"] > 0.1
-        ]
-        beat_rot = [
-            k
-            for k in keys
-            if summary[k]["holdout_minus_rotate"]["ci95_low"] > 0.05
-        ]
         seen_ok = [k for k in keys if summary[k]["seen_acc"]["ci95_low"] > 0.6]
+        match_seen = [
+            k
+            for k in keys
+            if summary[k]["holdout_over_seen"]["ci95_low"] >= 0.9
+            and summary[k]["seen_acc"]["mean"] > 0.6
+        ]
+        match_rotate = [
+            k
+            for k in keys
+            if summary[k]["holdout_minus_rotate"]["ci95_low"] >= -0.05
+            and summary[k]["holdout_acc"]["mean"] > 0.5
+        ]
+        above_cab = [
+            k
+            for k in keys
+            if summary[k]["holdout_minus_cabinet_floor"]["ci95_low"] > 0.1
+        ]
         claims.append(
             {
                 "method": method,
@@ -633,17 +697,25 @@ def main() -> None:
         claims.append(
             {
                 "method": method,
-                "claim": f"{method}: holdout beats chance (Δ CI_low>0.1)",
-                "supported": bool(beat_ch),
-                "supported_by": beat_ch,
+                "claim": f"{method}: holdout/seen CI_low>=0.9 (composition)",
+                "supported": bool(match_seen),
+                "supported_by": match_seen,
             }
         )
         claims.append(
             {
                 "method": method,
-                "claim": f"{method}: holdout beats rotate (Δ CI_low>0.05)",
-                "supported": bool(beat_rot),
-                "supported_by": beat_rot,
+                "claim": f"{method}: holdout ≈ world-rotate (Δ CI_low>=-0.05)",
+                "supported": bool(match_rotate),
+                "supported_by": match_rotate,
+            }
+        )
+        claims.append(
+            {
+                "method": method,
+                "claim": f"{method}: holdout beats cabinet floor (Δ CI_low>0.1)",
+                "supported": bool(above_cab),
+                "supported_by": above_cab,
             }
         )
 
@@ -651,15 +723,11 @@ def main() -> None:
     for method in args.methods:
         mclaims = [c for c in claims if c["method"] == method]
         n = sum(1 for c in mclaims if c["supported"])
-        beat_rot = any(
-            c["supported"] and "beats rotate" in c["claim"] for c in mclaims
-        )
-        beat_ch = any(
-            c["supported"] and "beats chance" in c["claim"] for c in mclaims
-        )
-        if beat_rot and n >= 2:
+        comp = any("holdout/seen" in c["claim"] and c["supported"] for c in mclaims)
+        rot_ok = any("world-rotate" in c["claim"] and c["supported"] for c in mclaims)
+        if comp and rot_ok:
             v = "PASS"
-        elif beat_ch:
+        elif comp or rot_ok or any("cabinet floor" in c["claim"] and c["supported"] for c in mclaims):
             v = "MIXED"
         else:
             v = "FAIL"
@@ -667,21 +735,27 @@ def main() -> None:
             "verdict": v,
             "n_supported": n,
             "n_claims": len(mclaims),
-            "beats_rotate": beat_rot,
-            "beats_chance": beat_ch,
+            "matches_seen": comp,
+            "matches_world_rotate": rot_ok,
         }
 
-    overall = "REMEDIES_PASS" if any(
-        v["verdict"] == "PASS" for v in method_verdicts.values()
-    ) else (
-        "REMEDIES_MIXED"
-        if any(v["verdict"] == "MIXED" for v in method_verdicts.values())
-        else "REMEDIES_FAIL"
+    overall = (
+        "REMEDIES_PASS"
+        if any(v["verdict"] == "PASS" for v in method_verdicts.values())
+        else (
+            "REMEDIES_MIXED"
+            if any(v["verdict"] == "MIXED" for v in method_verdicts.values())
+            else "REMEDIES_FAIL"
+        )
     )
     verd = {
         "overall": overall,
         "methods": method_verdicts,
         "claims": claims,
+        "note": (
+            "On this generator world-rotate ≈ Bayes; PASS means holdout matches "
+            "seen and rotate, not that the LM beats the hand rule."
+        ),
     }
 
     out = Path(args.out)
@@ -689,17 +763,24 @@ def main() -> None:
     out.write_text(
         json.dumps(
             {
-                "title": "Never-seen remedies: lattice / factorized / combo",
+                "title": "Never-seen remedies (audit-fixed)",
                 "protocol": (
-                    "Hold out ~25% (c,s) from LM targets; geometry_all codebook; "
-                    "compare baseline CE vs (1) lattice ê vs (2) factorized copy+p "
-                    "vs (1+2) soft μ/σ compose + lattice decode."
+                    "Hold out ~25% (c,s) from LM targets; auto_peel codebook; "
+                    "score in WORLD id space; world-space rotate bar; "
+                    f"{args.max_epochs} epochs."
                 ),
+                "audit_fixes": [
+                    "auto_peel codebook (not hardcoded slot_first)",
+                    "rotate bar in world drawer indices",
+                    f"max_epochs={args.max_epochs}",
+                    "pass = holdout≈seen and holdout≈world-rotate",
+                ],
                 "config": {
                     "scales": args.scales,
                     "worlds": args.worlds,
                     "methods": args.methods,
                     "holdout_frac": args.holdout_frac,
+                    "max_epochs": args.max_epochs,
                     "seeds": seeds,
                     "device": str(device),
                 },
@@ -713,13 +794,14 @@ def main() -> None:
     )
     print("\n=== VERDICT ===")
     print(json.dumps(verd, indent=2))
-    print("\n=== means ===")
+    print("\n=== means (world-space) ===")
     for k, e in summary.items():
         print(
             f"{k:42s} hold={e['holdout_acc']['mean']:.3f} "
             f"seen={e['seen_acc']['mean']:.3f} "
-            f"Δch={e['holdout_minus_chance']['mean']:+.3f} "
-            f"Δrot={e['holdout_minus_rotate']['mean']:+.3f}"
+            f"h/s={e['holdout_over_seen']['mean']:.3f} "
+            f"Δrot={e['holdout_minus_rotate']['mean']:+.3f} "
+            f"rot={e['rotate_holdout_acc']['mean']:.3f}"
         )
     print(f"\nWrote {out}")
 

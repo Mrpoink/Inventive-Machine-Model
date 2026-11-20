@@ -169,7 +169,7 @@ def run_one(scale_name: str, world: str, seed: int, device: torch.device) -> dic
     n_tokens = n_ideas * n_slots
 
     cb = IdeaPositionCodebook(n_ideas, n_slots).fit(
-        w["prototypes"], seed=seed, slot_first=True
+        w["prototypes"], seed=seed, peel="auto"
     )
     world_ids, seq_feats = make_sequences(w, n_seq=512, seq_len=24, seed=seed + 9)
     # codebook-native gold from clean prototypes
@@ -196,10 +196,11 @@ def run_one(scale_name: str, world: str, seed: int, device: torch.device) -> dic
     lm_disc_oracle = _train_disc(gc, gs, gold, n_ideas, n_slots, epochs, seed + 2, device)
 
     n_train = int(0.8 * len(gold))
-    test = gold[n_train:]
-    prev, tgt = test[:, :-1], test[:, 1:]
-    rotate = (prev // n_slots) * n_slots + ((prev % n_slots + 1) % n_slots)
-    rotate_acc = float((rotate == tgt).mean())
+    # World-space rotate (Bayes), mapped into codebook ids for fair Δ vs LM.
+    prev_w = world_ids[n_train:][:, :-1]
+    tgt_cb = gold[n_train:][:, 1:]
+    rotate_w = (prev_w // n_slots) * n_slots + ((prev_w % n_slots + 1) % n_slots)
+    rotate_acc = float((world_to_cb[rotate_w] == tgt_cb).mean())
 
     return {
         "scale": scale_name,

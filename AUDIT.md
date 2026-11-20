@@ -1,5 +1,19 @@
 # Independent validity audit (follow-up)
 
+## Opus re-audit of Steps 1–5 / never-seen remedies (2026-11-20)
+
+Verdict: **QUESTIONABLE** (pre-fix). Fixes landed in git; rerun via `LOCAL_RERUN_AUDIT_FIXES.md`.
+
+| Issue | Severity | Fix |
+|-------|----------|-----|
+| Rotate bar in codebook slot ids (arbitrary k-means order) | High | World-space rotate |
+| Hardcoded `slot_first=True` (skipped Step 1 `auto_peel`) | High | `fit(peel="auto")` |
+| Lattice under-trained on M (14–16 epochs) | High | Default 48 epochs |
+| “Beat rotate” gate impossible (rotate ≈ Bayes here) | High | Pass = holdout≈seen≈rotate |
+| Docs claimed M collapse = under-constrained `ê` | Med | Retrain → M matches Bayes |
+
+---
+
 Auditor: [Audit Slotform validity](bc-708e6f7c-c9db-52ff-a3ef-51072ddc7569)  
 Date: 2026-11-20 (America/New_York)
 

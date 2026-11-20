@@ -132,7 +132,7 @@ def run_one(scale_name: str, world: str, seed: int, device: torch.device) -> dic
     n_tokens = n_ideas * n_slots
 
     cb = IdeaPositionCodebook(n_ideas, n_slots).fit(
-        w["prototypes"], seed=seed, slot_first=True
+        w["prototypes"], seed=seed, peel="auto"
     )
     table = lattice_table(cb)
 
@@ -181,11 +181,11 @@ def run_one(scale_name: str, world: str, seed: int, device: torch.device) -> dic
         )
         lm_acc[name] = eval_lm(model, xchan[n_train:], gold_cb[n_train:], device)
 
-    # rotate in codebook space: next slot same idea (using gold_cb)
-    test_y = gold_cb[n_train:]
-    prev, gold = test_y[:, :-1], test_y[:, 1:]
-    rotate_pred = (prev // n_slots) * n_slots + ((prev % n_slots + 1) % n_slots)
-    rotate_acc = float((rotate_pred == gold).mean())
+    # World-space rotate mapped into codebook ids (audit fix).
+    prev_w = world_ids[n_train:][:, :-1]
+    gold = gold_cb[n_train:][:, 1:]
+    rotate_w = (prev_w // n_slots) * n_slots + ((prev_w % n_slots + 1) % n_slots)
+    rotate_acc = float((world_to_cb[rotate_w] == gold).mean())
 
     return {
         "scale": scale_name,
