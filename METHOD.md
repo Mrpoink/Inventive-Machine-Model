@@ -54,7 +54,7 @@ tokens / features
 
 | Step | Deliverable | Pass bar (honest) |
 |------|-------------|-------------------|
-| **1** | Unsupervised **Idea** discovery from embeddings | **In progress / partial pass** on synthetic blobs+additive (`RESULTS_IDEAS.md`). Still need unknown-C, overlap, real embeddings. |
+| **1** | Unsupervised **Idea** discovery from embeddings | **Messy progress** (`RESULTS_IDEAS.md`): roadblock = non-separable cabinets (esp. slot-dominates). `alt_slot_first` recovers that case; selector / unknown-C / real embeds still open. |
 | **2** | Shared **position** hand given Ideas | Prefer-true-slot, transfer, compose; residual/hybrid > radial |
 | **3** | Encode sequences into `(c,s)` / `e` | Stable round-trip encode→compose |
 | **4** | Horizontal LM in Idea language | Beat trivial baselines on a task that is **not** pure rotate (or beat rotate CI_low>0) |

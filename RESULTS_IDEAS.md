@@ -1,27 +1,44 @@
-# Step 1 — unsupervised Idea discovery
+# Step 1 — unsupervised Idea discovery (messy worlds)
 
-See `METHOD.md` for the full ladder. This rung: partition embeddings → Ideas (cabinets) **without labels**. Shared positions are deferred to Step 2.
+See `METHOD.md`. Rung goal: partition embeddings → Ideas without labels.
 
 ```bash
 cd python && python3 experiment_ideas.py --scales S M --n-seeds 5
 ```
 
 Artifact: `public/data/experiment_ideas.json`  
-Verdict: **`IDEA_DISCOVERY_PASS`**
+Verdict: **`IDEA_DISCOVERY_MESSY_PROGRESS`**
 
-## Means (proto Hungarian; 5 seeds)
+## What “messy” means (the roadblock)
 
-| Scale/world/method | proto_H | ARI |
-|--------------------|--------:|----:|
-| */blobs/{kmeans,spherical,seq_mean,oracle} | **1.00** | 1.00 |
-| S/additive/kmeans | ~0.93 (some seeds 0.825) | ~0.92 |
-| M/additive/kmeans | ~0.95 | ~0.94 |
-| */additive_hi_sep/kmeans | **1.00** | 1.00 |
-| */random | ~0.3 | ~0 |
+Cabinets (Ideas) are **not cleanly separable by raw distance** when:
+
+| World | Failure mode |
+|-------|----------------|
+| `slot_dominates` | Shared drawers `σ` are larger than cabinet spacing — nearest-neighbor looks like **drawer**, not Idea |
+| `close_cabinets` | Some Idea pairs nearly coincide |
+| `heavy_noise` | Isotropic noise (milder stress here) |
+
+## Means — proto Hungarian (5 seeds)
+
+| World | kmeans | alt_minimize | alt_slot_first | oracle_μ |
+|-------|-------:|-------------:|---------------:|---------:|
+| blobs | 1.00 | 1.00 | 1.00 | 1.00 |
+| additive | ~0.93–0.95 | ~0.98–1.00 | mixed | 1.00 |
+| slot_dominates | **0.20** | **0.20** | **1.00** | ~0.72–0.75 |
+| close_cabinets | ~0.77–0.80 | **1.00** | weak on S | 1.00 |
+| heavy_noise | ~0.93–0.95 | ~0.98–1.00 | mixed | 1.00 |
 
 ## Reading
 
-1. **Sanity works:** when Ideas are separated blobs, k-means finds them perfectly.
-2. **Additive \(μ+σ\)** with moderate separation: k-means still recovers Idea ids well on prototypes (cabinets are still the dominant axis). Occasional seed merges on S.
-3. That does **not** finish Step 1 for the product. Still open: unknown \(C\), overlapping Ideas, tokenizer/LM embeddings (not synthetic), sequence-only discovery without a clean prototype table.
-4. Next build rung: **Step 2 — shared position hand** given discovered (or oracle) Ideas — or harden Step 1 on messier worlds first if you prefer.
+1. **Yes — the gap is separability.** Easy worlds: plain k-means finds Ideas. When drawers dominate, k-means collapses (~chance grouping).
+2. **Even oracle centroids** only get ~0.72 on `slot_dominates` if you assign by nearest `μ` without removing `σ` — the geometry itself confuses cabinet identity.
+3. **Fix direction:** peel the dominant factor first.
+   - Drawers dominate → **`alt_slot_first`** (cluster slots → subtract → Ideas) → 1.00.
+   - Cabinets close but drawers moderate → **`alt_minimize`** (Idea-first alternate) → 1.00.
+4. Wrong init order hurts the other regime (slot-first on `close_cabinets` S is bad). Step 1 still needs a **selector** (which factor dominates) or a joint objective.
+
+## Still open before calling Step 1 done
+- Unknown \(C\) / \(S\)
+- Real tokenizer embeddings (not synthetic additive)
+- Automatic choose idea-first vs slot-first

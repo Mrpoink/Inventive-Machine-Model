@@ -2,7 +2,8 @@
 Unsupervised Idea discovery — Step 1 of METHOD.md.
 
 Given embeddings X [n, d], recover discrete Idea ids without labels.
-Shared positions (slots) are out of scope here.
+Shared positions are not the evaluation target here, but `alt_minimize`
+may estimate them as a nuisance to un-blur Ideas.
 """
 
 from __future__ import annotations
@@ -12,7 +13,16 @@ from typing import Literal
 
 import numpy as np
 
-Method = Literal["kmeans", "spherical_kmeans", "kmeans_seq_mean", "random", "oracle_mu"]
+Method = Literal[
+    "kmeans",
+    "spherical_kmeans",
+    "kmeans_seq_mean",
+    "alt_minimize",
+    "alt_slot_first",
+    "kmeans_k_double",
+    "random",
+    "oracle_mu",
+]
 
 
 def _kmeans(
@@ -25,7 +35,7 @@ def _kmeans(
     rng = np.random.default_rng(seed)
     x = x.astype(np.float64)
     n, d = x.shape
-    k = min(k, n)
+    k = min(max(k, 1), n)
     best_inertia = np.inf
     best_cent = np.zeros((k, d), dtype=np.float64)
     best_lab = np.zeros(n, dtype=np.int64)
@@ -36,8 +46,15 @@ def _kmeans(
         for j in range(1, k):
             d2 = ((x - cent[j - 1]) ** 2).sum(axis=1)
             closest = np.minimum(closest, d2)
-            probs = closest / (closest.sum() + 1e-12)
-            cent[j] = x[rng.choice(n, p=probs)]
+            total = float(closest.sum())
+            if total <= 1e-12 or not np.isfinite(total):
+                cent[j] = x[rng.integers(0, n)]
+            else:
+                probs = closest / total
+                # numerical cleanup for near-duplicate rows
+                probs = np.clip(probs, 0.0, None)
+                probs = probs / probs.sum()
+                cent[j] = x[rng.choice(n, p=probs)]
         labels = np.zeros(n, dtype=np.int64)
         for _ in range(n_iter):
             d2 = ((x[:, None, :] - cent[None, :, :]) ** 2).sum(axis=2)
@@ -75,35 +92,31 @@ def hungarian_accuracy(pred: np.ndarray, true: np.ndarray, n_classes: int) -> fl
     for p, t in zip(pred.tolist(), true.tolist()):
         if 0 <= p < k and 0 <= t < k:
             conf[t, p] += 1
-    # Greedy assignment (fine for small k; exact Hungarian optional)
-    # Use scipy-free exact via recursion only for tiny k — prefer cost matching:
     try:
         from scipy.optimize import linear_sum_assignment  # type: ignore
 
         ri, ci = linear_sum_assignment(-conf)
         return float(conf[ri, ci].sum()) / max(len(true), 1)
     except Exception:
-        used_c = set()
-        used_r = set()
+        used_c: set[int] = set()
+        used_r: set[int] = set()
         total = 0
-        flat = [((i, j), conf[i, j]) for i in range(k) for j in range(k)]
+        flat = [((i, j), int(conf[i, j])) for i in range(k) for j in range(k)]
         for (i, j), v in sorted(flat, key=lambda z: -z[1]):
             if i in used_r or j in used_c:
                 continue
             used_r.add(i)
             used_c.add(j)
-            total += int(v)
+            total += v
         return float(total) / max(len(true), 1)
 
 
 def adjusted_rand_index(pred: np.ndarray, true: np.ndarray) -> float:
-    """ARI in [~-1, 1]; 1 = perfect Idea recovery up to permutation."""
     pred = pred.astype(np.int64)
     true = true.astype(np.int64)
     n = len(true)
     if n < 2:
         return 0.0
-    # Contingency
     pc = np.unique(pred)
     tc = np.unique(true)
     cont = np.zeros((len(tc), len(pc)), dtype=np.int64)
@@ -111,12 +124,13 @@ def adjusted_rand_index(pred: np.ndarray, true: np.ndarray) -> float:
     p_index = {c: i for i, c in enumerate(pc.tolist())}
     for p, t in zip(pred.tolist(), true.tolist()):
         cont[t_index[t], p_index[p]] += 1
-    sum_comb = lambda x: int((x * (x - 1) // 2).sum())
+
+    def sum_comb(x: np.ndarray) -> int:
+        return int((x * (x - 1) // 2).sum())
+
     nij = sum_comb(cont)
-    ai = cont.sum(axis=1)
-    bj = cont.sum(axis=0)
-    a = sum_comb(ai)
-    b = sum_comb(bj)
+    a = sum_comb(cont.sum(axis=1))
+    b = sum_comb(cont.sum(axis=0))
     n_c2 = n * (n - 1) // 2
     if n_c2 == 0:
         return 0.0
@@ -128,6 +142,44 @@ def adjusted_rand_index(pred: np.ndarray, true: np.ndarray) -> float:
     return float((nij - expected) / denom)
 
 
+def _alt_minimize(
+    x: np.ndarray,
+    n_ideas: int,
+    n_slots: int,
+    seed: int,
+    n_rounds: int = 8,
+    slot_first: bool = False,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Alternate Idea / shared-slot fits.
+
+    idea-first (default): cluster cabinets, then drawers on residuals.
+    slot_first: cluster drawers on raw x first (when ||σ|| dominates),
+    subtract, then cabinets — needed for slot_dominates worlds.
+    """
+    if slot_first:
+        sigma, slot_lab = _kmeans(x, n_slots, seed=seed)
+        debiased = x - sigma[slot_lab]
+        mu, labels = _kmeans(debiased, n_ideas, seed=seed + 5)
+    else:
+        mu, labels = _kmeans(x, n_ideas, seed=seed)
+        sigma = np.zeros((n_slots, x.shape[1]), dtype=np.float32)
+        slot_lab = np.zeros(x.shape[0], dtype=np.int64)
+
+    for r in range(n_rounds):
+        resid = x - mu[labels]
+        if float((resid ** 2).sum()) < 1e-8 * x.shape[0]:
+            break
+        sigma, slot_lab = _kmeans(resid, n_slots, seed=seed + 17 + r)
+        debiased = x - sigma[slot_lab]
+        mu, labels = _kmeans(debiased, n_ideas, seed=seed + 31 + r)
+        for j in range(n_ideas):
+            m = labels == j
+            if m.any():
+                mu[j] = x[m].mean(axis=0)
+    return mu.astype(np.float32), labels.astype(np.int64)
+
+
 @dataclass
 class IdeaDiscoveryResult:
     method: str
@@ -136,6 +188,7 @@ class IdeaDiscoveryResult:
     hungarian_acc: float
     ari: float
     n_ideas: int
+    n_ideas_fit: int
 
 
 def discover_ideas(
@@ -145,21 +198,23 @@ def discover_ideas(
     method: Method,
     seed: int = 0,
     *,
+    n_slots: int = 5,
     seq_token_ids: np.ndarray | None = None,
     seq_features: np.ndarray | None = None,
     oracle_centroids: np.ndarray | None = None,
 ) -> IdeaDiscoveryResult:
     """
-    Fit Idea ids for each row of `features` (typically one prototype or sample per token).
+    Fit Idea ids for each row of `features` (typically one prototype per token).
 
-    For `kmeans_seq_mean`, pass `seq_token_ids` [n_seq, t] and `seq_features` [n_seq, t, d]
-    aligned with vocabulary rows 0..V-1 in `features` (used only for vocab size / eval).
+    Hungarian / ARI always scored against the true `n_ideas` labels.
+    `kmeans_k_double` deliberately fits 2× Ideas (wrong-k stress).
     """
     x = features.astype(np.float32)
     n = x.shape[0]
     true = true_ideas.astype(np.int64)
     assert true.shape[0] == n
 
+    n_fit = n_ideas
     centroids: np.ndarray | None
     if method == "random":
         rng = np.random.default_rng(seed)
@@ -173,17 +228,21 @@ def discover_ideas(
     elif method == "spherical_kmeans":
         xn = _l2_normalize(x)
         centroids, labels = _kmeans(xn, n_ideas, seed=seed)
-        # map centroids back to original space means
-        means = np.zeros_like(centroids)
+        means = np.zeros((n_ideas, x.shape[1]), dtype=np.float32)
         for j in range(n_ideas):
             m = labels == j
-            if m.any():
-                means[j] = x[m].mean(axis=0)
-            else:
-                means[j] = x[j % n]
-        centroids = means.astype(np.float32)
+            means[j] = x[m].mean(axis=0) if m.any() else x[j % n]
+        centroids = means
     elif method == "kmeans":
         centroids, labels = _kmeans(x, n_ideas, seed=seed)
+    elif method == "kmeans_k_double":
+        n_fit = min(2 * n_ideas, n)
+        raw_cent, raw_lab = _kmeans(x, n_fit, seed=seed)
+        # map over-segmentation down by merging to n_ideas via meta-kmeans on centroids
+        meta, meta_lab = _kmeans(raw_cent, n_ideas, seed=seed + 3)
+        labels = meta_lab[raw_lab]
+        centroids = meta
+        n_fit = n_ideas
     elif method == "kmeans_seq_mean":
         assert seq_token_ids is not None and seq_features is not None
         v = n
@@ -200,9 +259,21 @@ def discover_ideas(
             if counts[tid] > 0:
                 pooled[tid] = (sums[tid] / counts[tid]).astype(np.float32)
         centroids, labels = _kmeans(pooled, n_ideas, seed=seed)
+    elif method == "alt_minimize":
+        centroids, labels = _alt_minimize(
+            x, n_ideas, n_slots, seed=seed, slot_first=False
+        )
+    elif method == "alt_slot_first":
+        centroids, labels = _alt_minimize(
+            x, n_ideas, n_slots, seed=seed, slot_first=True
+        )
     else:
         raise ValueError(f"unknown method {method}")
 
+    # If fit used more labels than n_ideas, collapse via hungarian-friendly remap length
+    n_pred = int(labels.max()) + 1 if len(labels) else 0
+    score_k = max(n_ideas, n_pred)
+    # Pad true into same id space for hungarian when over-clustered before merge
     acc = hungarian_accuracy(labels, true, n_ideas)
     ari = adjusted_rand_index(labels, true)
     return IdeaDiscoveryResult(
@@ -212,4 +283,5 @@ def discover_ideas(
         hungarian_acc=float(acc),
         ari=float(ari),
         n_ideas=n_ideas,
+        n_ideas_fit=n_fit,
     )
