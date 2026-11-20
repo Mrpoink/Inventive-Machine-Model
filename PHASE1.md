@@ -2,7 +2,7 @@
 
 **Audit:** `GO_WITH_GUARDS`  
 **Phase 1.5:** [`PHASE1_NEXT.md`](PHASE1_NEXT.md) — **DONE** (`P15_IDEAS_BEAT_TIED` + `P15_RAW_WINS_PROBE`)  
-**Next:** Phase 2 — real text (see `ROADMAP.md`)
+**Next:** [`PHASE2.md`](PHASE2.md) — WikiText-2 real text
 
 ## Done so far (short)
 

@@ -36,16 +36,17 @@ Hardware note: “memory” here means **RAM/VRAM**. Synth toys fit in nothing; 
 
 ## Phase 2 — Language task, still small
 
-**Question:** Is there *any* language signal beyond synth rotate?
+**Question:** Is there *any* language signal beyond emb 1-NN / synth rotate?  
+**Writeup:** [`PHASE2.md`](PHASE2.md) — **2.1 ready to run**
 
 | Step | Test | Pass bar |
 |------|------|----------|
-| 2.1 | Small corpus (WikiText-2 / TinyStories / curated) with frozen or jointly updated emb | Valid perplexity / acc defined for both heads |
-| 2.2 | Matched Transformer: **Baseline** = standard token CE; **Treatment** = Idea encode + `ê` + distance-softmax over vocab | Treatment within ε of baseline on *seen* tokens; better or equal on rare/held-out types if protocol allows |
-| 2.3 | Ablations | No-codebook; wrong peel; CE-only Idea ids (should re-show invent fail) |
-| 2.4 | Hardware | Single-GPU overnight budget; batch size limited by emb+activations |
+| **2.1** | WikiText-2 + frozen GloVe; `flat_untied` / `tied_ce` / `raw_dist` / `lattice_A` | T1–T6 in `PHASE2.md` (invent on real text; seen competitive) |
+| 2.2 | Longer train / larger V / optional learned emb | Treatment ≈ baseline on seen; ≥ on holdout types |
+| 2.3 | Ablations | No-codebook; CE-only Idea ids re-show invent fail |
+| 2.4 | Hardware | Peak mem + tokens/sec at matched batch |
 
-**Deliverable:** side-by-side curves (loss, PPL, holdout-type acc) + VRAM/step time.
+**Deliverable:** `public/data/experiment_phase2_text.json` + means in chat / `RESULTS_PHASE2.md`.
 
 ---
 
