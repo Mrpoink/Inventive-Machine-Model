@@ -11,7 +11,7 @@ An independent audit found several overclaims. **Source of truth: [`AUDIT.md`](A
 |------|----------------|
 | Residual shared-slot structure on synthetic additive data | **Plausible / MIXED** |
 | Hard LM with residual/hybrid vs continuous | **Close, MIXED** — not a clean “beats SOTA” win |
-| Never-seen answers as “invention” | **Not supported** as advertised — matches a trivial rotate rule under our protocol |
+| Never-seen answers as “invention” | **Not supported** — post-fix rerun `MIXED` 3/14; does not beat rotate/Bayes |
 | Unsupervised discovery of the geometry | **Not shown** |
 
 ## Usable API (toy synthetic)

@@ -1,19 +1,41 @@
 # Never-seen answer experiments
 
-> **Audit update:** numbers below are historical. Independent review judged the
-> “never-seen invention” claim **INVALID** under this protocol (Δ-from-slot-only
-> + jump/Δ trained on holdout ≈ trivial rotate rule). See `AUDIT.md`.
+> **Post-fix rerun (2026-11-20):** with *all* holdout losses masked
+> (jump / Δ / cluster / emb / InfoNCE) and a rotate/Bayes ceiling gate,
+> verdict is **`NEVER_SEEN_ANSWERS_MIXED` (3/14 claims)**. The old
+> `SUPPORTED` 13/13 table below is **historical leak** — do not cite it.
+> See `AUDIT.md`.
 
-Protocol: hold out ~25% of `(c,s)` answer tokens from ID-style losses; train structural jump + Δslot (including on holdout positions); decode by compose `μ_c+σ_s` + NN. Closed-exclude cannot emit holdouts; closed-include is leaky upper bound.
+## Fixed protocol
+
+Hold out ~25% of `(c,s)` answer IDs. Train on full rotate sequences but
+**mask every loss** on holdout targets. Decode open models by compose /
+NN. Success requires holdout ≫ chance **and** holdout − rotate CI_low > 0.05.
 
 ```bash
 python python/experiment_never_seen.py --scales S M --n-seeds 5
 ```
 
 Artifact: `public/data/experiment_never_seen.json`  
-Verdict: `NEVER_SEEN_ANSWERS_SUPPORTED`
+**Current verdict: `NEVER_SEEN_ANSWERS_MIXED` (3 / 14)**
 
-## Means (5 seeds)
+### Claims that held
+- `closed_exclude` holdout ≈ 0 (S, M)
+- `open_residual` > `closed_exclude` on M only
+- `open_hybrid` > `closed_exclude` on S and M
+
+### Claims that failed
+- No open method with holdout − chance CI_low > 0.15
+- No open method reliably > `open_flat`
+- **No open factor model beats the rotate/Bayes holdout ceiling**
+
+Reading: after removing factor-label leak, the suite does **not** support
+“invented never-seen answers.” Residual/hybrid are only weakly above a
+closed vocabulary that cannot emit holdouts; they do not clear the rotate rule.
+
+---
+
+## Historical means (leaky protocol — superseded)
 
 | Scale/method | holdout | seen | chance |
 |--------------|--------:|-----:|-------:|
@@ -31,5 +53,3 @@ Verdict: `NEVER_SEEN_ANSWERS_SUPPORTED`
 | M/open_flat | 0.002 | 0.011 | 0.008 |
 | M/closed_exclude | 0.000 | 0.806 | 0.008 |
 | M/closed_include | 0.805 | 0.804 | 0.008 |
-
-True lattice matches the leaky ceiling; residual/hybrid beat chance and flat; closed-exclude stays at 0.

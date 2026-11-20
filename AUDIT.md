@@ -9,7 +9,7 @@ Date: 2026-11-20 (America/New_York)
 |------------|-----------|-------|------------------------|
 | Shared-slot geometry | `WORK` | **MIXED** | Docs corrected; residual structure real, radial/new-cluster tests overstated |
 | Hard LM | `PASS` | **MIXED** (PASS invalid) | Fixed significance key + causal masks; do not claim PASS until regen |
-| Never-seen answers | `SUPPORTED` 13/13 | **INVALID** as “invented answers” | Docs corrected: model matches trivial rotate rule; not open-set invention |
+| Never-seen answers | `SUPPORTED` 13/13 | **INVALID** as “invented answers” | **Post-fix rerun: `MIXED` 3/14** — no method beats rotate/Bayes; only weak wins vs `closed_exclude` |
 
 ## What still stands
 - On synthetic data with **baked-in** shared slots, **residual VQ** recovers shared structure better than centroid-only (~+0.06–0.09 transfer).
@@ -26,7 +26,11 @@ Date: 2026-11-20 (America/New_York)
 1. Causal attention masks on hard / hard_shared / ood LM eval.
 2. Verdict significance key → `significant_0_05` in `experiment_hard_shared.py`.
 3. `open_flat` decode uses embedding NN only (no fake `id%C` / `id%S` compose).
-4. README / RESULTS dialed back; this file is source of truth for validity.
+4. Never-seen: mask **all** holdout losses (jump/Δ/cluster/emb/InfoNCE); require `holdout_minus_rotate` CI_low > 0.05 for SUPPORTED.
+5. README / RESULTS dialed back; this file is source of truth for validity.
+
+## Post-fix never-seen (local rerun)
+Verdict `NEVER_SEEN_ANSWERS_MIXED` (3/14). Supported: `closed_exclude≈0`; residual/hybrid > `closed_exclude` on some scales. Failed: holdout≫chance, beats flat, **beats rotate/Bayes**. Confirms the leaky protocol was what produced the old 13/13.
 
 ## Before calling this a usable “invents clusters” product
 See auditor checklist: no oracle C/S counts, leave-one-cluster-out, beat centroid-only and flat k-means few-shot, non-trivial task (not pure rotate), held-out candidates without using held-out features to place them, real data + unshared control world.
