@@ -34,4 +34,17 @@ Codebook cov≈0.76, drawer≈1.32.
 - Models are **under the bigram floor** on seen → still undertrained *relative to language*, but three seeds agree invent isn’t emerging at this budget.
 - Ideas cost ~5× VRAM / time for worse seen than flat/raw.
 
-**Next (if continuing):** longer train (`--max-epochs 120 --max-windows 8000`) as an undertrain check; if invent still ≈0, move to learned emb / stronger trunk (2.2) or accept Phase 2.1 as “geometry invent was probe-specific.”
+**Next:** Phase **2.2 lexical acquisition** — [`PHASE2_ACQUIRE.md`](PHASE2_ACQUIRE.md)
+
+## 2.2 Lexical acquisition (run locally)
+
+```bash
+python3 experiment_phase2_acquire.py \
+  --max-vocab 2000 --n-seeds 2 --pretrain-epochs 30 \
+  --n-acquire 30 --support-k 8 --query-q 16 --adapt-steps 80 \
+  --fixed-cs 512,8
+```
+
+Smoke (CPU): no_adapt=0; after adapt tied/raw/lattice →1.0 on tiny query; flat stays 0. Full GPU run will stress-test with more words/queries.
+
+*(Paste means after full run.)*

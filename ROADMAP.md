@@ -41,8 +41,8 @@ Hardware note: “memory” here means **RAM/VRAM**. Synth toys fit in nothing; 
 
 | Step | Test | Pass bar |
 |------|------|----------|
-| **2.1** | WikiText-2 + frozen GloVe; `flat_untied` / `tied_ce` / `raw_dist` / `lattice_A` | T1–T6 in `PHASE2.md` (invent on real text; seen competitive) |
-| 2.2 | Longer train / larger V / optional learned emb | Treatment ≈ baseline on seen; ≥ on holdout types |
+| **2.1** | WikiText-2 + frozen GloVe type-holdout | Done — `P21_NO_IDEA_INVENT` (see `RESULTS_PHASE2.md`) |
+| **2.2** | **Lexical acquisition** (`PHASE2_ACQUIRE.md`): blind word → support contexts → query produce | A1–A4: adapt helps; Ideas compete with tied |
 | 2.3 | Ablations | No-codebook; CE-only Idea ids re-show invent fail |
 | 2.4 | Hardware | Peak mem + tokens/sec at matched batch |
 
