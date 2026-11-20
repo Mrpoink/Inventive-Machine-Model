@@ -1,51 +1,63 @@
-# SLOTFORM
+# Slotform
 
-A from-scratch **cluster + shared-position** encoder: the model invents embeddings by choosing a cluster, then a within-cluster slot from a **global** discrete code — the same slot geometry for every cluster.
+A **shared cluster × slot** embedding system:  
+\(e = \mu_c + \sigma_s\). New clusters reuse the same slot codebook. A small structural LM predicts **jump + Δslot**, then decodes by composing embeddings (open-set), so it can use answer tokens it never trained as ID targets.
 
-## Idea
+## What works (verified)
 
+| Claim | Result |
+|-------|--------|
+| Shared-slot lattice + new cluster spawn | Works (residual / radial tests) |
+| Hard next-token LM with residual/hybrid | Near continuous baseline |
+| Never-seen answers via compose | True lattice ≈ ceiling; residual/hybrid ≫ flat |
+| Unsupervised net invents the geometry alone | Does **not** (impose the lattice) |
+
+See `RESULTS_NEVER_SEEN.md`, `RESULTS_HARD_SHARED.md`, `RESULTS_SHARED_SLOTS.md`.
+
+## Usable model (train / generate / spawn)
+
+```bash
+pip install -r python/requirements.txt
+cd python && python3 train_usable.py
 ```
-input → front MLP → cluster head (SoftDiscrete)
-                  → 5 axes × 5 options (Gumbel-Softmax, shared across clusters)
-embedding = ClusterEmbed[c] + SharedPositionEmbed[(s,s,s,s,s)]
+
+Or via CLI:
+
+```bash
+cd python
+python3 -m slotform train --scale S --out ../artifacts/slotform_model.pt
+python3 -m slotform generate --model ../artifacts/slotform_model.pt --start 0 --steps 8
+python3 -m slotform spawn-cluster --model ../artifacts/slotform_model.pt
+python3 -m slotform next --model ../artifacts/slotform_model.pt --context 0 1 2
 ```
 
-- Front layers pick the cluster.
-- The bottleneck picks a position **inside** that cluster.
-- Slot `s` always uses the diagonal code `(s,s,s,s,s)` for **all** clusters.
-- New clusters can appear later without inventing new slot codes.
+Artifact: `artifacts/slotform_model.pt`  
+Demo JSON: `public/data/slotform_usable.json`
 
-This is close in spirit to hierarchical / product vector quantization, but with an explicit shared within-cluster layout and a transformer that consumes the invented embeddings.
+### Python API
 
-## Verdict
+```python
+from slotform import SlotformSystem
 
-**Yes** — a transformer-like stack can create its own embeddings this way. You do not need a pretrained tokenizer; you need a training signal (token recovery, commitment to diagonal codes, and optionally language-model loss).
+sys = SlotformSystem.load("artifacts/slotform_model.pt")
+print(sys.generate([0], steps=5))
+new_c = sys.spawn_cluster()          # extend embedding store
+print(sys.generate_next([new_c * sys.n_slots]))
+```
 
-## Run the web demo
+## Web demo
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the app, then scroll to the lab for the trained embedding scatter, curves, and slot table.
-
-`npm run dev` uses webpack (not Turbopack) so client hydration and the cluster filter chips work reliably. For a production preview: `npm run preview`.
-
-## Retrain the model
-
-```bash
-pip install -r python/requirements.txt
-python python/train.py
-```
-
-Writes `public/data/results.json` consumed by the UI.
-
 ## Layout
 
 | Path | Role |
 |------|------|
-| `python/cluster_position_encoder.py` | Encoder, Gumbel bottleneck, tiny transformer |
-| `python/train.py` | Synthetic world + training + JSON export |
-| `src/components/demo/*` | Interactive lab UI |
-| `public/data/results.json` | Latest trained artifact |
+| `python/slotform/` | **Usable package** (lattice, LM, train/generate/spawn) |
+| `python/shared_slot_tokenizers.py` | Radial / residual / hybrid tokenizers |
+| `python/experiment_*.py` | Benchmarks |
+| `public/data/` | Experiment + demo artifacts |
+| `src/components/demo/` | Lab UI |
