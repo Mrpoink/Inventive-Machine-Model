@@ -1112,14 +1112,8 @@ def main() -> None:
     ap.add_argument(
         "--arms",
         nargs="+",
-        default=[
-            "raw_dist",
-            "lattice_A",
-            "lattice_drawer",
-            "lattice_drawer_geom",
-            "lattice_drawer_geom_neg",
-        ],
-        help="Default = geometric drawer suite vs id-CE drawer + controls.",
+        default=["flat_untied", "tied_ce", "raw_dist", "lattice_A"],
+        help="Default = Phase 1.5 baseline head-to-head (see PHASE1_NEXT.md).",
     )
     ap.add_argument(
         "--grid",

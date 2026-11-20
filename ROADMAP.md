@@ -16,18 +16,21 @@ Hardware note: “memory” here means **RAM/VRAM**. Synth toys fit in nothing; 
 
 ## Phase 1 — Real embedding slice (first honest external test)
 
-**Question:** Does `auto_peel` + joint encode + `idea_soft` beat flat CE on *real* vectors, even tiny?
+**Question:** Does `auto_peel` + joint encode + lattice / geometric heads beat flat CE on *real* vectors, even tiny?
 
 | Step | Test | Pass bar (honest, not heroic) |
 |------|------|--------------------------------|
-| 1.1 | Fit codebook on a fixed emb table (e.g. GloVe / word2vec / one LM input emb) | Coverage stable; Ideas not total mush vs random C |
+| 1.1 | Fit codebook on a fixed emb table (e.g. GloVe) | Coverage stable; Ideas not total mush vs random C |
 | 1.2 | Encode real word sequences → Idea language | Round-trip / NN recovery ≫ chance |
-| 1.3 | Tiny next-token: flat CE vs `idea_soft` (same data, same depth/width, same steps) | On held-out *addresses* or rare types: Idea head ≥ flat CE; seen not collapsed |
+| 1.3 | Tiny next-token: flat CE vs tied / raw_dist / lattice | On held-out types: open heads invent; seen not collapsed |
 | 1.4 | Hardware | Log peak RSS/VRAM; emb table + lattice fit in chosen box |
+| **1.5** | **Baseline head-to-head** (`PHASE1_NEXT.md`) | `flat_untied` vs `tied_ce` vs `raw_dist` vs `lattice_A` @ `--fixed-cs 512,8` |
 
-**Expect breakage.** Document failure modes (non-additive emb, bad peel, softmax temp).
+**Done through 1.4 (synth→GloVe `det_nn`):** address invent works; high cov needed for tokens; `raw_dist` wins the probe; Ideas beat untied CE when catalog is large enough.
 
-**Deliverable:** `RESULTS_REAL_EMB_SLICE.md` + matched flat-CE baseline.
+**Next:** run **1.5**, then Phase 2 (real text — stop treating `det_nn` as the main story).
+
+**Deliverable:** `RESULTS_PHASE1.md` + `PHASE1_NEXT.md` + matched flat-CE baseline.
 
 ---
 

@@ -1,6 +1,10 @@
 # Phase 1.1–1.3 — real GloVe slice
 
-## Geometric drawer (current)
+## Next test
+
+See **[`PHASE1_NEXT.md`](PHASE1_NEXT.md)** — Phase 1.5: `flat_untied` vs `tied_ce` vs `raw_dist` vs `lattice_A` at `--fixed-cs 512,8`.
+
+## Geometric drawer (prior)
 
 Id-CE drawer raised **seen** but hurt **hold** (scorer never trained on holdout ids). New arms:
 
