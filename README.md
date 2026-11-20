@@ -5,7 +5,7 @@ Research prototype with a small usable train/generate/spawn API.
 
 ## Method roadmap
 
-Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Steps 1–4 **PASS** on synth; current: Step 5 decode / never-seen).
+Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Steps 1–5 decode **PASS** on synth; next: never-seen / spawn).
 
 ## Validity (read this first)
 

@@ -1,0 +1,708 @@
+{
+  "title": "Step 5 \u2014 decode Idea language to tok_emb",
+  "regular_decoder_note": "Standard Transformers: h\u2192vocab logits\u2192CE(token_id), often tied E. Here: factors first, then e=\u03bc+\u03c3 bridge into tok_emb space + NN / InfoNCE.",
+  "config": {
+    "scales": [
+      "S",
+      "M"
+    ],
+    "worlds": [
+      "additive",
+      "slot_dominates",
+      "additive_hi_sep"
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "device": "cpu"
+  },
+  "runs": [
+    {
+      "scale": "S",
+      "world": "additive",
+      "seed": 0,
+      "det_compose_world_acc": 0.5770670572916666,
+      "proj_idea_e_tok_acc": 0.5667317708333334,
+      "proj_oracle_e_tok_acc": 0.5760904947916666,
+      "lm_cb_factor_tid_acc": 0.8395947657239341,
+      "lm_compose_nn_world_acc": 0.4841705360911777,
+      "lm_internal_factor_acc": 0.8395947657239341
+    },
+    {
+      "scale": "S",
+      "world": "additive",
+      "seed": 1,
+      "det_compose_world_acc": 0.5502115885416666,
+      "proj_idea_e_tok_acc": 0.5528157552083334,
+      "proj_oracle_e_tok_acc": 0.5506184895833334,
+      "lm_cb_factor_tid_acc": 0.8391726466863656,
+      "lm_compose_nn_world_acc": 0.4710848459265513,
+      "lm_internal_factor_acc": 0.8391726466863656
+    },
+    {
+      "scale": "S",
+      "world": "additive",
+      "seed": 2,
+      "det_compose_world_acc": 0.4485677083333333,
+      "proj_idea_e_tok_acc": 0.4500325520833333,
+      "proj_oracle_e_tok_acc": 0.45263671875,
+      "lm_cb_factor_tid_acc": 0.8425495989869143,
+      "lm_compose_nn_world_acc": 0.3799071338117349,
+      "lm_internal_factor_acc": 0.8425495989869143
+    },
+    {
+      "scale": "S",
+      "world": "additive",
+      "seed": 3,
+      "det_compose_world_acc": 0.4798177083333333,
+      "proj_idea_e_tok_acc": 0.478271484375,
+      "proj_oracle_e_tok_acc": 0.4775390625,
+      "lm_cb_factor_tid_acc": 0.8577458843393837,
+      "lm_compose_nn_world_acc": 0.4111439425918109,
+      "lm_internal_factor_acc": 0.8577458843393837
+    },
+    {
+      "scale": "S",
+      "world": "additive",
+      "seed": 4,
+      "det_compose_world_acc": 0.4264322916666667,
+      "proj_idea_e_tok_acc": 0.425048828125,
+      "proj_oracle_e_tok_acc": 0.42578125,
+      "lm_cb_factor_tid_acc": 0.8391726466863656,
+      "lm_compose_nn_world_acc": 0.3647108484592655,
+      "lm_internal_factor_acc": 0.8391726466863656
+    },
+    {
+      "scale": "S",
+      "world": "slot_dominates",
+      "seed": 0,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8611228366399325,
+      "lm_compose_nn_world_acc": 0.8611228366399325,
+      "lm_internal_factor_acc": 0.8611228366399325
+    },
+    {
+      "scale": "S",
+      "world": "slot_dominates",
+      "seed": 1,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8674546222034614,
+      "lm_compose_nn_world_acc": 0.8674546222034614,
+      "lm_internal_factor_acc": 0.8674546222034614
+    },
+    {
+      "scale": "S",
+      "world": "slot_dominates",
+      "seed": 2,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8661882650907556,
+      "lm_compose_nn_world_acc": 0.8661882650907556,
+      "lm_internal_factor_acc": 0.8661882650907556
+    },
+    {
+      "scale": "S",
+      "world": "slot_dominates",
+      "seed": 3,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8805403123680878,
+      "lm_compose_nn_world_acc": 0.8805403123680878,
+      "lm_internal_factor_acc": 0.8805403123680878
+    },
+    {
+      "scale": "S",
+      "world": "slot_dominates",
+      "seed": 4,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8628113127902068,
+      "lm_compose_nn_world_acc": 0.8628113127902068,
+      "lm_internal_factor_acc": 0.8628113127902068
+    },
+    {
+      "scale": "S",
+      "world": "additive_hi_sep",
+      "seed": 0,
+      "det_compose_world_acc": 0.548583984375,
+      "proj_idea_e_tok_acc": 0.545654296875,
+      "proj_oracle_e_tok_acc": 0.5458984375,
+      "lm_cb_factor_tid_acc": 0.8488813845504433,
+      "lm_compose_nn_world_acc": 0.47446179822710005,
+      "lm_internal_factor_acc": 0.8488813845504433
+    },
+    {
+      "scale": "S",
+      "world": "additive_hi_sep",
+      "seed": 1,
+      "det_compose_world_acc": 0.5130208333333334,
+      "proj_idea_e_tok_acc": 0.5077311197916666,
+      "proj_oracle_e_tok_acc": 0.5096842447916666,
+      "lm_cb_factor_tid_acc": 0.852258336850992,
+      "lm_compose_nn_world_acc": 0.4343604896580836,
+      "lm_internal_factor_acc": 0.852258336850992
+    },
+    {
+      "scale": "S",
+      "world": "additive_hi_sep",
+      "seed": 2,
+      "det_compose_world_acc": 0.473388671875,
+      "proj_idea_e_tok_acc": 0.4745279947916667,
+      "proj_oracle_e_tok_acc": 0.4740397135416667,
+      "lm_cb_factor_tid_acc": 0.8438159560996201,
+      "lm_compose_nn_world_acc": 0.3879273955255382,
+      "lm_internal_factor_acc": 0.8438159560996201
+    },
+    {
+      "scale": "S",
+      "world": "additive_hi_sep",
+      "seed": 3,
+      "det_compose_world_acc": 0.5517578125,
+      "proj_idea_e_tok_acc": 0.5528157552083334,
+      "proj_oracle_e_tok_acc": 0.552978515625,
+      "lm_cb_factor_tid_acc": 0.8611228366399325,
+      "lm_compose_nn_world_acc": 0.48121570282819753,
+      "lm_internal_factor_acc": 0.8611228366399325
+    },
+    {
+      "scale": "S",
+      "world": "additive_hi_sep",
+      "seed": 4,
+      "det_compose_world_acc": 0.4816080729166667,
+      "proj_idea_e_tok_acc": 0.4776204427083333,
+      "proj_oracle_e_tok_acc": 0.4789225260416667,
+      "lm_cb_factor_tid_acc": 0.832418742085268,
+      "lm_compose_nn_world_acc": 0.3896158716758126,
+      "lm_internal_factor_acc": 0.832418742085268
+    },
+    {
+      "scale": "M",
+      "world": "additive",
+      "seed": 0,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8531025749261292,
+      "lm_compose_nn_world_acc": 0.8531025749261292,
+      "lm_internal_factor_acc": 0.8531025749261292
+    },
+    {
+      "scale": "M",
+      "world": "additive",
+      "seed": 1,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8585901224145209,
+      "lm_compose_nn_world_acc": 0.8585901224145209,
+      "lm_internal_factor_acc": 0.8585901224145209
+    },
+    {
+      "scale": "M",
+      "world": "additive",
+      "seed": 2,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8543689320388349,
+      "lm_compose_nn_world_acc": 0.8543689320388349,
+      "lm_internal_factor_acc": 0.8543689320388349
+    },
+    {
+      "scale": "M",
+      "world": "additive",
+      "seed": 3,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8695652173913043,
+      "lm_compose_nn_world_acc": 0.8695652173913043,
+      "lm_internal_factor_acc": 0.8695652173913043
+    },
+    {
+      "scale": "M",
+      "world": "additive",
+      "seed": 4,
+      "det_compose_world_acc": 0.5746256510416666,
+      "proj_idea_e_tok_acc": 0.5777180989583334,
+      "proj_oracle_e_tok_acc": 0.5765787760416666,
+      "lm_cb_factor_tid_acc": 0.8239763613338962,
+      "lm_compose_nn_world_acc": 0.47277332207682565,
+      "lm_internal_factor_acc": 0.8239763613338962
+    },
+    {
+      "scale": "M",
+      "world": "slot_dominates",
+      "seed": 0,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8531025749261292,
+      "lm_compose_nn_world_acc": 0.8531025749261292,
+      "lm_internal_factor_acc": 0.8531025749261292
+    },
+    {
+      "scale": "M",
+      "world": "slot_dominates",
+      "seed": 1,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8585901224145209,
+      "lm_compose_nn_world_acc": 0.8585901224145209,
+      "lm_internal_factor_acc": 0.8585901224145209
+    },
+    {
+      "scale": "M",
+      "world": "slot_dominates",
+      "seed": 2,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8543689320388349,
+      "lm_compose_nn_world_acc": 0.8543689320388349,
+      "lm_internal_factor_acc": 0.8543689320388349
+    },
+    {
+      "scale": "M",
+      "world": "slot_dominates",
+      "seed": 3,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8695652173913043,
+      "lm_compose_nn_world_acc": 0.8695652173913043,
+      "lm_internal_factor_acc": 0.8695652173913043
+    },
+    {
+      "scale": "M",
+      "world": "slot_dominates",
+      "seed": 4,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8539468130012664,
+      "lm_compose_nn_world_acc": 0.8539468130012664,
+      "lm_internal_factor_acc": 0.8539468130012664
+    },
+    {
+      "scale": "M",
+      "world": "additive_hi_sep",
+      "seed": 0,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8531025749261292,
+      "lm_compose_nn_world_acc": 0.8531025749261292,
+      "lm_internal_factor_acc": 0.8531025749261292
+    },
+    {
+      "scale": "M",
+      "world": "additive_hi_sep",
+      "seed": 1,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8585901224145209,
+      "lm_compose_nn_world_acc": 0.8585901224145209,
+      "lm_internal_factor_acc": 0.8585901224145209
+    },
+    {
+      "scale": "M",
+      "world": "additive_hi_sep",
+      "seed": 2,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8543689320388349,
+      "lm_compose_nn_world_acc": 0.8543689320388349,
+      "lm_internal_factor_acc": 0.8543689320388349
+    },
+    {
+      "scale": "M",
+      "world": "additive_hi_sep",
+      "seed": 3,
+      "det_compose_world_acc": 0.5762532552083334,
+      "proj_idea_e_tok_acc": 0.5780436197916666,
+      "proj_oracle_e_tok_acc": 0.577880859375,
+      "lm_cb_factor_tid_acc": 0.8484592655128746,
+      "lm_compose_nn_world_acc": 0.48881384550443224,
+      "lm_internal_factor_acc": 0.8484592655128746
+    },
+    {
+      "scale": "M",
+      "world": "additive_hi_sep",
+      "seed": 4,
+      "det_compose_world_acc": 1.0,
+      "proj_idea_e_tok_acc": 1.0,
+      "proj_oracle_e_tok_acc": 1.0,
+      "lm_cb_factor_tid_acc": 0.8539468130012664,
+      "lm_compose_nn_world_acc": 0.8539468130012664,
+      "lm_internal_factor_acc": 0.8539468130012664
+    }
+  ],
+  "summary": {
+    "M/additive": {
+      "det_compose_world_acc": {
+        "mean": 0.9149251302083334,
+        "std": 0.19023319203111005,
+        "n": 5,
+        "sem": 0.08507486979166667,
+        "ci95_low": 0.6787572916666668,
+        "ci95_high": 1.15109296875
+      },
+      "proj_idea_e_tok_acc": {
+        "mean": 0.9155436197916667,
+        "std": 0.18885020727940116,
+        "n": 5,
+        "sem": 0.08445638020833332,
+        "ci95_low": 0.6810927083333334,
+        "ci95_high": 1.14999453125
+      },
+      "proj_oracle_e_tok_acc": {
+        "mean": 0.9153157552083334,
+        "std": 0.1893597279773992,
+        "n": 5,
+        "sem": 0.08468424479166667,
+        "ci95_low": 0.6802322916666668,
+        "ci95_high": 1.15039921875
+      },
+      "lm_cb_factor_tid_acc": {
+        "mean": 0.8519206416209372,
+        "std": 0.016912176983177016,
+        "n": 5,
+        "sem": 0.007563355476378225,
+        "ci95_low": 0.8309247668185112,
+        "ci95_high": 0.8729165164233631
+      },
+      "lm_compose_nn_world_acc": {
+        "mean": 0.781680033769523,
+        "std": 0.17280565607155657,
+        "n": 5,
+        "sem": 0.07728103877448994,
+        "ci95_low": 0.5671478701315389,
+        "ci95_high": 0.9962121974075071
+      },
+      "lm_internal_factor_acc": {
+        "mean": 0.8519206416209372,
+        "std": 0.016912176983177016,
+        "n": 5,
+        "sem": 0.007563355476378225,
+        "ci95_low": 0.8309247668185112,
+        "ci95_high": 0.8729165164233631
+      }
+    },
+    "M/additive_hi_sep": {
+      "det_compose_world_acc": {
+        "mean": 0.9152506510416666,
+        "std": 0.18950530531968432,
+        "n": 5,
+        "sem": 0.08474934895833333,
+        "ci95_low": 0.6799864583333333,
+        "ci95_high": 1.15051484375
+      },
+      "proj_idea_e_tok_acc": {
+        "mean": 0.9156087239583334,
+        "std": 0.18870462993711606,
+        "n": 5,
+        "sem": 0.08439127604166667,
+        "ci95_low": 0.6813385416666667,
+        "ci95_high": 1.14987890625
+      },
+      "proj_oracle_e_tok_acc": {
+        "mean": 0.915576171875,
+        "std": 0.1887774186082586,
+        "n": 5,
+        "sem": 0.084423828125,
+        "ci95_low": 0.681215625,
+        "ci95_high": 1.14993671875
+      },
+      "lm_cb_factor_tid_acc": {
+        "mean": 0.8536935415787251,
+        "std": 0.003613989834192319,
+        "n": 5,
+        "sem": 0.0016162253878494437,
+        "ci95_low": 0.8492068999020551,
+        "ci95_high": 0.8581801832553951
+      },
+      "lm_compose_nn_world_acc": {
+        "mean": 0.7817644575770367,
+        "std": 0.16377810676706125,
+        "n": 5,
+        "sem": 0.07324379599147346,
+        "ci95_low": 0.5784396799047065,
+        "ci95_high": 0.985089235249367
+      },
+      "lm_internal_factor_acc": {
+        "mean": 0.8536935415787251,
+        "std": 0.003613989834192319,
+        "n": 5,
+        "sem": 0.0016162253878494437,
+        "ci95_low": 0.8492068999020551,
+        "ci95_high": 0.8581801832553951
+      }
+    },
+    "M/slot_dominates": {
+      "det_compose_world_acc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 5,
+        "sem": 0.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "proj_idea_e_tok_acc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 5,
+        "sem": 0.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "proj_oracle_e_tok_acc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 5,
+        "sem": 0.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "lm_cb_factor_tid_acc": {
+        "mean": 0.8579147319544111,
+        "std": 0.006849523638796654,
+        "n": 5,
+        "sem": 0.0030632000939682068,
+        "ci95_low": 0.8494112884935554,
+        "ci95_high": 0.8664181754152669
+      },
+      "lm_compose_nn_world_acc": {
+        "mean": 0.8579147319544111,
+        "std": 0.006849523638796654,
+        "n": 5,
+        "sem": 0.0030632000939682068,
+        "ci95_low": 0.8494112884935554,
+        "ci95_high": 0.8664181754152669
+      },
+      "lm_internal_factor_acc": {
+        "mean": 0.8579147319544111,
+        "std": 0.006849523638796654,
+        "n": 5,
+        "sem": 0.0030632000939682068,
+        "ci95_low": 0.8494112884935554,
+        "ci95_high": 0.8664181754152669
+      }
+    },
+    "S/additive": {
+      "det_compose_world_acc": {
+        "mean": 0.4964192708333333,
+        "std": 0.06492541888403848,
+        "n": 5,
+        "sem": 0.029035530018471714,
+        "ci95_low": 0.41581663950205583,
+        "ci95_high": 0.5770219021646108
+      },
+      "proj_idea_e_tok_acc": {
+        "mean": 0.494580078125,
+        "std": 0.0626145108563703,
+        "n": 5,
+        "sem": 0.028002060530548514,
+        "ci95_low": 0.41684635809219733,
+        "ci95_high": 0.5723137981578027
+      },
+      "proj_oracle_e_tok_acc": {
+        "mean": 0.496533203125,
+        "std": 0.06431970626912123,
+        "n": 5,
+        "sem": 0.02876464710211489,
+        "ci95_low": 0.41668254276952904,
+        "ci95_high": 0.5763838634804709
+      },
+      "lm_cb_factor_tid_acc": {
+        "mean": 0.8436471084845927,
+        "std": 0.008006920542858249,
+        "n": 5,
+        "sem": 0.003580803724854112,
+        "ci95_low": 0.8337067973443977,
+        "ci95_high": 0.8535874196247877
+      },
+      "lm_compose_nn_world_acc": {
+        "mean": 0.4222034613761081,
+        "std": 0.053492992357621484,
+        "n": 5,
+        "sem": 0.023922793446303676,
+        "ci95_low": 0.35579378676916906,
+        "ci95_high": 0.4886131359830471
+      },
+      "lm_internal_factor_acc": {
+        "mean": 0.8436471084845927,
+        "std": 0.008006920542858249,
+        "n": 5,
+        "sem": 0.003580803724854112,
+        "ci95_low": 0.8337067973443977,
+        "ci95_high": 0.8535874196247877
+      }
+    },
+    "S/additive_hi_sep": {
+      "det_compose_world_acc": {
+        "mean": 0.513671875,
+        "std": 0.03647136455346436,
+        "n": 5,
+        "sem": 0.016310490074744513,
+        "ci95_low": 0.4683939545525092,
+        "ci95_high": 0.5589497954474908
+      },
+      "proj_idea_e_tok_acc": {
+        "mean": 0.511669921875,
+        "std": 0.036750242467471085,
+        "n": 5,
+        "sem": 0.01643520806937299,
+        "ci95_low": 0.4660457842744206,
+        "ci95_high": 0.5572940594755794
+      },
+      "proj_oracle_e_tok_acc": {
+        "mean": 0.5123046875,
+        "std": 0.03663449190672077,
+        "n": 5,
+        "sem": 0.016383442844918706,
+        "ci95_low": 0.4668242501625057,
+        "ci95_high": 0.5577851248374943
+      },
+      "lm_cb_factor_tid_acc": {
+        "mean": 0.8476994512452511,
+        "std": 0.010617783275435016,
+        "n": 5,
+        "sem": 0.004748417034846613,
+        "ci95_low": 0.834517845556517,
+        "ci95_high": 0.8608810569339853
+      },
+      "lm_compose_nn_world_acc": {
+        "mean": 0.4335162515829464,
+        "std": 0.0446040226034265,
+        "n": 5,
+        "sem": 0.01994752532223976,
+        "ci95_low": 0.3781419212884088,
+        "ci95_high": 0.48889058187748397
+      },
+      "lm_internal_factor_acc": {
+        "mean": 0.8476994512452511,
+        "std": 0.010617783275435016,
+        "n": 5,
+        "sem": 0.004748417034846613,
+        "ci95_low": 0.834517845556517,
+        "ci95_high": 0.8608810569339853
+      }
+    },
+    "S/slot_dominates": {
+      "det_compose_world_acc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 5,
+        "sem": 0.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "proj_idea_e_tok_acc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 5,
+        "sem": 0.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "proj_oracle_e_tok_acc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 5,
+        "sem": 0.0,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0
+      },
+      "lm_cb_factor_tid_acc": {
+        "mean": 0.8676234698184888,
+        "std": 0.00765421829068342,
+        "n": 5,
+        "sem": 0.0034230704825180744,
+        "ci95_low": 0.8581210261590186,
+        "ci95_high": 0.877125913477959
+      },
+      "lm_compose_nn_world_acc": {
+        "mean": 0.8676234698184888,
+        "std": 0.00765421829068342,
+        "n": 5,
+        "sem": 0.0034230704825180744,
+        "ci95_low": 0.8581210261590186,
+        "ci95_high": 0.877125913477959
+      },
+      "lm_internal_factor_acc": {
+        "mean": 0.8676234698184888,
+        "std": 0.00765421829068342,
+        "n": 5,
+        "sem": 0.0034230704825180744,
+        "ci95_low": 0.8581210261590186,
+        "ci95_high": 0.877125913477959
+      }
+    }
+  },
+  "verdict": {
+    "overall": "STEP5_PASS",
+    "n_supported": 4,
+    "n_claims": 4,
+    "claims": [
+      {
+        "claim": "deterministic (c,p)\u2192e\u2192NN tok_emb mean>0.9 somewhere",
+        "supported": true,
+        "supported_by": [
+          "M/additive",
+          "M/additive_hi_sep",
+          "M/slot_dominates",
+          "S/slot_dominates"
+        ]
+      },
+      {
+        "claim": "projector oracle_e\u2192tok_emb mean>0.85 somewhere",
+        "supported": true,
+        "supported_by": [
+          "M/additive",
+          "M/additive_hi_sep",
+          "M/slot_dominates",
+          "S/slot_dominates"
+        ]
+      },
+      {
+        "claim": "LM (c,p) decode to codebook tid mean>0.7 somewhere",
+        "supported": true,
+        "supported_by": [
+          "M/additive",
+          "M/additive_hi_sep",
+          "M/slot_dominates",
+          "S/additive",
+          "S/additive_hi_sep",
+          "S/slot_dominates"
+        ]
+      },
+      {
+        "claim": "LM compose\u2192NN world tok_emb mean>0.5 somewhere",
+        "supported": true,
+        "supported_by": [
+          "M/additive",
+          "M/additive_hi_sep",
+          "M/slot_dominates",
+          "S/slot_dominates"
+        ]
+      }
+    ],
+    "decode_path": "(c,p) -> e=mu+sigma -> NN tok_emb (deterministic or after LM)"
+  },
+  "elapsed_seconds": 131.20118594169617
+}
