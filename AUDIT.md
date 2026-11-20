@@ -1,5 +1,20 @@
 # Independent validity audit (follow-up)
 
+## Opus re-audit before Phase 1 (2026-11-20, America/New_York)
+
+Verdict: **GO_WITH_GUARDS** — start 1.1–1.2; run 1.3 only with mandatory baselines.
+
+Guards (mandatory):
+- Arms: untied CE, **tied/frozen-E CE**, **no-codebook raw_dist**, idea_soft, lattice.
+- “Ideas help” only if Idea arms beat **both** tied CE and raw_dist — beating untied CE does **not** count.
+- Hold out word **types** (freq band); report seen vs holdout; don’t early-stop on holdout.
+- idea_soft “PASS” on synth was **regime-limited** (strong on slot_dominates; weak on hi_sep); lattice cleaner than idea_soft CE hybrid.
+- Expect real emb to look more hi_sep-like; CE negatives vs invention trade-off.
+
+See `PHASE1.md` / `experiment_phase1_real_emb.py`.
+
+---
+
 ## Opus re-audit of Steps 1–5 / never-seen remedies (2026-11-20)
 
 Verdict: **QUESTIONABLE** (pre-fix). Fixes landed in git; rerun via `LOCAL_RERUN_AUDIT_FIXES.md`.

@@ -62,6 +62,7 @@ tokens / features
 | **5c** | Remedies: lattice / factorized / combo | **PASS (lattice)** (`RESULTS_NEVERSEEN_REMEDIES.md`); baseline/factorized/combo still FAIL invent |
 | **5d** | Distance decode `idea_e→(c,p)→tok` | **PASS** (`RESULTS_DECODE_DISTANCE.md`): profiles work when direct NN is random under rotation |
 | **5e** | Idea-gated token softmax | **PASS (idea_soft)** (`RESULTS_IDEA_GATED_SOFTMAX.md`); flat_ce/cabinet/attend FAIL invent |
+| **P1** | Real emb slice 1.1–1.3 | **IN PROGRESS** — `PHASE1.md` / `experiment_phase1_real_emb.py` (GO_WITH_GUARDS) |
 
 **Decode note:** prefer distance-to-distance (or Idea-native space) over raw `idea_e→tok_emb` NN unless spaces are known-aligned.
 

@@ -56,9 +56,13 @@ def _kmeans(
                 probs = probs / probs.sum()
                 cent[j] = x[rng.choice(n, p=probs)]
         labels = np.zeros(n, dtype=np.int64)
+        # Chunked assignment to avoid n×k×d memory blowup on real vocabs.
+        chunk = max(1, min(n, 4096))
         for _ in range(n_iter):
-            d2 = ((x[:, None, :] - cent[None, :, :]) ** 2).sum(axis=2)
-            labels = d2.argmin(axis=1)
+            for i0 in range(0, n, chunk):
+                i1 = min(n, i0 + chunk)
+                d2 = ((x[i0:i1, None, :] - cent[None, :, :]) ** 2).sum(axis=2)
+                labels[i0:i1] = d2.argmin(axis=1)
             new = cent.copy()
             for j in range(k):
                 mask = labels == j

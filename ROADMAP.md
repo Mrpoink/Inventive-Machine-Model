@@ -111,4 +111,5 @@ Phase 1 real emb slice  →  Phase 2 tiny language  →  Phase 3 matched protoco
 Phase 4 scale ladder    →  Phase 5 harder probes / public compare
 ```
 
-**Next concrete action:** Phase 1.1–1.3 on one embedding table + tiny corpus, with flat CE as the only “LLM-like” opponent.
+**Next concrete action:** Phase 1.1–1.3 — see `PHASE1.md`.  
+Audit **GO_WITH_GUARDS**: opponent set is tied CE + raw distance head + untied CE; Ideas must beat the stronger geometric/tied controls, not only untied CE.
