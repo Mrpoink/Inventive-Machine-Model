@@ -25,10 +25,12 @@ This is close in spirit to hierarchical / product vector quantization, but with 
 
 ```bash
 npm install
-npm run dev -- -p 4317
+npm run dev
 ```
 
 Open the app, then scroll to the lab for the trained embedding scatter, curves, and slot table.
+
+`npm run dev` uses webpack (not Turbopack) so client hydration and the cluster filter chips work reliably. For a production preview: `npm run preview`.
 
 ## Retrain the model
 
