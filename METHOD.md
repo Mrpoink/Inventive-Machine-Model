@@ -60,6 +60,9 @@ tokens / features
 | **5** | Decode `(c,p)` → `e=μ+σ` → tok_emb / token | **PASS** (`RESULTS_STEP5.md`) |
 | **5b** | Never-seen answers + spawn on full stack | **MIXED** (`RESULTS_STACK_NEVERSEEN.md`): spawn OK; holdout invent fails rotate bar |
 | **5c** | Remedies: lattice / factorized / combo | **PASS (lattice)** (`RESULTS_NEVERSEEN_REMEDIES.md`); baseline/factorized/combo still FAIL invent |
+| **5d** | Distance decode `idea_e→(c,p)→tok` | **PASS** (`RESULTS_DECODE_DISTANCE.md`): profiles work when direct NN is random under rotation |
+
+**Decode note:** prefer distance-to-distance (or Idea-native space) over raw `idea_e→tok_emb` NN unless spaces are known-aligned.
 
 **Audit fixes verified locally:** lattice holdout≈seen≈world-rotate (~0.86); discrete paths still fail invent. Prior S≫M story was under-training + bad rotate index space.
 
