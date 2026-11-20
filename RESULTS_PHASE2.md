@@ -1,24 +1,37 @@
 # Phase 2 results
 
-## 2.1 WikiText-2 + frozen GloVe
-
-Protocol: [`PHASE2.md`](PHASE2.md)
+## 2.1 WikiText-2 + frozen GloVe — DONE
 
 ```bash
-cd python
-python3 phase2_download_wikitext.py
-python3 phase1_download_glove.py   # if needed
 python3 experiment_phase2_text.py \
-  --max-vocab 2000 --n-seeds 3 --max-epochs 40 --fixed-cs 512,8
+  --max-vocab 2000 --n-seeds 3 --max-epochs 40 --fixed-cs 512,8 \
+  --arms flat_untied tied_ce raw_dist lattice_A
 ```
 
-Smoke (CPU, 1 seed, 8 epochs, V=800): task learnable (seen≈0.12 ≫ chance); invent not yet (undertrain). Full GPU run below.
+| Arm | Seen | Hold | Addr hold | sPPL | Peak / time |
+|-----|------|------|-----------|------|-------------|
+| flat_untied | **0.133** | **0.000** | — | 613 | 212MB / 7s |
+| raw_dist | 0.125 | **0.000** | — | 819 | 583MB / 9s |
+| tied_ce | 0.088 | **0.003** | — | 1610 | 234MB / 7s |
+| lattice_A | 0.090 | **0.000** | **0.000** | 967 | 1177MB / 42s |
 
-### Full run (paste)
+Baselines on windows: bigram≈0.188, unigram≈0.103, chance=0.0005.  
+Codebook cov≈0.76, drawer≈1.32.
 
-```
-# after:
-python3 experiment_phase2_text.py --max-vocab 2000 --n-seeds 3 --max-epochs 40 --fixed-cs 512,8
-```
+**Verdict: `P21_NO_IDEA_INVENT`**
 
-*(means + verdict)*
+| Claim | Result |
+|-------|--------|
+| T1 task learnable | PASS (seen≈0.13 ≫ chance; still &lt; bigram) |
+| T2 plague (flat hold≈0) | PASS |
+| T3 open-head invent ≥0.05 | FAIL |
+| T4 lattice invent | FAIL (addr_hold=0) |
+| T5–T7 | FAIL |
+
+### Inference
+- Leaving `det_nn` **killed** the Phase 1 invent story: `raw_dist` hold 0.91 → **0**; Ideas addr_hold 0.87 → **0**.
+- Tiny tied hold (~0.003) is only marginal invent; not meaningful.
+- Models are **under the bigram floor** on seen → still undertrained *relative to language*, but three seeds agree invent isn’t emerging at this budget.
+- Ideas cost ~5× VRAM / time for worse seen than flat/raw.
+
+**Next (if continuing):** longer train (`--max-epochs 120 --max-windows 8000`) as an undertrain check; if invent still ≈0, move to learned emb / stronger trunk (2.2) or accept Phase 2.1 as “geometry invent was probe-specific.”
