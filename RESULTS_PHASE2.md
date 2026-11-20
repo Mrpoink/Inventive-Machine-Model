@@ -34,6 +34,17 @@ Codebook cov≈0.76, drawer≈1.32.
 - Models are **under the bigram floor** on seen → still undertrained *relative to language*, but three seeds agree invent isn’t emerging at this budget.
 - Ideas cost ~5× VRAM / time for worse seen than flat/raw.
 
+### Longer train check (120 ep, 8k windows, 2 seeds)
+
+| Arm | Seen | Hold | Addr hold |
+|-----|------|------|-----------|
+| flat_untied | **0.155** | 0.000 | — |
+| raw_dist | 0.148 | 0.001 | — |
+| tied_ce | 0.114 | **0.004** | — |
+| lattice_A | 0.109 | 0.002 | 0.008 |
+
+Seen rose toward bigram (~0.18); **invent still ~0**. Undertrain explained weak language fit, not the missing invent story.
+
 **Next:** Phase **2.2 lexical acquisition** — [`PHASE2_ACQUIRE.md`](PHASE2_ACQUIRE.md)
 
 ## 2.2 Lexical acquisition (run locally)
