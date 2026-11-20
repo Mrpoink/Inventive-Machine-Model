@@ -599,36 +599,92 @@ def logits_dist(model: DistHead, x: np.ndarray, temp: float, device: torch.devic
 
 
 def fit_codebook_grid(
-    emb: np.ndarray, seed: int, grid: list[tuple[int, int]]
+    emb: np.ndarray,
+    seed: int,
+    grid: list[tuple[int, int]],
+    *,
+    pick: str = "recon",
+    fixed_cs: tuple[int, int] | None = None,
 ) -> tuple[IdeaPositionCodebook, dict[str, Any]]:
+    """
+    pick:
+      recon     — min val reconstruction (old; does NOT prefer larger C×S)
+      coverage  — max catalog coverage (unique addresses / V); tie-break lower recon
+      capacity  — max C×S among grid, then best coverage, then lower recon
+
+    C×S may exceed V (empty invent slots). Previously C×S>V was dropped, which
+    blocked larger cabinets.
+    """
+    if fixed_cs is not None:
+        c, s = fixed_cs
+        cb = IdeaPositionCodebook(c, s).fit(emb, seed=seed, peel="auto")
+        cov = cb.catalog_coverage(emb)["coverage"]
+        enc = cb.encode(emb)
+        recon = float(((emb - enc.embedding) ** 2).mean())
+        return cb, {
+            "chosen_C": c,
+            "chosen_S": s,
+            "val_recon": recon,
+            "peel": cb.peel_choice,
+            "coverage": cov,
+            "pick": "fixed",
+            "capacity": float(c * s),
+            "mean_drawer": float(len(emb) / max(cov * len(emb), 1e-8)),
+            "trials": [{"C": c, "S": s, "recon_val": recon, "coverage_all": cov, "fixed": True}],
+        }
+
     rng = np.random.default_rng(seed)
     n = len(emb)
     idx = rng.permutation(n)
     n_val = max(100, n // 5)
     val = emb[idx[:n_val]]
     train = emb[idx[n_val:]] if n > 2 * n_val else emb
-    best: tuple[float, tuple[int, int]] | None = None
-    trials = []
+    trials: list[dict[str, Any]] = []
     for c, s in grid:
-        if c * s > n:
+        # Need C,S ≤ n points to fit; C×S may still exceed V (empty invent slots).
+        if c < 1 or s < 1 or c > n or s > n:
             continue
         cb = IdeaPositionCodebook(c, s).fit(train, seed=seed, peel="auto")
         enc = cb.encode(val)
         recon = cb.compose(enc.cluster, enc.slot)
         err = float(((val - recon) ** 2).mean())
         cov = cb.catalog_coverage(emb)["coverage"]
-        trials.append({"C": c, "S": s, "recon_val": err, "peel": cb.peel_choice, "coverage_all": cov})
-        if best is None or err < best[0]:
-            best = (err, (c, s))
-    assert best is not None
-    c, s = best[1]
+        trials.append(
+            {
+                "C": c,
+                "S": s,
+                "capacity": c * s,
+                "recon_val": err,
+                "peel": cb.peel_choice,
+                "coverage_all": cov,
+            }
+        )
+    if not trials:
+        raise ValueError("empty codebook grid")
+
+    def rank_key(t: dict[str, Any]) -> tuple:
+        # lower tuple wins
+        if pick == "recon":
+            return (t["recon_val"], -t["coverage_all"], -t["capacity"])
+        if pick == "coverage":
+            return (-t["coverage_all"], t["recon_val"], -t["capacity"])
+        if pick == "capacity":
+            return (-t["capacity"], -t["coverage_all"], t["recon_val"])
+        raise ValueError(pick)
+
+    best_t = min(trials, key=rank_key)
+    c, s = int(best_t["C"]), int(best_t["S"])
     cb = IdeaPositionCodebook(c, s).fit(emb, seed=seed, peel="auto")
+    cov = cb.catalog_coverage(emb)["coverage"]
     return cb, {
         "chosen_C": c,
         "chosen_S": s,
-        "val_recon": best[0],
+        "val_recon": float(best_t["recon_val"]),
         "peel": cb.peel_choice,
-        "coverage": cb.catalog_coverage(emb)["coverage"],
+        "coverage": cov,
+        "pick": pick,
+        "capacity": float(c * s),
+        "mean_drawer": float(n / max(cov * n, 1e-8)),
         "trials": trials,
     }
 
@@ -1067,8 +1123,19 @@ def main() -> None:
     )
     ap.add_argument(
         "--grid",
-        default="32,4;48,4;64,4;32,8;48,8;64,8;128,4;128,8",
-        help="Codebook (C,S) grid as C,S;C,S;...",
+        default="64,8;128,4;128,8;256,8;256,16;512,8;512,16",
+        help="Codebook (C,S) grid as C,S;C,S;... (C×S may exceed V).",
+    )
+    ap.add_argument(
+        "--codebook-pick",
+        choices=["recon", "coverage", "capacity"],
+        default="coverage",
+        help="How to choose (C,S): recon=old (no size bias); coverage=max unique addrs; capacity=max C×S.",
+    )
+    ap.add_argument(
+        "--fixed-cs",
+        default="",
+        help="Force C,S (e.g. 256,8); skips grid search.",
     )
     ap.add_argument(
         "--out",
@@ -1086,7 +1153,8 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(
-        f"PHASE1 device={device} vocab≤{args.max_vocab} walk={args.walk} arms={args.arms}",
+        f"PHASE1 device={device} vocab≤{args.max_vocab} walk={args.walk} arms={args.arms} "
+        f"codebook_pick={args.codebook_pick} fixed_cs={args.fixed_cs or '-'}",
         flush=True,
     )
     t0 = time.time()
@@ -1100,13 +1168,21 @@ def main() -> None:
             continue
         c_s = part.split(",")
         grid.append((int(c_s[0]), int(c_s[1])))
-    grid = [(c, s) for c, s in grid if c * s <= len(words)]
-    if not grid:
-        raise SystemExit("Empty codebook grid after filtering by vocab size")
-    cb0, meta0 = fit_codebook_grid(emb, seed=0, grid=grid)
+    if not grid and not args.fixed_cs:
+        raise SystemExit("Empty codebook grid")
+    fixed_cs: tuple[int, int] | None = None
+    if args.fixed_cs.strip():
+        a, b = args.fixed_cs.split(",")
+        fixed_cs = (int(a), int(b))
+    cb0, meta0 = fit_codebook_grid(
+        emb, seed=0, grid=grid, pick=args.codebook_pick, fixed_cs=fixed_cs
+    )
     print(
         f"1.1 codebook chosen C={meta0['chosen_C']} S={meta0['chosen_S']} "
-        f"peel={meta0['peel']} cov={meta0['coverage']:.3f} recon={meta0['val_recon']:.5f}",
+        f"cap={meta0.get('capacity', meta0['chosen_C']*meta0['chosen_S']):.0f} "
+        f"peel={meta0['peel']} cov={meta0['coverage']:.3f} "
+        f"drawer≈{meta0.get('mean_drawer', float('nan')):.2f} "
+        f"recon={meta0['val_recon']:.5f} pick={meta0.get('pick')}",
         flush=True,
     )
     slot_diag0 = diagnose_slot_encode(cb0, emb)
@@ -1124,11 +1200,15 @@ def main() -> None:
             emb, args.n_seq, args.seq_len, seed=seed + 11, walk=args.walk, knn=args.knn
         )
         walk_meta_last = walk_meta
-        cb, meta = fit_codebook_grid(emb, seed=seed, grid=grid)
+        cb, meta = fit_codebook_grid(
+            emb, seed=seed, grid=grid, pick=args.codebook_pick, fixed_cs=fixed_cs
+        )
         codebooks_meta.append({"seed": seed, **meta})
         print(
             f"seed {seed}: holdout={len(holdout)} C,S=({meta['chosen_C']},{meta['chosen_S']}) "
-            f"cov={meta['coverage']:.3f} nn_baseline={walk_meta['nn_baseline_acc']:.3f}",
+            f"cap={meta.get('capacity', meta['chosen_C']*meta['chosen_S']):.0f} "
+            f"cov={meta['coverage']:.3f} drawer≈{meta.get('mean_drawer', float('nan')):.2f} "
+            f"nn_baseline={walk_meta['nn_baseline_acc']:.3f}",
             flush=True,
         )
         needs_cb = {

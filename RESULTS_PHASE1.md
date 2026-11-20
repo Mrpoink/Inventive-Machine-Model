@@ -12,14 +12,21 @@ Id-CE drawer raised **seen** but hurt **hold** (scorer never trained on holdout 
 
 ```bash
 cd python
-python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn
-# default: raw_dist lattice_A lattice_drawer lattice_drawer_geom lattice_drawer_geom_neg
+# Prefer unique addresses (default pick=coverage); allow C×S > V
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn \
+  --arms raw_dist lattice_A lattice_drawer_geom \
+  --codebook-pick coverage
+
+# Or force a large catalog:
+python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn \
+  --arms raw_dist lattice_A lattice_drawer_geom --fixed-cs 512,8
 ```
 
+**Note:** old `pick=recon` does **not** prefer larger cabinets (and used to drop `C×S>V`). Coverage/capacity pick + larger grid fixes that.
+
 **What to look for**
-- `geom*` **hold** vs id `lattice_drawer` (~0.33) and `lattice_A` (~0.55) and `raw_dist` (~0.91).
-- addr_hold still ~0.9.
-- time/mem columns unchanged.
+- `cov` / `drawer≈` should improve vs ~0.42 / ~2.4.
+- `geom` token hold vs `lattice_A` and `raw_dist`.
 
 ## Prior space-align result
 

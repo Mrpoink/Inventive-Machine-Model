@@ -78,14 +78,19 @@ class IdeaPositionCodebook:
         if slot_first is not None:
             peel = "slot_first" if slot_first else "idea_first"
 
+        # k-means clamps K to n; keep n_ideas/n_slots honest so encode can't OOB.
+        n = len(x)
+        n_ideas = min(self.n_ideas, n)
+        n_slots = min(self.n_slots, n)
+
         if peel == "auto":
             cands: list[tuple[float, np.ndarray, np.ndarray, str]] = []
             for name, sf in (("idea_first", False), ("slot_first", True)):
                 mu, sigma, lab = _fit_mu_sigma(
-                    x, self.n_ideas, self.n_slots, seed, slot_first=sf
+                    x, n_ideas, n_slots, seed, slot_first=sf
                 )
                 err = _additive_recon_error(
-                    x, mu, lab, self.n_slots, seed=seed + 7
+                    x, mu, lab, n_slots, seed=seed + 7
                 )
                 cands.append((err, mu, sigma, name))
             err, mu, sigma, choice = min(cands, key=lambda t: t[0])
@@ -94,24 +99,27 @@ class IdeaPositionCodebook:
             self.recon_error = err
         elif peel == "slot_first":
             mu, sigma, lab = _fit_mu_sigma(
-                x, self.n_ideas, self.n_slots, seed, slot_first=True
+                x, n_ideas, n_slots, seed, slot_first=True
             )
             self.mu, self.sigma = mu, sigma
             self.peel_choice = "slot_first"
             self.recon_error = _additive_recon_error(
-                x, mu, lab, self.n_slots, seed=seed + 7
+                x, mu, lab, n_slots, seed=seed + 7
             )
         elif peel == "idea_first":
             mu, sigma, lab = _fit_mu_sigma(
-                x, self.n_ideas, self.n_slots, seed, slot_first=False
+                x, n_ideas, n_slots, seed, slot_first=False
             )
             self.mu, self.sigma = mu, sigma
             self.peel_choice = "idea_first"
             self.recon_error = _additive_recon_error(
-                x, mu, lab, self.n_slots, seed=seed + 7
+                x, mu, lab, n_slots, seed=seed + 7
             )
         else:
             raise ValueError(f"unknown peel={peel!r}")
+        assert self.mu is not None and self.sigma is not None
+        self.n_ideas = int(self.mu.shape[0])
+        self.n_slots = int(self.sigma.shape[0])
         return self
 
     def fit_from_idea_labels(
