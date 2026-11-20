@@ -1,28 +1,25 @@
 # Phase 1.1–1.3 — real GloVe slice
 
-## Drawer disambiguation + time/space (current)
+## Geometric drawer (current)
 
-Address invent works (~0.92); token spelling fails on collisions. New arms use idea-context `h` to pick inside the predicted drawer:
+Id-CE drawer raised **seen** but hurt **hold** (scorer never trained on holdout ids). New arms:
 
-| Arm | Decode |
-|-----|--------|
-| `raw_dist` | control |
-| `lattice_A` | address→token via tied address logits (collision baseline) |
-| `lattice_drawer` | addr on L, then **Transformer** `h·E` inside drawer |
-| `lattice_drawer_lstm` | same with **LSTM** idea-state |
-
-Each arm logs: `train_seconds`, `eval_seconds`, `peak_alloc_mb` (CUDA) / `rss_peak_mb`, `n_params`, `param_mb`, `table_buffer_mb`, `mean_drawer_size`.
+| Arm | Token supervision |
+|-----|-------------------|
+| `lattice_drawer` | id-CE inside gold drawer (baseline bias) |
+| `lattice_drawer_geom` | **MSE(ê_raw, E[next]) only**; eval `−‖ê−E‖` inside pred drawer |
+| `lattice_drawer_geom_neg` | MSE + dist-CE over **full E** (holdout rows = negatives only) |
 
 ```bash
 cd python
 python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn
-# default: raw_dist lattice_A lattice_drawer lattice_drawer_lstm
+# default: raw_dist lattice_A lattice_drawer lattice_drawer_geom lattice_drawer_geom_neg
 ```
 
 **What to look for**
-- Token **hold** of drawer arms vs `lattice_A` (~0.57) and `raw_dist` (~0.91).
-- **addr_hold** still high (address path intact).
-- Time/mem: LSTM vs Transformer; drawer vs `raw_dist` peak MB.
+- `geom*` **hold** vs id `lattice_drawer` (~0.33) and `lattice_A` (~0.55) and `raw_dist` (~0.91).
+- addr_hold still ~0.9.
+- time/mem columns unchanged.
 
 ## Prior space-align result
 

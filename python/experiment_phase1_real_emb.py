@@ -3,15 +3,17 @@
 Phase 1.1–1.3 — real embedding slice (audit GO_WITH_GUARDS).
 
 Drawer-disambiguation patch (address OK → token pick with idea context):
-  lattice_drawer      — μ+σ stream → Transformer h → address on L + drawer-local h·E
-  lattice_drawer_lstm — same with LSTM idea-state (cheaper sequential memory)
+  lattice_drawer           — addr on L + token-id CE inside drawer (h·E) [seen-biased]
+  lattice_drawer_lstm      — same, LSTM backbone
+  lattice_drawer_geom      — addr on L + ê_raw MSE only; pick by −‖ê−E‖ inside drawer (no token CE)
+  lattice_drawer_geom_neg  — same + dist-CE over full E for seen targets (holdouts as negatives)
 
 Also reports per-arm wall time + peak memory (CUDA alloc or CPU RSS).
 
 ```bash
 cd python && python3 phase1_download_glove.py
 python3 experiment_phase1_real_emb.py --max-vocab 1000 --n-seeds 3 --max-epochs 60 --walk det_nn \\
-  --arms raw_dist lattice_A lattice_drawer lattice_drawer_lstm
+  --arms raw_dist lattice_A lattice_drawer_geom lattice_drawer_geom_neg
 ```
 """
 
@@ -45,6 +47,8 @@ ARMS = [
     "idea_aux",
     "lattice_drawer",
     "lattice_drawer_lstm",
+    "lattice_drawer_geom",
+    "lattice_drawer_geom_neg",
 ]
 IDEA_ARMS = (
     "idea_soft",
@@ -54,9 +58,18 @@ IDEA_ARMS = (
     "idea_aux",
     "lattice_drawer",
     "lattice_drawer_lstm",
+    "lattice_drawer_geom",
+    "lattice_drawer_geom_neg",
 )
 SPACE_ALIGN_ARMS = ("lattice_A", "lattice_A_cabfirst", "idea_aux")
-DRAWER_ARMS = ("lattice_drawer", "lattice_drawer_lstm")
+DRAWER_ARMS = (
+    "lattice_drawer",
+    "lattice_drawer_lstm",
+    "lattice_drawer_geom",
+    "lattice_drawer_geom_neg",
+)
+DRAWER_ID_ARMS = ("lattice_drawer", "lattice_drawer_lstm")
+DRAWER_GEOM_ARMS = ("lattice_drawer_geom", "lattice_drawer_geom_neg")
 
 
 def _rss_peak_mb() -> float:
@@ -264,8 +277,11 @@ class LstmTrunk(nn.Module):
 
 class LatticeDrawer(nn.Module):
     """
-    Address on lattice L, then disambiguate tokens inside the predicted drawer
-    using idea-context state h (Transformer or LSTM) scored against raw E.
+    Address on lattice L, then disambiguate tokens inside the predicted drawer.
+
+    Modes:
+      id    — h·E token scores (token-id CE at train; seen-biased)
+      geom  — ê_raw in GloVe space; −‖ê−E‖ inside drawer (geometry only)
     """
 
     def __init__(
@@ -276,6 +292,7 @@ class LatticeDrawer(nn.Module):
         token_addr: np.ndarray,
         hidden: int = 128,
         backbone: str = "transformer",
+        score_mode: str = "id",
     ):
         super().__init__()
         if backbone == "transformer":
@@ -285,8 +302,10 @@ class LatticeDrawer(nn.Module):
         else:
             raise ValueError(backbone)
         self.backbone = backbone
-        self.to_e = nn.Linear(hidden, dim)
-        self.to_q = nn.Linear(hidden, dim)
+        self.score_mode = score_mode
+        self.to_e = nn.Linear(hidden, dim)  # next lattice point
+        self.to_q = nn.Linear(hidden, dim)  # id-mode query
+        self.to_raw = nn.Linear(hidden, dim)  # geom-mode ê in E-space
         self.register_buffer("L", torch.tensor(lattice, dtype=torch.float32), persistent=False)
         self.register_buffer("E", torch.tensor(emb, dtype=torch.float32), persistent=False)
         self.register_buffer(
@@ -299,18 +318,28 @@ class LatticeDrawer(nn.Module):
     def addr_logits(self, h: torch.Tensor, temp: float) -> torch.Tensor:
         return dist_logits(self.to_e(h), self.L, temp)
 
+    def forward_raw_e(self, h: torch.Tensor) -> torch.Tensor:
+        return self.to_raw(h)
+
     def token_scores(self, h: torch.Tensor) -> torch.Tensor:
         q = F.normalize(self.to_q(h), dim=-1)
         e = F.normalize(self.E, dim=-1)
         return q @ e.T
 
+    def token_dist_logits(self, h: torch.Tensor, temp: float) -> torch.Tensor:
+        return dist_logits(self.forward_raw_e(h), self.E, temp)
+
     def drawer_token_logits(
         self,
         h: torch.Tensor,
         addr_for_mask: torch.Tensor,
+        temp: float = 0.3,
     ) -> torch.Tensor:
         """Mask token scores to the drawer of addr_for_mask (B,T) address ids."""
-        scores = self.token_scores(h)
+        if self.score_mode == "geom":
+            scores = self.token_dist_logits(h, temp)
+        else:
+            scores = self.token_scores(h)
         allowed = self.token_addr.view(1, 1, -1) == addr_for_mask.unsqueeze(-1)
         return scores.masked_fill(~allowed, -1.0e4)
 
@@ -762,7 +791,12 @@ def run_one(
         mean_drawer_size = float(counts.mean())
         addr_y = clusters * codebook.n_slots + slots
         backbone = "lstm" if arm == "lattice_drawer_lstm" else "transformer"
-        model = LatticeDrawer(dim, L, emb, token_addr, backbone=backbone)
+        score_mode = "geom" if arm in DRAWER_GEOM_ARMS else "id"
+        geom_neg = arm == "lattice_drawer_geom_neg"
+        model = LatticeDrawer(
+            dim, L, emb, token_addr, backbone=backbone, score_mode=score_mode
+        )
+        raw_seq = emb[seq_ids] if score_mode == "geom" else None
         model = _train_lattice_drawer(
             model,
             x[:n_train],
@@ -774,6 +808,8 @@ def run_one(
             device,
             temp,
             ce_weight,
+            raw_e=raw_seq[:n_train] if raw_seq is not None else None,
+            geom_neg=geom_neg,
         )
         train_s = time.perf_counter() - t_train0
         lg, addr_lg, eval_meta = logits_lattice_drawer(model, x[n_train:], temp, device)
@@ -884,27 +920,51 @@ def _train_lattice_drawer(
     temp: float,
     ce_weight: float,
     tok_weight: float = 1.0,
+    raw_e: np.ndarray | None = None,
+    geom_neg: bool = False,
 ) -> LatticeDrawer:
     """
-    Address CE (+ MSE to next μ+σ) with gold-drawer token CE using h·E.
-    Holdout token targets excluded from all losses.
+    Address CE (+ MSE to next μ+σ).
+
+    id mode: gold-drawer token CE via h·E (holdout targets masked).
+    geom mode: MSE(ê_raw, E[next]) on seen; optional dist-CE over full E
+               (holdout rows compete as negatives; never as CE targets).
     """
     torch.manual_seed(seed)
     model = model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
     hold_t = torch.tensor(sorted(holdout), device=device, dtype=torch.long)
-    loader = DataLoader(
-        TensorDataset(
-            torch.tensor(x, dtype=torch.float32),
-            torch.tensor(addr_y, dtype=torch.long),
-            torch.tensor(token_y, dtype=torch.long),
-        ),
-        batch_size=64,
-        shuffle=True,
-    )
+    if raw_e is None:
+        loader = DataLoader(
+            TensorDataset(
+                torch.tensor(x, dtype=torch.float32),
+                torch.tensor(addr_y, dtype=torch.long),
+                torch.tensor(token_y, dtype=torch.long),
+            ),
+            batch_size=64,
+            shuffle=True,
+        )
+        use_raw = False
+    else:
+        loader = DataLoader(
+            TensorDataset(
+                torch.tensor(x, dtype=torch.float32),
+                torch.tensor(addr_y, dtype=torch.long),
+                torch.tensor(token_y, dtype=torch.long),
+                torch.tensor(raw_e, dtype=torch.float32),
+            ),
+            batch_size=64,
+            shuffle=True,
+        )
+        use_raw = True
     model.train()
     for _ in range(epochs):
-        for xb, ab, tb in loader:
+        for batch in loader:
+            if use_raw:
+                xb, ab, tb, eb = batch
+                eb = eb.to(device)
+            else:
+                xb, ab, tb = batch
             xb, ab, tb = xb.to(device), ab.to(device), tb.to(device)
             h = model.forward_h(xb[:, :-1])
             addr_tgt = ab[:, 1:]
@@ -920,13 +980,29 @@ def _train_lattice_drawer(
                 a_logits.reshape(-1, a_logits.shape[-1])[allowed],
                 addr_tgt.reshape(-1)[allowed],
             )
-            # Teacher-forced drawer: gold next address (not predicted)
-            t_logits = model.drawer_token_logits(h, addr_tgt)
-            tok_ce = F.cross_entropy(
-                t_logits.reshape(-1, t_logits.shape[-1])[allowed],
-                tok_tgt.reshape(-1)[allowed],
-            )
-            loss = mse + ce_weight * addr_ce + tok_weight * tok_ce
+            loss = mse + ce_weight * addr_ce
+
+            if model.score_mode == "geom":
+                assert use_raw
+                e_raw = model.forward_raw_e(h)
+                mse_raw = ((e_raw - eb[:, 1:]) ** 2)[allowed_2d].mean()
+                loss = loss + mse_raw
+                if geom_neg:
+                    # Holdout rows sit in E and act as negatives; targets stay seen-only.
+                    d_logits = dist_logits(e_raw, model.E, temp)
+                    tok_ce = F.cross_entropy(
+                        d_logits.reshape(-1, d_logits.shape[-1])[allowed],
+                        tok_tgt.reshape(-1)[allowed],
+                    )
+                    loss = loss + tok_weight * tok_ce
+            else:
+                t_logits = model.drawer_token_logits(h, addr_tgt, temp=temp)
+                tok_ce = F.cross_entropy(
+                    t_logits.reshape(-1, t_logits.shape[-1])[allowed],
+                    tok_tgt.reshape(-1)[allowed],
+                )
+                loss = loss + tok_weight * tok_ce
+
             opt.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -945,12 +1021,15 @@ def logits_lattice_drawer(
     h = model.forward_h(xb[:, :-1])
     a_lg = model.addr_logits(h, temp)
     pred_a = a_lg.argmax(-1)
-    t_lg = model.drawer_token_logits(h, pred_a)
+    t_lg = model.drawer_token_logits(h, pred_a, temp=temp)
     if device.type == "cuda":
         torch.cuda.synchronize(device)
     eval_s = time.perf_counter() - t0
-    # Approx activation footprint for one forward (bytes)
-    act_bytes = float(h.numel() * h.element_size() + a_lg.numel() * a_lg.element_size() + t_lg.numel() * t_lg.element_size())
+    act_bytes = float(
+        h.numel() * h.element_size()
+        + a_lg.numel() * a_lg.element_size()
+        + t_lg.numel() * t_lg.element_size()
+    )
     return (
         t_lg.cpu().numpy(),
         a_lg.cpu().numpy(),
@@ -977,8 +1056,14 @@ def main() -> None:
     ap.add_argument(
         "--arms",
         nargs="+",
-        default=["raw_dist", "lattice_A", "lattice_drawer", "lattice_drawer_lstm"],
-        help="Default = drawer disambiguation suite (+ raw_dist / lattice_A controls).",
+        default=[
+            "raw_dist",
+            "lattice_A",
+            "lattice_drawer",
+            "lattice_drawer_geom",
+            "lattice_drawer_geom_neg",
+        ],
+        help="Default = geometric drawer suite vs id-CE drawer + controls.",
     )
     ap.add_argument(
         "--grid",
@@ -1054,6 +1139,8 @@ def main() -> None:
             "idea_aux",
             "lattice_drawer",
             "lattice_drawer_lstm",
+            "lattice_drawer_geom",
+            "lattice_drawer_geom_neg",
         }
         slot_diag = diagnose_slot_encode(cb, emb)
         print(f"  slot_diag: {slot_diag}", flush=True)
@@ -1162,7 +1249,14 @@ def main() -> None:
     ideas_beat_mrr = any(
         mean_of(a, "holdout_mrr") > stronger_ctrl_mrr + 0.02 for a in idea_eval_arms
     )
-    addr_arms = ("lattice_A", "lattice_A_cabfirst", "lattice_drawer", "lattice_drawer_lstm")
+    addr_arms = (
+        "lattice_A",
+        "lattice_A_cabfirst",
+        "lattice_drawer",
+        "lattice_drawer_lstm",
+        "lattice_drawer_geom",
+        "lattice_drawer_geom_neg",
+    )
     ideas_beat_addr = any(
         mean_of(a, "addr_holdout_acc") > 0.5
         for a in addr_arms
@@ -1173,6 +1267,13 @@ def main() -> None:
         for a in DRAWER_ARMS
         if a in summary and "lattice_A" in summary
     )
+    geom_beats_id_drawer = False
+    if "lattice_drawer" in summary:
+        geom_beats_id_drawer = any(
+            mean_of(a, "holdout_acc") > mean_of("lattice_drawer", "holdout_acc") + 0.02
+            for a in DRAWER_GEOM_ARMS
+            if a in summary
+        )
     # Task learnable: some arm approaches NN baseline on seen (det_nn)
     nn_base = float(walk_meta_last.get("nn_baseline_acc", 0.0))
     best_seen = max((summary[a]["seen_acc"]["mean"] for a in summary), default=0.0)
@@ -1220,9 +1321,14 @@ def main() -> None:
                 "claim": "drawer arms beat lattice_A token holdout by >0.02",
                 "supported": bool(drawer_beats_lattice_a),
             },
+            {
+                "claim": "geom drawer beats id-CE drawer holdout by >0.02",
+                "supported": bool(geom_beats_id_drawer),
+            },
         ],
         "drawer_beats_lattice_A": bool(drawer_beats_lattice_a),
-        "audit": "GO_WITH_GUARDS + drawer disambiguation + time/mem",
+        "geom_beats_id_drawer": bool(geom_beats_id_drawer),
+        "audit": "GO_WITH_GUARDS + geom drawer (MSE / neg CE) + time/mem",
         "slot_diag_seed0": slot_diag0,
     }
 
@@ -1231,11 +1337,12 @@ def main() -> None:
     out.write_text(
         json.dumps(
             {
-                "title": "Phase 1 drawer decode (Transformer vs LSTM) + time/mem",
+                "title": "Phase 1 geometric drawer decode + time/mem",
                 "protocol": (
                     f"walk={args.walk}; type holdout; "
-                    "lattice_drawer: addr on L then h·E inside drawer; "
-                    "lstm backbone ablation; per-arm train/eval seconds + peak MB."
+                    "geom: ê_raw MSE + drawer −‖ê−E‖; "
+                    "geom_neg: + dist-CE over full E (holdouts as negatives); "
+                    "per-arm train/eval seconds + peak MB."
                 ),
                 "config": vars(args) | {"device": str(device), "seeds": seeds},
                 "walk_meta": walk_meta_last,
