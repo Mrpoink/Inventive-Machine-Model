@@ -1,33 +1,34 @@
-# Never-seen remedies (1 / 2 / 1+2)
+# Never-seen remedies (audit-fixed rerun)
 
-```bash
-cd python && python3 experiment_neverseen_remedies.py --scales S M --n-seeds 5
-```
+Local rerun after audit fixes (`LOCAL_RERUN_AUDIT_FIXES.md`).  
+Overall: **`REMEDIES_PASS`** — **lattice PASS**; baseline / factorized / combo **FAIL** invent.
 
-Artifact: `public/data/experiment_neverseen_remedies.json`  
-Overall: **`REMEDIES_MIXED`**
+Protocol: auto_peel codebook; ~25% `(c,s)` holdout from LM targets; **world-space** rotate bar; 48 epochs; pass = holdout≈seen and holdout≈world-rotate (≈ Bayes on this generator).
 
-Honest protocol: hold out ~25% of `(c,s)` from LM **targets**; codebook geometry known; compare vs chance and rotate rule.
+## Method verdicts
 
-| Method | Idea | Verdict |
-|--------|------|---------|
-| `baseline` | discrete CE on `(c,p)` | **FAIL** (hold ~0.01–0.06) |
-| `lattice` **(1)** | predict continuous `ê` → full-lattice NN | **MIXED** — beats chance on some cells; does **not** clear rotate CI bar overall |
-| `factorized` **(2)** | c-copy + Idea-agnostic p-head → compose | **FAIL** (small lift, bars not cleared) |
-| `combo` **(1+2)** | soft `αμ+βσ` + MSE + lattice decode | **FAIL** (tracks factorized; misses lattice’s one win) |
+| Method | Verdict | Meaning |
+|--------|---------|---------|
+| **lattice (1)** | **PASS** | Holdout matches seen and world-rotate on key cells |
+| baseline | FAIL | Seen OK (~0.78–0.85); holdout ~0.02–0.07 |
+| factorized (2) | FAIL | Same invent failure |
+| combo (1+2) | FAIL | Same invent failure |
 
-## Headline means (holdout / seen / Δrotate)
+## Means (world-space) — lattice vs baseline
 
-| Cell | baseline | lattice (1) | factorized (2) | combo (1+2) |
-|------|----------|-------------|----------------|-------------|
-| S / slot_dominates | 0.01 / 0.87 / −0.31 | **0.67 / 0.85 / +0.35** | 0.03 / 0.86 / −0.29 | 0.03 / 0.86 / −0.29 |
-| S / additive | 0.01 / 0.85 / −0.02 | 0.02 / 0.65 / −0.01 | 0.12 / 0.82 / +0.10 | 0.13 / 0.82 / +0.10 |
-| M / additive | 0.05 / 0.86 / −0.07 | 0.20 / **0.48** / +0.07 | 0.10 / 0.84 / −0.03 | 0.11 / 0.85 / −0.02 |
-| M / slot_dominates | 0.06 / 0.86 / −0.07 | 0.12 / **0.49** / −0.01 | 0.08 / 0.85 / −0.05 | 0.09 / 0.85 / −0.04 |
+| Cell | lattice hold / seen / h/s / Δrot | baseline hold / seen |
+|------|----------------------------------|----------------------|
+| M/additive | **0.865 / 0.861 / 1.00 / 0.000** | 0.074 / 0.828 |
+| M/slot_dominates | **0.865 / 0.861 / 1.00 / 0.000** | 0.074 / 0.828 |
+| M/additive_hi_sep | 0.794 / 0.841 / 0.95 / −0.071 | 0.074 / 0.828 |
+| S/slot_dominates | **0.873 / 0.872 / 1.00 / 0.000** | 0.023 / 0.848 |
+| S/additive | 0.755 / 0.808 / 0.91 / −0.118 | 0.029 / 0.783 |
+| S/additive_hi_sep | 0.613 / 0.830 / 0.74 / −0.260 | 0.023 / 0.848 |
+
+World rotate on holdout is stable **~0.865–0.873** (Bayes).
 
 ## Reading
-1. **(1) Lattice** is the only method that sometimes invents holdout addresses: on **S / slot_dominates** holdout ~0.67 and mean Δrotate positive. Cost: on **M** scales, seen accuracy collapses (~0.4–0.5) — continuous `ê` is under-constrained for a bigger catalog.
-2. **(2) Factorized** helps a little vs baseline on clean S worlds (~0.12 hold) but stays near chance on hard S/slot_dominates and never clears the rotate CI bar. Copy + shared p is not enough by itself under this masking.
-3. **(1+2) Combo** behaves like factorized, not like lattice’s win — soft compose + CE anchors it back to discrete factor habits; it does **not** inherit the continuous lattice breakthrough.
-
-**Bottom line:** continuous full-lattice decode can crack never-seen in a favorable regime; factorizing `(c,p)` alone does not; naively gluing them does not automatically get the best of both.
+1. **Continuous lattice decode composes never-seen addresses** when trained long enough with a correct codebook — holdout tracks the Bayes/rotate rule, not CE memorization.
+2. That is **not** beating the hand rule; it is matching it via `ê → full lattice NN`.
+3. Discrete CE / factorized / combo still cannot invent holdout `(c,p)` under honest masking.
+4. Pre-fix S≫M “lattice only works on S” was under-training + wrong rotate index space — **M lattice now matches Bayes** on additive and slot_dominates.

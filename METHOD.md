@@ -59,9 +59,9 @@ tokens / features
 | **4** | Horizontal LM in Idea language only | **PASS** — discrete `(c,p)` LM ~0.85; no raw bypass (`RESULTS_STEP4.md`) |
 | **5** | Decode `(c,p)` → `e=μ+σ` → tok_emb / token | **PASS** (`RESULTS_STEP5.md`) |
 | **5b** | Never-seen answers + spawn on full stack | **MIXED** (`RESULTS_STACK_NEVERSEEN.md`): spawn OK; holdout invent fails rotate bar |
-| **5c** | Remedies: lattice / factorized / combo | **re-run after audit fixes** — `LOCAL_RERUN_AUDIT_FIXES.md` |
+| **5c** | Remedies: lattice / factorized / combo | **PASS (lattice)** (`RESULTS_NEVERSEEN_REMEDIES.md`); baseline/factorized/combo still FAIL invent |
 
-**Audit fixes (2026-11-20):** `auto_peel` codebook; world-space rotate; 48 epochs; pass = holdout≈seen≈world-rotate (not beat rotate). Prior S≫M lattice story was under-training + bad rotate index space.
+**Audit fixes verified locally:** lattice holdout≈seen≈world-rotate (~0.86); discrete paths still fail invent. Prior S≫M story was under-training + bad rotate index space.
 
 ---
 

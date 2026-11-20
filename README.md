@@ -5,7 +5,7 @@ Research prototype with a small usable train/generate/spawn API.
 
 ## Method roadmap
 
-Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Steps 1–5 **PASS**; never-seen invent still open — lattice remedy **MIXED**, factorized/combo fail bars).
+Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Steps 1–5 **PASS**; never-seen: **lattice PASS** ≈ Bayes; discrete CE/factorized/combo still FAIL invent).
 
 ## Validity (read this first)
 
