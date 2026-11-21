@@ -1,4 +1,4 @@
-# Map ablation — DONE
+# Map ablation — DONE (incl. time-aug)
 
 Protocol: [`PHASE_MAP_ABLATION.md`](PHASE_MAP_ABLATION.md)
 
@@ -8,36 +8,31 @@ python3 experiment_map_ablation.py \
   --fixed-cs 256,8 --pca-dim 16
 ```
 
-## Verdict: `MAP_HELPS_DET_NN` (narrow)
+## Verdict
 
-`pca_kmeans` lifts **lattice** hold on `det_nn` vs peel (~0.71 vs ~0.65).  
-`pca_grid` **hurts** lattice (hold ~0.12; self-recover ~0.007).  
-`raw_dist` unchanged (~0.92) — it does not use the map.  
-**WikiText invent still dead** for every map.
+1. **`MAP_HELPS_DET_NN` (narrow):** `pca_kmeans` > `peel_kmeans` on lattice hold.  
+2. **`TIME_NO_GAIN`:** best `time_*` lattice hold does **not** beat best non-time by ≥0.02.  
+3. **Wiki invent still dead** for every map (S0 wall intact).
 
-## Map quality
+## det_nn lattice hold (2-seed mean)
 
-| Map | recon | coverage | self-recover |
-|-----|-------|----------|--------------|
-| peel_kmeans | ~0.0027 | ~0.71 | ~0.41 |
-| pca_grid | ~0.0090 | ~0.82 | **~0.007** |
-| pca_kmeans | ~0.0046 | ~0.80 | ~0.32 |
+| Map | Lattice hold | vs peel |
+|-----|--------------|---------|
+| peel_kmeans | 0.648 | — |
+| pca_grid | 0.121 | worse |
+| **pca_kmeans** | **0.714** | **best** |
+| time_peel_kmeans | 0.535 | worse |
+| time_pca_grid | 0.185 | still weak |
+| time_pca_kmeans | 0.686 | slightly under pca_kmeans |
 
-## det_nn invent (hold / seen) — lattice & raw
+`raw_dist` hold ≈ 0.92 for all (map unused).
 
-| Map | lattice hold | lattice seen | raw hold |
-|-----|--------------|--------------|----------|
-| peel_kmeans | 0.648 | ~0.57 | **0.921** |
-| pca_grid | 0.121 | ~0.13 | 0.921 |
-| **pca_kmeans** | **0.714** | ~0.69 | 0.921 |
+## Time-aug notes
 
-## WikiText
-
-All maps: hold ≈ 0 (invent dead). Matches S0 — map choice does not create emb-NN language.
+- `aug = concat(e, β t)`, `β ≈ 0.2 · median‖e‖`, `t∈[0,1]` by position.  
+- Address shift t=0→1: peel time ~0.6 (unstable ids); pca_kmeans time ~0.01 (mostly stable).  
+- Time did **not** break Wiki invent; did **not** beat static `pca_kmeans` on det_nn.
 
 ## Takeaway
 
-- PCA→peel (`pca_kmeans`) is a **small win for the Idea lattice codec** on geometric walks.  
-- Bare PCA×grid is a weak Idea map (high coverage, almost no recover).  
-- Still **below raw_dist** on the probe; still **no Wiki invent**.  
-- Next invent push should not expect map tweaks alone to cross S0.
+Extra time dim ≠ wall-breaker. At best a codec tweak; here it mostly tied or hurt vs the best static map (`pca_kmeans`).
