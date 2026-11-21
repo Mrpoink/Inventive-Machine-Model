@@ -9,6 +9,7 @@
 | `peel_kmeans` | auto_peel μ+σ (current) | joint argmin |
 | `pca_grid` | PCA; quantile bins on PC1×PC2 → C×S | bin assign; inverse-PCA centers |
 | `pca_kmeans` | PCA→d; peel k-means on z | joint on z; inverse-PCA compose |
+| `time_*` | same as above on `concat(e, β t)` | per-position t∈[0,1]; β≈0.2·median‖e‖ |
 
 ## Protocol
 

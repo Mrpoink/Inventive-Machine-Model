@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Map ablation: peel_kmeans vs pca_grid vs pca_kmeans.
+Map ablation: peel_kmeans vs pca_grid vs pca_kmeans (+ time-augmented variants).
 See PHASE_MAP_ABLATION.md.
 """
 
@@ -29,19 +29,34 @@ from experiment_phase1_real_emb import (
     train_dist_model,
 )
 from experiment_phase2_text import build_vocab_glove, read_wikitext, tokens_to_windows
-from ideas.pca_maps import build_mapper
+from ideas.time_aug import TimeAugMapper, build_mapper_any
 from statsutil import mean_ci_95
 
 
 def map_quality(mapper: Any, emb: np.ndarray) -> dict[str, float]:
-    enc = mapper.encode(emb)
-    recon = float(((emb - enc.embedding) ** 2).mean())
-    cov = mapper.catalog_coverage(emb)
-    # self-recover via nearest emb row to composed
-    c = enc.embedding / (np.linalg.norm(enc.embedding, axis=1, keepdims=True) + 1e-8)
+    # Time maps: canonical t=0.5; compare recover in emb dims only
+    if isinstance(mapper, TimeAugMapper):
+        enc = mapper.encode(emb, t_norm=0.5)
+        composed = enc.embedding[:, : emb.shape[1]]
+        cov = mapper.catalog_coverage(emb, t_norm=0.5)
+        recon = float(((emb - composed) ** 2).mean())
+    else:
+        enc = mapper.encode(emb)
+        composed = enc.embedding
+        cov = mapper.catalog_coverage(emb)
+        recon = float(((emb - composed) ** 2).mean())
+    c = composed / (np.linalg.norm(composed, axis=1, keepdims=True) + 1e-8)
     e = emb / (np.linalg.norm(emb, axis=1, keepdims=True) + 1e-8)
     nn = (c @ e.T).argmax(axis=1)
     recover = float((nn == np.arange(len(emb))).mean())
+    # time-stability: fraction of tokens whose address changes from t=0 to t=1
+    addr_shift = float("nan")
+    if isinstance(mapper, TimeAugMapper):
+        a0 = mapper.encode(emb, t_norm=0.0)
+        a1 = mapper.encode(emb, t_norm=1.0)
+        id0 = a0.cluster * mapper.n_slots + a0.slot
+        id1 = a1.cluster * mapper.n_slots + a1.slot
+        addr_shift = float((id0 != id1).mean())
     return {
         "recon": recon,
         "coverage": float(cov["coverage"]),
@@ -49,7 +64,42 @@ def map_quality(mapper: Any, emb: np.ndarray) -> dict[str, float]:
         "n_ideas": float(mapper.n_ideas),
         "n_slots": float(mapper.n_slots),
         "capacity": float(mapper.n_ideas * mapper.n_slots),
+        "addr_shift_t0_t1": addr_shift,
     }
+
+
+def _lattice_xy(
+    mapper: Any, emb: np.ndarray, seq: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Return x (composed inputs), addr_y, token_addr expander, in_dim."""
+    if isinstance(mapper, TimeAugMapper):
+        enc = mapper.encode_seq(seq, emb)
+        x = enc.embedding.reshape(*seq.shape, -1)
+        addr_y = (enc.cluster * mapper.n_slots + enc.slot).reshape(seq.shape)
+        # token addresses depend on absolute position index within window
+        token_addr = mapper.token_addr_table(emb, seq.shape[1])  # (T, V)
+        in_dim = x.shape[-1]
+        return x, addr_y, token_addr, in_dim
+    flat = emb[seq.reshape(-1)]
+    enc = mapper.encode(flat)
+    x = enc.embedding.reshape(*seq.shape, -1)
+    addr_y = (enc.cluster * mapper.n_slots + enc.slot).reshape(seq.shape)
+    enc_all = mapper.encode(emb)
+    token_addr = enc_all.cluster * mapper.n_slots + enc_all.slot  # (V,)
+    return x, addr_y, token_addr, x.shape[-1]
+
+
+def _expand_addr_logits(addr_lg: np.ndarray, token_addr: np.ndarray) -> np.ndarray:
+    """addr_lg (B, T, A); token_addr (V,) or (T, V) → (B, T, V)."""
+    if token_addr.ndim == 1:
+        return addr_logits_to_token_logits(addr_lg, token_addr)
+    # position-dependent
+    b, t, _a = addr_lg.shape
+    v = token_addr.shape[1]
+    out = np.empty((b, t, v), dtype=np.float32)
+    for p in range(t):
+        out[:, p, :] = addr_lg[:, p, token_addr[p]]
+    return out
 
 
 def eval_heads_on_seq(
@@ -92,21 +142,21 @@ def eval_heads_on_seq(
                 lg = model(xb, temp).cpu().numpy()
             row = {"arm": arm, **_acc_seen_hold(lg, gold, holdout)}
         else:
-            flat = emb[seq.reshape(-1)]
-            enc = mapper.encode(flat)
-            x = enc.embedding.reshape(*seq.shape, -1)
-            addr_y = (enc.cluster * mapper.n_slots + enc.slot).reshape(seq.shape)
+            x, addr_y, token_addr, in_dim = _lattice_xy(mapper, emb, seq)
             L = mapper.composed_catalog()
-            model = DistHead(dim, dim, L)
+            model = DistHead(in_dim, L.shape[1], L)
             model = _train_lattice_A(
                 model, x, addr_y, seq, holdout, epochs, seed, device, temp, ce_weight
             )
-            enc_all = mapper.encode(emb)
-            token_addr = enc_all.cluster * mapper.n_slots + enc_all.slot
             with torch.no_grad():
                 xb = torch.tensor(x[:, :-1], dtype=torch.float32, device=device)
                 addr_lg = model(xb, temp).cpu().numpy()
-            tok_lg = addr_logits_to_token_logits(addr_lg, token_addr)
+            # token_addr for left context positions 0..T-2
+            if token_addr.ndim == 2:
+                ta = token_addr[:-1]  # (T-1, V) aligned with logits time
+            else:
+                ta = token_addr
+            tok_lg = _expand_addr_logits(addr_lg, ta)
             row = {"arm": arm, **_acc_seen_hold(tok_lg, gold, holdout)}
             gold_addr = addr_y[:, 1:]
             pred_addr = addr_lg.argmax(-1)
@@ -127,6 +177,22 @@ def eval_heads_on_seq(
             flush=True,
         )
     return results
+
+
+def fit_mapper(
+    name: str,
+    emb: np.ndarray,
+    fit_seq: np.ndarray,
+    fixed_cs: tuple[int, int],
+    pca_dim: int,
+    seed: int,
+) -> Any:
+    mapper = build_mapper_any(name, fixed_cs[0], fixed_cs[1], pca_dim=pca_dim)
+    if isinstance(mapper, TimeAugMapper):
+        mapper.fit(emb, fit_seq, seed=seed)
+    else:
+        mapper.fit(emb, seed=seed)
+    return mapper
 
 
 def main() -> None:
@@ -151,7 +217,14 @@ def main() -> None:
     ap.add_argument(
         "--maps",
         nargs="+",
-        default=["peel_kmeans", "pca_grid", "pca_kmeans"],
+        default=[
+            "peel_kmeans",
+            "pca_grid",
+            "pca_kmeans",
+            "time_peel_kmeans",
+            "time_pca_grid",
+            "time_pca_kmeans",
+        ],
     )
     ap.add_argument(
         "--arms",
@@ -203,14 +276,14 @@ def main() -> None:
 
         for map_name in args.maps:
             print(f"  map={map_name}", flush=True)
-            mapper = build_mapper(
-                map_name, fixed_cs[0], fixed_cs[1], pca_dim=args.pca_dim
-            )
-            mapper.fit(emb, seed=seed)
-            mq = map_quality(mapper, emb)
+            # Fit time maps on the world they'll be used for separately below;
+            # use det_seq for quality + det heads; refit on wiki_seq for wiki heads.
+            mapper_det = fit_mapper(map_name, emb, det_seq, fixed_cs, args.pca_dim, seed)
+            mq = map_quality(mapper_det, emb)
             print(
                 f"    quality recon={mq['recon']:.5f} cov={mq['coverage']:.3f} "
-                f"recover={mq['self_recover']:.3f} peel={getattr(mapper, 'peel_choice', None)}",
+                f"recover={mq['self_recover']:.3f} shift={mq['addr_shift_t0_t1']} "
+                f"peel={getattr(mapper_det, 'peel_choice', None)}",
                 flush=True,
             )
 
@@ -219,7 +292,7 @@ def main() -> None:
                 emb,
                 det_seq,
                 holdout,
-                mapper,
+                mapper_det,
                 device,
                 args.max_epochs,
                 seed,
@@ -229,12 +302,15 @@ def main() -> None:
             )
             wiki_heads: list[dict[str, float]] = []
             if not args.skip_wiki:
+                mapper_wiki = fit_mapper(
+                    map_name, emb, wiki_seq, fixed_cs, args.pca_dim, seed + 1
+                )
                 print("    wiki heads…", flush=True)
                 wiki_heads = eval_heads_on_seq(
                     emb,
                     wiki_seq,
                     holdout,
-                    mapper,
+                    mapper_wiki,
                     device,
                     max(8, args.max_epochs // 2),
                     seed,
@@ -252,7 +328,7 @@ def main() -> None:
                         "nn_baseline": det_meta["nn_baseline_acc"],
                         **mq,
                         **h,
-                        "peel": getattr(mapper, "peel_choice", None),
+                        "peel": getattr(mapper_det, "peel_choice", None),
                     }
                 )
             for h in wiki_heads:
@@ -264,11 +340,10 @@ def main() -> None:
                         "wiki_nn1": s0["nn1_hit"],
                         **mq,
                         **h,
-                        "peel": getattr(mapper, "peel_choice", None),
+                        "peel": getattr(mapper_det, "peel_choice", None),
                     }
                 )
 
-    # summary by map×world×arm
     by: dict[str, list] = {}
     for r in all_runs:
         key = f"{r['map']}|{r['world']}|{r['arm']}"
@@ -283,9 +358,25 @@ def main() -> None:
             "recon": mean_ci_95([float(x["recon"]) for x in rs]),
             "self_recover": mean_ci_95([float(x["self_recover"]) for x in rs]),
         }
-        if any(x.get("addr_hold_acc") == x.get("addr_hold_acc") for x in rs if "addr_hold_acc" in x):
+        if any(
+            x.get("addr_hold_acc") == x.get("addr_hold_acc")
+            for x in rs
+            if "addr_hold_acc" in x
+        ):
             summary[key]["addr_hold_acc"] = mean_ci_95(
-                [float(x["addr_hold_acc"]) for x in rs if x.get("addr_hold_acc") == x.get("addr_hold_acc")]
+                [
+                    float(x["addr_hold_acc"])
+                    for x in rs
+                    if x.get("addr_hold_acc") == x.get("addr_hold_acc")
+                ]
+            )
+        if any(x.get("addr_shift_t0_t1") == x.get("addr_shift_t0_t1") for x in rs):
+            summary[key]["addr_shift_t0_t1"] = mean_ci_95(
+                [
+                    float(x["addr_shift_t0_t1"])
+                    for x in rs
+                    if x.get("addr_shift_t0_t1") == x.get("addr_shift_t0_t1")
+                ]
             )
 
     def hold(map_name: str, world: str, arm: str) -> float:
@@ -294,16 +385,23 @@ def main() -> None:
             return float("nan")
         return summary[k]["holdout_acc"]["mean"]
 
-    # claims
     peel_lat = hold("peel_kmeans", "det_nn", "lattice_A")
-    grid_lat = hold("pca_grid", "det_nn", "lattice_A")
-    km_lat = hold("pca_kmeans", "det_nn", "lattice_A")
-    peel_raw = hold("peel_kmeans", "det_nn", "raw_dist")
-    best_alt = max(
-        (x for x in (grid_lat, km_lat) if x == x),
+    time_peel_lat = hold("time_peel_kmeans", "det_nn", "lattice_A")
+    time_pca_lat = hold("time_pca_kmeans", "det_nn", "lattice_A")
+    pca_lat = hold("pca_kmeans", "det_nn", "lattice_A")
+    best_time = max(
+        (x for x in (time_peel_lat, time_pca_lat, hold("time_pca_grid", "det_nn", "lattice_A")) if x == x),
         default=float("nan"),
     )
-    c_map_beats = best_alt == best_alt and peel_lat == peel_lat and best_alt >= peel_lat + 0.02
+    base_best = max(
+        (x for x in (peel_lat, pca_lat) if x == x),
+        default=float("nan"),
+    )
+    time_helps = (
+        best_time == best_time
+        and base_best == base_best
+        and best_time >= base_best + 0.02
+    )
     wiki_still_dead = all(
         hold(m, "wiki", a) < 0.05
         for m in args.maps
@@ -311,21 +409,16 @@ def main() -> None:
         if f"{m}|wiki|{a}" in summary
     )
     verd = {
-        "overall": (
-            "MAP_HELPS_DET_NN"
-            if c_map_beats
-            else "MAP_NO_GAIN"
-            if peel_lat == peel_lat
-            else "MAP_INCOMPLETE"
-        ),
+        "overall": "TIME_HELPS_DET_NN" if time_helps else "TIME_NO_GAIN",
         "claims": [
             {
-                "claim": "pca map lattice hold ≥ peel + 0.02 on det_nn",
-                "supported": bool(c_map_beats),
+                "claim": "best time-* lattice hold ≥ best non-time + 0.02 on det_nn",
+                "supported": bool(time_helps),
                 "peel_lattice_hold": peel_lat,
-                "pca_grid_lattice_hold": grid_lat,
-                "pca_kmeans_lattice_hold": km_lat,
-                "peel_raw_hold": peel_raw,
+                "pca_kmeans_lattice_hold": pca_lat,
+                "time_peel_lattice_hold": time_peel_lat,
+                "time_pca_kmeans_lattice_hold": time_pca_lat,
+                "time_pca_grid_lattice_hold": hold("time_pca_grid", "det_nn", "lattice_A"),
             },
             {
                 "claim": "wiki invent still dead for all maps",
@@ -339,7 +432,7 @@ def main() -> None:
     out.write_text(
         json.dumps(
             {
-                "title": "Map ablation peel vs PCA",
+                "title": "Map ablation peel vs PCA vs time-aug",
                 "config": vars(args) | {"device": str(device)},
                 "verdict": verd,
                 "summary": summary,
@@ -352,12 +445,9 @@ def main() -> None:
     )
     print("\n=== VERDICT ===")
     print(json.dumps(verd, indent=2))
-    print("=== det_nn lattice / raw hold by map ===")
+    print("=== det_nn lattice hold by map ===")
     for m in args.maps:
-        print(
-            f"  {m:12s} lattice_h={hold(m, 'det_nn', 'lattice_A'):.3f} "
-            f"raw_h={hold(m, 'det_nn', 'raw_dist'):.3f}"
-        )
+        print(f"  {m:18s} lattice_h={hold(m, 'det_nn', 'lattice_A'):.3f}")
     print(f"\nWrote {out}")
 
 
