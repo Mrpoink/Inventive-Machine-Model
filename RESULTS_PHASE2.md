@@ -116,9 +116,9 @@ Definition templates never feed the novel word as input (`xb = seq[:, :-1]` whil
 
 **Source of truth on 2.2–2.4:** [`AUDIT_PHASE2_ACQUIRE.md`](AUDIT_PHASE2_ACQUIRE.md)
 
-## 2.5 Fixed acquisition (post-audit) — RUNNING
+## 2.5 Fixed acquisition (post-audit) — DONE
 
-Protocol: [`PHASE2_FIXED.md`](PHASE2_FIXED.md). Strict pass needs recall + low FP + swap gap + multi-word + seen not collapsed.
+Protocol: [`PHASE2_FIXED.md`](PHASE2_FIXED.md). Strict pass = recall≥0.2 + fp≤0.05 + swap≤recall−0.1 + multi≥0.5×recall + seen not collapsed.
 
 ```bash
 python3 experiment_phase2_fixed.py \
@@ -127,4 +127,11 @@ python3 experiment_phase2_fixed.py \
   --fixed-cs 512,8
 ```
 
-*(Results will be pasted when the run finishes.)*
+| Arm | seen₀ | sgd_def r/fp/swap/multi | proto_wiki r/fp/swap/multi | Pass |
+|-----|-------|------------------------|----------------------------|------|
+| flat | 0.250 | 0.03/0.04/0.04/0.00 | 0.70/0.33/0.39/0.22 | no |
+| tied | 0.103 | 0.18/0.20/0.19/0.01 | 0.51/0.29/0.27/0.15 | no |
+| raw | 0.133 | 0.15/0.11/0.16/0.01 | 0.48/0.33/0.33/0.10 | no |
+| lattice | 0.072 | 0.28/0.28/0.28/0.01 | 0.38/0.29/0.25/0.08 | no |
+
+**Verdict: `P25_NO_ACQUIRE`** — all arms fail strict controls. High recall still tracks FP/swap; multi-word install collapses. Confirms the external audit: prior ~0.92 was metric hijack, not lexical acquisition.
