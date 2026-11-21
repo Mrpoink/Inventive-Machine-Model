@@ -115,3 +115,16 @@ python3 experiment_phase2_define.py \
 Definition templates never feed the novel word as input (`xb = seq[:, :-1]` while `{w}` is last token) → all words get **identical** prototypes (cosine 1.0). FP rate ≈ recall. Not definition→usage transfer.
 
 **Source of truth on 2.2–2.4:** [`AUDIT_PHASE2_ACQUIRE.md`](AUDIT_PHASE2_ACQUIRE.md)
+
+## 2.5 Fixed acquisition (post-audit) — RUNNING
+
+Protocol: [`PHASE2_FIXED.md`](PHASE2_FIXED.md). Strict pass needs recall + low FP + swap gap + multi-word + seen not collapsed.
+
+```bash
+python3 experiment_phase2_fixed.py \
+  --max-vocab 2000 --n-seeds 2 --pretrain-epochs 30 \
+  --n-acquire 30 --support-k 8 --query-q 16 --adapt-steps 80 \
+  --fixed-cs 512,8
+```
+
+*(Results will be pasted when the run finishes.)*
