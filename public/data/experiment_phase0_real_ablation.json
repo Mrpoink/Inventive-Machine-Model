@@ -1,0 +1,304 @@
+{
+  "title": "Phase 0\u21921 real-data ablation",
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 2000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "stride": 16,
+    "max_windows": 4000,
+    "n_det_seq": 2000,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 25,
+    "temp": 0.3,
+    "ce_weight": 0.25,
+    "fixed_cs": "512,8",
+    "arms": [
+      "flat_untied",
+      "tied_ce",
+      "raw_dist",
+      "lattice_A"
+    ],
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_phase0_real_ablation.json",
+    "skip_heads": false,
+    "device": "cpu"
+  },
+  "summary": {
+    "S0_nn1_hit": 0.008,
+    "S0_topk5_hit": 0.062395161290322576,
+    "S0_median_rank": 194.0,
+    "S1_coverage": 0.76875,
+    "S1_recon_vs_random": 0.12670448922574853,
+    "S2_self_recover": 0.41725,
+    "S3_token_bigram": 0.1844274193548387,
+    "S3_addr_bigram": 0.1762217741935484,
+    "first_fails": [
+      "S0_transition_geometry",
+      "S0_transition_geometry"
+    ]
+  },
+  "seeds": [
+    {
+      "seed": 0,
+      "text_meta": {
+        "n_windows": 4000.0,
+        "n_token_stream": 1424233.0,
+        "bigram_acc": 0.1839032258064516,
+        "unigram_acc": 0.10141935483870967,
+        "chance": 0.0005
+      },
+      "n_holdout": 100,
+      "S0": {
+        "nn1_hit": 0.007725806451612903,
+        "topk5_hit": 0.06203225806451613,
+        "mean_rank_gold": 404.65565,
+        "median_rank_gold": 197.0,
+        "mrr_gold": 0.037463250419673244,
+        "chance": 0.0005,
+        "n_pairs": 124000.0
+      },
+      "S1": {
+        "codebook": {
+          "chosen_C": 512,
+          "chosen_S": 8,
+          "val_recon": 0.0029678491409868,
+          "peel": "idea_first",
+          "coverage": 0.7555,
+          "pick": "fixed",
+          "capacity": 4096.0,
+          "mean_drawer": 1.3236267372600927
+        },
+        "diag": {
+          "joint_vs_cabfirst_disagree": 0.017750000000000002,
+          "coverage_joint": 0.7555,
+          "coverage_cabfirst": 0.7545,
+          "within_cab_resid_explained_by_sigma": 0.09626433983642742,
+          "mean_within_cab_resid": 0.0033271937352177417,
+          "nn_same_cabinet": 0.564,
+          "nn_same_address": 0.1605
+        },
+        "recon": 0.0029678491409868,
+        "random_addr_recon": 0.023569408804178238,
+        "recon_vs_random": 0.1259195411102021
+      },
+      "S2": {
+        "self_recover": 0.4205,
+        "n_unique_addr": 1511.0,
+        "coverage": 0.7555,
+        "frac_addrs_colliding": 0.21045665122435472,
+        "mean_drawer": 1.3236267372600927,
+        "chance": 0.0005
+      },
+      "S3": {
+        "token_bigram_acc": 0.1839032258064516,
+        "addr_bigram_acc": 0.17396774193548387,
+        "addr_minus_token_bigram": -0.009935483870967737,
+        "same_cabinet_transition": 0.08799193548387096
+      },
+      "S4": {
+        "n_holdout": 100.0,
+        "hold_unique_addr": 97.0,
+        "hold_addr_overlaps_seen": 0.44,
+        "mean_hold_drawer_global": 1.3236267372600927
+      },
+      "S5_wiki_heads": [
+        {
+          "arm": "flat_untied",
+          "seen_acc": 0.18908968107538218,
+          "holdout_acc": 0.0
+        },
+        {
+          "arm": "tied_ce",
+          "seen_acc": 0.09307459146020032,
+          "holdout_acc": 0.00038580246913580245
+        },
+        {
+          "arm": "raw_dist",
+          "seen_acc": 0.12560127833421192,
+          "holdout_acc": 0.0007716049382716049
+        },
+        {
+          "arm": "lattice_A",
+          "seen_acc": 0.09656694781233527,
+          "holdout_acc": 0.0,
+          "addr_seen_acc": 0.10666512915129152,
+          "addr_hold_acc": 0.0007716049382716049
+        }
+      ],
+      "S6_det_nn_heads": [
+        {
+          "arm": "flat_untied",
+          "seen_acc": 0.9882058061082594,
+          "holdout_acc": 0.0,
+          "nn_baseline": 1.0
+        },
+        {
+          "arm": "tied_ce",
+          "seen_acc": 0.7935243523493966,
+          "holdout_acc": 0.7227406025059984,
+          "nn_baseline": 1.0
+        },
+        {
+          "arm": "raw_dist",
+          "seen_acc": 0.9316898144174149,
+          "holdout_acc": 0.9304185550519861,
+          "nn_baseline": 1.0
+        },
+        {
+          "arm": "lattice_A",
+          "seen_acc": 0.6501227488883929,
+          "holdout_acc": 0.5963743001866169,
+          "addr_seen_acc": 0.9079640852203471,
+          "addr_hold_acc": 0.8949613436416956,
+          "nn_baseline": 1.0
+        }
+      ],
+      "verdict": {
+        "first_fail": "S0_transition_geometry",
+        "checks": {
+          "S0_pass_weak": false,
+          "S0_strong_nn_half": false,
+          "S1_codebook": true,
+          "S2_roundtrip": true,
+          "S3_idea_signal": true,
+          "S5_wiki_invent": false,
+          "S6_det_nn_invent": true
+        },
+        "narrative": "WikiText next-token is not emb 1-NN; geometric invent heads lose their Phase-1 fuel."
+      }
+    },
+    {
+      "seed": 1,
+      "text_meta": {
+        "n_windows": 4000.0,
+        "n_token_stream": 1424233.0,
+        "bigram_acc": 0.18495161290322581,
+        "unigram_acc": 0.10183064516129033,
+        "chance": 0.0005
+      },
+      "n_holdout": 100,
+      "S0": {
+        "nn1_hit": 0.008274193548387097,
+        "topk5_hit": 0.06275806451612903,
+        "mean_rank_gold": 397.7782,
+        "median_rank_gold": 191.0,
+        "mrr_gold": 0.038430031540084855,
+        "chance": 0.0005,
+        "n_pairs": 124000.0
+      },
+      "S1": {
+        "codebook": {
+          "chosen_C": 512,
+          "chosen_S": 8,
+          "val_recon": 0.00297293858602643,
+          "peel": "slot_first",
+          "coverage": 0.782,
+          "pick": "fixed",
+          "capacity": 4096.0,
+          "mean_drawer": 1.278772378516624
+        },
+        "diag": {
+          "joint_vs_cabfirst_disagree": 0.018,
+          "coverage_joint": 0.782,
+          "coverage_cabfirst": 0.779,
+          "within_cab_resid_explained_by_sigma": 0.09387134525891931,
+          "mean_within_cab_resid": 0.0033935883894131076,
+          "nn_same_cabinet": 0.5885,
+          "nn_same_address": 0.151
+        },
+        "recon": 0.00297293858602643,
+        "random_addr_recon": 0.023319097235798836,
+        "recon_vs_random": 0.12748943734129498
+      },
+      "S2": {
+        "self_recover": 0.414,
+        "n_unique_addr": 1564.0,
+        "coverage": 0.782,
+        "frac_addrs_colliding": 0.1867007672634271,
+        "mean_drawer": 1.278772378516624,
+        "chance": 0.0005
+      },
+      "S3": {
+        "token_bigram_acc": 0.18495161290322581,
+        "addr_bigram_acc": 0.1784758064516129,
+        "addr_minus_token_bigram": -0.006475806451612914,
+        "same_cabinet_transition": 0.02489516129032258
+      },
+      "S4": {
+        "n_holdout": 100.0,
+        "hold_unique_addr": 98.0,
+        "hold_addr_overlaps_seen": 0.32,
+        "mean_hold_drawer_global": 1.278772378516624
+      },
+      "S5_wiki_heads": [
+        {
+          "arm": "flat_untied",
+          "seen_acc": 0.19160368883870807,
+          "holdout_acc": 0.0
+        },
+        {
+          "arm": "tied_ce",
+          "seen_acc": 0.09689382638722917,
+          "holdout_acc": 0.0003757985719654265
+        },
+        {
+          "arm": "raw_dist",
+          "seen_acc": 0.13049390550441325,
+          "holdout_acc": 0.0
+        },
+        {
+          "arm": "lattice_A",
+          "seen_acc": 0.08866893579146029,
+          "holdout_acc": 0.0011273957158962795,
+          "addr_seen_acc": 0.08753986764354411,
+          "addr_hold_acc": 0.002254791431792559
+        }
+      ],
+      "S6_det_nn_heads": [
+        {
+          "arm": "flat_untied",
+          "seen_acc": 0.9838211171544505,
+          "holdout_acc": 0.0,
+          "nn_baseline": 1.0
+        },
+        {
+          "arm": "tied_ce",
+          "seen_acc": 0.7936458603125269,
+          "holdout_acc": 0.7559363525091799,
+          "nn_baseline": 1.0
+        },
+        {
+          "arm": "raw_dist",
+          "seen_acc": 0.9327462660795994,
+          "holdout_acc": 0.9304773561811506,
+          "nn_baseline": 1.0
+        },
+        {
+          "arm": "lattice_A",
+          "seen_acc": 0.6772511439178106,
+          "holdout_acc": 0.7341493268053856,
+          "addr_seen_acc": 0.9203660536993871,
+          "addr_hold_acc": 0.8844553243574051,
+          "nn_baseline": 1.0
+        }
+      ],
+      "verdict": {
+        "first_fail": "S0_transition_geometry",
+        "checks": {
+          "S0_pass_weak": false,
+          "S0_strong_nn_half": false,
+          "S1_codebook": true,
+          "S2_roundtrip": true,
+          "S3_idea_signal": true,
+          "S5_wiki_invent": false,
+          "S6_det_nn_invent": true
+        },
+        "narrative": "WikiText next-token is not emb 1-NN; geometric invent heads lose their Phase-1 fuel."
+      }
+    }
+  ],
+  "elapsed_seconds": 1428.8965203762054
+}
