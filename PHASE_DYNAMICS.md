@@ -34,6 +34,11 @@ Learned \(g\): fit on a **train window split** (`--train-frac`, default 0.7); al
 | `det_nn` hold invent for some \(g\) | can be >0 (geometry) |
 | `wiki` `acc_hold` | not a win unless ≥ 0.05 **and** FP low |
 
+## Latest GPU result
+
+**`DYN_NO_WIKI_INVENT`** — see [`RESULTS_PHASE_DYNAMICS.md`](RESULTS_PHASE_DYNAMICS.md).  
+Sanity checks green; best Wiki hold ≈ 0.007 (bar 0.05). Learned \(g\) lifts Wiki seen (~0.07–0.10) but not invent.
+
 ## Run (GPU)
 
 ```bash
