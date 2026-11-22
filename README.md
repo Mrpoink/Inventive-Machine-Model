@@ -41,4 +41,16 @@ npm run dev
 | `AUDIT.md` | Independent validity review + corrected claims |
 | `python/slotform/` | Lattice + structural LM package |
 | `python/experiment_*.py` | Benchmarks (regen after eval fixes before citing numbers) |
+| `PROBLEM_DYNAMICS.md` / `PHASE_DYNAMICS.md` | Geometric dynamics invent problem + \(g\) ablation protocol |
 | `RESULTS_*.md` | Historical result writeups — defer to `AUDIT.md` on conflicts |
+
+### Dynamics ablation (GPU)
+
+```bash
+cd python
+python3 experiment_dynamics_ablation.py \
+  --max-vocab 1000 --n-seeds 2 --max-epochs 30 \
+  --n-det-seq 2000 --max-windows 3000 --fixed-cs 256,8
+```
+
+See `PHASE_DYNAMICS.md` for families, metrics, and sanity checks.

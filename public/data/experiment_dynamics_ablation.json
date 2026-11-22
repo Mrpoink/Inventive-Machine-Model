@@ -1,0 +1,1765 @@
+{
+  "title": "Dynamics g(\u00b7) ablation",
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 400,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "n_det_seq": 400,
+    "max_windows": 600,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 1,
+    "max_epochs": 5,
+    "fixed_cs": "32,4",
+    "pca_dim": 8,
+    "spaces": [
+      "emb",
+      "idea"
+    ],
+    "dyn": [
+      "nn1",
+      "velocity",
+      "residual_mlp",
+      "convex_blend",
+      "newton_secant",
+      "linear_ss",
+      "soft_idea"
+    ],
+    "worlds": [
+      "det_nn",
+      "wiki"
+    ],
+    "train_frac": 0.7,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_dynamics_ablation.json",
+    "device": "cpu"
+  },
+  "verdict": {
+    "overall": "DYN_NO_WIKI_INVENT",
+    "checks": {
+      "det_nn_nn1_high": true,
+      "wiki_s0_low": true,
+      "det_hold_some": true,
+      "wiki_hold_ge_0.05": false
+    },
+    "best_wiki_hold": 0.018867924528301886,
+    "best_det_hold": 1.0,
+    "wiki_emb_s0": 0.012007168458781362,
+    "det_emb_nn1_acc": 1.0
+  },
+  "summary": {
+    "det_nn|emb|convex_blend": {
+      "s0": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.004698972099853157,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.004698972099853157,
+        "ci95_high": 0.004698972099853157,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.002245643176138401,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.002245643176138401,
+        "ci95_high": 0.002245643176138401,
+        "sem": NaN
+      }
+    },
+    "det_nn|emb|linear_ss": {
+      "s0": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.8540381791483113,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.8540381791483113,
+        "ci95_high": 0.8540381791483113,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.6102564102564103,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.6102564102564103,
+        "ci95_high": 0.6102564102564103,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0014759708428755403,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0014759708428755403,
+        "ci95_high": 0.0014759708428755403,
+        "sem": NaN
+      }
+    },
+    "det_nn|emb|newton_secant": {
+      "s0": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.0002936857562408223,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0002936857562408223,
+        "ci95_high": 0.0002936857562408223,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.002642738865688443,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.002642738865688443,
+        "ci95_high": 0.002642738865688443,
+        "sem": NaN
+      }
+    },
+    "det_nn|emb|nn1": {
+      "s0": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.002640537917613983,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.002640537917613983,
+        "ci95_high": 0.002640537917613983,
+        "sem": NaN
+      }
+    },
+    "det_nn|emb|residual_mlp": {
+      "s0": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.8716593245227606,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.8716593245227606,
+        "ci95_high": 0.8716593245227606,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.6102564102564103,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.6102564102564103,
+        "ci95_high": 0.6102564102564103,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0005362164229154587,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0005362164229154587,
+        "ci95_high": 0.0005362164229154587,
+        "sem": NaN
+      }
+    },
+    "det_nn|emb|soft_idea": {
+      "s0": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.4014684287812041,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.4014684287812041,
+        "ci95_high": 0.4014684287812041,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.23076923076923078,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.23076923076923078,
+        "ci95_high": 0.23076923076923078,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0015118937008082867,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0015118937008082867,
+        "ci95_high": 0.0015118937008082867,
+        "sem": NaN
+      }
+    },
+    "det_nn|emb|velocity": {
+      "s0": {
+        "mean": 1.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 1.0,
+        "ci95_high": 1.0,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.0002936857562408223,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0002936857562408223,
+        "ci95_high": 0.0002936857562408223,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.010444609448313713,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.010444609448313713,
+        "ci95_high": 0.010444609448313713,
+        "sem": NaN
+      }
+    },
+    "det_nn|idea|convex_blend": {
+      "s0": {
+        "mean": 0.11182795698924732,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11182795698924732,
+        "ci95_high": 0.11182795698924732,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.07988252569750368,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.07988252569750368,
+        "ci95_high": 0.07988252569750368,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.23076923076923078,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.23076923076923078,
+        "ci95_high": 0.23076923076923078,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0006711528985761106,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0006711528985761106,
+        "ci95_high": 0.0006711528985761106,
+        "sem": NaN
+      }
+    },
+    "det_nn|idea|linear_ss": {
+      "s0": {
+        "mean": 0.11182795698924732,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11182795698924732,
+        "ci95_high": 0.11182795698924732,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.2055800293685756,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.2055800293685756,
+        "ci95_high": 0.2055800293685756,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.00016778765711933374,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.00016778765711933374,
+        "ci95_high": 0.00016778765711933374,
+        "sem": NaN
+      }
+    },
+    "det_nn|idea|newton_secant": {
+      "s0": {
+        "mean": 0.11182795698924732,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11182795698924732,
+        "ci95_high": 0.11182795698924732,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.027019089574155653,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.027019089574155653,
+        "ci95_high": 0.027019089574155653,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.004257559776306152,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.004257559776306152,
+        "ci95_high": 0.004257559776306152,
+        "sem": NaN
+      }
+    },
+    "det_nn|idea|nn1": {
+      "s0": {
+        "mean": 0.11182795698924732,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11182795698924732,
+        "ci95_high": 0.11182795698924732,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.11923641703377386,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11923641703377386,
+        "ci95_high": 0.11923641703377386,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0007661073468625546,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0007661073468625546,
+        "ci95_high": 0.0007661073468625546,
+        "sem": NaN
+      }
+    },
+    "det_nn|idea|residual_mlp": {
+      "s0": {
+        "mean": 0.11182795698924732,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11182795698924732,
+        "ci95_high": 0.11182795698924732,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.1932452276064611,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.1932452276064611,
+        "ci95_high": 0.1932452276064611,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 8.884959970600903e-05,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 8.884959970600903e-05,
+        "ci95_high": 8.884959970600903e-05,
+        "sem": NaN
+      }
+    },
+    "det_nn|idea|soft_idea": {
+      "s0": {
+        "mean": 0.11182795698924732,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11182795698924732,
+        "ci95_high": 0.11182795698924732,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.09104258443465492,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.09104258443465492,
+        "ci95_high": 0.09104258443465492,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0005478969542309642,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0005478969542309642,
+        "ci95_high": 0.0005478969542309642,
+        "sem": NaN
+      }
+    },
+    "det_nn|idea|velocity": {
+      "s0": {
+        "mean": 0.11182795698924732,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.11182795698924732,
+        "ci95_high": 0.11182795698924732,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.027019089574155653,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.027019089574155653,
+        "ci95_high": 0.027019089574155653,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0030275594908744097,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0030275594908744097,
+        "ci95_high": 0.0030275594908744097,
+        "sem": NaN
+      }
+    },
+    "wiki|emb|convex_blend": {
+      "s0": {
+        "mean": 0.012007168458781362,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012007168458781362,
+        "ci95_high": 0.012007168458781362,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.011900264450321118,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.011900264450321118,
+        "ci95_high": 0.011900264450321118,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.018867924528301886,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.018867924528301886,
+        "ci95_high": 0.018867924528301886,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0042914171656686624,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0042914171656686624,
+        "ci95_high": 0.0042914171656686624,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.013373253493013972,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.013373253493013972,
+        "ci95_high": 0.013373253493013972,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.008173372596502304,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008173372596502304,
+        "ci95_high": 0.008173372596502304,
+        "sem": NaN
+      }
+    },
+    "wiki|emb|linear_ss": {
+      "s0": {
+        "mean": 0.012007168458781362,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012007168458781362,
+        "ci95_high": 0.012007168458781362,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.08915753683415187,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.08915753683415187,
+        "ci95_high": 0.08915753683415187,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 9.98003992015968e-05,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 9.98003992015968e-05,
+        "ci95_high": 9.98003992015968e-05,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.09391217564870259,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.09391217564870259,
+        "ci95_high": 0.09391217564870259,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.005809823516756296,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.005809823516756296,
+        "ci95_high": 0.005809823516756296,
+        "sem": NaN
+      }
+    },
+    "wiki|emb|newton_secant": {
+      "s0": {
+        "mean": 0.012007168458781362,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012007168458781362,
+        "ci95_high": 0.012007168458781362,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.011900264450321118,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.011900264450321118,
+        "ci95_high": 0.011900264450321118,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0011976047904191617,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0011976047904191617,
+        "ci95_high": 0.0011976047904191617,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.012674650698602795,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012674650698602795,
+        "ci95_high": 0.012674650698602795,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.010366183705627918,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.010366183705627918,
+        "ci95_high": 0.010366183705627918,
+        "sem": NaN
+      }
+    },
+    "wiki|emb|nn1": {
+      "s0": {
+        "mean": 0.012007168458781362,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012007168458781362,
+        "ci95_high": 0.012007168458781362,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.012655836796373252,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012655836796373252,
+        "ci95_high": 0.012655836796373252,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.017065868263473054,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.017065868263473054,
+        "ci95_high": 0.017065868263473054,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.013173652694610778,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.013173652694610778,
+        "ci95_high": 0.013173652694610778,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.010298915207386017,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.010298915207386017,
+        "ci95_high": 0.010298915207386017,
+        "sem": NaN
+      }
+    },
+    "wiki|emb|residual_mlp": {
+      "s0": {
+        "mean": 0.012007168458781362,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012007168458781362,
+        "ci95_high": 0.012007168458781362,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.07801284472988289,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.07801284472988289,
+        "ci95_high": 0.07801284472988289,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0016966067864271457,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0016966067864271457,
+        "ci95_high": 0.0016966067864271457,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.08632734530938124,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.08632734530938124,
+        "ci95_high": 0.08632734530938124,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.005886037368327379,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.005886037368327379,
+        "ci95_high": 0.005886037368327379,
+        "sem": NaN
+      }
+    },
+    "wiki|emb|soft_idea": {
+      "s0": {
+        "mean": 0.012007168458781362,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012007168458781362,
+        "ci95_high": 0.012007168458781362,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.09633547412164714,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.09633547412164714,
+        "ci95_high": 0.09633547412164714,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0029940119760479044,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0029940119760479044,
+        "ci95_high": 0.0029940119760479044,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.10019960079840319,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.10019960079840319,
+        "ci95_high": 0.10019960079840319,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.005485315341502428,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.005485315341502428,
+        "ci95_high": 0.005485315341502428,
+        "sem": NaN
+      }
+    },
+    "wiki|emb|velocity": {
+      "s0": {
+        "mean": 0.012007168458781362,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012007168458781362,
+        "ci95_high": 0.012007168458781362,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.011900264450321118,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.011900264450321118,
+        "ci95_high": 0.011900264450321118,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0011976047904191617,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0011976047904191617,
+        "ci95_high": 0.0011976047904191617,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.012674650698602795,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012674650698602795,
+        "ci95_high": 0.012674650698602795,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.030569465830922127,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.030569465830922127,
+        "ci95_high": 0.030569465830922127,
+        "sem": NaN
+      }
+    },
+    "wiki|idea|convex_blend": {
+      "s0": {
+        "mean": 0.008602150537634409,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008602150537634409,
+        "ci95_high": 0.008602150537634409,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.010766905931242916,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.010766905931242916,
+        "ci95_high": 0.010766905931242916,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.02055888223552894,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.02055888223552894,
+        "ci95_high": 0.02055888223552894,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.012375249500998005,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.012375249500998005,
+        "ci95_high": 0.012375249500998005,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.004472731612622738,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.004472731612622738,
+        "ci95_high": 0.004472731612622738,
+        "sem": NaN
+      }
+    },
+    "wiki|idea|linear_ss": {
+      "s0": {
+        "mean": 0.008602150537634409,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008602150537634409,
+        "ci95_high": 0.008602150537634409,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.01360030222893842,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.01360030222893842,
+        "ci95_high": 0.01360030222893842,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.01526946107784431,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.01526946107784431,
+        "ci95_high": 0.01526946107784431,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.002581321867182851,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.002581321867182851,
+        "ci95_high": 0.002581321867182851,
+        "sem": NaN
+      }
+    },
+    "wiki|idea|newton_secant": {
+      "s0": {
+        "mean": 0.008602150537634409,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008602150537634409,
+        "ci95_high": 0.008602150537634409,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.006989044200982244,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.006989044200982244,
+        "ci95_high": 0.006989044200982244,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.018867924528301886,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.018867924528301886,
+        "ci95_high": 0.018867924528301886,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.12564870259481037,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.12564870259481037,
+        "ci95_high": 0.12564870259481037,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.005588822355289421,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.005588822355289421,
+        "ci95_high": 0.005588822355289421,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.008944897912442684,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008944897912442684,
+        "ci95_high": 0.008944897912442684,
+        "sem": NaN
+      }
+    },
+    "wiki|idea|nn1": {
+      "s0": {
+        "mean": 0.008602150537634409,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008602150537634409,
+        "ci95_high": 0.008602150537634409,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.00831129580657348,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.00831129580657348,
+        "ci95_high": 0.00831129580657348,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.15898203592814372,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.15898203592814372,
+        "ci95_high": 0.15898203592814372,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.010678642714570858,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.010678642714570858,
+        "ci95_high": 0.010678642714570858,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.004635014105588198,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.004635014105588198,
+        "ci95_high": 0.004635014105588198,
+        "sem": NaN
+      }
+    },
+    "wiki|idea|residual_mlp": {
+      "s0": {
+        "mean": 0.008602150537634409,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008602150537634409,
+        "ci95_high": 0.008602150537634409,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.013978088401964487,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.013978088401964487,
+        "ci95_high": 0.013978088401964487,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.016966067864271458,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.016966067864271458,
+        "ci95_high": 0.016966067864271458,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.0025752061046659946,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0025752061046659946,
+        "ci95_high": 0.0025752061046659946,
+        "sem": NaN
+      }
+    },
+    "wiki|idea|soft_idea": {
+      "s0": {
+        "mean": 0.008602150537634409,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008602150537634409,
+        "ci95_high": 0.008602150537634409,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.01360030222893842,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.01360030222893842,
+        "ci95_high": 0.01360030222893842,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.0,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.016866267465069862,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.016866267465069862,
+        "ci95_high": 0.016866267465069862,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.002559095621109009,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.002559095621109009,
+        "ci95_high": 0.002559095621109009,
+        "sem": NaN
+      }
+    },
+    "wiki|idea|velocity": {
+      "s0": {
+        "mean": 0.008602150537634409,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.008602150537634409,
+        "ci95_high": 0.008602150537634409,
+        "sem": NaN
+      },
+      "acc_seen": {
+        "mean": 0.006989044200982244,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.006989044200982244,
+        "ci95_high": 0.006989044200982244,
+        "sem": NaN
+      },
+      "acc_hold": {
+        "mean": 0.018867924528301886,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.018867924528301886,
+        "ci95_high": 0.018867924528301886,
+        "sem": NaN
+      },
+      "fp_hold": {
+        "mean": 0.12564870259481037,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.12564870259481037,
+        "ci95_high": 0.12564870259481037,
+        "sem": NaN
+      },
+      "clean_acc": {
+        "mean": 0.005588822355289421,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.005588822355289421,
+        "ci95_high": 0.005588822355289421,
+        "sem": NaN
+      },
+      "state_mse": {
+        "mean": 0.013697545975446701,
+        "std": NaN,
+        "n": 1,
+        "ci95_low": 0.013697545975446701,
+        "ci95_high": 0.013697545975446701,
+        "sem": NaN
+      }
+    }
+  },
+  "runs": [
+    {
+      "acc_seen": 1.0,
+      "acc_hold": 1.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 1.0,
+      "state_mse": 0.002640537917613983,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "nn1",
+      "space": "emb",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.0002936857562408223,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 1.0,
+      "state_mse": 0.010444609448313713,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "velocity",
+      "space": "emb",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.8716593245227606,
+      "acc_hold": 0.6102564102564103,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 1.0,
+      "state_mse": 0.0005362164229154587,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "residual_mlp",
+      "space": "emb",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.004698972099853157,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 1.0,
+      "state_mse": 0.002245643176138401,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "convex_blend",
+      "space": "emb",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.0002936857562408223,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 1.0,
+      "state_mse": 0.002642738865688443,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "newton_secant",
+      "space": "emb",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.8540381791483113,
+      "acc_hold": 0.6102564102564103,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 1.0,
+      "state_mse": 0.0014759708428755403,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "linear_ss",
+      "space": "emb",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.4014684287812041,
+      "acc_hold": 0.23076923076923078,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 1.0,
+      "state_mse": 0.0015118937008082867,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "soft_idea",
+      "space": "emb",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.012655836796373252,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.017065868263473054,
+      "clean_acc": 0.013173652694610778,
+      "s0": 0.012007168458781362,
+      "state_mse": 0.010298915207386017,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "nn1",
+      "space": "emb",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.011900264450321118,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0011976047904191617,
+      "clean_acc": 0.012674650698602795,
+      "s0": 0.012007168458781362,
+      "state_mse": 0.030569465830922127,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "velocity",
+      "space": "emb",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.07801284472988289,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0016966067864271457,
+      "clean_acc": 0.08632734530938124,
+      "s0": 0.012007168458781362,
+      "state_mse": 0.005886037368327379,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "residual_mlp",
+      "space": "emb",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.011900264450321118,
+      "acc_hold": 0.018867924528301886,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0042914171656686624,
+      "clean_acc": 0.013373253493013972,
+      "s0": 0.012007168458781362,
+      "state_mse": 0.008173372596502304,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "convex_blend",
+      "space": "emb",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.011900264450321118,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0011976047904191617,
+      "clean_acc": 0.012674650698602795,
+      "s0": 0.012007168458781362,
+      "state_mse": 0.010366183705627918,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "newton_secant",
+      "space": "emb",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.08915753683415187,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 9.98003992015968e-05,
+      "clean_acc": 0.09391217564870259,
+      "s0": 0.012007168458781362,
+      "state_mse": 0.005809823516756296,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "linear_ss",
+      "space": "emb",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.09633547412164714,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0029940119760479044,
+      "clean_acc": 0.10019960079840319,
+      "s0": 0.012007168458781362,
+      "state_mse": 0.005485315341502428,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "soft_idea",
+      "space": "emb",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.11923641703377386,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 0.11182795698924732,
+      "state_mse": 0.0007661073468625546,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "nn1",
+      "space": "idea",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.027019089574155653,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 0.11182795698924732,
+      "state_mse": 0.0030275594908744097,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "velocity",
+      "space": "idea",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.1932452276064611,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 0.11182795698924732,
+      "state_mse": 8.884959970600903e-05,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "residual_mlp",
+      "space": "idea",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.07988252569750368,
+      "acc_hold": 0.23076923076923078,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 0.11182795698924732,
+      "state_mse": 0.0006711528985761106,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "convex_blend",
+      "space": "idea",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.027019089574155653,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 0.11182795698924732,
+      "state_mse": 0.004257559776306152,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "newton_secant",
+      "space": "idea",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.2055800293685756,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 0.11182795698924732,
+      "state_mse": 0.00016778765711933374,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "linear_ss",
+      "space": "idea",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.09104258443465492,
+      "acc_hold": 0.0,
+      "n_seen": 3405.0,
+      "n_hold": 195.0,
+      "chance": 0.0025,
+      "fp_hold": NaN,
+      "clean_acc": NaN,
+      "s0": 0.11182795698924732,
+      "state_mse": 0.0005478969542309642,
+      "n_train_windows": 280.0,
+      "n_eval_windows": 120.0,
+      "dyn": "soft_idea",
+      "space": "idea",
+      "seed": 0,
+      "world": "det_nn",
+      "world_baseline": 1.0,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.00831129580657348,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.15898203592814372,
+      "clean_acc": 0.010678642714570858,
+      "s0": 0.008602150537634409,
+      "state_mse": 0.004635014105588198,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "nn1",
+      "space": "idea",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.006989044200982244,
+      "acc_hold": 0.018867924528301886,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.12564870259481037,
+      "clean_acc": 0.005588822355289421,
+      "s0": 0.008602150537634409,
+      "state_mse": 0.013697545975446701,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "velocity",
+      "space": "idea",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.013978088401964487,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0,
+      "clean_acc": 0.016966067864271458,
+      "s0": 0.008602150537634409,
+      "state_mse": 0.0025752061046659946,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "residual_mlp",
+      "space": "idea",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.010766905931242916,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.02055888223552894,
+      "clean_acc": 0.012375249500998005,
+      "s0": 0.008602150537634409,
+      "state_mse": 0.004472731612622738,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "convex_blend",
+      "space": "idea",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.006989044200982244,
+      "acc_hold": 0.018867924528301886,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.12564870259481037,
+      "clean_acc": 0.005588822355289421,
+      "s0": 0.008602150537634409,
+      "state_mse": 0.008944897912442684,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "newton_secant",
+      "space": "idea",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.01360030222893842,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0,
+      "clean_acc": 0.01526946107784431,
+      "s0": 0.008602150537634409,
+      "state_mse": 0.002581321867182851,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "linear_ss",
+      "space": "idea",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    },
+    {
+      "acc_seen": 0.01360030222893842,
+      "acc_hold": 0.0,
+      "n_seen": 5294.0,
+      "n_hold": 106.0,
+      "chance": 0.0025,
+      "fp_hold": 0.0,
+      "clean_acc": 0.016866267465069862,
+      "s0": 0.008602150537634409,
+      "state_mse": 0.002559095621109009,
+      "n_train_windows": 420.0,
+      "n_eval_windows": 180.0,
+      "dyn": "soft_idea",
+      "space": "idea",
+      "seed": 0,
+      "world": "wiki",
+      "world_baseline": 0.21177419354838709,
+      "n_vocab": 400.0
+    }
+  ],
+  "elapsed_seconds": 9.124393224716187
+}
