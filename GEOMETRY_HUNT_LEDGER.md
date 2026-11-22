@@ -208,3 +208,12 @@ Ledger IDs: ...
 | 2026-11-22 | Phi S0 | NTP_POINTER | PHI_S0_SIGNAL | was mis-sold as geometry fix |
 | 2026-11-22 | Emb harder | NTP_POINTER | EMB_HARDER_SIGNAL | CE>MSE; no invent; no size ladder |
 | 2026-11-22 | Ledger+contract | META | — | Exhaustive + Mythbusters + encoder split |
+| 2026-11-22 | Idea pipeline | ARCH | PIPELINE_ENCODER_WEAK | Wiki tok\|idea **seen~0.46** unseen=0; E1 weak; not inverse |
+| 2026-11-22 | Geom match battery | MAP | GEOM_MATCH_WEAK | 8 techniques; S0 still ~0.01 |
+
+### D5. Architecture / geom-match (added)
+
+| ID | Method | Seen | Unseen | Note |
+|----|--------|------|--------|------|
+| A1 | next-idea + token\|idea decode | wiki tf ~0.46 | 0 | Encoder E1 fail; seen OK |
+| GM1–8 | identity…sinkhorn align X↔Y | recover~0.4 | — | S0 no lift |

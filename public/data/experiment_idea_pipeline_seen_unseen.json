@@ -1,0 +1,226 @@
+{
+  "title": "Idea pipeline: next-idea + token|idea decode (seen vs unseen)",
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "n_det_seq": 1500,
+    "max_windows": 2500,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 20,
+    "train_frac": 0.7,
+    "mapper": "pca_kmeans",
+    "fixed_cs": "64,8",
+    "pca_dim": 16,
+    "idea_ctx": 32,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_idea_pipeline_seen_unseen.json",
+    "device": "cpu"
+  },
+  "verdict": {
+    "overall": "PIPELINE_ENCODER_WEAK",
+    "checks": {
+      "encoder_E1_ge_0.5": false,
+      "wiki_teacher_seen_ge_0.15": true,
+      "wiki_teacher_unseen_ge_0.05": false
+    },
+    "summary_means": {
+      "wiki_teacher_seen": 0.4585837049645229,
+      "wiki_teacher_unseen": 0.0,
+      "wiki_pipeline_seen": 0.12975995226268505,
+      "wiki_pipeline_unseen": 0.0,
+      "wiki_idea_seen": 0.20112240919737162,
+      "wiki_idea_unseen": 0.06785984910881956,
+      "det_teacher_seen": 0.7075029809944631,
+      "E1_roundtrip": 0.129
+    }
+  },
+  "summary": {
+    "wiki_teacher_seen": {
+      "mean": 0.4585837049645229,
+      "std": 0.001001840423119001,
+      "n": 2,
+      "sem": 0.0007084081568542455,
+      "ci95_low": 0.4495826709235328,
+      "ci95_high": 0.46758473900551295
+    },
+    "wiki_teacher_unseen": {
+      "mean": 0.0,
+      "std": 0.0,
+      "n": 2,
+      "sem": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+    },
+    "wiki_pipeline_seen": {
+      "mean": 0.12975995226268505,
+      "std": 0.004974859948563172,
+      "n": 2,
+      "sem": 0.003517757205082378,
+      "ci95_low": 0.08506332921490836,
+      "ci95_high": 0.17445657531046174
+    },
+    "wiki_pipeline_unseen": {
+      "mean": 0.0,
+      "std": 0.0,
+      "n": 2,
+      "sem": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+    },
+    "wiki_idea_seen": {
+      "mean": 0.20112240919737162,
+      "std": 0.005405491498519917,
+      "n": 2,
+      "sem": 0.0038222596942496657,
+      "ci95_low": 0.15255677752223537,
+      "ci95_high": 0.24968804087250787
+    },
+    "wiki_idea_unseen": {
+      "mean": 0.06785984910881956,
+      "std": 0.004251539800564848,
+      "n": 2,
+      "sem": 0.0030062926234639058,
+      "ci95_low": 0.029661895035087177,
+      "ci95_high": 0.10605780318255195
+    },
+    "det_teacher_seen": {
+      "mean": 0.7075029809944631,
+      "std": 0.005567478328017367,
+      "n": 2,
+      "sem": 0.0039368016798502214,
+      "ci95_low": 0.6574819788502861,
+      "ci95_high": 0.75752398313864
+    },
+    "E1_roundtrip": {
+      "mean": 0.129,
+      "std": 0.004242640687119289,
+      "n": 2,
+      "sem": 0.0030000000000000027,
+      "ci95_low": 0.09088199999999996,
+      "ci95_high": 0.16711800000000004
+    }
+  },
+  "runs": [
+    {
+      "encoder": {
+        "E1_roundtrip": 0.132,
+        "E2_coverage": 0.4,
+        "n_ideas_used": 64.0,
+        "mean_tokens_per_idea": 15.625
+      },
+      "worlds": {
+        "det_nn": {
+          "teacher_token": {
+            "acc_seen": 0.7035661793146128,
+            "acc_unseen": 0.0,
+            "acc_all": 0.6519713261648745,
+            "n_seen": 12927.0,
+            "n_unseen": 1023.0
+          },
+          "pipeline_token": {
+            "acc_seen": 0.6901833372012067,
+            "acc_unseen": 0.0,
+            "acc_all": 0.6395698924731182,
+            "n_seen": 12927.0,
+            "n_unseen": 1023.0
+          },
+          "next_idea": {
+            "idea_acc_seen": 0.9700626595497795,
+            "idea_acc_unseen": 0.9247311827956989
+          },
+          "chance_token": 0.001,
+          "chance_idea": 0.015625
+        },
+        "wiki": {
+          "teacher_token": {
+            "acc_seen": 0.45787529680766864,
+            "acc_unseen": 0.0,
+            "acc_all": 0.44787096774193547,
+            "n_seen": 22742.0,
+            "n_unseen": 508.0
+          },
+          "pipeline_token": {
+            "acc_seen": 0.12624219505760267,
+            "acc_unseen": 0.0,
+            "acc_all": 0.12348387096774194,
+            "n_seen": 22742.0,
+            "n_unseen": 508.0
+          },
+          "next_idea": {
+            "idea_acc_seen": 0.19730014950312197,
+            "idea_acc_unseen": 0.07086614173228346
+          },
+          "chance_token": 0.001,
+          "chance_idea": 0.015625
+        }
+      },
+      "seed": 0
+    },
+    {
+      "encoder": {
+        "E1_roundtrip": 0.126,
+        "E2_coverage": 0.398,
+        "n_ideas_used": 64.0,
+        "mean_tokens_per_idea": 15.625
+      },
+      "worlds": {
+        "det_nn": {
+          "teacher_token": {
+            "acc_seen": 0.7114397826743133,
+            "acc_unseen": 0.0,
+            "acc_all": 0.67584229390681,
+            "n_seen": 13252.0,
+            "n_unseen": 698.0
+          },
+          "pipeline_token": {
+            "acc_seen": 0.701554482342288,
+            "acc_unseen": 0.0,
+            "acc_all": 0.6664516129032259,
+            "n_seen": 13252.0,
+            "n_unseen": 698.0
+          },
+          "next_idea": {
+            "idea_acc_seen": 0.9745698762450951,
+            "idea_acc_unseen": 0.7865329512893983
+          },
+          "chance_token": 0.001,
+          "chance_idea": 0.015625
+        },
+        "wiki": {
+          "teacher_token": {
+            "acc_seen": 0.45929211312137713,
+            "acc_unseen": 0.0,
+            "acc_all": 0.4498494623655914,
+            "n_seen": 22772.0,
+            "n_unseen": 478.0
+          },
+          "pipeline_token": {
+            "acc_seen": 0.13327770946776743,
+            "acc_unseen": 0.0,
+            "acc_all": 0.13053763440860214,
+            "n_seen": 22772.0,
+            "n_unseen": 478.0
+          },
+          "next_idea": {
+            "idea_acc_seen": 0.2049446688916213,
+            "idea_acc_unseen": 0.06485355648535565
+          },
+          "chance_token": 0.001,
+          "chance_idea": 0.015625
+        }
+      },
+      "seed": 1
+    }
+  ],
+  "elapsed_seconds": 90.70512056350708,
+  "notes": {
+    "idea_token_rate": "1:1 (one idea id per token position)",
+    "generative": "yes \u2014 autoregressive GRU decoder conditioned on idea id",
+    "holdout": "masked from train CE for idea+token; eval reports seen vs unseen"
+  }
+}
