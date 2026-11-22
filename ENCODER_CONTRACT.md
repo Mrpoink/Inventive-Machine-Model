@@ -4,54 +4,45 @@
 
 | Piece | Job | Must **not** do |
 |-------|-----|------------------|
-| **Encoder \(\Phi\)** | Translate token / local context → Idea (or state): clusters, slots, vectors | Next-token prediction; closed LM head |
-| **Dynamics \(g\)** | Move state in time: \(x_t \mapsto \hat{x}_{t+1}\) | Own the whole “understand language” claim alone |
-| **Decoder** | Write language from state: open decode into emb / catalog | Train holdout ids as CE classes (for invent claims) |
+| **Encoder \(\Phi\)** | Translate token → Idea: each token → **one** idea address; each idea may own **many** tokens | Next-token prediction |
+| **Dynamics \(g\)** | Next-**idea** (or state) in time | Replace encoder |
+| **Decoder** | \(P(\mathrm{token}\mid\mathrm{idea}, \mathrm{context})\) | Be the invent geometry |
 
-**Correction vs recent runs:** `ctx_mlp` / CE-into-\(E\) were **\(g\)-style next-point predictors**, **not** encoder tests. They are logged under dynamics/NTP. Do not cite them as “encoder quality.”
-
----
-
-## What “encoder doing its job” means
-
-Encoder success = **faithful translation** into Idea/state, measurable **without** next-token accuracy.
-
-### Encoder unit tests (gate before invent)
-
-| ID | Test | Pass (starting bars) | Fails if |
-|----|------|----------------------|----------|
-| E1 | **Token roundtrip** — encode \(w\) → compose/decode → NN recovers \(w\) | ≥ 0.9 on seen vocab (or stated Bayes) | Addresses collide / recon useless |
-| E2 | **Catalog coverage** — every vocab row gets a valid Idea address | coverage ≥ 0.9 | Holes / dead cabinets |
-| E3 | **Recon / fidelity** — \(\|E_w - \mathrm{compose}(\Phi(E_w))\|\) or cos | recon error ↓ vs random; cos ≥ threshold in PHASE | Collapse to one point |
-| E4 | **Stability** — same \(w\) → same \((c,s)\) / same vector | deterministic encode | Stochastic junk |
-| E5 | **Holdout encode** — holdout types still get addresses **without** NTP train on them | can encode \(h\in H\); roundtrip on \(h\) reported separately | “Invent” confused with “can embed \(h\)” |
-
-Optional structure (Idea-specific):
-
-| ID | Test | Intent |
-|----|------|--------|
-| E6 | Cabinet/slot factor check | Shared \(\sigma_s\) behaves across cabinets |
-| E7 | New cabinet spawn | Can allocate unused \(\mu\) for a new idea (product path) |
-
-### Explicitly **not** an encoder test
-
-- Wiki `acc_seen` / `acc_hold` under open next-decode  
-- CE / MSE to \(E_{w_{t+1}}\)  
-- S0 (that is **geometry of transitions** in the encoded space, joint encoder+world — report as **S0-in-\(\mathcal{X}\)** after E1–E4 pass)
+**Many-to-one:** Exact **token** NN-recover from a single compose vector is **not** required (many tokens share one address → one compose point). Old E1≥0.9 token recover **conflicts** with the Idea design. Replaced below.
 
 ---
 
-## How invent uses the encoder
+## Geometry match (encoder goal)
 
-1. Encoder passes E1–E5 (translation OK).  
-2. Measure **S0-in-\(\mathcal{X}\)**: \(P(w_{t+1}=\mathrm{NN}(x_t))\) with \(x=\Phi(\cdot)\).  
-3. Only then run \(g\) / invent.  
-If E-gates fail, fix encoder — do not escalate CE width and call it encoding.
+Token GloVe cloud and Idea lattice should fit so that:
+
+1. Each token sits near its composed address \(\mu_c+\sigma_s\) (**recon**).  
+2. Encode→compose→catalog-NN recovers the **same address** (**address roundtrip**).  
+3. Different addresses are separated; drawers aren’t one giant blob (**separation**).  
+4. Holdout tokens still encode stably (**E5**).
 
 ---
 
-## Mythbusters note for encoder
+## Encoder unit tests
 
-- **Standard:** peel / pca_kmeans of frozen GloVe (current).  
-- **Escalate:** learn \(\mu,\sigma\); deeper codebook; more cabinets; soft assign → hard.  
-- **Report:** how far until E1–E5 pass; invent is a **separate** escalation on \(g\) / S0-in-\(\mathcal{X}\).
+| ID | Test | Pass (starting) |
+|----|------|-----------------|
+| **E1a** | **Address roundtrip** — encode \(w\to(c,s)\); compose; NN in Idea catalog → \((c,s)\) | ≥ 0.95 |
+| **E1b** | **Token-in-drawer** — among tokens with same \((c,s)\), gold ranks well vs random (optional) | report; no hard kill |
+| **E2** | **Coverage** — fraction of vocab with valid address / unique addresses used | report; aim high unique if capacity allows |
+| **E3** | **Recon** — cos(\(E_w\), compose) mean; MSE | cos ≥ 0.85 (escalate until hit or ceiling) |
+| **E4** | **Stability** — deterministic encode | must be true |
+| **E5** | **Holdout encode** — E1a/E3 on holdout rows (fit may use all emb or seen-only; **report both**) | E1a_hold ≥ 0.9 if fit includes them as unsupervised points |
+
+**Not encoder tests:** Wiki next-token acc, CE-to-next-emb, invent hold.
+
+---
+
+## Mythbusters (encoder / geometry)
+
+1. **Standard** peel / pca_kmeans at default \(C,S\).  
+2. **Escalate** \(C,S\), pca dim, **learned** \(\mu,\sigma\) (recon loss), soft→hard.  
+3. **Ceiling run:** capacity \(C\cdot S \ge V\) (unique address possible) — how far for E1a/E3.  
+4. Log: farthest point + UNREACHABLE if bars miss under ceiling.
+
+Script: `python/experiment_encoder_geometry_hunt.py` · `PHASE_ENCODER_GEOMETRY.md`
