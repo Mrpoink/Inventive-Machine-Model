@@ -1,121 +1,210 @@
-# Geometric invent — knowledge ledger & hunt rules
+# Geometric invent — exhaustive ledger, Mythbusters protocol, piece-wise goals
 
-**Purpose:** Stop losing signal across experiments. Every geometry / \(\Phi\) / \(g\) try must update this file.  
-**Goal (unchanged):** Wiki type-holdout invent via open decode, holdout **not** in train targets, FP controlled.  
-**Status:** Hunt open. GloVe-local invent on Wiki = **not found**. Mechanism works on `det_nn`.
+**Companion:** [`ENCODER_CONTRACT.md`](ENCODER_CONTRACT.md) (encoder = translation only).  
+**Product invent goal:** Wiki type-holdout invent via open decode; holdout **not** train targets; FP controlled.  
+**Status:** Mechanism OK on `det_nn`. Wiki invent **not found**. Encoder vs NTP were conflated in CE/ctx runs — corrected below.
 
 ---
 
-## 1. Non-negotiables (so we can compare)
+## A. Research goal → movable pieces
+
+Do **not** score one blob metric and shrug. Each piece has its own bar.
+
+| Piece | Question | Primary metrics | Pass invent-relevant? |
+|-------|----------|-----------------|------------------------|
+| **P0 World** | Is next local in this space? | S0-in-\(\mathcal{X}\), mean rank of gold next | Needed high for geometric invent |
+| **P1 Encoder** | Translation only — Idea/state faithful? | E1–E5 in `ENCODER_CONTRACT.md` | Required gate; **≠ invent** |
+| **P2 Dynamics \(g\)** | Does a step predict next **state**? | state_mse, open decode from \(\hat x\) | After P0/P1 |
+| **P3 Decoder** | Given right point, recover token? | NN recover on `det_nn` / oracle points | Must stay green |
+| **P4 Invent** | Holdout types via open decode? | `acc_hold`, `fp_hold`, multi/swap if used | **The claim** |
+| **P5 Sequencing** | Does order packaging help P0/P2? | Δ seen / Δ S0 / Δ hold vs ablate position | Helper, not the claim |
+
+**Dependency:** P3 green → P1 green → watch P0 → only then escalate P2/P5 → judge P4.  
+Skipping to P4 CE-NTP without P1 is how we lied to ourselves.
+
+---
+
+## B. Mythbusters protocol (every method)
+
+For **each** method \(M\):
+
+### B1. Standard case
+Ship \(M\) at the **default / literature-simple** setting. Record all piece metrics in §A.
+
+### B2. Escalation ladder (achieve the goal — how far?)
+Change **one axis at a time** until **piece bar** hits or **resource ceiling**.
+
+Example — CE next-point predictor (this is **P2/NTP**, not encoder):
+
+| Rung | Change | Stop if |
+|------|--------|---------|
+| 0 | Standard: ctx=4, h=256, epochs=30, V=1000 | — |
+| 1 | width 512 → 1024 → 2048 | hold≥0.05 or OOM/time ceiling |
+| 2 | depth +1,+2 blocks | same |
+| 3 | ctx 4→8→16→32 | same |
+| 4 | epochs 30→100→300 | same |
+| 5 | vocab/data 1k→5k→full wiki windows | same |
+
+**Report always:**
+- Best Wiki `acc_hold` on ladder  
+- **Smallest** config that would hit hold≥0.05 **if any**  
+- Or: **UNREACHABLE under ceiling** \(C\) (state \(C\): GPU-hours, max width, …)
+
+Same ladder shape for encoder methods (rungs = cabinets, pca dim, learned \(\mu\sigma\), …) but bars = **E1–E5**, not hold.
+
+### B3. Break-the-method / controls
+- Shuffle next labels (must kill P0/P2 signal)  
+- `det_nn` (must keep P3/P4 if geometric)  
+- Holdout CE **on** (must raise hold — proves decode table can represent \(h\); **disqualifies invent claim**)
+
+### B4. Log
+Append §G. Update §D/E. Never delete rows; mark superseded.
+
+---
+
+## C. Non-negotiables
 
 | Rule | Detail |
 |------|--------|
-| Worlds | Always report **`det_nn`** (sanity) + **`wiki`** |
-| Holdout | Type holdout masked from **train targets only**; rows stay in decode table |
-| Decode | Open L2 NN into frozen or named table \(E\) (state if decode table changes) |
-| Split | Train/eval **window split**; no scoring on train pairs |
-| Metrics | `s0` or `open_acc`, `acc_seen`, `acc_hold`, `fp_hold`, `mean_rank` |
-| Kill | After agreed budget: if Wiki `acc_hold` < 0.05 → variant **FAIL invent** (may still SIGNAL seen) |
+| Worlds | `det_nn` + `wiki` |
+| Holdout | Masked from **train targets**; stay in decode table |
+| Splits | Train/eval windows; no train-pair scoring |
+| Metrics | Piece metrics in §A; always `acc_seen`, `acc_hold`, `fp_hold` when scoring decode |
+| Label runs | `ENCODER` \| `DYNAMICS` \| `NTP_POINTER` \| `MAP` \| `SEQ` so NTP ≠ encoder |
+| Ceiling | Declare before ladder (default: width≤2048, ctx≤32, epochs≤300, ≤2 seeds on ladder peak) |
 
-**Forbidden as invent evidence:** closed CE on holdout ids; recall-only on gold\(=h\); Idea coverage alone.
-
----
-
-## 2. What we know works
-
-| Fact | Evidence |
-|------|----------|
-| Open NN decode invents when next **is** neighbor | `det_nn` + raw/nn1 → hold ≈ **1.0** |
-| Learned \(g\) / \(\Phi\) can fit that world | residual_mlp, linear_ss, ctx CE on `det_nn` → high seen/hold |
-| Decoder is not the bug | Same decode fails invent on Wiki when state is wrong |
+**Forbidden as invent evidence:** closed CE on holdout; recall-only; coverage alone; NTP accuracy called “encoder works.”
 
 ---
 
-## 3. What we know fails (Wiki invent)
+## D. Inventory — done (exhaustive for this leg)
 
-| Lever | Seen / S0 effect | Hold invent | ID / artifact |
-|-------|------------------|-------------|----------------|
-| Raw GloVe S0 (nn1) | S0 ≈ 0.01 | ~0 | dynamics / phi baselines |
-| Velocity / Newton / convex | ~0 / no lift | ~0 | `RESULTS_PHASE_DYNAMICS` |
-| Idea maps (peel, pca_grid, pca_kmeans) | S0 still tiny / worse | ~0 | map ablation |
-| Time-aug emb→Idea | null | ~0 | `TIME_NO_GAIN` |
-| Learned \(g\) in emb/Idea (MSE) | seen ~0.07–0.10 | ~0 | `DYN_NO_WIKI_INVENT` |
-| Contextual MSE \(\Phi\) → \(E\) | seen ~0.09 (~9× raw) | ~0 | `PHI_S0_SIGNAL` |
-| CE-into-\(E\) (rank loss) | seen ~0.12; rank better | ~0 | `EMB_HARDER_SIGNAL` |
-| Longer ctx / wider MLP | **hurts** vs CE c4 | ~0 | emb harder |
-| Soft Idea / cabinet blend | weak seen | ~0 | dynamics |
+### D1. Maps / Idea encode (ENCODER-ish / MAP)
 
-**Pattern:** Anything that improves Wiki **seen** under open decode has **not** moved **hold**. Rank improves only mildly when seen lifts.
+| ID | Method | Standard result | Escalated? | Piece moves | Invent |
+|----|--------|-----------------|------------|-------------|--------|
+| M1 | peel k-means Idea | codec OK-ish; Wiki S0 low | partial (cs sweeps in older phases) | P1 mixed; P0 fail | no |
+| M2 | pca_grid | no Wiki invent | no full myth ladder | P0 fail | no |
+| M3 | pca_kmeans | cov~0.8; Wiki S0 worse/equal | no | P1 partial; P0 fail | no |
+| M4 | time-aug → Idea | `TIME_NO_GAIN` | β reduced once | P5 null | no |
 
----
+### D2. Dynamics \(g\) (DYNAMICS) — GPU full
 
-## 4. What helped a little (compose later)
+| ID | Method | Standard | Escalated? | Piece moves | Invent |
+|----|--------|----------|------------|-------------|--------|
+| G0 | nn1 / raw | det hold=1; wiki S0~0.01 | n/a baseline | P3/P4 ok on det; P0 wiki fail | wiki no |
+| G1 | velocity | fail det+wiki | no | P2 wrong physics | no |
+| G2 | newton_secant | fail | no | P2 fail | no |
+| G3 | convex_blend | fail | no | P2 fail | no |
+| G4 | residual_mlp | det strong; wiki seen~0.08 hold~0 | no width ladder | P2 fits det | no |
+| G5 | linear_ss | like G4 | no | P2 fits det | no |
+| G6 | soft_idea | weaker | no | P2 weak | no |
 
-Keep these as **positive fragments** (not invent wins):
+Verdict: `DYN_NO_WIKI_INVENT`.
 
-1. **CE / rank into frozen \(E\)** > MSE for Wiki seen (~0.12 vs ~0.09).  
-2. **Short context (ctx≈4)** beat longer ctx at fixed epoch budget.  
-3. **Shared contextual \(\Phi\)** beats raw S0 and closed-form velocity/Newton.  
-4. **`det_nn` remains the unit test** for “decode + holdout masking aren’t broken.”
+### D3. Next-point predictors (NTP_POINTER) — **not encoder**
 
-If a new geometry works, **re-attach** CE + short ctx + holdout masking + det_nn gate before claiming invent.
+| ID | Method | Standard | Escalated? | Piece moves | Invent |
+|----|--------|----------|------------|-------------|--------|
+| N1 | ctx MLP + MSE | seen~0.09 | no | P2/NTP seen SIGNAL | no |
+| N2 | ctx MLP + CE-into-E | seen~0.12 | **partial:** richer ctx/width **hurt** | CE > MSE; P4 flat | no |
+| N3 | residual ctx + CE | seen~0.07 | no | weaker than N2 | no |
 
----
+**Gap (your Mythbusters ask):** N2 never ran width/depth/epoch ladder to “how big for hold≥0.05.” Status: **open → U-N2-LADDER**.
 
-## 5. Encoder / decoder split (agreed)
+### D4. Sequencing (SEQ)
 
-| Piece | Role | Status |
-|-------|------|--------|
-| Encoder / \(\Phi\) / geometry | Build \(x_t\) (and optional Idea) | **Bottleneck** |
-| Dynamics \(g\) | Optional step in \(\mathcal{X}\) | Secondary once S0-in-\(\mathcal{X}\) rises |
-| Decoder | Open NN (or ranked) into table | **OK** when point is right |
-
-Hunt target = **geometry / encoder**, not a smarter Newton.
-
----
-
-## 6. Untried / backlog (do not silently skip)
-
-Mark status: `open` | `running` | `done` | `skipped(reason)`.
-
-| ID | Idea | Why | Status |
-|----|------|-----|--------|
-| U1 | RoPE / rotate **context** emb by position → CE-into-\(E\) | Order packaging; inference = same \(R_t\) | open |
-| U2 | Learn **positions** of rows (finetune \(E\) or offset) under CE, holdout masked | True “move the points” | open |
-| U3 | Learn Idea \(\mu,\sigma\) (not freeze peel of GloVe) for next-open-decode | Usable Idea space search | open |
-| U4 | Metric learning (Mahalanobis) on frozen \(E\) | Same points, new distances | open |
-| U5 | Tiny RoPE-attention encoder → predict point → NN | Stronger sequencing | open |
-| U6 | Probabilistic / mixture-of-secants \(g\) | Finance-style drift mix | open |
-| U7 | Subset Wiki to high-S0 transitions only | Toy “English-ish”; weak invent claim | open (low priority) |
-| U8 | Own tokenizer + learned emb from scratch for S0 objective | Leave GloVe | open (larger) |
-
-**Composition rule:** New try must state which ledger rows it **reuses** (e.g. U1 + §4 CE + short ctx).
+| ID | Method | Result | Notes |
+|----|--------|--------|-------|
+| S0 | context window \(k\) | helps NTP vs raw | already in N1/N2 |
+| S1 | time scalar aug | TIME_NO_GAIN | absolute time |
+| S2 | RoPE on context | **not run** | backlog U1 |
 
 ---
 
-## 7. Hunt protocol (every run)
+## E. Positive fragments (compose later)
 
-1. **Hypothesis** one sentence + ledger IDs reused.  
-2. **Implement** script under `python/experiment_*.py`; protocol stub `PHASE_*.md`.  
-3. **Smoke** then full (vocab≥1000, seeds≥2 unless GPU short).  
-4. **Record** `RESULTS_*.md` + JSON under `public/data/`.  
-5. **Update this ledger:** move ID to `done`, fill §3 or §4, note compose tips.  
-6. **Decision:** `FAIL invent` | `SIGNAL seen` | `PASS invent` — no soft language.
-
----
-
-## 8. Success / stop
-
-- **PASS invent:** Wiki `acc_hold` ≥ 0.05, FP ≤ 0.05, seen not collapsed, det_nn sanity green.  
-- **Stop emb-GloVe invent track:** After U1–U4 (or agreed subset) all FAIL invent with no hold movement — pivot (memory product / new emb from scratch / retire geometric invent claim).
+1. Open NN decode + holdout-masked train is valid (**det_nn**).  
+2. CE-into-\(E\) > MSE for Wiki **seen**.  
+3. Short ctx (≈4) beat long ctx at fixed epochs for NTP.  
+4. Idea coverage ≠ Wiki local next.  
+5. Encoder gates ≠ NTP metrics (`ENCODER_CONTRACT.md`).
 
 ---
 
-## 9. Log (append-only)
+## F. Backlog — must not silently skip
 
-| Date | Run | Verdict | Note |
-|------|-----|---------|------|
-| 2026-11-22 | Dynamics GPU | `DYN_NO_WIKI_INVENT` | all \(g\); Idea no help |
-| 2026-11-22 | Phi S0-lift | `PHI_S0_SIGNAL` | ctx MSE ~9× seen |
-| 2026-11-22 | Emb harder | `EMB_HARDER_SIGNAL` | CE helps; rich ctx hurts |
-| — | Ledger created | — | Hunt gated on updates here |
+Status: `open` | `running` | `done` | `skipped(reason)`.
+
+### Encoder (translation)
+
+| ID | Item | Mythbusters | Status |
+|----|------|-------------|--------|
+| U-E1 | Re-measure peel/pca_kmeans on **E1–E5 only** | Standard + escalate cabinets/pca dim until E-gates or ceiling | open |
+| U-E2 | **Learn** \(\mu,\sigma\) for recon/roundtrip (no NTP) | Ladder capacity | open |
+| U-E3 | Soft→hard Idea assign | Standard vs escalate | open |
+| U-E4 | Own tokenizer + emb trained for E-gates only | Large | open |
+
+### P0 geometry / positions
+
+| ID | Item | Mythbusters | Status |
+|----|------|-------------|--------|
+| U-P0a | Finetune row positions / offsets for S0-in-X (holdout masked) | Ladder LR/epochs/dim | open |
+| U-P0b | Learned metric (Mahalanobis) on frozen E | Ladder rank | open |
+
+### Dynamics / NTP (labeled correctly)
+
+| ID | Item | Mythbusters | Status |
+|----|------|-------------|--------|
+| **U-N2-LADDER** | CE pointer: how big for hold≥0.05? | Width/depth/ctx/epochs/data until hit or UNREACHABLE | open **(priority)** |
+| U-G4-LADDER | residual_mlp size ladder on Wiki hold | same | open |
+| U1 | RoPE context → CE pointer | Standard RoPE vs no-pos; then escalate | open |
+| U6 | Mixture / probabilistic \(g\) | Standard then escalate components | open |
+
+### Product-adjacent (out of geometric invent claim)
+
+| ID | Item | Status |
+|----|------|--------|
+| U-MEM | Memory / inject path | open (separate claim) |
+
+**Composition:** New run cites IDs reused + piece bars watched.
+
+---
+
+## G. Mythbusters report template (paste into RESULTS)
+
+```text
+Method: <name>   Track: ENCODER|DYNAMICS|NTP_POINTER|MAP|SEQ
+Hypothesis: ...
+Pieces watched: P0/P1/P2/P3/P4/P5
+Standard: <config> → <metrics>
+Ladder:
+  rung k: <change> → hold=... seen=... (or E1=...)
+Ceiling: <...>
+Farthest point: <best metric>
+Goal hit? YES at <config> | NO — UNREACHABLE under ceiling
+Controls: shuffle=... det_nn=... holdout_CE_probe=...
+Ledger IDs: ...
+```
+
+---
+
+## H. Encoder verification (answer in one place)
+
+**Q: Is the encoder doing next-token prediction?**  
+**A: It must not.** Encoder = translation (E1–E5). Next-token = \(g\) / NTP_POINTER.
+
+**Q: Test that encoder does its job?**  
+**A:** E1 roundtrip recover, E2 coverage, E3 recon, E4 stability, E5 holdout still encodable — see `ENCODER_CONTRACT.md`.  
+**Not** Wiki next-token acc.
+
+---
+
+## I. Log (append-only)
+
+| Date | Run | Track | Verdict | Note |
+|------|-----|-------|---------|------|
+| 2026-11-22 | Dynamics GPU | DYNAMICS | DYN_NO_WIKI_INVENT | G0–G6 |
+| 2026-11-22 | Phi S0 | NTP_POINTER | PHI_S0_SIGNAL | was mis-sold as geometry fix |
+| 2026-11-22 | Emb harder | NTP_POINTER | EMB_HARDER_SIGNAL | CE>MSE; no invent; no size ladder |
+| 2026-11-22 | Ledger+contract | META | — | Exhaustive + Mythbusters + encoder split |

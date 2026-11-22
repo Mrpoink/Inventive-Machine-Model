@@ -43,6 +43,8 @@ npm run dev
 | `python/experiment_*.py` | Benchmarks (regen after eval fixes before citing numbers) |
 | `PROBLEM_DYNAMICS.md` / `PHASE_DYNAMICS.md` | Geometric dynamics invent problem + \(g\) ablation protocol |
 | `PHASE_PHI_S0.md` | Contextual \(\Phi\) over frozen GloVe — Wiki S0-lift test |
+| `ENCODER_CONTRACT.md` | Encoder = translation only (E1–E5); not next-token |
+| `GEOMETRY_HUNT_LEDGER.md` | Exhaustive inventory, Mythbusters ladders, piece-wise goals |
 | `RESULTS_*.md` | Historical result writeups — defer to `AUDIT.md` on conflicts |
 
 ### Dynamics ablation (GPU)
