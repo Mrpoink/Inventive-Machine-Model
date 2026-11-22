@@ -42,6 +42,7 @@ npm run dev
 | `python/slotform/` | Lattice + structural LM package |
 | `python/experiment_*.py` | Benchmarks (regen after eval fixes before citing numbers) |
 | `PROBLEM_DYNAMICS.md` / `PHASE_DYNAMICS.md` | Geometric dynamics invent problem + \(g\) ablation protocol |
+| `PHASE_PHI_S0.md` | Contextual \(\Phi\) over frozen GloVe — Wiki S0-lift test |
 | `RESULTS_*.md` | Historical result writeups — defer to `AUDIT.md` on conflicts |
 
 ### Dynamics ablation (GPU)
