@@ -51,3 +51,8 @@ Bigger/longer middle does **not** move next-address off ~0.13. Bottleneck is not
 ## Reverify (Opus + parent)
 See `VERIFY_NPLUS1.md`. Headlines reproduce; interpretations partly overstated:
 middle ≈ constant address predictor; teacher ≈ lattice drawer ID; invent=0 by holdout construction.
+
+## Loop 4 — Many-to-one + invent stress
+**`INVENT_NOT_TEACHABLE_AT_THIS_GRAIN`** — see `RESULTS_NPLUS1_LOOP4.md`.
+Many-to-one drawers work; bigram residual reduces collapse but doesn’t beat counts.
+Holdout invent addr ≈ 0.01; **oracle bigram on holdout steps ≈ 0.007** (no teachable pattern).

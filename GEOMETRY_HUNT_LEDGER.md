@@ -217,6 +217,7 @@ Ledger IDs: ...
 | 2026-11-22 | N+1 loops 1–3 | DYNAMICS | **MIDDLE_BOTTLENECK** | Teacher tok\|compose ~0.88; Wiki next-addr ~0.13; residual compose fails Wiki |
 | 2026-11-22 | N+1 reverify + middle scale | DYNAMICS | **VERIFIED + NO_GAIN** | Fresh seeds confirm teacher/addr/pipe; scale-up TF/GRU no addr lift |
 | 2026-11-22 | Opus adversarial N+1 verify | DYNAMICS | **NUMBERS OK / STORY OVERSTATED** | Middle≈mode collapse; teacher≈drawer lookup; L3 mask leak; invent=0 by construction |
+| 2026-11-23 | N+1 L4 many2one+invent | DYNAMICS | **INVENT_NOT_TEACHABLE** | Drawers many-to-one OK; oracle holdout-addr bigram≈0.007; invent addr≈0.01 |
 
 ### D5. Architecture / geom-match (added)
 

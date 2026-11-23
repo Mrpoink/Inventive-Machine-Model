@@ -1,0 +1,743 @@
+{
+  "title": "N+1 loop4 many-to-one + invent stress",
+  "verdict": {
+    "loop": 4,
+    "overall": "INVENT_NOT_TEACHABLE_AT_THIS_GRAIN",
+    "focus_lattice": "many2one_64x8",
+    "best_middle": "bigram_residual",
+    "mean_drawer_focus": 2.557427536231884,
+    "beats_bigram_seen": -0.0032790407113837683,
+    "invent_addr_hit": 0.013287714615944716,
+    "invent_compose_cos": 0.7358729839324951,
+    "invent_open_nn_tok": 0.0008431703204047217,
+    "oracle_holdout_bigram": 0.006501749950600775,
+    "oracle_teachable_gap": 0.004548624950600775,
+    "teacher_tok_seen": 0.6835281927351802,
+    "by_lattice_drawer": {
+      "near1to1_256x16": 1.2226593233674272,
+      "many2one_64x8": 2.557427536231884,
+      "many2one_32x8": 4.358164983164983
+    },
+    "note": "Invent stress is the problem child: if oracle_teachable_gap\u22480, no transition pattern exists for holdout addresses; if gap>0 but invent\u22480, pattern exists but middle didn't learn it."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "lattice": "near1to1_256x16",
+      "middle": "raw_tf",
+      "n_ideas": 256,
+      "n_slots": 16,
+      "drawer_stats": {
+        "n_used_addr": 775.0,
+        "mean_drawer": 1.2258064516129032,
+        "median_drawer": 1.0,
+        "frac_singleton": 0.8529032258064516,
+        "max_drawer": 12.0,
+        "n_addr_catalog": 4096.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.17318780142872683,
+      "addr_unseen": 0.004815409309791332,
+      "tok_teacher_seen": 0.8468651412408892,
+      "tok_pipe_seen": 0.12862167748486059,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.8675177304964539,
+      "beats_bigram_seen": -0.01631794611451573,
+      "bigram_addr_seen": 0.18950574754324256,
+      "invent": {
+        "addr_hit": 0.004815409309791332,
+        "compose_cos_to_gold": 0.6744740605354309,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6468460559844971,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.06581059390048154,
+        "bigram_addr": 0.02086677367576244,
+        "chance_addr": 0.000244140625,
+        "teachable_gap": 0.02062263305076244,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "near1to1_256x16",
+      "middle": "bigram_residual",
+      "n_ideas": 256,
+      "n_slots": 16,
+      "drawer_stats": {
+        "n_used_addr": 775.0,
+        "mean_drawer": 1.2258064516129032,
+        "median_drawer": 1.0,
+        "frac_singleton": 0.8529032258064516,
+        "max_drawer": 12.0,
+        "n_addr_catalog": 4096.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.18540812996337527,
+      "addr_unseen": 0.006420545746388443,
+      "tok_teacher_seen": 0.8477354317003299,
+      "tok_pipe_seen": 0.14820321282227944,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.6658865248226951,
+      "beats_bigram_seen": -0.004097617579867291,
+      "bigram_addr_seen": 0.18950574754324256,
+      "invent": {
+        "addr_hit": 0.006420545746388443,
+        "compose_cos_to_gold": 0.6714884042739868,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6439653635025024,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.06581059390048154,
+        "bigram_addr": 0.02086677367576244,
+        "chance_addr": 0.000244140625,
+        "teachable_gap": 0.02062263305076244,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "near1to1_256x16",
+      "middle": "bigram_residual_ent",
+      "n_ideas": 256,
+      "n_slots": 16,
+      "drawer_stats": {
+        "n_used_addr": 775.0,
+        "mean_drawer": 1.2258064516129032,
+        "median_drawer": 1.0,
+        "frac_singleton": 0.8529032258064516,
+        "max_drawer": 12.0,
+        "n_addr_catalog": 4096.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.1856982267831889,
+      "addr_unseen": 0.004815409309791332,
+      "tok_teacher_seen": 0.8458860644740182,
+      "tok_pipe_seen": 0.1475142328752221,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.6503191489361703,
+      "beats_bigram_seen": -0.0038075207600536676,
+      "bigram_addr_seen": 0.18950574754324256,
+      "invent": {
+        "addr_hit": 0.004815409309791332,
+        "compose_cos_to_gold": 0.6724419593811035,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6448172926902771,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.06581059390048154,
+        "bigram_addr": 0.02086677367576244,
+        "chance_addr": 0.000244140625,
+        "teachable_gap": 0.02062263305076244,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "many2one_64x8",
+      "middle": "raw_tf",
+      "n_ideas": 64,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 368.0,
+        "mean_drawer": 2.5815217391304346,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.3804347826086957,
+        "max_drawer": 15.0,
+        "n_addr_catalog": 512.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.14080574391703232,
+      "addr_unseen": 0.006420545746388443,
+      "tok_teacher_seen": 0.682706603328861,
+      "tok_pipe_seen": 0.127352503898176,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.5109219858156029,
+      "beats_bigram_seen": -0.02338905609747252,
+      "bigram_addr_seen": 0.16419480001450484,
+      "invent": {
+        "addr_hit": 0.006420545746388443,
+        "compose_cos_to_gold": 0.7117803692817688,
+        "open_nn_token_hit": 0.0016051364365971107,
+        "open_nn_to_holdout_emb_cos": 0.647315263748169,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.10754414125200643,
+        "bigram_addr": 0.009630818619582664,
+        "chance_addr": 0.001953125,
+        "teachable_gap": 0.007677693619582664,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "many2one_64x8",
+      "middle": "bigram_residual",
+      "n_ideas": 64,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 368.0,
+        "mean_drawer": 2.5815217391304346,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.3804347826086957,
+        "max_drawer": 15.0,
+        "n_addr_catalog": 512.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.16256300540305327,
+      "addr_unseen": 0.008025682182985553,
+      "tok_teacher_seen": 0.6775211226746927,
+      "tok_pipe_seen": 0.1472966602603619,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.3902482269503546,
+      "beats_bigram_seen": -0.0016317946114515758,
+      "bigram_addr_seen": 0.16419480001450484,
+      "invent": {
+        "addr_hit": 0.008025682182985553,
+        "compose_cos_to_gold": 0.7158607244491577,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6527373790740967,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.10754414125200643,
+        "bigram_addr": 0.009630818619582664,
+        "chance_addr": 0.001953125,
+        "teachable_gap": 0.007677693619582664,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "many2one_64x8",
+      "middle": "bigram_residual_ent",
+      "n_ideas": 64,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 368.0,
+        "mean_drawer": 2.5815217391304346,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.3804347826086957,
+        "max_drawer": 15.0,
+        "n_addr_catalog": 512.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.16201907386590275,
+      "addr_unseen": 0.012841091492776886,
+      "tok_teacher_seen": 0.6810385466149327,
+      "tok_pipe_seen": 0.14707908764550168,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.3699290780141844,
+      "beats_bigram_seen": -0.002175726148602092,
+      "bigram_addr_seen": 0.16419480001450484,
+      "invent": {
+        "addr_hit": 0.012841091492776886,
+        "compose_cos_to_gold": 0.7168408036231995,
+        "open_nn_token_hit": 0.0032102728731942215,
+        "open_nn_to_holdout_emb_cos": 0.6528223752975464,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.10754414125200643,
+        "bigram_addr": 0.009630818619582664,
+        "chance_addr": 0.001953125,
+        "teachable_gap": 0.007677693619582664,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "many2one_32x8",
+      "middle": "raw_tf",
+      "n_ideas": 32,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 220.0,
+        "mean_drawer": 4.318181818181818,
+        "median_drawer": 3.0,
+        "frac_singleton": 0.19545454545454546,
+        "max_drawer": 20.0,
+        "n_addr_catalog": 256.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.16724081662254778,
+      "addr_unseen": 0.012841091492776886,
+      "tok_teacher_seen": 0.5815353374188635,
+      "tok_pipe_seen": 0.12564818508177103,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.5622340425531915,
+      "beats_bigram_seen": -0.017405809188816762,
+      "bigram_addr_seen": 0.18464662581136454,
+      "invent": {
+        "addr_hit": 0.012841091492776886,
+        "compose_cos_to_gold": 0.7280738949775696,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6510811448097229,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.06581059390048154,
+        "bigram_addr": 0.009630818619582664,
+        "chance_addr": 0.00390625,
+        "teachable_gap": 0.005724568619582664,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "many2one_32x8",
+      "middle": "bigram_residual",
+      "n_ideas": 32,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 220.0,
+        "mean_drawer": 4.318181818181818,
+        "median_drawer": 3.0,
+        "frac_singleton": 0.19545454545454546,
+        "max_drawer": 20.0,
+        "n_addr_catalog": 256.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.18015012510425354,
+      "addr_unseen": 0.012841091492776886,
+      "tok_teacher_seen": 0.5799398049098887,
+      "tok_pipe_seen": 0.1360191463901077,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.49039007092198583,
+      "beats_bigram_seen": -0.004496500707110995,
+      "bigram_addr_seen": 0.18464662581136454,
+      "invent": {
+        "addr_hit": 0.012841091492776886,
+        "compose_cos_to_gold": 0.7254233956336975,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6471056938171387,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.06581059390048154,
+        "bigram_addr": 0.009630818619582664,
+        "chance_addr": 0.00390625,
+        "teachable_gap": 0.005724568619582664,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 0,
+      "lattice": "many2one_32x8",
+      "middle": "bigram_residual_ent",
+      "n_ideas": 32,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 220.0,
+        "mean_drawer": 4.318181818181818,
+        "median_drawer": 3.0,
+        "frac_singleton": 0.19545454545454546,
+        "max_drawer": 20.0,
+        "n_addr_catalog": 256.0
+      },
+      "wiki_bigram_tok": 0.18868085106382979,
+      "addr_seen": 0.18033143561663706,
+      "addr_unseen": 0.011235955056179775,
+      "tok_teacher_seen": 0.5771838851216593,
+      "tok_pipe_seen": 0.13750589259165247,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.47297872340425534,
+      "beats_bigram_seen": -0.004315190194727481,
+      "bigram_addr_seen": 0.18464662581136454,
+      "invent": {
+        "addr_hit": 0.011235955056179775,
+        "compose_cos_to_gold": 0.7267857193946838,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6501153111457825,
+        "n": 623
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 623,
+        "unigram_addr": 0.06581059390048154,
+        "bigram_addr": 0.009630818619582664,
+        "chance_addr": 0.00390625,
+        "teachable_gap": 0.005724568619582664,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "near1to1_256x16",
+      "middle": "raw_tf",
+      "n_ideas": 256,
+      "n_slots": 16,
+      "drawer_stats": {
+        "n_used_addr": 779.0,
+        "mean_drawer": 1.2195121951219512,
+        "median_drawer": 1.0,
+        "frac_singleton": 0.8575096277278562,
+        "max_drawer": 10.0,
+        "n_addr_catalog": 4096.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.1374651356540008,
+      "addr_unseen": 0.00505902192242833,
+      "tok_teacher_seen": 0.90074980983084,
+      "tok_pipe_seen": 0.1311261636541457,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.5702836879432625,
+      "beats_bigram_seen": -0.04017097113051038,
+      "bigram_addr_seen": 0.17763610678451117,
+      "invent": {
+        "addr_hit": 0.00505902192242833,
+        "compose_cos_to_gold": 0.6922118663787842,
+        "open_nn_token_hit": 0.006745362563237774,
+        "open_nn_to_holdout_emb_cos": 0.6601125001907349,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.05902192242833052,
+        "bigram_addr": 0.01517706576728499,
+        "chance_addr": 0.000244140625,
+        "teachable_gap": 0.01493292514228499,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "near1to1_256x16",
+      "middle": "bigram_residual",
+      "n_ideas": 256,
+      "n_slots": 16,
+      "drawer_stats": {
+        "n_used_addr": 779.0,
+        "mean_drawer": 1.2195121951219512,
+        "median_drawer": 1.0,
+        "frac_singleton": 0.8575096277278562,
+        "max_drawer": 10.0,
+        "n_addr_catalog": 4096.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.17064512623609954,
+      "addr_unseen": 0.008431703204047217,
+      "tok_teacher_seen": 0.8989386749737386,
+      "tok_pipe_seen": 0.16539283515050532,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.365886524822695,
+      "beats_bigram_seen": -0.006990980548411629,
+      "bigram_addr_seen": 0.17763610678451117,
+      "invent": {
+        "addr_hit": 0.008431703204047217,
+        "compose_cos_to_gold": 0.684738278388977,
+        "open_nn_token_hit": 0.003372681281618887,
+        "open_nn_to_holdout_emb_cos": 0.6538851857185364,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.05902192242833052,
+        "bigram_addr": 0.01517706576728499,
+        "chance_addr": 0.000244140625,
+        "teachable_gap": 0.01493292514228499,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "near1to1_256x16",
+      "middle": "bigram_residual_ent",
+      "n_ideas": 256,
+      "n_slots": 16,
+      "drawer_stats": {
+        "n_used_addr": 779.0,
+        "mean_drawer": 1.2195121951219512,
+        "median_drawer": 1.0,
+        "frac_singleton": 0.8575096277278562,
+        "max_drawer": 10.0,
+        "n_addr_catalog": 4096.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.1707175716303836,
+      "addr_unseen": 0.006745362563237774,
+      "tok_teacher_seen": 0.9017278226536748,
+      "tok_pipe_seen": 0.16568261672764154,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.3700354609929078,
+      "beats_bigram_seen": -0.006918535154127575,
+      "bigram_addr_seen": 0.17763610678451117,
+      "invent": {
+        "addr_hit": 0.006745362563237774,
+        "compose_cos_to_gold": 0.6869553923606873,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6555643081665039,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.05902192242833052,
+        "bigram_addr": 0.01517706576728499,
+        "chance_addr": 0.000244140625,
+        "teachable_gap": 0.01493292514228499,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "many2one_64x8",
+      "middle": "raw_tf",
+      "n_ideas": 64,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 375.0,
+        "mean_drawer": 2.533333333333333,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.368,
+        "max_drawer": 14.0,
+        "n_addr_catalog": 512.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.1390589343282501,
+      "addr_unseen": 0.006745362563237774,
+      "tok_teacher_seen": 0.6859854384757489,
+      "tok_pipe_seen": 0.12764878472851088,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.5789716312056737,
+      "beats_bigram_seen": -0.031042851450719,
+      "bigram_addr_seen": 0.1701017857789691,
+      "invent": {
+        "addr_hit": 0.006745362563237774,
+        "compose_cos_to_gold": 0.7601222395896912,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6751660704612732,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.045531197301854974,
+        "bigram_addr": 0.003372681281618887,
+        "chance_addr": 0.001953125,
+        "teachable_gap": 0.0014195562816188868,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "many2one_64x8",
+      "middle": "bigram_residual",
+      "n_ideas": 64,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 375.0,
+        "mean_drawer": 2.533333333333333,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.368,
+        "max_drawer": 14.0,
+        "n_addr_catalog": 512.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.16517549896765313,
+      "addr_unseen": 0.01854974704890388,
+      "tok_teacher_seen": 0.6895352627956678,
+      "tok_pipe_seen": 0.1485130582823197,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.38184397163120565,
+      "beats_bigram_seen": -0.004926286811315961,
+      "bigram_addr_seen": 0.1701017857789691,
+      "invent": {
+        "addr_hit": 0.01854974704890388,
+        "compose_cos_to_gold": 0.7558852434158325,
+        "open_nn_token_hit": 0.0016863406408094434,
+        "open_nn_to_holdout_emb_cos": 0.6729170083999634,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.045531197301854974,
+        "bigram_addr": 0.003372681281618887,
+        "chance_addr": 0.001953125,
+        "teachable_gap": 0.0014195562816188868,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "many2one_64x8",
+      "middle": "bigram_residual_ent",
+      "n_ideas": 64,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 375.0,
+        "mean_drawer": 2.533333333333333,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.368,
+        "max_drawer": 14.0,
+        "n_addr_catalog": 512.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.16510305357336907,
+      "addr_unseen": 0.016863406408094434,
+      "tok_teacher_seen": 0.6867461151157315,
+      "tok_pipe_seen": 0.14749882276234288,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.37443262411347517,
+      "beats_bigram_seen": -0.004998732205600015,
+      "bigram_addr_seen": 0.1701017857789691,
+      "invent": {
+        "addr_hit": 0.016863406408094434,
+        "compose_cos_to_gold": 0.7580225467681885,
+        "open_nn_token_hit": 0.003372681281618887,
+        "open_nn_to_holdout_emb_cos": 0.6751151084899902,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.045531197301854974,
+        "bigram_addr": 0.003372681281618887,
+        "chance_addr": 0.001953125,
+        "teachable_gap": 0.0014195562816188868,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "many2one_32x8",
+      "middle": "raw_tf",
+      "n_ideas": 32,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 216.0,
+        "mean_drawer": 4.398148148148148,
+        "median_drawer": 3.0,
+        "frac_singleton": 0.16666666666666666,
+        "max_drawer": 20.0,
+        "n_addr_catalog": 256.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.17611475350454595,
+      "addr_unseen": 0.01854974704890388,
+      "tok_teacher_seen": 0.5723910602383453,
+      "tok_pipe_seen": 0.12355561995146158,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.7100709219858156,
+      "beats_bigram_seen": -0.011410149599739211,
+      "bigram_addr_seen": 0.18752490310428516,
+      "invent": {
+        "addr_hit": 0.01854974704890388,
+        "compose_cos_to_gold": 0.7656829357147217,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6683360934257507,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.05564924114671164,
+        "bigram_addr": 0.03372681281618887,
+        "chance_addr": 0.00390625,
+        "teachable_gap": 0.02982056281618887,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "many2one_32x8",
+      "middle": "bigram_residual",
+      "n_ideas": 32,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 216.0,
+        "mean_drawer": 4.398148148148148,
+        "median_drawer": 3.0,
+        "frac_singleton": 0.16666666666666666,
+        "max_drawer": 20.0,
+        "n_addr_catalog": 256.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.18484442351577499,
+      "addr_unseen": 0.016863406408094434,
+      "tok_teacher_seen": 0.5709783750498062,
+      "tok_pipe_seen": 0.1316332814141341,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.5956028368794326,
+      "beats_bigram_seen": -0.0026804795885101707,
+      "bigram_addr_seen": 0.18752490310428516,
+      "invent": {
+        "addr_hit": 0.016863406408094434,
+        "compose_cos_to_gold": 0.7639750242233276,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6653670072555542,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.05564924114671164,
+        "bigram_addr": 0.03372681281618887,
+        "chance_addr": 0.00390625,
+        "teachable_gap": 0.02982056281618887,
+        "bigram_beats_unigram": false
+      }
+    },
+    {
+      "seed": 1,
+      "lattice": "many2one_32x8",
+      "middle": "bigram_residual_ent",
+      "n_ideas": 32,
+      "n_slots": 8,
+      "drawer_stats": {
+        "n_used_addr": 216.0,
+        "mean_drawer": 4.398148148148148,
+        "median_drawer": 3.0,
+        "frac_singleton": 0.16666666666666666,
+        "max_drawer": 20.0,
+        "n_addr_catalog": 256.0
+      },
+      "wiki_bigram_tok": 0.1911808510638298,
+      "addr_seen": 0.18629333140145615,
+      "addr_unseen": 0.016863406408094434,
+      "tok_teacher_seen": 0.575651102981128,
+      "tok_pipe_seen": 0.13344441627123554,
+      "tok_pipe_unseen": 0.0,
+      "mode_frac": 0.5753191489361702,
+      "beats_bigram_seen": -0.001231571702829004,
+      "bigram_addr_seen": 0.18752490310428516,
+      "invent": {
+        "addr_hit": 0.016863406408094434,
+        "compose_cos_to_gold": 0.7663207054138184,
+        "open_nn_token_hit": 0.0,
+        "open_nn_to_holdout_emb_cos": 0.6670510172843933,
+        "n": 593
+      },
+      "oracle_holdout": {
+        "n_holdout_steps": 593,
+        "unigram_addr": 0.05564924114671164,
+        "bigram_addr": 0.03372681281618887,
+        "chance_addr": 0.00390625,
+        "teachable_gap": 0.02982056281618887,
+        "bigram_beats_unigram": false
+      }
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 48,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 10,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_nplus1_loop4_many2one_invent.json",
+    "device": "cpu"
+  },
+  "elapsed": 704.5569322109222
+}
