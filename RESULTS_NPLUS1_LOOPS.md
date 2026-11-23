@@ -56,3 +56,7 @@ middle ≈ constant address predictor; teacher ≈ lattice drawer ID; invent=0 b
 **`INVENT_NOT_TEACHABLE_AT_THIS_GRAIN`** — see `RESULTS_NPLUS1_LOOP4.md`.
 Many-to-one drawers work; bigram residual reduces collapse but doesn’t beat counts.
 Holdout invent addr ≈ 0.01; **oracle bigram on holdout steps ≈ 0.007** (no teachable pattern).
+
+## Loop 5 — Invent reform
+**`TRANSITION_PARTIAL_GENERALIZATION + UNUSED_PROPOSAL_NULL`** — see `RESULTS_NPLUS1_LOOP5.md`.
+Withheld transition edges have **room 0.17**; middle recovers **0.03** (~18%). Unused proposals null.
