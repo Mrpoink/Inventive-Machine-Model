@@ -1,0 +1,126 @@
+{
+  "title": "N+1 middle scale-up",
+  "verdict": {
+    "overall": "MIDDLE_SCALE_NO_GAIN",
+    "baseline_gru128_addr": 0.1329413191688949,
+    "best_variant": "tf_d128_l4_h4",
+    "best_addr": 0.13810277767429135,
+    "best_tok_teacher": 0.8803552675689936,
+    "best_tok_pipe": 0.13378918339561807,
+    "by_variant": {
+      "gru128_baseline": {
+        "addr": 0.1329413191688949,
+        "pipe": 0.1279384297004869,
+        "teacher": 0.8759117808288841
+      },
+      "gru256": {
+        "addr": 0.13352109905250806,
+        "pipe": 0.1281373392920907,
+        "teacher": 0.879231792580238
+      },
+      "tf_d128_l4_h4": {
+        "addr": 0.13810277767429135,
+        "pipe": 0.13378918339561807,
+        "teacher": 0.8803552675689936
+      }
+    }
+  },
+  "runs": [
+    {
+      "addr_acc_seen": 0.14073321971207892,
+      "addr_acc_unseen": 0.009630818619582664,
+      "tok_teacher_seen": 0.8531022228668819,
+      "tok_pipe_seen": 0.13308191608949488,
+      "tok_pipe_unseen": 0.0,
+      "n_params_middle": 597504,
+      "seed": 0,
+      "variant": "gru128_baseline",
+      "wiki_bigram": 0.18868085106382979,
+      "seq_len": 48,
+      "max_windows": 2000
+    },
+    {
+      "addr_acc_seen": 0.14113210283932262,
+      "addr_acc_unseen": 0.008025682182985553,
+      "tok_teacher_seen": 0.8634731841752185,
+      "tok_pipe_seen": 0.13250172244986763,
+      "tok_pipe_unseen": 0.0,
+      "n_params_middle": 1289216,
+      "seed": 0,
+      "variant": "gru256",
+      "wiki_bigram": 0.18868085106382979,
+      "seq_len": 48,
+      "max_windows": 2000
+    },
+    {
+      "addr_acc_seen": 0.14022555027740508,
+      "addr_acc_unseen": 0.01765650080256822,
+      "tok_teacher_seen": 0.8645247851470428,
+      "tok_pipe_seen": 0.13453240018856294,
+      "tok_pipe_unseen": 0.0,
+      "n_params_middle": 1334144,
+      "seed": 0,
+      "variant": "tf_d128_l4_h4",
+      "wiki_bigram": 0.18868085106382979,
+      "seq_len": 48,
+      "max_windows": 2000
+    },
+    {
+      "addr_acc_seen": 0.12514941862571088,
+      "addr_acc_unseen": 0.0,
+      "tok_teacher_seen": 0.8987213387908863,
+      "tok_pipe_seen": 0.12279494331147897,
+      "tok_pipe_unseen": 0.0,
+      "n_params_middle": 597504,
+      "seed": 1,
+      "variant": "gru128_baseline",
+      "wiki_bigram": 0.1911808510638298,
+      "seq_len": 48,
+      "max_windows": 2000
+    },
+    {
+      "addr_acc_seen": 0.1259100952656935,
+      "addr_acc_unseen": 0.0,
+      "tok_teacher_seen": 0.8949904009852574,
+      "tok_pipe_seen": 0.12377295613431376,
+      "tok_pipe_unseen": 0.0,
+      "n_params_middle": 1289216,
+      "seed": 1,
+      "variant": "gru256",
+      "wiki_bigram": 0.1911808510638298,
+      "seq_len": 48,
+      "max_windows": 2000
+    },
+    {
+      "addr_acc_seen": 0.1359800050711776,
+      "addr_acc_unseen": 0.01011804384485666,
+      "tok_teacher_seen": 0.8961857499909444,
+      "tok_pipe_seen": 0.13304596660267323,
+      "tok_pipe_unseen": 0.0,
+      "n_params_middle": 1334144,
+      "seed": 1,
+      "variant": "tf_d128_l4_h4",
+      "wiki_bigram": 0.1911808510638298,
+      "seq_len": 48,
+      "max_windows": 2000
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 48,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 10,
+    "include_large_tf": false,
+    "fixed_cs": "256,16",
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_nplus1_middle_scale.json",
+    "device": "cpu"
+  },
+  "elapsed": 266.5507686138153
+}

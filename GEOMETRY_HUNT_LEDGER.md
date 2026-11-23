@@ -215,6 +215,7 @@ Ledger IDs: ...
 | 2026-11-22 | Proj auto gen1–3 | ARCH | **STOP proj-invent** | MSE hurts; residual preserves; no unseen; compose+attn is seen ceiling |
 | 2026-11-22 | Emb↔Idea↔Emb L1–3 | ENCODER | **SEAMLESS_BRIDGE** | Spawn/unused invent emb cos=1; compose canonical; token invent still separate |
 | 2026-11-22 | N+1 loops 1–3 | DYNAMICS | **MIDDLE_BOTTLENECK** | Teacher tok\|compose ~0.88; Wiki next-addr ~0.13; residual compose fails Wiki |
+| 2026-11-22 | N+1 reverify + middle scale | DYNAMICS | **VERIFIED + NO_GAIN** | Fresh seeds confirm teacher/addr/pipe; scale-up TF/GRU no addr lift |
 
 ### D5. Architecture / geom-match (added)
 

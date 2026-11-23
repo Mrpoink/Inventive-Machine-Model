@@ -37,4 +37,16 @@ Same wall as old dynamics: geometric Δ-compose fits synthetic geometry, not Wik
 | n+1 **idea/address/compose** on Wiki | **Bottleneck** (~0.13 discrete; continuous worse) |
 | Full pipeline invent | Blocked on middle, not decoder/geometry bridge |
 
-**Do next (not done here):** scale the **middle** (longer context, bigger Transformer AR over addresses/compose). Don’t reopen projection-\(g\) invent.
+## Middle scale-up (follow-on)
+**`MIDDLE_SCALE_NO_GAIN`** — seq 48, 2k windows, 10 epochs, 2 seeds.
+
+| Variant | Wiki addr | Teacher | Pipe |
+|---------|-----------|---------|------|
+| gru128 baseline | 0.133 | 0.876 | 0.128 |
+| gru256 | 0.134 | 0.879 | 0.128 |
+| tf d128×4 | **0.138** | 0.880 | 0.134 |
+
+Bigger/longer middle does **not** move next-address off ~0.13. Bottleneck is not just model size at this scale.
+
+## Reverify
+See `VERIFY_NPLUS1.md` — claims 1,2,3,5 **VERIFIED** on fresh seeds; claim 4 strict threshold miss (det 0.678 vs 0.70) with same qualitative story.
