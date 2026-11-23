@@ -1,21 +1,39 @@
 # Independent reverify of N+1 claims
 
-**Method:** Fresh seed base `999` (not the original 0/1). Local Python only — no external APIs.  
-Harness: `python/verify_nplus1_claims.py` → `public/data/verify_nplus1_claims.json`  
-Also requested: Cursor **Claude Opus** adversarial subagent on the same claims.
+Two independent local re-runs (no external APIs / no billed models beyond Cursor):
 
-## Verdicts (fresh run)
+1. **Parent harness** — `python/verify_nplus1_claims.py`, seeds 999/1000  
+2. **Claude Opus adversarial harness** — `python/verify_nplus1_claims_opus.py`, seeds 999–1004 + original scripts seeds 0/1  
 
-| # | Claim | Verdict | Measured |
-|---|--------|---------|----------|
-| 1 | Wiki teacher tok\|compose ≥ 0.80 | **VERIFIED** | **0.862** |
-| 2 | Wiki next-addr ~0.10–0.20 (not ≥0.40) | **VERIFIED** | **0.125** |
-| 3 | Pipe ≈ addr ≪ teacher | **VERIFIED** | pipe **0.122** / addr **0.125** / teacher **0.862** |
-| 4 | Residual: det≥0.70 & Wiki≤0.05 | **NOT VERIFIED** (strict) | det **0.678**, wiki **0.046** |
-| 5 | Unseen invent ≈ 0 | **VERIFIED** | **0.0** |
+Artifacts: `public/data/verify_nplus1_claims.json`, `verify_nplus1_opus_summary.json`, `verify_nplus1_opus_full.json`
 
-Claim 4 fails only the 0.70 bar (0.678 mean across seeds; seed 999 was 0.725). Direction still holds: residual next-compose works on `det_nn`, fails on Wiki.
+## Opus verdicts (authoritative)
 
-## Trustworthiness of prior N+1 conclusions
+| # | Claim | Verdict |
+|---|--------|---------|
+| 1 | Wiki teacher tok\|compose ≥ 0.80 | **VERIFIED** (seed-fragile; mean ~0.83) |
+| 2 | Wiki next-addr ~0.10–0.20, not ≥0.40 | **VERIFIED** (mean ~0.15) |
+| 3 | Pipe ≈ addr ≪ teacher | **VERIFIED** (wrong-addr → token acc = 0) |
+| 4 | Residual: det≥0.70 & Wiki≤0.05 | **INCONCLUSIVE** (det OK; Wiki straddles 0.05) |
+| 5 | Unseen invent ≈ 0 | **VERIFIED** (**by construction** of holdout mask) |
 
-**Trustworthy:** teacher strong (~0.86–0.88), middle next-address is the bottleneck (~0.12–0.13), pipeline tracks address not teacher, invent remains 0 under holdout masking.
+## Bugs Opus found (real)
+
+1. **Holdout leak into Loop2 MSE / Loop3 address CE** (Loop1 was masked). Fixing barely moves headlines; hurts “unseen addr” on det_nn.
+2. **Loop3 teacher drawer mask uses gold next address** → “0.89 drawer teacher” is mostly the mask (unmasked ~0.41–0.43).
+3. Original scripts **do not seed torch / DataLoader** → prior JSON not bit-reproducible.
+4. Doc was **wrong** that weak det_nn discrete addr (~0.17) is geometry mismatch — it’s **undertraining** (reaches ~0.67–0.80 at 32 epochs).
+
+## What still stands vs what’s overstated
+
+| Prior slogan | After Opus |
+|--------------|------------|
+| Teacher strong (~0.88) | Numbers OK, but **near-tautological**: gold-address drawer lookup **beats** the trained teacher |
+| Middle is the bottleneck | Numerically true; middle **collapses to train-mode address** (~99% of preds) and loses to a count bigram |
+| Residual fails Wiki | Qualitatively robust; strict ≤0.05 bound is seed-fragile |
+| Invent = 0 | True **because we never train holdout targets** — not evidence about invention |
+| Scale middle → lift addr | **MIDDLE_SCALE_NO_GAIN** (~0.13→0.14); matches collapse diagnosis |
+
+## Middle scale-up (this session)
+
+`experiment_nplus1_middle_scale.py`: gru128 / gru256 / tf×4 → Wiki addr **0.133 / 0.134 / 0.138**. No real gain.

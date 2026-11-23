@@ -11,7 +11,7 @@
 | Token \| **predicted** address | **0.13** |
 | Unseen token | 0 |
 
-`det_nn` address also weak (~0.17) with discrete CE (addresses not same as emb-NN walks).
+`det_nn` address looked weak (~0.17) at 8–12 epochs — **undertraining**, not geometry mismatch (Opus: ~0.67–0.80 at 32 epochs).
 
 ## Loop 2 — Continuous next-compose residual + catalog NN
 **`N2_NO_GAIN` on Wiki** (but **works on det_nn**)
@@ -48,5 +48,6 @@ Same wall as old dynamics: geometric Δ-compose fits synthetic geometry, not Wik
 
 Bigger/longer middle does **not** move next-address off ~0.13. Bottleneck is not just model size at this scale.
 
-## Reverify
-See `VERIFY_NPLUS1.md` — claims 1,2,3,5 **VERIFIED** on fresh seeds; claim 4 strict threshold miss (det 0.678 vs 0.70) with same qualitative story.
+## Reverify (Opus + parent)
+See `VERIFY_NPLUS1.md`. Headlines reproduce; interpretations partly overstated:
+middle ≈ constant address predictor; teacher ≈ lattice drawer ID; invent=0 by holdout construction.

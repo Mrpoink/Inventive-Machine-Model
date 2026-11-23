@@ -1,0 +1,590 @@
+{
+  "title": "Adversarial re-verify of N+1 loops (fresh seeds)",
+  "seed_base": 999,
+  "commit": "8b96c5c8e760897dd4d824e7aa08b219b88673d1",
+  "torch": "2.15.0+cpu",
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "n_det_seq": 1000,
+    "max_windows": 1500,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 8,
+    "probe_epochs": 32,
+    "fixed_cs": "256,16",
+    "threads": 1,
+    "out": "/tmp/verify-this/nplus1-claims/treatment/opus_verify_nplus1.json"
+  },
+  "claims": {
+    "C1_wiki_teacher_tok_ge_0.80": {
+      "per_seed": [
+        0.8710362504577078,
+        0.8702496888042762
+      ],
+      "mean": 0.8706429696309921,
+      "pass": true
+    },
+    "C2_wiki_addr_roughly_0.10_0.20_and_lt_0.40": {
+      "per_seed": [
+        0.12347125595020139,
+        0.12499084718459398
+      ],
+      "mean": 0.1242310515673977,
+      "pass_band_0.08_0.22": true,
+      "pass_lt_0.40": true,
+      "probe_middle_best_eval_addr_wiki": [
+        0.14119370194068107,
+        0.1340704400673647
+      ],
+      "probe_middle_best_eval_addr_det_nn": [
+        0.802073837739289,
+        0.6694612117147328
+      ]
+    },
+    "C3_wiki_pipe_approx_addr_not_teacher": {
+      "pipe": [
+        0.12347125595020139,
+        0.1197188255107271
+      ],
+      "addr": [
+        0.12347125595020139,
+        0.12499084718459398
+      ],
+      "teacher": [
+        0.8710362504577078,
+        0.8702496888042762
+      ],
+      "abs_pipe_minus_addr": [
+        0.0,
+        0.005272021673866881
+      ],
+      "teacher_minus_pipe": [
+        0.7475649945075065,
+        0.7505308632935491
+      ],
+      "pass": true
+    },
+    "C4_loop2_det_ge_0.70_wiki_le_0.05": {
+      "det_orig": [
+        0.8567684594348223,
+        0.8226022803487593
+      ],
+      "det_fixed": [
+        0.8592752962625342,
+        0.831544824502571
+      ],
+      "wiki_orig": [
+        0.032954961552544855,
+        0.06604671596983232
+      ],
+      "wiki_fixed": [
+        0.03441962651043574,
+        0.07087940250421029
+      ],
+      "pass_orig": false,
+      "pass_fixed": false
+    },
+    "C5_unseen_tok_le_0.01": {
+      "values": {
+        "det_nn/loop1/tok_teacher_unseen": [
+          0.0,
+          0.0
+        ],
+        "det_nn/loop1/tok_pipe_unseen": [
+          0.0,
+          0.0
+        ],
+        "wiki/loop1/tok_teacher_unseen": [
+          0.0,
+          0.0
+        ],
+        "wiki/loop1/tok_pipe_unseen": [
+          0.0,
+          0.0
+        ],
+        "det_nn/loop2_orig/tok_pipe_unseen": [
+          0.0,
+          0.0
+        ],
+        "det_nn/loop2_fixed/tok_pipe_unseen": [
+          0.0,
+          0.0
+        ],
+        "wiki/loop2_orig/tok_pipe_unseen": [
+          0.0,
+          0.0
+        ],
+        "wiki/loop2_fixed/tok_pipe_unseen": [
+          0.0,
+          0.0
+        ],
+        "wiki/loop3_orig/tok_pipe_drawer_unseen": [
+          0.0,
+          0.0
+        ],
+        "wiki/loop3_fixed/tok_pipe_drawer_unseen": [
+          0.0,
+          0.0
+        ]
+      },
+      "pass": true,
+      "extra_loop3_teacher_drawer_unseen_orig": [
+        0.6474576271186441,
+        0.552901023890785
+      ],
+      "extra_loop3_teacher_drawer_unseen_fixed": [
+        0.6474576271186441,
+        0.552901023890785
+      ]
+    }
+  },
+  "runs": [
+    {
+      "seed": 999,
+      "world": "det_nn",
+      "lattice": {
+        "peel": "idea_first",
+        "n_addr": 4096,
+        "n_used_addr": 793,
+        "vocab_in_singleton_drawer_frac": 0.661,
+        "catalog_row_equals_compose": true,
+        "n_holdout": 50
+      },
+      "baselines": {
+        "addr_unigram_seen": 0.03167730173199635,
+        "addr_bigram_seen": 0.9347082953509571,
+        "addr_repeat_current_seen": 0.2234503190519599,
+        "tok_unigram_seen": 0.004899726526891523,
+        "tok_bigram_seen": 0.9669553327256153,
+        "tok_repeat_current_seen": 0.0,
+        "drawer_lookup_given_gold_addr_seen": 0.8451458523245214,
+        "gold_addr_singleton_frac_seen": 0.5292844120328167,
+        "eval_bigram_pair_in_train_frac": 0.968494623655914,
+        "eval_window_exact_dup_frac": 0.52,
+        "eval_window_half_overlap_frac": 0.5966666666666667
+      },
+      "loop1": {
+        "addr_seen": 0.0771422060164084,
+        "addr_unseen": 0.0,
+        "tok_teacher_seen": 0.5432999088422972,
+        "tok_teacher_unseen": 0.0,
+        "tok_pipe_seen": 0.16795806745670008,
+        "tok_pipe_unseen": 0.0,
+        "tok_pipe_seen_when_addr_hit": 0.3604135893648449,
+        "tok_pipe_seen_when_addr_miss": 0.15187060130880356,
+        "frac_seen_gold_in_multi_drawer": 0.4707155879671832,
+        "tok_teacher_seen_multi_drawer": 0.5168240135560397,
+        "drawer_lookup_seen_multi_drawer": 0.6710239651416122,
+        "teacher_emits_holdout_rate": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "n_eval_seen": 8776,
+        "n_eval_unseen": 524,
+        "causal_maxdiff_past": 0.0,
+        "causal_maxdiff_future": 28.65860939025879
+      },
+      "loop2_orig": {
+        "addr_seen": 0.8567684594348223,
+        "addr_unseen": 0.8740458015267175,
+        "addr_seen_nn_used_addrs_only": 0.8649726526891522,
+        "addr_seen_identity": 0.2234503190519599,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.05967741935483871,
+        "tok_teacher_seen": 0.5609617137648131,
+        "tok_pipe_seen": 0.5376025524156791,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.000674999610055238
+      },
+      "loop2_fixed": {
+        "addr_seen": 0.8592752962625342,
+        "addr_unseen": 0.7309160305343512,
+        "addr_seen_nn_used_addrs_only": 0.8633773928896992,
+        "addr_seen_identity": 0.2234503190519599,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.06720430107526881,
+        "tok_teacher_seen": 0.5609617137648131,
+        "tok_pipe_seen": 0.528714676390155,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.0007022657664492726
+      },
+      "probe_addr_middle": [
+        {
+          "epoch": 8,
+          "eval_seen": 0.0771422060164084,
+          "train_seen": 0.09653465346534654
+        },
+        {
+          "epoch": 16,
+          "eval_seen": 0.32087511394712853,
+          "train_seen": 0.38323659952202116
+        },
+        {
+          "epoch": 32,
+          "eval_seen": 0.802073837739289,
+          "train_seen": 0.8874189143052236
+        }
+      ],
+      "elapsed": 78.15948152542114
+    },
+    {
+      "seed": 999,
+      "world": "wiki",
+      "lattice": {
+        "peel": "idea_first",
+        "n_addr": 4096,
+        "n_used_addr": 793,
+        "vocab_in_singleton_drawer_frac": 0.661,
+        "catalog_row_equals_compose": true,
+        "n_holdout": 50
+      },
+      "baselines": {
+        "addr_unigram_seen": 0.1233247894544123,
+        "addr_bigram_seen": 0.16968143537165872,
+        "addr_repeat_current_seen": 0.011937019406810693,
+        "tok_unigram_seen": 0.1233247894544123,
+        "tok_bigram_seen": 0.17283046503112412,
+        "tok_repeat_current_seen": 0.008861222995239839,
+        "drawer_lookup_given_gold_addr_seen": 0.8930062248260711,
+        "gold_addr_singleton_frac_seen": 0.6243866715488832,
+        "eval_bigram_pair_in_train_frac": 0.6567025089605735,
+        "eval_window_exact_dup_frac": 0.0,
+        "eval_window_half_overlap_frac": 0.022222222222222223,
+        "wiki_bigram_in_sample_from_tokens_to_windows": 0.19776344086021505
+      },
+      "loop1": {
+        "addr_seen": 0.12347125595020139,
+        "addr_unseen": 0.0,
+        "tok_teacher_seen": 0.8710362504577078,
+        "tok_teacher_unseen": 0.0,
+        "tok_pipe_seen": 0.12347125595020139,
+        "tok_pipe_unseen": 0.0,
+        "tok_pipe_seen_when_addr_hit": 1.0,
+        "tok_pipe_seen_when_addr_miss": 0.0,
+        "frac_seen_gold_in_multi_drawer": 0.37561332845111683,
+        "tok_teacher_seen_multi_drawer": 0.7022811464223045,
+        "drawer_lookup_seen_multi_drawer": 0.7151491518814583,
+        "teacher_emits_holdout_rate": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "n_eval_seen": 13655,
+        "n_eval_unseen": 295,
+        "causal_maxdiff_past": 0.0,
+        "causal_maxdiff_future": 69.05731201171875
+      },
+      "loop2_orig": {
+        "addr_seen": 0.032954961552544855,
+        "addr_unseen": 0.0,
+        "addr_seen_nn_used_addrs_only": 0.0380080556572684,
+        "addr_seen_identity": 0.011937019406810693,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.06767025089605735,
+        "tok_teacher_seen": 0.8696448187477115,
+        "tok_pipe_seen": 0.01779567923837422,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.004992272704839706
+      },
+      "loop2_fixed": {
+        "addr_seen": 0.03441962651043574,
+        "addr_unseen": 0.0,
+        "addr_seen_nn_used_addrs_only": 0.037934822409373854,
+        "addr_seen_identity": 0.011937019406810693,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.05139784946236559,
+        "tok_teacher_seen": 0.8696448187477115,
+        "tok_pipe_seen": 0.01830831197363603,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.004996202886104584
+      },
+      "loop3_orig": {
+        "addr_seen": 0.12347125595020139,
+        "addr_unseen": 0.0,
+        "tok_teacher_drawer_seen": 0.8965946539729037,
+        "tok_teacher_drawer_unseen": 0.6474576271186441,
+        "tok_teacher_nomask_seen": 0.41413401684364703,
+        "tok_teacher_nomask_unseen": 0.0,
+        "tok_pipe_drawer_seen": 0.12347125595020139,
+        "tok_pipe_drawer_unseen": 0.0,
+        "frac_unseen_gold_in_singleton_drawer": 0.6474576271186441,
+        "teacher_drawer_emits_holdout_rate": 0.013691756272401434,
+        "pipe_drawer_emits_holdout_rate": 0.0
+      },
+      "loop3_fixed": {
+        "addr_seen": 0.12347125595020139,
+        "addr_unseen": 0.0,
+        "tok_teacher_drawer_seen": 0.8965946539729037,
+        "tok_teacher_drawer_unseen": 0.6474576271186441,
+        "tok_teacher_nomask_seen": 0.41413401684364703,
+        "tok_teacher_nomask_unseen": 0.0,
+        "tok_pipe_drawer_seen": 0.12347125595020139,
+        "tok_pipe_drawer_unseen": 0.0,
+        "frac_unseen_gold_in_singleton_drawer": 0.6474576271186441,
+        "teacher_drawer_emits_holdout_rate": 0.013691756272401434,
+        "pipe_drawer_emits_holdout_rate": 0.0
+      },
+      "probe_tok_lm": [
+        {
+          "epoch": 8,
+          "eval_seen": 0.13101428048333943,
+          "train_seen": 0.12055222286136905
+        },
+        {
+          "epoch": 16,
+          "eval_seen": 0.13797143903332112,
+          "train_seen": 0.1291807050702605
+        },
+        {
+          "epoch": 32,
+          "eval_seen": 0.14653972903698279,
+          "train_seen": 0.14232886843619033
+        }
+      ],
+      "probe_addr_middle": [
+        {
+          "epoch": 8,
+          "eval_seen": 0.12347125595020139,
+          "train_seen": 0.11521078149396007
+        },
+        {
+          "epoch": 16,
+          "eval_seen": 0.13504210911753936,
+          "train_seen": 0.127208480565371
+        },
+        {
+          "epoch": 32,
+          "eval_seen": 0.14119370194068107,
+          "train_seen": 0.13287862601692826
+        }
+      ],
+      "elapsed": 198.41828536987305
+    },
+    {
+      "seed": 1000,
+      "world": "det_nn",
+      "lattice": {
+        "peel": "slot_first",
+        "n_addr": 4096,
+        "n_used_addr": 812,
+        "vocab_in_singleton_drawer_frac": 0.688,
+        "catalog_row_equals_compose": true,
+        "n_holdout": 50
+      },
+      "baselines": {
+        "addr_unigram_seen": 0.023362396601833223,
+        "addr_bigram_seen": 0.9142633579253298,
+        "addr_repeat_current_seen": 0.3536776212832551,
+        "tok_unigram_seen": 0.011737089201877934,
+        "tok_bigram_seen": 0.9347194276771742,
+        "tok_repeat_current_seen": 0.0,
+        "drawer_lookup_given_gold_addr_seen": 0.7920858484238766,
+        "gold_addr_singleton_frac_seen": 0.4255533199195171,
+        "eval_bigram_pair_in_train_frac": 0.9352688172043011,
+        "eval_window_exact_dup_frac": 0.5233333333333333,
+        "eval_window_half_overlap_frac": 0.6266666666666667
+      },
+      "loop1": {
+        "addr_seen": 0.1412921976302258,
+        "addr_unseen": 0.0,
+        "tok_teacher_seen": 0.4922870556673374,
+        "tok_teacher_unseen": 0.0,
+        "tok_pipe_seen": 0.17572099262240107,
+        "tok_pipe_unseen": 0.0,
+        "tok_pipe_seen_when_addr_hit": 0.4129746835443038,
+        "tok_pipe_seen_when_addr_miss": 0.1366831554282739,
+        "frac_seen_gold_in_multi_drawer": 0.5744466800804829,
+        "tok_teacher_seen_multi_drawer": 0.5096322241681261,
+        "drawer_lookup_seen_multi_drawer": 0.6380618797431407,
+        "teacher_emits_holdout_rate": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "n_eval_seen": 8946,
+        "n_eval_unseen": 354,
+        "causal_maxdiff_past": 0.0,
+        "causal_maxdiff_future": 24.058685302734375
+      },
+      "loop2_orig": {
+        "addr_seen": 0.8226022803487593,
+        "addr_unseen": 0.788135593220339,
+        "addr_seen_nn_used_addrs_only": 0.8442879499217527,
+        "addr_seen_identity": 0.3536776212832551,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.05096774193548387,
+        "tok_teacher_seen": 0.4846858931365974,
+        "tok_pipe_seen": 0.4489157165213503,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.0006145522347651422
+      },
+      "loop2_fixed": {
+        "addr_seen": 0.831544824502571,
+        "addr_unseen": 0.8107344632768362,
+        "addr_seen_nn_used_addrs_only": 0.8596020567851553,
+        "addr_seen_identity": 0.3536776212832551,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.048709677419354835,
+        "tok_teacher_seen": 0.4846858931365974,
+        "tok_pipe_seen": 0.4461211714732842,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.0006303199916146696
+      },
+      "probe_addr_middle": [
+        {
+          "epoch": 8,
+          "eval_seen": 0.1412921976302258,
+          "train_seen": 0.1816132264529058
+        },
+        {
+          "epoch": 16,
+          "eval_seen": 0.2917505030181087,
+          "train_seen": 0.3446058784235137
+        },
+        {
+          "epoch": 32,
+          "eval_seen": 0.6694612117147328,
+          "train_seen": 0.7557615230460922
+        }
+      ],
+      "elapsed": 78.39854526519775
+    },
+    {
+      "seed": 1000,
+      "world": "wiki",
+      "lattice": {
+        "peel": "slot_first",
+        "n_addr": 4096,
+        "n_used_addr": 812,
+        "vocab_in_singleton_drawer_frac": 0.688,
+        "catalog_row_equals_compose": true,
+        "n_holdout": 50
+      },
+      "baselines": {
+        "addr_unigram_seen": 0.12499084718459398,
+        "addr_bigram_seen": 0.1748553855165849,
+        "addr_repeat_current_seen": 0.01230138390568939,
+        "tok_unigram_seen": 0.1197188255107271,
+        "tok_bigram_seen": 0.17309804495862927,
+        "tok_repeat_current_seen": 0.008786702789778136,
+        "drawer_lookup_given_gold_addr_seen": 0.9023211539869664,
+        "gold_addr_singleton_frac_seen": 0.46218056674232993,
+        "eval_bigram_pair_in_train_frac": 0.6341218637992831,
+        "eval_window_exact_dup_frac": 0.0,
+        "eval_window_half_overlap_frac": 0.015555555555555555,
+        "wiki_bigram_in_sample_from_tokens_to_windows": 0.19963440860215054
+      },
+      "loop1": {
+        "addr_seen": 0.12499084718459398,
+        "addr_unseen": 0.0,
+        "tok_teacher_seen": 0.8702496888042762,
+        "tok_teacher_unseen": 0.0,
+        "tok_pipe_seen": 0.1197188255107271,
+        "tok_pipe_unseen": 0.0,
+        "tok_pipe_seen_when_addr_hit": 0.9578207381370826,
+        "tok_pipe_seen_when_addr_miss": 0.0,
+        "frac_seen_gold_in_multi_drawer": 0.53781943325767,
+        "tok_teacher_seen_multi_drawer": 0.7963240299523485,
+        "drawer_lookup_seen_multi_drawer": 0.8183798502382573,
+        "teacher_emits_holdout_rate": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "n_eval_seen": 13657,
+        "n_eval_unseen": 293,
+        "causal_maxdiff_past": 0.0,
+        "causal_maxdiff_future": 64.57218933105469
+      },
+      "loop2_orig": {
+        "addr_seen": 0.06604671596983232,
+        "addr_unseen": 0.0,
+        "addr_seen_nn_used_addrs_only": 0.06751116643479535,
+        "addr_seen_identity": 0.01230138390568939,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.044587813620071685,
+        "tok_teacher_seen": 0.859046642747309,
+        "tok_pipe_seen": 0.014058724463645016,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.004937072284519672
+      },
+      "loop2_fixed": {
+        "addr_seen": 0.07087940250421029,
+        "addr_unseen": 0.0,
+        "addr_seen_nn_used_addrs_only": 0.07234385296917331,
+        "addr_seen_identity": 0.01230138390568939,
+        "identity_snaps_to_current_addr_frac": 1.0,
+        "pred_addr_is_unused_frac": 0.03777777777777778,
+        "tok_teacher_seen": 0.859046642747309,
+        "tok_pipe_seen": 0.015303507358863586,
+        "tok_pipe_unseen": 0.0,
+        "pipe_emits_holdout_rate": 0.0,
+        "compose_mse": 0.004937904421240091
+      },
+      "loop3_orig": {
+        "addr_seen": 0.12506406970784215,
+        "addr_unseen": 0.0,
+        "tok_teacher_drawer_seen": 0.8995386981035366,
+        "tok_teacher_drawer_unseen": 0.552901023890785,
+        "tok_teacher_nomask_seen": 0.4280588709086915,
+        "tok_teacher_nomask_unseen": 0.0,
+        "tok_pipe_drawer_seen": 0.11979204803397525,
+        "tok_pipe_drawer_unseen": 0.0,
+        "frac_unseen_gold_in_singleton_drawer": 0.5290102389078498,
+        "teacher_drawer_emits_holdout_rate": 0.012114695340501792,
+        "pipe_drawer_emits_holdout_rate": 0.0
+      },
+      "loop3_fixed": {
+        "addr_seen": 0.12499084718459398,
+        "addr_unseen": 0.0,
+        "tok_teacher_drawer_seen": 0.8995386981035366,
+        "tok_teacher_drawer_unseen": 0.552901023890785,
+        "tok_teacher_nomask_seen": 0.4280588709086915,
+        "tok_teacher_nomask_unseen": 0.0,
+        "tok_pipe_drawer_seen": 0.1197188255107271,
+        "tok_pipe_drawer_unseen": 0.0,
+        "frac_unseen_gold_in_singleton_drawer": 0.5290102389078498,
+        "teacher_drawer_emits_holdout_rate": 0.012114695340501792,
+        "pipe_drawer_emits_holdout_rate": 0.0
+      },
+      "probe_tok_lm": [
+        {
+          "epoch": 8,
+          "eval_seen": 0.12140294354543457,
+          "train_seen": 0.12783437397305292
+        },
+        {
+          "epoch": 16,
+          "eval_seen": 0.12726074540528667,
+          "train_seen": 0.13416036805783765
+        },
+        {
+          "epoch": 32,
+          "eval_seen": 0.13612067071831296,
+          "train_seen": 0.1459907985540585
+        }
+      ],
+      "probe_addr_middle": [
+        {
+          "epoch": 8,
+          "eval_seen": 0.12499084718459398,
+          "train_seen": 0.12898455471574105
+        },
+        {
+          "epoch": 16,
+          "eval_seen": 0.13070220399794977,
+          "train_seen": 0.13440683535984227
+        },
+        {
+          "epoch": 32,
+          "eval_seen": 0.1340704400673647,
+          "train_seen": 0.140732829444627
+        }
+      ],
+      "elapsed": 205.58263492584229
+    }
+  ],
+  "elapsed": 630.8474156856537
+}
