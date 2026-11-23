@@ -211,6 +211,7 @@ Ledger IDs: ...
 | 2026-11-22 | Idea pipeline | ARCH | PIPELINE_ENCODER_WEAK | Wiki tok\|idea **seen~0.46** unseen=0; E1 weak; not inverse |
 | 2026-11-22 | Geom match battery | MAP | GEOM_MATCH_WEAK | 8 techniques; S0 still ~0.01 |
 | 2026-11-22 | Encoder geometry hunt | ENCODER | **ENCODER_GEOM_PASS** | E1a=1.0; cos~0.97 at peel 512×16; token-E1 was wrong bar |
+| 2026-11-22 | Joint g + attn decoder | ARCH | **G_JOINT_SEEN_WIN** | Friday: compose/g ≫ free_emb (0.89 vs 0.55); unseen=0 |
 
 ### D5. Architecture / geom-match (added)
 
