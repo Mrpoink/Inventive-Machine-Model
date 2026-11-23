@@ -1,0 +1,76 @@
+{
+  "title": "Learned projection gen1 (ortho linear, real GloVe+peel)",
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 30,
+    "fixed_cs": "256,16",
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_learned_projection.json",
+    "device": "cpu"
+  },
+  "verdict": {
+    "generation": 1,
+    "overall": "PROJ_GEN1_DONE",
+    "identity_s0_seen": 0.010447071118233835,
+    "learned_s0_seen": 0.009290650089793332,
+    "learned_s0_unseen": 0.0012254901960784314,
+    "learned_recover_token_seen": 0.041578947368421056,
+    "s0_improved": false,
+    "next_hypothesis": "residual MLP + InfoNCE contrastive compose\u2194emb; keep holdout-masked train; track s0_seen and s0_unseen"
+  },
+  "runs": [
+    {
+      "recover_token_seen": 0.46210526315789474,
+      "recover_token_unseen": 0.5,
+      "recover_addr_seen": 0.6263157894736842,
+      "recover_addr_unseen": 0.74,
+      "s0_seen": 0.0031882145998240984,
+      "s0_unseen": 0.0024509803921568627,
+      "s0_all": 0.003172043010752688,
+      "seed": 0,
+      "method": "identity_compose"
+    },
+    {
+      "recover_token_seen": 0.037894736842105266,
+      "recover_token_unseen": 0.04,
+      "recover_addr_seen": 0.09473684210526316,
+      "recover_addr_unseen": 0.14,
+      "s0_seen": 0.013412489006156552,
+      "s0_unseen": 0.0024509803921568627,
+      "s0_all": 0.013172043010752688,
+      "seed": 0,
+      "method": "ortho_linear_mse"
+    },
+    {
+      "recover_token_seen": 0.44105263157894736,
+      "recover_token_unseen": 0.5,
+      "recover_addr_seen": 0.5978947368421053,
+      "recover_addr_unseen": 0.66,
+      "s0_seen": 0.01770592763664357,
+      "s0_unseen": 0.004830917874396135,
+      "s0_all": 0.017419354838709676,
+      "seed": 1,
+      "method": "identity_compose"
+    },
+    {
+      "recover_token_seen": 0.045263157894736845,
+      "recover_token_unseen": 0.06,
+      "recover_addr_seen": 0.0968421052631579,
+      "recover_addr_unseen": 0.12,
+      "s0_seen": 0.005168811173430111,
+      "s0_unseen": 0.0,
+      "s0_all": 0.005053763440860215,
+      "seed": 1,
+      "method": "ortho_linear_mse"
+    }
+  ],
+  "elapsed_seconds": 38.00654411315918
+}

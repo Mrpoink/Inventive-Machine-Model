@@ -1,0 +1,89 @@
+{
+  "title": "Learned projection gen2 (residual + InfoNCE)",
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 30,
+    "fixed_cs": "256,16",
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_learned_projection_v2.json",
+    "device": "cpu"
+  },
+  "verdict": {
+    "generation": 2,
+    "overall": "PROJ_GEN2_PRESERVE_NO_S0",
+    "applied_from_gen1": {
+      "generation": 1,
+      "overall": "PROJ_GEN1_DONE",
+      "identity_s0_seen": 0.010447071118233835,
+      "learned_s0_seen": 0.009290650089793332,
+      "learned_s0_unseen": 0.0012254901960784314,
+      "learned_recover_token_seen": 0.041578947368421056,
+      "s0_improved": false,
+      "next_hypothesis": "residual MLP + InfoNCE contrastive compose\u2194emb; keep holdout-masked train; track s0_seen and s0_unseen"
+    },
+    "identity_s0_seen": 0.010447071118233835,
+    "identity_recover_token_seen": 0.4515789473684211,
+    "residual_s0_seen": 0.009649908654254904,
+    "residual_s0_unseen": 0.010993890309747088,
+    "residual_recover_token_seen": 0.47684210526315784,
+    "mean_alpha": 0.13869254291057587,
+    "next_hypothesis": "Stop open-NN s0 via g(compose); instead joint attention decoder with residual g (Friday win) + explicit new-cabinet spawn probe for invent"
+  },
+  "runs": [
+    {
+      "recover_token_seen": 0.46210526315789474,
+      "recover_token_unseen": 0.5,
+      "recover_addr_seen": 0.6263157894736842,
+      "recover_addr_unseen": 0.74,
+      "s0_seen": 0.0031882145998240984,
+      "s0_unseen": 0.0024509803921568627,
+      "s0_all": 0.003172043010752688,
+      "seed": 0,
+      "method": "identity_compose"
+    },
+    {
+      "recover_token_seen": 0.4652631578947368,
+      "recover_token_unseen": 0.32,
+      "recover_addr_seen": 0.6147368421052631,
+      "recover_addr_unseen": 0.58,
+      "s0_seen": 0.0022537379067722077,
+      "s0_unseen": 0.01715686274509804,
+      "s0_all": 0.0025806451612903226,
+      "seed": 0,
+      "method": "residual_infonce",
+      "alpha": 0.13867628574371338
+    },
+    {
+      "recover_token_seen": 0.44105263157894736,
+      "recover_token_unseen": 0.5,
+      "recover_addr_seen": 0.5978947368421053,
+      "recover_addr_unseen": 0.66,
+      "s0_seen": 0.01770592763664357,
+      "s0_unseen": 0.004830917874396135,
+      "s0_all": 0.017419354838709676,
+      "seed": 1,
+      "method": "identity_compose"
+    },
+    {
+      "recover_token_seen": 0.4884210526315789,
+      "recover_token_unseen": 0.44,
+      "recover_addr_seen": 0.6347368421052632,
+      "recover_addr_unseen": 0.58,
+      "s0_seen": 0.0170460794017376,
+      "s0_unseen": 0.004830917874396135,
+      "s0_all": 0.016774193548387096,
+      "seed": 1,
+      "method": "residual_infonce",
+      "alpha": 0.13870880007743835
+    }
+  ],
+  "elapsed_seconds": 38.08006048202515
+}

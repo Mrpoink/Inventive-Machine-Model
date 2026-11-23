@@ -1,0 +1,76 @@
+{
+  "title": "Learned projection gen3 (residual g + attn decoder)",
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 12,
+    "fixed_cs": "256,16",
+    "n_layers": 2,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_learned_projection_v3.json",
+    "device": "cpu"
+  },
+  "verdict": {
+    "generation": 3,
+    "overall": "PROJ_GEN3_RESIDUAL_PARITY",
+    "compose_raw_decoder_seen": 0.8804709559241866,
+    "residual_g_decoder_seen": 0.8749529129290642,
+    "best_decoder_unseen": 0.0,
+    "compose_raw_s0_seen": 0.009029849488577341,
+    "residual_g_s0_seen": 0.0011529894921916916,
+    "lessons_applied": [
+      "gen1: avoid hard MSE projection",
+      "gen2: residual preserves recover; open-NN s0 stays dead",
+      "Friday: joint attn+compose for seen"
+    ],
+    "stop_rule": "Open-NN invent via g(compose) exhausted; residual\u2260invent. Next research should be idea-level dynamics/spawn, not more g-projections."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "method": "compose_raw",
+      "decoder_acc_seen": 0.860069196551156,
+      "decoder_acc_unseen": 0.0,
+      "s0_seen": 0.0029655664781152178,
+      "s0_unseen": 0.0025575447570332483,
+      "recover_token_seen": 0.46210526315789474
+    },
+    {
+      "seed": 0,
+      "method": "residual_g",
+      "decoder_acc_seen": 0.8534241309242682,
+      "decoder_acc_unseen": 0.0,
+      "s0_seen": 0.0012631116480861112,
+      "s0_unseen": 0.0,
+      "recover_token_seen": 0.05789473684210526,
+      "alpha": 0.5120486617088318
+    },
+    {
+      "seed": 1,
+      "method": "compose_raw",
+      "decoder_acc_seen": 0.9008727152972172,
+      "decoder_acc_unseen": 0.0,
+      "s0_seen": 0.015094132499039464,
+      "s0_unseen": 0.013123359580052493,
+      "recover_token_seen": 0.44105263157894736
+    },
+    {
+      "seed": 1,
+      "method": "residual_g",
+      "decoder_acc_seen": 0.8964816949338602,
+      "decoder_acc_unseen": 0.0,
+      "s0_seen": 0.001042867336297272,
+      "s0_unseen": 0.0,
+      "recover_token_seen": 0.04,
+      "alpha": 0.5644882321357727
+    }
+  ],
+  "elapsed_seconds": 70.84056663513184
+}
