@@ -109,6 +109,8 @@ def main() -> None:
 
     runs = []
     for seed in range(args.n_seeds):
+        torch.manual_seed(seed)
+        np.random.seed(seed)
         holdout = choose_type_holdout(len(words), args.holdout_frac, seed)
         cb = IdeaPositionCodebook(ni, ns).fit(emb, seed=seed, peel="auto")
         enc = cb.encode(emb)
@@ -153,6 +155,7 @@ def main() -> None:
         opt = torch.optim.AdamW(
             list(middle.parameters()) + list(dec.parameters()), lr=2e-3, weight_decay=1e-4
         )
+        g = torch.Generator().manual_seed(seed + 101)
         loader = DataLoader(
             TensorDataset(
                 torch.tensor(tr_c),
@@ -162,6 +165,7 @@ def main() -> None:
             ),
             batch_size=min(32, len(tr)),
             shuffle=True,
+            generator=g,
         )
         middle.train()
         dec.train()
@@ -174,16 +178,21 @@ def main() -> None:
                     wt.to(device),
                 )
                 logits_a = middle(cin)
-                loss_a = F.cross_entropy(
-                    logits_a.reshape(-1, n_addr), a_tgt.reshape(-1)
-                )
-                # drawer-restricted teacher
+                # drawer-restricted teacher (gold addr mask — training only)
                 logits_w = dec(cin, cn)
                 logits_w = apply_drawer_mask(logits_w, a_tgt, dmask_t)
                 fw = logits_w.reshape(-1, len(words))
                 wtf = wt.reshape(-1)
                 allowed = ~torch.isin(
                     wtf, torch.tensor(list(holdout), device=device, dtype=wtf.dtype)
+                )
+                # Holdout-mask address CE (Opus leak fix).
+                loss_a = (
+                    F.cross_entropy(
+                        logits_a.reshape(-1, n_addr)[allowed], a_tgt.reshape(-1)[allowed]
+                    )
+                    if allowed.any()
+                    else logits_a.sum() * 0.0
                 )
                 loss_w = (
                     F.cross_entropy(fw[allowed], wtf[allowed])
@@ -213,9 +222,11 @@ def main() -> None:
             a_gold = torch.tensor(ev_a, device=device)
             la = middle(cin)
             pred_a = la.argmax(-1)
-            # teacher drawer
-            logits_tf = apply_drawer_mask(dec(cin, cn), a_gold, dmask_t)
+            # teacher drawer (gold-addr mask — known leak; also report unmasked)
+            logits_raw = dec(cin, cn)
+            logits_tf = apply_drawer_mask(logits_raw, a_gold, dmask_t)
             tok_tf = logits_tf.argmax(-1).cpu().numpy().reshape(-1)
+            tok_tf_unmasked = logits_raw.argmax(-1).cpu().numpy().reshape(-1)
             # pipeline drawer
             pred_comp = torch.tensor(catalog[pred_a.cpu().numpy()], device=device)
             logits_p = apply_drawer_mask(dec(cin, pred_comp), pred_a, dmask_t)
@@ -252,6 +263,9 @@ def main() -> None:
             "addr_acc_seen": aacc(seen_m),
             "addr_acc_unseen": aacc(hold_m),
             "tok_teacher_drawer_seen": split_acc(tok_tf, gold_w, holdout)["acc_seen"],
+            "tok_teacher_unmasked_seen": split_acc(tok_tf_unmasked, gold_w, holdout)[
+                "acc_seen"
+            ],
             "tok_pipe_drawer_seen": split_acc(tok_pipe, gold_w, holdout)["acc_seen"],
             "tok_pipe_drawer_unseen": split_acc(tok_pipe, gold_w, holdout)["acc_unseen"],
             "n_unused_addr": float(len(unused)),

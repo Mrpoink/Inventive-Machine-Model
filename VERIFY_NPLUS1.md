@@ -37,3 +37,10 @@ Artifacts: `public/data/verify_nplus1_claims.json`, `verify_nplus1_opus_summary.
 ## Middle scale-up (this session)
 
 `experiment_nplus1_middle_scale.py`: gru128 / gru256 / tf×4 → Wiki addr **0.133 / 0.134 / 0.138**. No real gain.
+
+## Follow-up fixes applied to loop scripts
+
+After [Opus reverify N+1 claims](bc-4559e69e-66dc-5774-93e9-07cb63a1921e):
+- Loop2 middle MSE and Loop3 address CE are **holdout-masked** (match Loop1).
+- All three loops **seed torch / numpy / DataLoader**.
+- Loop3 reports `tok_teacher_unmasked_seen` alongside gold-drawer-masked teacher.

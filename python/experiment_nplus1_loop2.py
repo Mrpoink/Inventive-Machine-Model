@@ -91,6 +91,8 @@ def main() -> None:
 
     runs = []
     for seed in range(args.n_seeds):
+        torch.manual_seed(seed)
+        np.random.seed(seed)
         holdout = choose_type_holdout(len(words), args.holdout_frac, seed)
         cb = IdeaPositionCodebook(ni, ns).fit(emb, seed=seed, peel="auto")
         enc = cb.encode(emb)
@@ -129,6 +131,7 @@ def main() -> None:
             opt = torch.optim.AdamW(
                 list(mid.parameters()) + list(dec.parameters()), lr=2e-3, weight_decay=1e-4
             )
+            g = torch.Generator().manual_seed(seed + 101)
             loader = DataLoader(
                 TensorDataset(
                     torch.tensor(tr_in),
@@ -137,6 +140,7 @@ def main() -> None:
                 ),
                 batch_size=min(32, len(tr)),
                 shuffle=True,
+                generator=g,
             )
             mid.train()
             dec.train()
@@ -144,21 +148,19 @@ def main() -> None:
                 for cin, cn, wt in loader:
                     cin, cn, wt = cin.to(device), cn.to(device), wt.to(device)
                     hat = mid(cin)
-                    loss_m = F.mse_loss(hat, cn)
                     logits = dec(cin, cn)  # teacher compose for token
                     flat = logits.reshape(-1, len(words))
                     wtf = wt.reshape(-1)
                     allowed = ~torch.isin(
                         wtf, torch.tensor(list(holdout), device=device, dtype=wtf.dtype)
                     )
-                    loss_t = (
-                        F.cross_entropy(flat[allowed], wtf[allowed])
-                        if allowed.any()
-                        else flat.sum() * 0.0
-                    )
-                    # also train mid with token CE through predicted compose (STE-ish soft)
-                    logits_p = dec(cin, hat.detach())  # don't backprop invent path into dec twice hard
-                    # better: allow grad into hat for mid only via mse; keep token on teacher
+                    # Holdout-mask middle MSE (Opus leak fix) — only seen next tokens.
+                    if allowed.any():
+                        loss_m = F.mse_loss(hat.reshape(-1, d)[allowed], cn.reshape(-1, d)[allowed])
+                        loss_t = F.cross_entropy(flat[allowed], wtf[allowed])
+                    else:
+                        loss_m = hat.sum() * 0.0
+                        loss_t = flat.sum() * 0.0
                     loss = loss_m + loss_t
                     opt.zero_grad(set_to_none=True)
                     loss.backward()

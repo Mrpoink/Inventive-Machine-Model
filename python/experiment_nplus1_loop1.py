@@ -85,6 +85,8 @@ def main() -> None:
 
     runs = []
     for seed in range(args.n_seeds):
+        torch.manual_seed(seed)
+        np.random.seed(seed)
         holdout = choose_type_holdout(len(words), args.holdout_frac, seed)
         cb = IdeaPositionCodebook(ni, ns).fit(emb, seed=seed, peel="auto")
         assert cb.mu is not None and cb.sigma is not None
@@ -129,6 +131,7 @@ def main() -> None:
             opt = torch.optim.AdamW(
                 list(middle.parameters()) + list(dec.parameters()), lr=2e-3, weight_decay=1e-4
             )
+            g = torch.Generator().manual_seed(seed + 101)
             loader = DataLoader(
                 TensorDataset(
                     torch.tensor(tr_c),
@@ -138,6 +141,7 @@ def main() -> None:
                 ),
                 batch_size=min(32, len(tr)),
                 shuffle=True,
+                generator=g,
             )
             middle.train()
             dec.train()
