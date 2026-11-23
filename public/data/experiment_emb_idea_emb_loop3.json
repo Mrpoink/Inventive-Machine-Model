@@ -1,0 +1,77 @@
+{
+  "title": "Loop3 compose-as-canonical seamless bridge",
+  "verdict": {
+    "loop": 3,
+    "overall": "LOOP3_SEAMLESS_BRIDGE",
+    "from_loop2": {
+      "loop": 2,
+      "overall": "LOOP2_INVENT_TRANSLATE_OK",
+      "from_loop1": {
+        "loop": 1,
+        "overall": "LOOP1_SPAWN_SEAMLESS",
+        "seen_assign_cos": 0.9348931908607483,
+        "hold_assign_cos": 0.8705351948738098,
+        "hold_spawn_cos": 1.0,
+        "hold_spawn_reencode_cos": 1.0,
+        "next": "Loop2: invent embeddings on UNUSED (c,s) / new \u03bc without gold token; verify emb\u2194idea\u2194emb identity for invented rows + mix with real vocab"
+      },
+      "invent_recon_cos": 1.0,
+      "invent_nn_hit_among_invented": 1.0,
+      "invent_nn_hit_ext_table": 1.0,
+      "real_recon_cos": 0.9315325319766998,
+      "next": "Loop3: make compose the canonical embedding for ALL tokens (quantize table); invent batch; seamless encoder/decoder share one space"
+    },
+    "real_addr_nn_hit": 1.0,
+    "real_token_nn_hit": 0.7815000000000001,
+    "invent_self_nn_hit": 1.0,
+    "decoder_seen": 0.8704193822470682,
+    "decoder_unseen": 0.0,
+    "theory": "Canonical emb := lattice compose. Real tokens: many-to-one \u2192 score address hit not token id. Invented unused (c,s): unique \u2192 exact NN hit. Decoder consumes compose (Friday). Embedding invent = allocate address; token invent still needs decoder targets."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "real_quant_cos": 1.0,
+      "real_addr_nn_hit": 1.0,
+      "real_token_nn_hit": 0.771,
+      "invent_recon_cos": 1.0,
+      "invent_self_nn_hit": 1.0,
+      "decoder_seen": 0.8515344612905589,
+      "decoder_unseen": 0.0,
+      "invent_condition_entropy": 2.38959002494812,
+      "n_invent": 40.0,
+      "n_unused_pool": 40.0
+    },
+    {
+      "seed": 1,
+      "real_quant_cos": 1.0,
+      "real_addr_nn_hit": 1.0,
+      "real_token_nn_hit": 0.792,
+      "invent_recon_cos": 1.0,
+      "invent_self_nn_hit": 1.0,
+      "decoder_seen": 0.8893043032035775,
+      "decoder_unseen": 0.0,
+      "invent_condition_entropy": 0.8377336263656616,
+      "n_invent": 40.0,
+      "n_unused_pool": 40.0
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "max_windows": 1500,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 10,
+    "fixed_cs": "256,16",
+    "n_invent": 40,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_emb_idea_emb_loop3.json",
+    "device": "cpu"
+  },
+  "elapsed": 49.239905834198
+}

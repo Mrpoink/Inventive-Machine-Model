@@ -1,0 +1,57 @@
+{
+  "title": "Loop2 invent embeddings from lattice",
+  "verdict": {
+    "loop": 2,
+    "overall": "LOOP2_INVENT_TRANSLATE_OK",
+    "from_loop1": {
+      "loop": 1,
+      "overall": "LOOP1_SPAWN_SEAMLESS",
+      "seen_assign_cos": 0.9348931908607483,
+      "hold_assign_cos": 0.8705351948738098,
+      "hold_spawn_cos": 1.0,
+      "hold_spawn_reencode_cos": 1.0,
+      "next": "Loop2: invent embeddings on UNUSED (c,s) / new \u03bc without gold token; verify emb\u2194idea\u2194emb identity for invented rows + mix with real vocab"
+    },
+    "invent_recon_cos": 1.0,
+    "invent_nn_hit_among_invented": 1.0,
+    "invent_nn_hit_ext_table": 1.0,
+    "real_recon_cos": 0.9315325319766998,
+    "next": "Loop3: make compose the canonical embedding for ALL tokens (quantize table); invent batch; seamless encoder/decoder share one space"
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "n_invent": 50.0,
+      "n_unused_used": 50.0,
+      "n_new_mu": 0.0,
+      "invent_recon_cos": 1.0,
+      "invent_nn_hit_ext_table": 1.0,
+      "invent_nn_hit_among_invented": 1.0,
+      "real_recon_cos": 0.9304800033569336,
+      "real_token_nn_hit": 0.464
+    },
+    {
+      "seed": 1,
+      "n_invent": 50.0,
+      "n_unused_used": 50.0,
+      "n_new_mu": 0.0,
+      "invent_recon_cos": 1.0,
+      "invent_nn_hit_ext_table": 1.0,
+      "invent_nn_hit_among_invented": 1.0,
+      "real_recon_cos": 0.9325850605964661,
+      "real_token_nn_hit": 0.444
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "n_seeds": 2,
+    "fixed_cs": "256,16",
+    "n_invent": 50,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_emb_idea_emb_loop2.json"
+  },
+  "elapsed": 37.19894099235535
+}
