@@ -214,6 +214,7 @@ Ledger IDs: ...
 | 2026-11-22 | Joint g + attn decoder | ARCH | **G_JOINT_SEEN_WIN** | Friday: compose/g ≫ free_emb (0.89 vs 0.55); unseen=0 |
 | 2026-11-22 | Proj auto gen1–3 | ARCH | **STOP proj-invent** | MSE hurts; residual preserves; no unseen; compose+attn is seen ceiling |
 | 2026-11-22 | Emb↔Idea↔Emb L1–3 | ENCODER | **SEAMLESS_BRIDGE** | Spawn/unused invent emb cos=1; compose canonical; token invent still separate |
+| 2026-11-22 | N+1 loops 1–3 | DYNAMICS | **MIDDLE_BOTTLENECK** | Teacher tok\|compose ~0.88; Wiki next-addr ~0.13; residual compose fails Wiki |
 
 ### D5. Architecture / geom-match (added)
 

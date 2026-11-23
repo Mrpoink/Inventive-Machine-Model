@@ -1,0 +1,86 @@
+{
+  "title": "N+1 loop3 drawer-restricted + unused probe",
+  "verdict": {
+    "loop": 3,
+    "overall": "N3_DRAWER_OK",
+    "prev": {
+      "experiment_nplus1_loop1.json": {
+        "loop": 1,
+        "overall": "N1_ADDR_WEAK",
+        "wiki_addr_seen": 0.13371308306477658,
+        "wiki_tok_teacher_seen": 0.8824181958489297,
+        "wiki_tok_pipe_seen": 0.13057871279191074,
+        "wiki_tok_pipe_unseen": 0.0,
+        "det_addr_seen": 0.16647179599485318,
+        "next": "Loop2: predict next compose continuously (residual from current) + NN to catalog; compare addr hit / pipe token to Loop1 discrete CE"
+      },
+      "experiment_nplus1_loop2.json": {
+        "loop": 2,
+        "overall": "N2_NO_GAIN",
+        "from_loop1": {
+          "loop": 1,
+          "overall": "N1_ADDR_WEAK",
+          "wiki_addr_seen": 0.13371308306477658,
+          "wiki_tok_teacher_seen": 0.8824181958489297,
+          "wiki_tok_pipe_seen": 0.13057871279191074,
+          "wiki_tok_pipe_unseen": 0.0,
+          "det_addr_seen": 0.16647179599485318,
+          "next": "Loop2: predict next compose continuously (residual from current) + NN to catalog; compare addr hit / pipe token to Loop1 discrete CE"
+        },
+        "wiki_addr_seen": 0.012319806287304032,
+        "wiki_addr_identity": 0.01239804788247786,
+        "wiki_tok_pipe_seen": 0.017159094592758543,
+        "wiki_tok_pipe_unseen": 0.0,
+        "det_addr_seen": 0.9043787308264533,
+        "next": "Loop3: drawer-restricted token softmax (only tokens in predicted address); probe mass on unused addresses for embedding-invent n+1"
+      }
+    },
+    "wiki_addr_seen": 0.134483027032985,
+    "wiki_tok_teacher_drawer_seen": 0.8881090703434259,
+    "wiki_tok_pipe_drawer_seen": 0.1315137321979665,
+    "wiki_tok_pipe_unseen": 0.0,
+    "forced_unused_maxprob": 0.1533142551779747,
+    "stop_or_next": "n+1 token with teacher compose/drawer is strong; bottleneck is next-address/compose accuracy on Wiki. Unused-address forced conditioning is runnable (embedding invent path) but does not yield token invent without targets. Next: better middle (longer ctx / bigger AR) for addr \u2014 not more g-projections."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "addr_acc_seen": 0.14042131895935317,
+      "addr_acc_unseen": 0.011933174224343675,
+      "tok_teacher_drawer_seen": 0.8710191958638138,
+      "tok_pipe_drawer_seen": 0.1365161432264452,
+      "tok_pipe_drawer_unseen": 0.0,
+      "n_unused_addr": 3325.0,
+      "forced_unused_maxprob": 0.1434789001941681,
+      "mean_drawer_size": 1.297016861219196
+    },
+    {
+      "seed": 1,
+      "addr_acc_seen": 0.12854473510661685,
+      "addr_acc_unseen": 0.009900990099009901,
+      "tok_teacher_drawer_seen": 0.905198944823038,
+      "tok_pipe_drawer_seen": 0.1265113211694878,
+      "tok_pipe_drawer_unseen": 0.0,
+      "n_unused_addr": 3304.0,
+      "forced_unused_maxprob": 0.1631496101617813,
+      "mean_drawer_size": 1.2626262626262625
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 12,
+    "fixed_cs": "256,16",
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_nplus1_loop3.json",
+    "device": "cpu"
+  },
+  "elapsed": 83.43585014343262
+}

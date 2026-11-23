@@ -1,0 +1,87 @@
+{
+  "title": "N+1 loop2 next-compose residual",
+  "verdict": {
+    "loop": 2,
+    "overall": "N2_NO_GAIN",
+    "from_loop1": {
+      "loop": 1,
+      "overall": "N1_ADDR_WEAK",
+      "wiki_addr_seen": 0.13371308306477658,
+      "wiki_tok_teacher_seen": 0.8824181958489297,
+      "wiki_tok_pipe_seen": 0.13057871279191074,
+      "wiki_tok_pipe_unseen": 0.0,
+      "det_addr_seen": 0.16647179599485318,
+      "next": "Loop2: predict next compose continuously (residual from current) + NN to catalog; compare addr hit / pipe token to Loop1 discrete CE"
+    },
+    "wiki_addr_seen": 0.012319806287304032,
+    "wiki_addr_identity": 0.01239804788247786,
+    "wiki_tok_pipe_seen": 0.017159094592758543,
+    "wiki_tok_pipe_unseen": 0.0,
+    "det_addr_seen": 0.9043787308264533,
+    "next": "Loop3: drawer-restricted token softmax (only tokens in predicted address); probe mass on unused addresses for embedding-invent n+1"
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "world": "det_nn",
+      "addr_acc_seen": 0.8926600117439812,
+      "addr_acc_unseen": 0.9146496815286624,
+      "addr_acc_seen_identity": 0.3114503816793893,
+      "tok_teacher_seen": 0.6675278919553729,
+      "tok_pipe_seen": 0.616793893129771,
+      "tok_pipe_unseen": 0.0,
+      "compose_mse": 0.0006017510895617306
+    },
+    {
+      "seed": 0,
+      "world": "wiki",
+      "addr_acc_seen": 0.022826027171222705,
+      "addr_acc_unseen": 0.0,
+      "addr_acc_seen_identity": 0.012650569275617403,
+      "tok_teacher_seen": 0.8605687255926516,
+      "tok_pipe_seen": 0.030251361311259006,
+      "tok_pipe_unseen": 0.0,
+      "compose_mse": 0.005000368691980839
+    },
+    {
+      "seed": 1,
+      "world": "det_nn",
+      "addr_acc_seen": 0.9160974499089253,
+      "addr_acc_unseen": 0.937984496124031,
+      "addr_acc_seen_identity": 0.23235428051001822,
+      "tok_teacher_seen": 0.6443533697632058,
+      "tok_pipe_seen": 0.6229508196721312,
+      "tok_pipe_unseen": 0.0,
+      "compose_mse": 0.0003984571958426386
+    },
+    {
+      "seed": 1,
+      "world": "wiki",
+      "addr_acc_seen": 0.0018135854033853593,
+      "addr_acc_unseen": 0.0,
+      "addr_acc_seen_identity": 0.012145526489338317,
+      "tok_teacher_seen": 0.8938777753352385,
+      "tok_pipe_seen": 0.0040668278742580785,
+      "tok_pipe_unseen": 0.0,
+      "compose_mse": 0.0051924921572208405
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "n_det_seq": 1000,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 12,
+    "fixed_cs": "256,16",
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_nplus1_loop2.json",
+    "device": "cpu"
+  },
+  "elapsed": 86.66219997406006
+}

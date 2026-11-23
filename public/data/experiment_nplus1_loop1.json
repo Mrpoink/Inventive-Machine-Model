@@ -1,0 +1,81 @@
+{
+  "title": "N+1 loop1 next-address",
+  "verdict": {
+    "loop": 1,
+    "overall": "N1_ADDR_WEAK",
+    "wiki_addr_seen": 0.13371308306477658,
+    "wiki_tok_teacher_seen": 0.8824181958489297,
+    "wiki_tok_pipe_seen": 0.13057871279191074,
+    "wiki_tok_pipe_unseen": 0.0,
+    "det_addr_seen": 0.16647179599485318,
+    "next": "Loop2: predict next compose continuously (residual from current) + NN to catalog; compare addr hit / pipe token to Loop1 discrete CE"
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "world": "det_nn",
+      "addr_acc_seen": 0.17686435701702877,
+      "addr_acc_unseen": 0.03821656050955414,
+      "tok_teacher_seen": 0.6736347621843805,
+      "tok_teacher_unseen": 0.0,
+      "tok_pipe_seen": 0.21573693482090428,
+      "tok_pipe_unseen": 0.0,
+      "chance_addr": 0.000244140625,
+      "wiki_bigram": 0.1925967741935484
+    },
+    {
+      "seed": 0,
+      "world": "wiki",
+      "addr_acc_seen": 0.13910125955668004,
+      "addr_acc_unseen": 0.011933174224343675,
+      "tok_teacher_seen": 0.8641988889500027,
+      "tok_teacher_unseen": 0.0,
+      "tok_pipe_seen": 0.13470106154776965,
+      "tok_pipe_unseen": 0.0,
+      "chance_addr": 0.000244140625,
+      "wiki_bigram": 0.1925967741935484
+    },
+    {
+      "seed": 1,
+      "world": "det_nn",
+      "addr_acc_seen": 0.1560792349726776,
+      "addr_acc_unseen": 0.0,
+      "tok_teacher_seen": 0.7076502732240437,
+      "tok_teacher_unseen": 0.0,
+      "tok_pipe_seen": 0.184540072859745,
+      "tok_pipe_unseen": 0.0,
+      "chance_addr": 0.000244140625,
+      "wiki_bigram": 0.19393548387096773
+    },
+    {
+      "seed": 1,
+      "world": "wiki",
+      "addr_acc_seen": 0.12832490657287315,
+      "addr_acc_unseen": 0.0,
+      "tok_teacher_seen": 0.9006375027478567,
+      "tok_teacher_unseen": 0.0,
+      "tok_pipe_seen": 0.12645636403605187,
+      "tok_pipe_unseen": 0.0,
+      "chance_addr": 0.000244140625,
+      "wiki_bigram": 0.19393548387096773
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 32,
+    "n_det_seq": 1000,
+    "max_windows": 2000,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "n_seeds": 2,
+    "max_epochs": 12,
+    "fixed_cs": "256,16",
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_nplus1_loop1.json",
+    "device": "cpu"
+  },
+  "elapsed": 102.52691841125488
+}
