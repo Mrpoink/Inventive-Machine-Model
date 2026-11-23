@@ -1,0 +1,390 @@
+{
+  "title": "N+1 loop6 leak-hardened transition invent scale",
+  "verdict": {
+    "loop": 6,
+    "overall": "TRANSITION_INVENT_NO_GAIN",
+    "integrity": {
+      "shuffle_held_acc": 0.037158824164923346,
+      "shuffle_dead_vs_unigram": true,
+      "ceiling_held_acc": 0.057123564827091744,
+      "ceiling_near_full_bigram": true,
+      "full_bigram_held": 0.05811848708958229,
+      "restricted_bigram_held": 0.0,
+      "unigram_held": 0.06194496007542945,
+      "room": 0.05811848708958229
+    },
+    "baseline_held": 0.03750159600066787,
+    "scaled_held": 0.015746879204847915,
+    "bigram_resid_held": 0.0001988862370723946,
+    "scaled_beats_unigram": -0.04619808087058153,
+    "scaled_beats_restricted": 0.015746879204847915,
+    "scaled_recovery_of_full": 0.2743474873393066,
+    "gap_scaled_to_full": 0.042371607884734375,
+    "note": "Invent claim requires: shuffle control dead, beats restricted+unigram, and non-trivial recovery of full-bigram. Teacher/token metrics excluded."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "drawer": {
+        "n_used_addr": 368.0,
+        "mean_drawer": 2.5815217391304346,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.3804347826086957,
+        "max_drawer": 15.0,
+        "n_addr_catalog": 512.0
+      },
+      "held_stats": {
+        "n_unique_edges": 17692.0,
+        "n_pool": 5788.0,
+        "n_held": 868.0,
+        "held_mean_count": 7.328341013824885,
+        "held_min_count": 3.0,
+        "held_max_count": 27.0,
+        "count_cap": 27.0
+      },
+      "leak_probes": {
+        "train_held_edge_steps": 6361,
+        "eval_held_edge_steps": 2430,
+        "shared_held_pair_mass": 2395.0,
+        "held_codes_ok": true
+      },
+      "conditions": [
+        {
+          "condition": "shuffle_control",
+          "train": {
+            "train_targets_used": 1686672,
+            "train_held_skipped": 77328
+          },
+          "eval": {
+            "n_held_eval": 2430,
+            "middle_held": 0.03374485596707819,
+            "unigram_held": 0.05308641975308642,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.06213991769547325,
+            "room_full_minus_rest": 0.06213991769547325,
+            "beats_restricted": 0.03374485596707819,
+            "beats_unigram": -0.01934156378600823,
+            "recovery_of_full": 0.543046357615894,
+            "gap_to_full": 0.02839506172839506,
+            "mode_frac_held": 1.0,
+            "middle_nonheld": 0.12003569834895136,
+            "full_bigram_nonheld": 0.1678045515394913
+          },
+          "n_params": 501888
+        },
+        {
+          "condition": "baseline_tf_maskheld",
+          "train": {
+            "train_targets_used": 1662224,
+            "train_held_skipped": 101776
+          },
+          "eval": {
+            "n_held_eval": 2430,
+            "middle_held": 0.030452674897119343,
+            "unigram_held": 0.05308641975308642,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.06213991769547325,
+            "room_full_minus_rest": 0.06213991769547325,
+            "beats_restricted": 0.030452674897119343,
+            "beats_unigram": -0.02263374485596708,
+            "recovery_of_full": 0.4900662251655629,
+            "gap_to_full": 0.03168724279835391,
+            "mode_frac_held": 0.36419753086419754,
+            "middle_nonheld": 0.14747880410531014,
+            "full_bigram_nonheld": 0.1678045515394913
+          },
+          "n_params": 501888
+        },
+        {
+          "condition": "ceiling_train_with_held",
+          "train": {
+            "train_targets_used": 1764000,
+            "train_held_skipped": 0
+          },
+          "eval": {
+            "n_held_eval": 2430,
+            "middle_held": 0.050205761316872426,
+            "unigram_held": 0.05308641975308642,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.06213991769547325,
+            "room_full_minus_rest": 0.06213991769547325,
+            "beats_restricted": 0.050205761316872426,
+            "beats_unigram": -0.0028806584362139967,
+            "recovery_of_full": 0.8079470198675496,
+            "gap_to_full": 0.011934156378600826,
+            "mode_frac_held": 0.3851851851851852,
+            "middle_nonheld": 0.14852744310575636,
+            "full_bigram_nonheld": 0.1678045515394913
+          },
+          "n_params": 501888
+        },
+        {
+          "condition": "scale_tf_d192_l4",
+          "train": {
+            "train_targets_used": 1662224,
+            "train_held_skipped": 101776
+          },
+          "eval": {
+            "n_held_eval": 2430,
+            "middle_held": 0.018518518518518517,
+            "unigram_held": 0.05308641975308642,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.06213991769547325,
+            "room_full_minus_rest": 0.06213991769547325,
+            "beats_restricted": 0.018518518518518517,
+            "beats_unigram": -0.034567901234567905,
+            "recovery_of_full": 0.29801324503311255,
+            "gap_to_full": 0.043621399176954734,
+            "mode_frac_held": 0.2851851851851852,
+            "middle_nonheld": 0.13409192324854977,
+            "full_bigram_nonheld": 0.1678045515394913
+          },
+          "n_params": 1900352
+        },
+        {
+          "condition": "scale_tf_d192_l6_ep24",
+          "train": {
+            "train_targets_used": 2493336,
+            "train_held_skipped": 152664
+          },
+          "eval": {
+            "n_held_eval": 2430,
+            "middle_held": 0.013991769547325103,
+            "unigram_held": 0.05308641975308642,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.06213991769547325,
+            "room_full_minus_rest": 0.06213991769547325,
+            "beats_restricted": 0.013991769547325103,
+            "beats_unigram": -0.03909465020576132,
+            "recovery_of_full": 0.2251655629139073,
+            "gap_to_full": 0.04814814814814815,
+            "mode_frac_held": 0.17818930041152264,
+            "middle_nonheld": 0.10158411423471664,
+            "full_bigram_nonheld": 0.1678045515394913
+          },
+          "n_params": 2790080
+        },
+        {
+          "condition": "bigram_resid_restricted_feat",
+          "train": {
+            "train_targets_used": 1662224,
+            "train_held_skipped": 101776
+          },
+          "eval": {
+            "n_held_eval": 2430,
+            "middle_held": 0.0,
+            "unigram_held": 0.05308641975308642,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.06213991769547325,
+            "room_full_minus_rest": 0.06213991769547325,
+            "beats_restricted": 0.0,
+            "beats_unigram": -0.05308641975308642,
+            "recovery_of_full": 0.0,
+            "gap_to_full": 0.06213991769547325,
+            "mode_frac_held": 0.23621399176954733,
+            "middle_nonheld": 0.1537929495760821,
+            "full_bigram_nonheld": 0.1678045515394913
+          },
+          "n_params": 1492352
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "drawer": {
+        "n_used_addr": 375.0,
+        "mean_drawer": 2.533333333333333,
+        "median_drawer": 2.0,
+        "frac_singleton": 0.368,
+        "max_drawer": 14.0,
+        "n_addr_catalog": 512.0
+      },
+      "held_stats": {
+        "n_unique_edges": 18798.0,
+        "n_pool": 5929.0,
+        "n_held": 889.0,
+        "held_mean_count": 7.287964004499438,
+        "held_min_count": 3.0,
+        "held_max_count": 26.0,
+        "count_cap": 26.0
+      },
+      "leak_probes": {
+        "train_held_edge_steps": 6479,
+        "eval_held_edge_steps": 2514,
+        "shared_held_pair_mass": 2440.0,
+        "held_codes_ok": true
+      },
+      "conditions": [
+        {
+          "condition": "shuffle_control",
+          "train": {
+            "train_targets_used": 1682704,
+            "train_held_skipped": 81296
+          },
+          "eval": {
+            "n_held_eval": 2514,
+            "middle_held": 0.0405727923627685,
+            "unigram_held": 0.07080350039777247,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.05409705648369133,
+            "room_full_minus_rest": 0.05409705648369133,
+            "beats_restricted": 0.0405727923627685,
+            "beats_unigram": -0.030230708035003974,
+            "recovery_of_full": 0.7500000000000001,
+            "gap_to_full": 0.013524264120922828,
+            "mode_frac_held": 0.9996022275258553,
+            "middle_nonheld": 0.12392703862660945,
+            "full_bigram_nonheld": 0.1749374105865522
+          },
+          "n_params": 501888
+        },
+        {
+          "condition": "baseline_tf_maskheld",
+          "train": {
+            "train_targets_used": 1660336,
+            "train_held_skipped": 103664
+          },
+          "eval": {
+            "n_held_eval": 2514,
+            "middle_held": 0.04455051710421639,
+            "unigram_held": 0.07080350039777247,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.05409705648369133,
+            "room_full_minus_rest": 0.05409705648369133,
+            "beats_restricted": 0.04455051710421639,
+            "beats_unigram": -0.026252983293556083,
+            "recovery_of_full": 0.823529411764706,
+            "gap_to_full": 0.009546539379474937,
+            "mode_frac_held": 0.3894192521877486,
+            "middle_nonheld": 0.1532546494992847,
+            "full_bigram_nonheld": 0.1749374105865522
+          },
+          "n_params": 501888
+        },
+        {
+          "condition": "ceiling_train_with_held",
+          "train": {
+            "train_targets_used": 1764000,
+            "train_held_skipped": 0
+          },
+          "eval": {
+            "n_held_eval": 2514,
+            "middle_held": 0.06404136833731106,
+            "unigram_held": 0.07080350039777247,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.05409705648369133,
+            "room_full_minus_rest": 0.05409705648369133,
+            "beats_restricted": 0.06404136833731106,
+            "beats_unigram": -0.006762132060461418,
+            "recovery_of_full": 1.1838235294117647,
+            "gap_to_full": -0.009944311853619728,
+            "mode_frac_held": 0.40533015115354015,
+            "middle_nonheld": 0.15072871959942774,
+            "full_bigram_nonheld": 0.1749374105865522
+          },
+          "n_params": 501888
+        },
+        {
+          "condition": "scale_tf_d192_l4",
+          "train": {
+            "train_targets_used": 1660336,
+            "train_held_skipped": 103664
+          },
+          "eval": {
+            "n_held_eval": 2514,
+            "middle_held": 0.025855210819411296,
+            "unigram_held": 0.07080350039777247,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.05409705648369133,
+            "room_full_minus_rest": 0.05409705648369133,
+            "beats_restricted": 0.025855210819411296,
+            "beats_unigram": -0.04494828957836118,
+            "recovery_of_full": 0.4779411764705882,
+            "gap_to_full": 0.028241845664280032,
+            "mode_frac_held": 0.2764518695306285,
+            "middle_nonheld": 0.1375178826895565,
+            "full_bigram_nonheld": 0.1749374105865522
+          },
+          "n_params": 1900352
+        },
+        {
+          "condition": "scale_tf_d192_l6_ep24",
+          "train": {
+            "train_targets_used": 2490504,
+            "train_held_skipped": 155496
+          },
+          "eval": {
+            "n_held_eval": 2514,
+            "middle_held": 0.017501988862370723,
+            "unigram_held": 0.07080350039777247,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.05409705648369133,
+            "room_full_minus_rest": 0.05409705648369133,
+            "beats_restricted": 0.017501988862370723,
+            "beats_unigram": -0.05330151153540175,
+            "recovery_of_full": 0.3235294117647059,
+            "gap_to_full": 0.0365950676213206,
+            "mode_frac_held": 0.21559268098647574,
+            "middle_nonheld": 0.10781026466380543,
+            "full_bigram_nonheld": 0.1749374105865522
+          },
+          "n_params": 2790080
+        },
+        {
+          "condition": "bigram_resid_restricted_feat",
+          "train": {
+            "train_targets_used": 1660336,
+            "train_held_skipped": 103664
+          },
+          "eval": {
+            "n_held_eval": 2514,
+            "middle_held": 0.0003977724741447892,
+            "unigram_held": 0.07080350039777247,
+            "chance": 0.001953125,
+            "restricted_bigram_held": 0.0,
+            "full_bigram_held": 0.05409705648369133,
+            "room_full_minus_rest": 0.05409705648369133,
+            "beats_restricted": 0.0003977724741447892,
+            "beats_unigram": -0.07040572792362769,
+            "recovery_of_full": 0.007352941176470589,
+            "gap_to_full": 0.05369928400954654,
+            "mode_frac_held": 0.29236276849642007,
+            "middle_nonheld": 0.15944653075822604,
+            "full_bigram_nonheld": 0.1749374105865522
+          },
+          "n_params": 1492352
+        }
+      ]
+    }
+  ],
+  "config": {
+    "glove": "/agent/repos/tmp-789474f95eed21b5/data/glove/glove.6B.50d.txt",
+    "wikitext_dir": "/agent/repos/tmp-789474f95eed21b5/data/wikitext-2-raw",
+    "max_vocab": 1000,
+    "glove_max": 40000,
+    "min_freq": 5,
+    "seq_len": 64,
+    "max_windows": 2500,
+    "stride": 16,
+    "holdout_frac": 0.05,
+    "trans_holdout_frac": 0.15,
+    "min_edge_count": 3,
+    "n_seeds": 2,
+    "max_epochs": 16,
+    "fixed_cs": "64,8",
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_nplus1_loop6_transition_scale.json",
+    "device": "cpu"
+  },
+  "elapsed": 1159.8828482627869
+}

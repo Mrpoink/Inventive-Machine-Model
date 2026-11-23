@@ -60,3 +60,7 @@ Holdout invent addr ≈ 0.01; **oracle bigram on holdout steps ≈ 0.007** (no t
 ## Loop 5 — Invent reform
 **`TRANSITION_PARTIAL_GENERALIZATION + UNUSED_PROPOSAL_NULL`** — see `RESULTS_NPLUS1_LOOP5.md`.
 Withheld transition edges have **room 0.17**; middle recovers **0.03** (~18%). Unused proposals null.
+
+## Loop 6 — Leak-hardened + scale
+**`TRANSITION_INVENT_NO_GAIN`** — see `RESULTS_NPLUS1_LOOP6.md`.
+Shuffle/ceiling integrity OK. Honest room ≈ **0.06** (≈ unigram); L5’s 0.17 was rare-edge inflation. Nothing beats unigram; scale hurts.

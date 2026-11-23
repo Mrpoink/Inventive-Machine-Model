@@ -219,6 +219,7 @@ Ledger IDs: ...
 | 2026-11-22 | Opus adversarial N+1 verify | DYNAMICS | **NUMBERS OK / STORY OVERSTATED** | Middle≈mode collapse; teacher≈drawer lookup; L3 mask leak; invent=0 by construction |
 | 2026-11-23 | N+1 L4 many2one+invent | DYNAMICS | **INVENT_NOT_TEACHABLE** | Drawers many-to-one OK; oracle holdout-addr bigram≈0.007; invent addr≈0.01 |
 | 2026-11-23 | N+1 L5 invent reform | DYNAMICS | **TRANS_PARTIAL / UNUSED_NULL** | Withheld-edge room 0.17, middle 0.03; unused proposals ≤ random |
+| 2026-11-23 | N+1 L6 leak-hard scale | DYNAMICS | **NO_GAIN (L5 DEFLATED)** | Integrity OK; room≈uni≈0.06; scale hurts; beat-restricted≠invent |
 
 ### D5. Architecture / geom-match (added)
 
