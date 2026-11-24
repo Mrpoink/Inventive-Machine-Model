@@ -1,0 +1,170 @@
+{
+  "title": "Generalization options suite",
+  "verdict": {
+    "overall": "OPTIONS_SUITE_STOP_NO_BEST",
+    "stop": true,
+    "stop_reason": "No semantic lattice winner (A/B/C \u2248 plague_random on AG News); partial wins (decoder A, routing A, scale B, adapt C) do not form a verified general-model combo. Stopping per protocol.",
+    "winners": {
+      "decoder": "A",
+      "lattice": null,
+      "routing": "A",
+      "scale": "B",
+      "adapt": "C"
+    },
+    "partial_keepers": {
+      "decoder": "A",
+      "routing": "A",
+      "scale": "B",
+      "adapt": "C",
+      "note": "Keep for controlled stack; not sufficient for general LM"
+    },
+    "gaps": {
+      "decoder": {
+        "A_addr_word": {
+          "acc": 1.0,
+          "note": "factorized encode; lexicon decode; no LM fluency"
+        },
+        "B_idea_first": {
+          "acc": 0.784,
+          "target": "address"
+        },
+        "C_causal_compose_lm": {
+          "acc": 0.0,
+          "target": "next_word"
+        },
+        "plague_free_emb_lm": {
+          "acc": 0.092
+        },
+        "chance_addr": 0.00048828125,
+        "chance_word": 0.00025,
+        "plague_flag_C": true,
+        "scores": {
+          "A": 1.0,
+          "B": 0.784,
+          "C": -1
+        },
+        "winner": "A"
+      },
+      "lattice": {
+        "A_structured": {
+          "assignment_rt": 0.475,
+          "ag_acc": 0.4155000011920929,
+          "ag_chance": 0.25
+        },
+        "B_cluster": {
+          "assignment_rt": 0.463,
+          "ag_acc": 0.4145000011920929,
+          "ag_chance": 0.25
+        },
+        "C_learned": {
+          "assignment_rt": 0.311,
+          "ag_acc": 0.4020000007152557,
+          "ag_chance": 0.25
+        },
+        "plague_random": {
+          "assignment_rt": 0.447,
+          "ag_acc": 0.4,
+          "ag_chance": 0.25
+        },
+        "scores": {
+          "A": -1,
+          "B": -1,
+          "C": -1
+        },
+        "winner": null,
+        "plague_note": "random assign should not win; if B/C \u2248 random on AG \u2192 plague"
+      },
+      "routing": {
+        "A_procrustes": {
+          "acc80": 0.845,
+          "noise_acc80": 0.0
+        },
+        "B_moe": {
+          "acc80_oracle_mode": 0.0,
+          "acc80_wrong_mode": 0.0
+        },
+        "C_task_heads": {
+          "acc80_correct_head": 0.0,
+          "acc80_wrong_head": 0.0
+        },
+        "scores": {
+          "A": 0.845,
+          "B": -1,
+          "C": -1
+        },
+        "winner": "A"
+      },
+      "scale": {
+        "A_wider_vocab": {
+          "acc80": 0.303,
+          "cos": 0.6984518766403198,
+          "params": 33088,
+          "train_sec": 0.4902009963989258,
+          "assignment_rt": 0.579,
+          "n_vocab": 16000
+        },
+        "B_deeper_middle": {
+          "acc80": 0.764,
+          "cos": 0.844137966632843,
+          "params": 328768,
+          "train_sec": 0.956078290939331,
+          "assignment_rt": 0.579,
+          "n_vocab": 8000
+        },
+        "C_both_light": {
+          "acc80": 0.657,
+          "cos": 0.8016058206558228,
+          "params": 197440,
+          "train_sec": 0.7254619598388672,
+          "assignment_rt": 0.579,
+          "n_vocab": 12000
+        },
+        "scores": {
+          "A": -1,
+          "B": 0.764,
+          "C": 0.657
+        },
+        "winner": "B"
+      },
+      "adapt": {
+        "A_icl_only": {
+          "acc80": 0.7966666666666666
+        },
+        "B_freeze_head": {
+          "acc80": 0.6125
+        },
+        "C_hybrid": {
+          "acc80": 0.8816666666666666,
+          "seen_acc80": 0.9666666666666667,
+          "held_icl_acc80": 0.7966666666666666
+        },
+        "plague_full_ft_on_K": {
+          "acc80": 0.8625
+        },
+        "scores": {
+          "A": 0.7966666666666666,
+          "B": 0.6125,
+          "C": 0.8816666666666666
+        },
+        "winner": "C"
+      }
+    },
+    "permutation": {
+      "status": "COMBO_WEAK",
+      "winners": {
+        "decoder": "A",
+        "lattice": null,
+        "routing": "A",
+        "scale": "B",
+        "adapt": "C"
+      },
+      "lattice_mode": "A_structured",
+      "assignment_rt": 0.532,
+      "decoder_rt_or_acc": 0.554,
+      "held_icl_acc80": 0.92,
+      "ag_news_acc": 0.4335000004768372,
+      "combo_ok": false
+    },
+    "elapsed": 23.41865301132202
+  }
+}

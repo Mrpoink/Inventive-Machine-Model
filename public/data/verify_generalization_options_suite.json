@@ -1,0 +1,37 @@
+{
+  "title": "Verify options suite",
+  "verdict": {
+    "overall": "OPTIONS_SUITE_VERIFIED_STOP",
+    "verified": true,
+    "checks": {
+      "decoder_A_strong": true,
+      "decoder_C_plague_or_fail": true,
+      "lattice_no_winner": true,
+      "lattice_plague_tied": true,
+      "routing_A_wins": true,
+      "routing_A_noise_dead": true,
+      "scale_has_winner": true,
+      "adapt_has_winner": true,
+      "stop_no_best_general": true,
+      "combo_not_ok": true
+    },
+    "winners": {
+      "decoder": "A",
+      "lattice": null,
+      "routing": "A",
+      "scale": "B",
+      "adapt": "C"
+    },
+    "stop_reason": "No semantic lattice winner (A/B/C \u2248 plague_random on AG News); partial wins (decoder A, routing A, scale B, adapt C) do not form a verified general-model combo. Stopping per protocol.",
+    "partial_keepers": {
+      "decoder": "A",
+      "routing": "A",
+      "scale": "B",
+      "adapt": "C",
+      "note": "Keep for controlled stack; not sufficient for general LM"
+    },
+    "rerun_prior_benchmarks": false,
+    "rerun_note": "Skipped: no verified best general combo; prior PUBLIC_FEWSHOT_VERIFIED / FAIR_TF_BENCHMARK_VERIFIED / OPEN_ENGLISH_WALKS_VERIFIED still stand."
+  },
+  "source_overall": "OPTIONS_SUITE_STOP_NO_BEST"
+}
