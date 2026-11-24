@@ -1,0 +1,162 @@
+{
+  "title": "Decoder layers suite",
+  "steps": {
+    "L1": {
+      "acc_single": 0.622,
+      "acc_seq": 0.16,
+      "acc_seq_model_on_shuffled": 0.054,
+      "order_sensitivity": 0.10600000000000001,
+      "winner": "single",
+      "verdict": "L1_PASS"
+    },
+    "L2": {
+      "addr_emit_acc": 0.803,
+      "motion_emit_oracle_y_acc": 0.599,
+      "motion_emit_yhat_acc": 0.133,
+      "middle_cos_te": 0.6700204014778137,
+      "constrained_word_acc": 0.0,
+      "constrained_word_zero_x": 0.0,
+      "constrained_word_shuf_x": 0.0,
+      "constrained_word_ok": false,
+      "plague_free_word_lm_acc": 0.002,
+      "survivors": [
+        "addr_emit"
+      ],
+      "winner": "addr_emit",
+      "verdict": "L2_PASS"
+    },
+    "L3": {
+      "acc_base_addr": 0.434,
+      "acc_new_word_known_addr": 1.0,
+      "emit_on_unused_before_name": 876,
+      "unused_addr": 4092,
+      "encode_after_register": true,
+      "emit_after_register_acc": 0.0,
+      "claim_new_word_known_addr": true,
+      "claim_unused_geometry_without_name_train": true,
+      "claim_emit_needs_coverage_for_unused": true,
+      "winner": "B_frozen_emit_known_addr",
+      "verdict": "L3_PASS",
+      "note": "Emit base acc may be mid; critical claim is known-addr registration transfer"
+    },
+    "L4": {
+      "acc_seq_with_pos": 0.072,
+      "acc_seq_no_pos": 0.172,
+      "pos_helps": false,
+      "rt_clean": 1.0,
+      "rt_syntax_baked_into_mu": 1.0,
+      "mu_syntax_hurts_rt": false,
+      "winner": "prefer_single_x_for_addr_emit",
+      "reject": "bake_syntax_into_mu",
+      "reject_reason": "Even when RT survives, baking sequence/syntax into \u03bc muddies idea bases; L1 shows addr emit wants single x \u2014 put order on the trajectory, not in \u03bc/\u03c3.",
+      "reading": "Last-addr emit: single x wins over seq\u00b1pos. Reject stuffing English syntax into \u03bc; use sequence structure over x_t when needed.",
+      "verdict": "L4_PASS"
+    },
+    "L5": {
+      "idea_first_addr_acc": 0.741,
+      "token_first_next_word_acc": 0.0,
+      "hybrid_icl_acc80": 0.6166666666666667,
+      "hybrid_emit_on_icl_pred": 0.01,
+      "survivors": [
+        "idea_first",
+        "hybrid"
+      ],
+      "token_first_note": "easy path / not idea-preserving",
+      "winner": "hybrid",
+      "verdict": "L5_PASS"
+    },
+    "COMBINE": {
+      "survivors_used": {
+        "l1": "single",
+        "l2": [
+          "addr_emit"
+        ],
+        "l3": "B_frozen_emit_known_addr",
+        "l4": "prefer_single_x_for_addr_emit",
+        "l4_reject": "bake_syntax_into_mu",
+        "l5": "hybrid"
+      },
+      "walk_acc80": 0.8535,
+      "icl_held_acc80": 0.6225,
+      "emit_addr_acc": 0.841,
+      "seq_pos_emit_acc": null,
+      "new_word_known_addr_acc": 1.0,
+      "ag_news_acc": 0.4725,
+      "ag_error": null,
+      "standards": {
+        "walk_acc80_full_gate": 0.7,
+        "icl_held_acc80_gate": 0.5,
+        "emit_addr_gate": 0.7,
+        "ag_news_chance": 0.25,
+        "prior_ag_news_full_approx": 0.49,
+        "prior_walk_fair_geom_approx": 0.94,
+        "prior_icl_open_en_cos_approx": 0.8
+      },
+      "beats": {
+        "walk_vs_gate": true,
+        "icl_vs_gate": true,
+        "emit_vs_gate": true,
+        "new_word_ok": true,
+        "ag_beats_chance": true,
+        "ag_reaches_prior": true
+      },
+      "verdict": "COMBO_MATCHES_CONTROLLED_STANDARDS",
+      "general_lm_unlocked": false,
+      "note": "AG ~ prior public bridge; not a semantic breakthrough"
+    }
+  },
+  "verdict": {
+    "overall": "COMBO_MATCHES_CONTROLLED_STANDARDS",
+    "assignment_rt": 1.0,
+    "survivors": {
+      "l1": "single",
+      "l2": [
+        "addr_emit"
+      ],
+      "l3": "B_frozen_emit_known_addr",
+      "l4": "prefer_single_x_for_addr_emit",
+      "l4_reject": "bake_syntax_into_mu",
+      "l5": "hybrid"
+    },
+    "combo": {
+      "survivors_used": {
+        "l1": "single",
+        "l2": [
+          "addr_emit"
+        ],
+        "l3": "B_frozen_emit_known_addr",
+        "l4": "prefer_single_x_for_addr_emit",
+        "l4_reject": "bake_syntax_into_mu",
+        "l5": "hybrid"
+      },
+      "walk_acc80": 0.8535,
+      "icl_held_acc80": 0.6225,
+      "emit_addr_acc": 0.841,
+      "seq_pos_emit_acc": null,
+      "new_word_known_addr_acc": 1.0,
+      "ag_news_acc": 0.4725,
+      "ag_error": null,
+      "standards": {
+        "walk_acc80_full_gate": 0.7,
+        "icl_held_acc80_gate": 0.5,
+        "emit_addr_gate": 0.7,
+        "ag_news_chance": 0.25,
+        "prior_ag_news_full_approx": 0.49,
+        "prior_walk_fair_geom_approx": 0.94,
+        "prior_icl_open_en_cos_approx": 0.8
+      },
+      "beats": {
+        "walk_vs_gate": true,
+        "icl_vs_gate": true,
+        "emit_vs_gate": true,
+        "new_word_ok": true,
+        "ag_beats_chance": true,
+        "ag_reaches_prior": true
+      },
+      "verdict": "COMBO_MATCHES_CONTROLLED_STANDARDS",
+      "general_lm_unlocked": false,
+      "note": "AG ~ prior public bridge; not a semantic breakthrough"
+    },
+    "elapsed": 28.038288116455078
+  }
+}
