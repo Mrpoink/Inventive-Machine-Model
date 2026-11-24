@@ -30,3 +30,6 @@ Needs enough demos to pin down \(W\) in \(d=64\); then new maps work.
 
 ## Duck/gorilla reading
 If “how walks work” is known (linear/ortho map), in-context gorilla demos can teach **that** gorilla’s walk — even if never meta-trained on gorilla. Soft attention without that bias could not.
+
+## Re-verify
+Fresh adversarial suite → **`CLOSED_FORM_ICL_VERIFIED`** (see `VERIFY_LOOP14_CLOSEDFORM_ICL.md`).
