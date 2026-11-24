@@ -1,0 +1,229 @@
+{
+  "title": "Public few-shot classify",
+  "verdict": {
+    "overall": "PUBLIC_FEWSHOT_OK",
+    "protocol_ok": true,
+    "summary": {
+      "sst2": {
+        "chance": 0.5091743119266054,
+        "full_geom": 0.5739678879943463,
+        "full_tf": 0.5665137642020479,
+        "full_best_arm": 0.5797018351358012,
+        "oracle_full": 0.5797018351358012,
+        "param_ratio": 0.9172608827391172,
+        "k16_geom": 0.517201835272509,
+        "k16_tf": 0.49311926564492214,
+        "k16_best_arm": 0.517201835272509,
+        "k32_geom": 0.5246559622090892,
+        "k32_tf": 0.49483945036153176,
+        "k32_best_arm": 0.5246559622090892
+      },
+      "ag_news": {
+        "chance": 0.25,
+        "full_geom": 0.4867763158835863,
+        "full_tf": 0.4923026312652387,
+        "full_best_arm": 0.4923026312652387,
+        "oracle_full": 0.4923026312652387,
+        "param_ratio": 0.9173693766390962,
+        "k16_geom": 0.32131578978739284,
+        "k16_tf": 0.2946052631265239,
+        "k16_best_arm": 0.32131578978739284,
+        "k32_geom": 0.3532894737783231,
+        "k32_tf": 0.3235526316416891,
+        "k32_best_arm": 0.3532894737783231
+      }
+    },
+    "checks": {
+      "assignment_ok": true,
+      "comparable_protocol": true,
+      "sst2_params_matched": true,
+      "sst2_full_beats_chance": true,
+      "sst2_has_kshot": true,
+      "ag_news_params_matched": true,
+      "ag_news_full_beats_chance": true,
+      "ag_news_has_kshot": true
+    },
+    "reading": "Frozen lattice compose \u2192 classifier head on SST-2 / AG News. Matched GeomPoolClf vs ComposeTFClf (~99k). Headline = accuracy %. best_case_oracle_full = better of geom|tf under full train; chance = majority class. Expect modest absolute accuracy \u2014 lattice is not pretrained English semantics.",
+    "n_seeds": 2,
+    "max_train": 6000,
+    "elapsed": 96.85279512405396
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "assignment_rt": 1.0,
+      "sst2": {
+        "benchmark": "sst2",
+        "citation": "SST-2 (GLUE) via stanfordnlp/sst2; eval=validation",
+        "eval_split": "validation",
+        "n_eval": 872,
+        "params": {
+          "geom": 99010,
+          "tf": 90818,
+          "ratio_tf_over_geom": 0.9172608827391172
+        },
+        "chance": 0.5091743119266054,
+        "arms": {
+          "full": {
+            "geom_acc": 0.5619266033172607,
+            "tf_acc": 0.5733944976001705,
+            "n_train": 6000,
+            "best_case_arm_acc": 0.5733944976001705,
+            "best_case_arm_who": "tf",
+            "best_case_chance": 0.5091743119266054,
+            "best_case_oracle_full": 0.5733944976001705
+          },
+          "k16": {
+            "geom_acc": 0.5217889900054407,
+            "tf_acc": 0.5045871554164711,
+            "n_train": 32,
+            "best_case_arm_acc": 0.5217889900054407,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.5091743119266054,
+            "best_case_oracle_full": 0.5733944976001705
+          },
+          "k32": {
+            "geom_acc": 0.5275229368734797,
+            "tf_acc": 0.5068807350386173,
+            "n_train": 64,
+            "best_case_arm_acc": 0.5275229368734797,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.5091743119266054,
+            "best_case_oracle_full": 0.5733944976001705
+          }
+        },
+        "best_case_oracle_full": 0.5733944976001705
+      },
+      "ag_news": {
+        "benchmark": "ag_news",
+        "citation": "AG News via fancyzhx/ag_news; eval=test",
+        "eval_split": "test",
+        "n_eval": 7600,
+        "params": {
+          "geom": 99140,
+          "tf": 90948,
+          "ratio_tf_over_geom": 0.9173693766390962
+        },
+        "chance": 0.25,
+        "arms": {
+          "full": {
+            "geom_acc": 0.48,
+            "tf_acc": 0.4867105260020808,
+            "n_train": 6000,
+            "best_case_arm_acc": 0.4867105260020808,
+            "best_case_arm_who": "tf",
+            "best_case_chance": 0.25,
+            "best_case_oracle_full": 0.4867105260020808
+          },
+          "k16": {
+            "geom_acc": 0.28684210557686657,
+            "tf_acc": 0.27302631585221543,
+            "n_train": 64,
+            "best_case_arm_acc": 0.28684210557686657,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.25,
+            "best_case_oracle_full": 0.4867105260020808
+          },
+          "k32": {
+            "geom_acc": 0.33960526315789474,
+            "tf_acc": 0.31657894743116277,
+            "n_train": 128,
+            "best_case_arm_acc": 0.33960526315789474,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.25,
+            "best_case_oracle_full": 0.4867105260020808
+          }
+        },
+        "best_case_oracle_full": 0.4867105260020808
+      }
+    },
+    {
+      "seed": 1,
+      "assignment_rt": 1.0,
+      "sst2": {
+        "benchmark": "sst2",
+        "citation": "SST-2 (GLUE) via stanfordnlp/sst2; eval=validation",
+        "eval_split": "validation",
+        "n_eval": 872,
+        "params": {
+          "geom": 99010,
+          "tf": 90818,
+          "ratio_tf_over_geom": 0.9172608827391172
+        },
+        "chance": 0.5091743119266054,
+        "arms": {
+          "full": {
+            "geom_acc": 0.5860091726714318,
+            "tf_acc": 0.5596330308039253,
+            "n_train": 6000,
+            "best_case_arm_acc": 0.5860091726714318,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.5091743119266054,
+            "best_case_oracle_full": 0.5860091726714318
+          },
+          "k16": {
+            "geom_acc": 0.5126146805395774,
+            "tf_acc": 0.4816513758733732,
+            "n_train": 32,
+            "best_case_arm_acc": 0.5126146805395774,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.5091743119266054,
+            "best_case_oracle_full": 0.5860091726714318
+          },
+          "k32": {
+            "geom_acc": 0.5217889875446985,
+            "tf_acc": 0.4827981656844463,
+            "n_train": 64,
+            "best_case_arm_acc": 0.5217889875446985,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.5091743119266054,
+            "best_case_oracle_full": 0.5860091726714318
+          }
+        },
+        "best_case_oracle_full": 0.5860091726714318
+      },
+      "ag_news": {
+        "benchmark": "ag_news",
+        "citation": "AG News via fancyzhx/ag_news; eval=test",
+        "eval_split": "test",
+        "n_eval": 7600,
+        "params": {
+          "geom": 99140,
+          "tf": 90948,
+          "ratio_tf_over_geom": 0.9173693766390962
+        },
+        "chance": 0.25,
+        "arms": {
+          "full": {
+            "geom_acc": 0.49355263176717257,
+            "tf_acc": 0.4978947365283966,
+            "n_train": 6000,
+            "best_case_arm_acc": 0.4978947365283966,
+            "best_case_arm_who": "tf",
+            "best_case_chance": 0.25,
+            "best_case_oracle_full": 0.4978947365283966
+          },
+          "k16": {
+            "geom_acc": 0.35578947399791916,
+            "tf_acc": 0.31618421040083233,
+            "n_train": 64,
+            "best_case_arm_acc": 0.35578947399791916,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.25,
+            "best_case_oracle_full": 0.4978947365283966
+          },
+          "k32": {
+            "geom_acc": 0.3669736843987515,
+            "tf_acc": 0.3305263158522154,
+            "n_train": 128,
+            "best_case_arm_acc": 0.3669736843987515,
+            "best_case_arm_who": "geom",
+            "best_case_chance": 0.25,
+            "best_case_oracle_full": 0.4978947365283966
+          }
+        },
+        "best_case_oracle_full": 0.4978947365283966
+      }
+    }
+  ]
+}

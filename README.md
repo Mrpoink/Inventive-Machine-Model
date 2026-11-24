@@ -18,6 +18,18 @@ python3 experiment_fair_tf_benchmark.py --n-seeds 2
 python3 verify_fair_tf_benchmark.py --n-seeds 2
 ```
 
+## Public few-shot (SST-2 / AG News)
+
+Compose → classifier head on named benchmarks vs matched ComposeTF.
+See `RESULTS_PUBLIC_FEWSHOT_CLASSIFY.md`.
+
+```bash
+pip install -r python/requirements.txt
+cd python
+python3 experiment_public_fewshot_classify.py --n-seeds 2
+python3 verify_public_fewshot_classify.py --n-seeds 2
+```
+
 ## Validity (read this first)
 
 An independent audit found several overclaims. **Source of truth: [`AUDIT.md`](AUDIT.md).**
