@@ -1,0 +1,66 @@
+{
+  "title": "Fill holes semantics+emit",
+  "verdict": {
+    "overall": "HOLES_PARTIAL_FILL",
+    "hole1": {
+      "results": {
+        "structured": {
+          "ag_acc": 0.48049999952316286,
+          "assignment_rt": 1.0
+        },
+        "topic_keywords": {
+          "ag_acc": 0.4895000009536743,
+          "assignment_rt": 1.0
+        },
+        "label_majority": {
+          "ag_acc": 0.6054999976158142,
+          "assignment_rt": 1.0
+        },
+        "plague_broken_semantics": {
+          "ag_acc": 0.4530000019073486,
+          "assignment_rt": 1.0
+        },
+        "plague_random": {
+          "ag_acc": 0.48050000047683716,
+          "assignment_rt": 1.0
+        }
+      },
+      "scores": {
+        "structured": -1,
+        "topic_keywords": -1,
+        "label_majority": 0.6054999976158142
+      },
+      "winner": "label_majority",
+      "margin_vs_random": 0.12499999713897703,
+      "verdict": "HOLE1_PASS"
+    },
+    "hole2": {
+      "word_acc": 0.4683333333333333,
+      "word_acc_zero_x": 0.0,
+      "word_acc_shuf_x": 0.0,
+      "ablation_gap_zero": 0.4683333333333333,
+      "ablation_gap_shuf": 0.4683333333333333,
+      "new_word_known_addr_emit": true,
+      "n_vocab": 4000,
+      "chance": 0.00025,
+      "winner": "constrained_x_to_word",
+      "verdict": "HOLE2_PASS"
+    },
+    "combine": {
+      "lattice": "label_majority",
+      "emit": "constrained_x_to_word",
+      "assignment_rt": 1.0,
+      "ag_news_acc": 0.6054999976158142,
+      "icl_held_acc80": 0.6466666666666666,
+      "prior_ag_approx": 0.49,
+      "beats_prior_ag": true,
+      "beats_chance": true,
+      "icl_ok": true,
+      "verdict": "HOLES_PARTIAL_FILL",
+      "general_lm_unlocked": false,
+      "caveat": "label_majority leaks task labels into assignment (allowed as a semantics probe, not as unsupervised English discovery). Constrained emit is lexicon recovery, not fluent LM."
+    },
+    "elapsed": 25.21406888961792,
+    "reading": "Decoder is a problem child; semantics is the twin. Hole1 PASS only with task-supervised cabinets (label_majority) vs broken/random plague. Hole2 PASS: constrained x\u2192word with ablations. Not a general LM."
+  }
+}
