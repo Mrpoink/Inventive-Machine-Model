@@ -46,3 +46,8 @@ English comes later: decode controlled idea streams → words, or align to GloVe
 ## Invent lesson (Loop 3 → verify)
 `ring_only` ~0.90 looked like invent but was **inflated**: holdout was 97% on-ring and matched a **hardcoded self-loop oracle** (gap 0). Off-ring holdout invent = 0.  
 Teaching a pattern helps **in-pattern** generalization only; it is not free invent off the designed rule.
+
+## Mode unlock lesson (Loops 5–9)
+Two-mode world: train mode-0 only → plain ≈ always-\(f_0\) on held mode-1. Soft z-noise does **not** unlock.  
+**Forced mode-flip + correct recompute** unlocks (L6 PASS, L7 VERIFIED uses-\(z\)). ModeMoE reaches ~1.0 cos at flip_p≈0.15 (L8); curriculum shape secondary (L9 PASS).  
+See `RESULTS_CONTROLLED_LOOPS6_9.md`.

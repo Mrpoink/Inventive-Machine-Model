@@ -1,0 +1,828 @@
+{
+  "title": "Loop9 curriculum flip + L6-8 audit",
+  "verdict": {
+    "loop": 9,
+    "overall": "CURRICULUM_AUDIT_PASS",
+    "best": {
+      "name": "moe_ramp",
+      "cos": 0.9990808069705963,
+      "mm": 1.0,
+      "scr_m1": 0.05039672972634435,
+      "scr_f0": 0.9997826516628265,
+      "mean_flip": 0.14921368264270096,
+      "passes": true
+    },
+    "table": {
+      "moe_const": {
+        "cos": 0.9985283613204956,
+        "mm": 1.0,
+        "scr_m1": 0.05023017758503556,
+        "scr_f0": 0.9997743368148804,
+        "mean_flip": 0.14887047038263113,
+        "passes": true
+      },
+      "mlp_const": {
+        "cos": 0.8404130637645721,
+        "mm": 0.8812658789846463,
+        "scr_m1": 0.0431544529274106,
+        "scr_f0": 0.9981802403926849,
+        "mean_flip": 0.14887047038263113,
+        "passes": false
+      },
+      "moe_ramp": {
+        "cos": 0.9990808069705963,
+        "mm": 1.0,
+        "scr_m1": 0.05039672972634435,
+        "scr_f0": 0.9997826516628265,
+        "mean_flip": 0.14921368264270096,
+        "passes": true
+      },
+      "mlp_ramp": {
+        "cos": 0.8046843111515045,
+        "mm": 0.9116610803055294,
+        "scr_m1": 0.044326141476631165,
+        "scr_f0": 0.9983342289924622,
+        "mean_flip": 0.14921368264270096,
+        "passes": false
+      },
+      "moe_frontload": {
+        "cos": 0.9947625994682312,
+        "mm": 1.0,
+        "scr_m1": 0.0504061640240252,
+        "scr_f0": 0.9998347163200378,
+        "mean_flip": 0.14918440543418512,
+        "passes": true
+      },
+      "mlp_frontload": {
+        "cos": 0.7117941081523895,
+        "mm": 0.7513071083605697,
+        "scr_m1": 0.04413333302363753,
+        "scr_f0": 0.9987219274044037,
+        "mean_flip": 0.14918440543418512,
+        "passes": false
+      },
+      "moe_backload": {
+        "cos": 0.9989618360996246,
+        "mm": 1.0,
+        "scr_m1": 0.05038178991526365,
+        "scr_f0": 0.9997943937778473,
+        "mean_flip": 0.10133917193134676,
+        "passes": true
+      },
+      "mlp_backload": {
+        "cos": 0.7801699042320251,
+        "mm": 0.9051268598678764,
+        "scr_m1": 0.04189326777122915,
+        "scr_f0": 0.9983598291873932,
+        "mean_flip": 0.10133917193134676,
+        "passes": false
+      }
+    },
+    "adversarial": {
+      "plain_stuck": true,
+      "plain_cos": 0.025713521026773378,
+      "shuffle_dead": true,
+      "shuffle_cos": 0.004041122389025986,
+      "wrong_recompute_fails": true,
+      "wrong_cos": 0.050224761478602886
+    },
+    "prior_loops": {
+      "L6": {
+        "loop": 6,
+        "overall": "FORCED_FLIP_PASS",
+        "best": "flip_p075",
+        "mode1_cos": {
+          "plain": 0.05057012848556042,
+          "flip_p025": 0.8625024259090424,
+          "flip_p050": 0.8921198844909668,
+          "flip_p075": 0.9200222790241241,
+          "flip_p050_cnoise": 0.888018935918808,
+          "cnoise_only": 0.05009552696719766,
+          "shuffle_flip050": 0.0006154030124889687,
+          "ceiling": 0.9973000586032867
+        },
+        "mode1_mode_match": {
+          "plain": 0.0,
+          "flip_p075": 0.9988575522882753,
+          "cnoise_only": 0.0,
+          "ceiling": 1.0
+        },
+        "oracles": {
+          "always_f0": 0.05033280560746789,
+          "always_f1": 1.0
+        },
+        "adversarial": {
+          "setup_ok": true,
+          "shuffle_dead": true,
+          "unlock": true,
+          "feature_vs_cnoise": true,
+          "mode_match_ok": true,
+          "gap_best_to_f1": 0.07997772097587585,
+          "n_mode1": 5688.0
+        },
+        "next": "If PASS: adversarial stress (lower flip_p, verify not memorizing force_mode constant). If FAIL: curriculum flip schedule or explicit mode head + MoE."
+      },
+      "L7": {
+        "loop": 7,
+        "overall": "FORCED_FLIP_VERIFIED",
+        "natural_mode1_cos": 0.8921198844909668,
+        "plain_mode1_cos": 0.05057012848556042,
+        "scramble_vs_mode1_gold": 0.033227761974558234,
+        "scramble_vs_f0": 0.9973227679729462,
+        "wrong_recompute_cos": 0.05061772093176842,
+        "weak_mode1_cos": 0.811392605304718,
+        "checks": {
+          "still_unlocks": true,
+          "uses_z": true,
+          "wrong_recompute_fails": true,
+          "weak_mode1_ok": true
+        },
+        "next": "If VERIFIED: Loop8 MoE/mode-head efficiency + lower flip_p. If SPURIOUS: force architecture to gate on z."
+      },
+      "L8": {
+        "loop": 8,
+        "overall": "LOW_FLIP_VERIFIED",
+        "best": {
+          "name": "moe_flip015",
+          "flip_p": 0.15,
+          "mode1_cos": 0.9985283613204956,
+          "passes_gates": true
+        },
+        "table": {
+          "moe_flip015": {
+            "cos": 0.9985283613204956,
+            "mm": 1.0,
+            "scr_m1": 0.05023017758503556,
+            "passes": true
+          },
+          "mlp_flip015": {
+            "cos": 0.8404130637645721,
+            "mm": 0.8812658789846463,
+            "scr_m1": 0.0431544529274106,
+            "passes": true
+          },
+          "moe_flip050": {
+            "cos": 0.99959397315979,
+            "mm": 1.0,
+            "scr_m1": 0.05001613637432456,
+            "passes": true
+          },
+          "mlp_flip050": {
+            "cos": 0.8921198844909668,
+            "mm": 0.9762706919994166,
+            "scr_m1": 0.033227761974558234,
+            "passes": true
+          }
+        },
+        "adversarial": {
+          "shuffle_dead": true,
+          "wrong_recompute_fails": true,
+          "moe_shuffle_cos": 0.010580421891063452,
+          "moe_wrong_cos": 0.050181277096271515
+        },
+        "next": "Loop9: curriculum flip + final audit summary across L6-8"
+      }
+    },
+    "synthesis": {
+      "claim": "Forced mode-flip + correct recompute is necessary and sufficient to unlock held mode-1 on this controlled world; ModeMoE is more flip-efficient than MLP; curriculum shape is secondary to experiencing recomputed cross-mode pairs.",
+      "locked": [
+        "plain \u2248 always_f0 on held mode-1",
+        "shuffle after recompute is dead",
+        "wrong-recompute (flip z, keep y=f0) fails",
+        "scramble-z \u2192 follows f0 (uses z)",
+        "MoE @ flip_p\u22480.15 \u2248 MLP @ higher flip"
+      ]
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "n_mode0": 5720,
+      "n_mode1": 5667,
+      "conditions": {
+        "moe_plain": {
+          "mode1": {
+            "cos_c": -0.0008749981061555445,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.0
+          },
+          "mode0": {
+            "cos_c": 0.9998548626899719,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.0154160987585783,
+            "vs_f0": 0.9998510479927063
+          },
+          "mean_flip_frac": 0.0
+        },
+        "mlp_plain": {
+          "mode1": {
+            "cos_c": 0.015646401792764664,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.0
+          },
+          "mode0": {
+            "cos_c": 0.9994985461235046,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.015219307504594326,
+            "vs_f0": 0.9994332194328308
+          },
+          "mean_flip_frac": 0.0
+        },
+        "moe_const": {
+          "mode1": {
+            "cos_c": 0.9985912442207336,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9997307658195496,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.015117173083126545,
+            "vs_f0": 0.9997240304946899
+          },
+          "mean_flip_frac": 0.14875874125874128
+        },
+        "mlp_const": {
+          "mode1": {
+            "cos_c": 0.8342251181602478,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.8879477677783659
+          },
+          "mode0": {
+            "cos_c": 0.998083770275116,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.010426642373204231,
+            "vs_f0": 0.9976916313171387
+          },
+          "mean_flip_frac": 0.14875874125874128
+        },
+        "moe_ramp": {
+          "mode1": {
+            "cos_c": 0.9990878701210022,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9997602701187134,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.015574217773973942,
+            "vs_f0": 0.9997530579566956
+          },
+          "mean_flip_frac": 0.14887237762237762
+        },
+        "mlp_ramp": {
+          "mode1": {
+            "cos_c": 0.7745819687843323,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.9130051173460385
+          },
+          "mode0": {
+            "cos_c": 0.9982643723487854,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.010792538523674011,
+            "vs_f0": 0.9979718923568726
+          },
+          "mean_flip_frac": 0.14887237762237762
+        },
+        "moe_frontload": {
+          "mode1": {
+            "cos_c": 0.9945465922355652,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9998429417610168,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.015501228161156178,
+            "vs_f0": 0.9998388886451721
+          },
+          "mean_flip_frac": 0.14902972027972028
+        },
+        "mlp_frontload": {
+          "mode1": {
+            "cos_c": 0.7540377378463745,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.772013410975825
+          },
+          "mode0": {
+            "cos_c": 0.9987776875495911,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.010254587046802044,
+            "vs_f0": 0.9986774921417236
+          },
+          "mean_flip_frac": 0.14902972027972028
+        },
+        "moe_backload": {
+          "mode1": {
+            "cos_c": 0.9989700317382812,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9997742772102356,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.015586091205477715,
+            "vs_f0": 0.9997671842575073
+          },
+          "mean_flip_frac": 0.10115384615384615
+        },
+        "mlp_backload": {
+          "mode1": {
+            "cos_c": 0.7376319169998169,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.8985353802717487
+          },
+          "mode0": {
+            "cos_c": 0.9983239769935608,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.006691354792565107,
+            "vs_f0": 0.9980499744415283
+          },
+          "mean_flip_frac": 0.10115384615384615
+        },
+        "moe_shuffle": {
+          "mode1": {
+            "cos_c": 0.0038439759518951178,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.49302982177518967
+          },
+          "mode0": {
+            "cos_c": 0.011014727875590324,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 0.5057692307692307
+          },
+          "scramble": {
+            "vs_m1_gold": 0.0089521873742342,
+            "vs_f0": -0.0012881944421678782
+          },
+          "mean_flip_frac": 0.14854020979020982
+        },
+        "moe_wrong": {
+          "mode1": {
+            "cos_c": 0.014868399128317833,
+            "always0": 0.015377459116280079,
+            "always1": 1.0,
+            "identity": 0.2251753956079483,
+            "mean": 0.013062768615782261,
+            "n": 5667,
+            "mode_match": 0.0
+          },
+          "mode0": {
+            "cos_c": 0.9997147917747498,
+            "always0": 1.0,
+            "always1": 0.018205925822257996,
+            "identity": 0.20526765286922455,
+            "mean": 0.014333265833556652,
+            "n": 5720,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.014992736279964447,
+            "vs_f0": 0.9997077584266663
+          },
+          "mean_flip_frac": 0.14875874125874128
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "n_mode0": 5674,
+      "n_mode1": 5709,
+      "conditions": {
+        "moe_plain": {
+          "mode1": {
+            "cos_c": 0.0523020401597023,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.0
+          },
+          "mode0": {
+            "cos_c": 0.999840259552002,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.08552536368370056,
+            "vs_f0": 0.9998361468315125
+          },
+          "mean_flip_frac": 0.0
+        },
+        "mlp_plain": {
+          "mode1": {
+            "cos_c": 0.08549385517835617,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.0
+          },
+          "mode0": {
+            "cos_c": 0.9995599389076233,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.08471605181694031,
+            "vs_f0": 0.999528169631958
+          },
+          "mean_flip_frac": 0.0
+        },
+        "moe_const": {
+          "mode1": {
+            "cos_c": 0.9984654784202576,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9998301863670349,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.08534318208694458,
+            "vs_f0": 0.9998246431350708
+          },
+          "mean_flip_frac": 0.14898219950652097
+        },
+        "mlp_const": {
+          "mode1": {
+            "cos_c": 0.8466010093688965,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.8745839901909266
+          },
+          "mode0": {
+            "cos_c": 0.9987104535102844,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.07588226348161697,
+            "vs_f0": 0.9986688494682312
+          },
+          "mean_flip_frac": 0.14898219950652097
+        },
+        "moe_ramp": {
+          "mode1": {
+            "cos_c": 0.9990737438201904,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9998165369033813,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.08521924167871475,
+            "vs_f0": 0.9998122453689575
+          },
+          "mean_flip_frac": 0.1495549876630243
+        },
+        "mlp_ramp": {
+          "mode1": {
+            "cos_c": 0.8347866535186768,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.9103170432650202
+          },
+          "mode0": {
+            "cos_c": 0.9987912774085999,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.07785974442958832,
+            "vs_f0": 0.9986965656280518
+          },
+          "mean_flip_frac": 0.1495549876630243
+        },
+        "moe_frontload": {
+          "mode1": {
+            "cos_c": 0.9949786067008972,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9998347759246826,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.08531109988689423,
+            "vs_f0": 0.9998305439949036
+          },
+          "mean_flip_frac": 0.14933909058864997
+        },
+        "mlp_frontload": {
+          "mode1": {
+            "cos_c": 0.6695504784584045,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.7306008057453144
+          },
+          "mode0": {
+            "cos_c": 0.9988371133804321,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.07801207900047302,
+            "vs_f0": 0.9987663626670837
+          },
+          "mean_flip_frac": 0.14933909058864997
+        },
+        "moe_backload": {
+          "mode1": {
+            "cos_c": 0.998953640460968,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 1.0
+          },
+          "mode0": {
+            "cos_c": 0.9998254776000977,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.08517748862504959,
+            "vs_f0": 0.9998216032981873
+          },
+          "mean_flip_frac": 0.10152449770884737
+        },
+        "mlp_backload": {
+          "mode1": {
+            "cos_c": 0.8227078914642334,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.9117183394640042
+          },
+          "mode0": {
+            "cos_c": 0.998766303062439,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.07709518074989319,
+            "vs_f0": 0.9986696839332581
+          },
+          "mean_flip_frac": 0.10152449770884737
+        },
+        "moe_shuffle": {
+          "mode1": {
+            "cos_c": 0.004238268826156855,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.5104221404799439
+          },
+          "mode0": {
+            "cos_c": 0.017230400815606117,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 0.5102220655622136
+          },
+          "scramble": {
+            "vs_m1_gold": -0.0010840275790542364,
+            "vs_f0": 0.005142390262335539
+          },
+          "mean_flip_frac": 0.1492641875220303
+        },
+        "moe_wrong": {
+          "mode1": {
+            "cos_c": 0.08558112382888794,
+            "always0": 0.0852881520986557,
+            "always1": 1.0,
+            "identity": 0.21985852718353271,
+            "mean": 0.01365643460303545,
+            "n": 5709,
+            "mode_match": 0.0
+          },
+          "mode0": {
+            "cos_c": 0.9998320937156677,
+            "always0": 1.0,
+            "always1": 0.08482984453439713,
+            "identity": 0.20639845728874207,
+            "mean": 0.014930837787687778,
+            "n": 5674,
+            "mode_match": 1.0
+          },
+          "scramble": {
+            "vs_m1_gold": 0.08530677109956741,
+            "vs_f0": 0.9998260140419006
+          },
+          "mean_flip_frac": 0.14898219950652097
+        }
+      }
+    }
+  ],
+  "config": {
+    "n_seeds": 2,
+    "epochs": 40,
+    "n": 16000,
+    "d": 32,
+    "k": 4,
+    "flip_p": 0.15,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_controlled_emb_loop9_curriculum_audit.json",
+    "audit_in": [
+      "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_controlled_emb_loop6_forced_flip.json",
+      "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_controlled_emb_loop7_adversarial_flip.json",
+      "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_controlled_emb_loop8_moe_flip.json"
+    ]
+  },
+  "elapsed": 226.10592246055603
+}
