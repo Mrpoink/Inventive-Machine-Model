@@ -1,0 +1,158 @@
+{
+  "title": "Loop13 ICL + GeometryTokenizer",
+  "verdict": {
+    "loop": 13,
+    "overall": "ICL_TOKENIZER_REUSE_PASS_META_FAIL",
+    "fixed_maps": {
+      "metrics": {
+        "clean": 0.8293014764785767,
+        "shuffle": 0.6763775944709778,
+        "noise": 0.33383211493492126,
+        "wrong_map": 0.18071607500314713,
+        "hold_map": 0.15916617959737778,
+        "cold": 0.01924000959843397,
+        "english_embed": 0.839435338973999,
+        "K1": 0.6277143061161041,
+        "K8": 0.8332905769348145
+      },
+      "checks": {
+        "unlock": true,
+        "noise_dead": true,
+        "wrong_map_hurts": true,
+        "beats_cold": true,
+        "k_helps": true,
+        "english_surface_ok": true,
+        "hold_map_icl": false,
+        "shuffle_soft_dead": true
+      },
+      "core_pass": true,
+      "hold_pass": false
+    },
+    "fresh_maps": {
+      "metrics": {
+        "clean": 0.2679328918457031,
+        "shuffle": 0.2497137039899826,
+        "noise": 0.23029068857431412,
+        "wrong_map": 0.24380414187908173,
+        "hold_map": 0.25149986147880554,
+        "cold": 0.01924000959843397,
+        "english_embed": 0.2757987454533577,
+        "K1": 0.25303103774785995,
+        "K8": 0.26758451759815216
+      },
+      "checks": {
+        "unlock": false,
+        "noise_dead": false,
+        "wrong_map_hurts": false,
+        "beats_cold": false,
+        "k_helps": false,
+        "english_surface_ok": false,
+        "hold_map_icl": false,
+        "shuffle_soft_dead": false
+      },
+      "core_pass": false,
+      "hold_pass": false
+    },
+    "reading": "fixed_maps = ICL reuses maps seen in meta-train (tokenizer x). fresh_maps = true in-context new linear maps. Hold-map tests transfer to a map withheld from fixed meta-train.",
+    "next": "If REUSE_PASS_META_FAIL: richer ICL architecture / closed-form map estimator from support, not just attention MLP."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "fixed_maps": {
+        "k_curve": {
+          "K1": 0.6538048386573792,
+          "K2": 0.7625434994697571,
+          "K4": 0.8189789056777954,
+          "K8": 0.8426525592803955
+        },
+        "adv": {
+          "clean": 0.83748859167099,
+          "shuffle": 0.7057434320449829,
+          "noise": 0.3473691940307617,
+          "wrong_map": 0.19394037127494812
+        },
+        "hold_map_icl": 0.1473047137260437,
+        "seen_words": 0.8571796417236328,
+        "english_embed_icl": 0.8569250106811523
+      },
+      "fresh_maps": {
+        "k_curve": {
+          "K1": 0.2591806650161743,
+          "K2": 0.27027788758277893,
+          "K4": 0.26893866062164307,
+          "K8": 0.2886589467525482
+        },
+        "adv": {
+          "clean": 0.28766486048698425,
+          "shuffle": 0.26504701375961304,
+          "noise": 0.25756019353866577,
+          "wrong_map": 0.2587602734565735
+        },
+        "hold_map_icl": 0.2789589762687683,
+        "seen_words": 0.2964671850204468,
+        "english_embed_icl": 0.30889812111854553
+      },
+      "cold": 0.03094169870018959,
+      "n_train_maps": 3,
+      "n_hold_maps": 1,
+      "d": 64,
+      "n_vocab": 8000
+    },
+    {
+      "seed": 1,
+      "fixed_maps": {
+        "k_curve": {
+          "K1": 0.6016237735748291,
+          "K2": 0.7189295291900635,
+          "K4": 0.7929389476776123,
+          "K8": 0.8239285945892334
+        },
+        "adv": {
+          "clean": 0.8211143612861633,
+          "shuffle": 0.6470117568969727,
+          "noise": 0.3202950358390808,
+          "wrong_map": 0.16749177873134613
+        },
+        "hold_map_icl": 0.17102764546871185,
+        "seen_words": 0.8299540281295776,
+        "english_embed_icl": 0.8219456672668457
+      },
+      "fresh_maps": {
+        "k_curve": {
+          "K1": 0.2468814104795456,
+          "K2": 0.23967429995536804,
+          "K4": 0.23780584335327148,
+          "K8": 0.2465100884437561
+        },
+        "adv": {
+          "clean": 0.248200923204422,
+          "shuffle": 0.23438039422035217,
+          "noise": 0.20302118360996246,
+          "wrong_map": 0.22884801030158997
+        },
+        "hold_map_icl": 0.22404074668884277,
+        "seen_words": 0.2561100125312805,
+        "english_embed_icl": 0.24269936978816986
+      },
+      "cold": 0.007538320496678352,
+      "n_train_maps": 3,
+      "n_hold_maps": 1,
+      "d": 64,
+      "n_vocab": 8000
+    }
+  ],
+  "config": {
+    "n_seeds": 2,
+    "epochs": 45,
+    "n_pool": 4000,
+    "n_vocab": 8000,
+    "n_maps": 4,
+    "n_maps_hold": 1,
+    "d": 64,
+    "k_ctx": 8,
+    "n_eps": 256,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_controlled_emb_loop13_icl_tokenizer.json"
+  },
+  "elapsed": 46.10288429260254
+}
