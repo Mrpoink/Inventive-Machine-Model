@@ -42,3 +42,7 @@ Encode \(x\) = nearest catalog row (L2). That recovers \(a\) (and thus \((c,s)\)
 | A sandbox to test middle/invent cleanly | Production tokenizer |
 
 English comes later: decode controlled idea streams → words, or align to GloVe after dynamics work.
+
+## Invent lesson (Loop 3)
+Withheld-edge invent **passes** with a shared ring/offset head (`ring_only` ~0.90).  
+Memorizing GRUs and ring+context hybrids **fail** (~0.01). Teach the motion rule; don’t give a free path to memorize edges.
