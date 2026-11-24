@@ -1,6 +1,6 @@
 # Open-English walks: all / half / half+ICL vs Transformer
 
-Overall: **`OPEN_ENGLISH_WALKS_PASS`**
+Overall: **`OPEN_ENGLISH_WALKS_PASS`** → adversarial re-check **`OPEN_ENGLISH_WALKS_VERIFIED`** (`VERIFY_OPEN_ENGLISH_WALKS.md`)
 
 Open lexicon (~20k, freq-first + structured prefix/length → \((c,s)\)), 8 linear walks, GeometryTokenizer compose states.
 
