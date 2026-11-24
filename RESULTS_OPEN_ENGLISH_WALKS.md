@@ -22,6 +22,7 @@ Yes:
 - Half+ICL ≫ half on held (**Δ ~0.73**)
 - All vs half+ICL on held is **small (Δ ~0.08)** — not night/day
 - ICL noise demos dead; shuffle middle dead; assignment RT = 1.0
+- Inference-time register alone does **not** unlock held walks (~0.08); register + closed-form ICL does (~0.80)
 
 ## Transformer note
 Same world, standard tiny Transformer next-token + emb head. It does **not** recover walk geometry here (emb cos ~0.10 even with all walks). Fair baseline: architecture without the compose/ICL inductive bias loses on this metric. (Context was single-token step; still a standard TF stack.)

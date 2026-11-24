@@ -19,7 +19,16 @@ Fresh run (`python/verify_open_english_walks.py`), 3 seeds, epochs=20, K_icl=32.
 | Shuffle y on train | ~0.069 | dead |
 | Permute walk maps on train | ~0.123 held | hurts |
 | TF half-held emb / tok | ~0.005 / ~0.001 | weak |
+| **Register new surface encode RT** | 1.0 | yes |
+| **Invent / unused compose RT** | 1.0 | yes |
+| **Half alone on new token** | ~0.079 | no help |
+| **Register + closed-form ICL** | ~0.802 | helps |
 
-Claim from `RESULTS_OPEN_ENGLISH_WALKS.md` stands under adversarial re-check: **all ≥ half+ICL ≫ half** on held walks; closed-form ICL needs correct walk demos; pairing and walk identity matter; tiny Transformer does not recover held-walk geometry.
+### Inference-time registration — does it help?
+- **Alone: no.** New lexicon rows encode on-manifold without μ/σ or EmbMiddle retrain, but half-trained middle stays ~0.08 on those surfaces (same as held).
+- **With closed-form ICL demos for that walk: yes.** Cos ~0.80 — same regime as half+ICL on existing held tokens.
+- Registration is for “word not on lattice,” not for “walk map never trained.”
+
+Same vocab across arms: one tokenizer / one dataset per seed; arms only filter walk indices.
 
 Artifact: `public/data/verify_open_english_walks.json`

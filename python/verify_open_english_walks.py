@@ -10,6 +10,8 @@ Fresh seeds + extra traps beyond the original experiment:
   - shuffle middle dead
   - permute walk labels in train → held should collapse for all_walks
   - transformer still weak on emb_cos (sanity: task needs geometry bias)
+  - inference-time token registration: alone does NOT unlock half;
+    register + closed-form ICL on the new surface does
 """
 
 from __future__ import annotations
@@ -157,6 +159,74 @@ def main():
         train_transformer(tf, tid[tr_half], ntid[tr_half], y[tr_half], args.epochs, seed, device)
         tf_held = eval_transformer(tf, tid[te_held], ntid[te_held], y[te_held], device)
 
+        # --- inference-time token registration (same μ/σ, no middle retrain) ---
+        # Register new surfaces on held-walk addresses; encode OK; half alone still weak;
+        # closed-form ICL on the new surface recovers.
+        n_reg = min(64, len(te_held))
+        xs_new, ys_new, reg_hits = [], [], []
+        for t in range(n_reg):
+            ii = int(te_held[t])
+            aa = int(tok.encode_vec(x[ii], method="factorized"))
+            cc, ss = tok.split_addr(aa)
+            name = f"session_tok_{seed}_{t}_{aa}"
+            tok.add_word(name, cc, ss, canonical=False)
+            xn = tok.embed_tokens([name], add_noise=True)[0]
+            reg_hits.append(int(tok.encode_vec(xn, method="factorized")) == aa)
+            xs_new.append(xn)
+            ys_new.append(apply_map(xn[None, :], maps[int(wid[ii])])[0])
+        xs_new = np.stack(xs_new)
+        ys_new = np.stack(ys_new)
+        reg_rt = float(np.mean(reg_hits))
+        half_on_new = eval_middle_cos(m_half, xs_new, ys_new, device)
+        # invent: prefer unused (c,s); else any on-manifold invent still encodes
+        occ = set(tok.word_to_addr.values())
+        invent_rt = False
+        free = None
+        for a_try in range(tok.n_addr - 1, -1, -1):
+            if a_try not in occ:
+                free = a_try
+                break
+        if free is None:
+            free = int(tok.n_addr - 1)
+        c_inv, s_inv = tok.split_addr(free)
+        invent_name = f"invent_{seed}_{free}"
+        if invent_name not in tok.word_to_addr:
+            tok.add_word(invent_name, c_inv, s_inv, canonical=True)
+        x_inv = tok.compose(free, add_noise=True, rng=rng)
+        invent_rt = int(tok.encode_vec(x_inv, method="factorized")) == free
+        # ICL on first new surface with same-walk demos
+        i0 = int(te_held[0])
+        demos = [
+            (x[j], y[j])
+            for j in te_held
+            if int(wid[j]) == int(wid[i0]) and j != i0
+        ]
+        if len(demos) >= args.k_icl:
+            preds, golds = [], []
+            for t in range(n_reg):
+                ii = int(te_held[t])
+                pool = [
+                    (x[j], y[j])
+                    for j in te_held
+                    if int(wid[j]) == int(wid[ii]) and j != ii
+                ]
+                if len(pool) < args.k_icl:
+                    continue
+                ch = rng.choice(len(pool), size=args.k_icl, replace=False)
+                xs_d = np.stack([pool[j][0] for j in ch])
+                ys_d = np.stack([pool[j][1] for j in ch])
+                preds.append(predict_closedform(xs_new[t], xs_d, ys_d, method="procrustes"))
+                golds.append(ys_new[t])
+            if preds:
+                pred, gold = np.stack(preds), np.stack(golds)
+                p = pred / (np.linalg.norm(pred, axis=-1, keepdims=True) + 1e-8)
+                g = gold / (np.linalg.norm(gold, axis=-1, keepdims=True) + 1e-8)
+                reg_icl = float((p * g).sum(-1).mean())
+            else:
+                reg_icl = float("nan")
+        else:
+            reg_icl = float("nan")
+
         row = {
             "assignment_rt": ameta["roundtrip_factorized"],
             "all_held": all_held,
@@ -171,12 +241,17 @@ def main():
             "perm_walk_held": perm_held,
             "tf_half_held_emb": tf_held["emb_cos"],
             "tf_half_held_tok": tf_held["token_acc"],
+            "reg_rt": float(reg_rt),
+            "invent_rt": float(invent_rt),
+            "half_on_new_token": half_on_new,
+            "reg_plus_icl": reg_icl,
         }
         rows.append(row)
         print(
             f"  all_h={all_held:.3f} half_h={half_held:.3f} icl_h={icl_held:.3f} "
             f"noise={icl_noise:.3f} wrong={icl_wrong:.3f} perm={perm_held:.3f} "
-            f"tf={tf_held['emb_cos']:.3f}",
+            f"tf={tf_held['emb_cos']:.3f} reg_rt={reg_rt} half_new={half_on_new:.3f} "
+            f"reg+icl={reg_icl:.3f}",
             flush=True,
         )
 
@@ -202,6 +277,10 @@ def main():
         "shuffle_dead": metrics["shuffle"] <= 0.25,
         "perm_walk_hurts": metrics["perm_walk_held"] <= metrics["all_held"] - 0.3,
         "tf_weak_on_held": metrics["tf_half_held_emb"] <= 0.35,
+        # registration: encode works; alone does not unlock half; +ICL does
+        "reg_encode_ok": metrics["reg_rt"] >= 0.95 and metrics["invent_rt"] >= 1.0,
+        "reg_alone_no_help": metrics["half_on_new_token"] <= metrics["half_held"] + 0.15,
+        "reg_plus_icl_helps": metrics["reg_plus_icl"] >= 0.55,
     }
     verified = all(checks.values())
     verd = {
