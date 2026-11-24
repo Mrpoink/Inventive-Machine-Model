@@ -7,6 +7,17 @@ Research prototype with a small usable train/generate/spawn API.
 
 Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Steps 1–5 **PASS**; never-seen: **lattice PASS** ≈ Bayes; discrete CE/factorized/combo still FAIL invent).
 
+## Fair TF benchmark (accuracy %)
+
+Matched-capacity EmbMiddle / Procrustes vs ComposeTF (no vocab embed) on open-English walks.
+Headline: **acc@cos≥0.8**. See `RESULTS_FAIR_TF_BENCHMARK.md` / `VERIFY_FAIR_TF_BENCHMARK.md`.
+
+```bash
+cd python
+python3 experiment_fair_tf_benchmark.py --n-seeds 2
+python3 verify_fair_tf_benchmark.py --n-seeds 2
+```
+
 ## Validity (read this first)
 
 An independent audit found several overclaims. **Source of truth: [`AUDIT.md`](AUDIT.md).**
