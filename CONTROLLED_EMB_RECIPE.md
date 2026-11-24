@@ -52,9 +52,10 @@ Two-mode world: train mode-0 only → plain ≈ always-\(f_0\) on held mode-1. S
 **Forced mode-flip + correct recompute** unlocks (L6 PASS, L7 VERIFIED uses-\(z\)). ModeMoE reaches ~1.0 cos at flip_p≈0.15 (L8); curriculum shape secondary (L9 PASS).  
 See `RESULTS_CONTROLLED_LOOPS6_9.md`.
 
-## Incomplete demos / inference (Loop 10)
+## Incomplete demos / inference (Loop 10 / 10b)
 - Teach \(W_1\) on half of contexts → transfers to held contexts (**structure invent PASS**).
 - ~32 sparse mode-1 demos in train unlock; 8 do not.
+- **L10b `SPARSE_DEMOS_VERIFIED`:** scramble / shuffle / wrong-recompute / context-invent all pass.
 - Short inference SGD on support lifts but does **not** unlock (~0.44 @ K=128).
 - English sentences are not a channel into Middle without demos/adapt/compiler.
 See `RESULTS_CONTROLLED_LOOP10.md`.
