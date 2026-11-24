@@ -1,0 +1,97 @@
+{
+  "title": "General model push",
+  "verdict": {
+    "overall": "GENERAL_PUSH_MEASURED",
+    "gap1": {
+      "overall": "GAP1_PASS",
+      "gates": {
+        "rt_ok": true,
+        "heldout_beats_structured": true,
+        "heldout_pairs_enough": true,
+        "same_cab_heldout": true,
+        "vocab_scaled": true
+      },
+      "metrics": {
+        "rt": 1.0,
+        "heldout_gap_hybrid": 0.2678749487247495,
+        "heldout_gap_structured": 0.03707249684347993,
+        "heldout_same_cab": 0.7142857142857143,
+        "heldout_n": 14,
+        "full_gap": 0.29362537429294217,
+        "n_corpus_tokens": 3674557,
+        "n_pmi_vocab": 11104,
+        "n_lexicon": 12011,
+        "n_use_pairs_not_in_meter": 35
+      }
+    },
+    "gap2": {
+      "overall": "GAP2_PASS",
+      "gates": {
+        "enough_surfaces": true,
+        "emit_on_gold": true,
+        "emit_on_yhat": true,
+        "ablation_zero": true,
+        "ablation_shuf": true,
+        "rollout_beats_zero": true
+      },
+      "metrics": {
+        "n_vocab_surfaces": 915,
+        "acc_gold_y": 0.7390243902439024,
+        "acc_yhat": 0.7134146341463414,
+        "acc_zero": 0.0024390243902439024,
+        "acc_shuf": 0.01951219512195122,
+        "rollout_T3_acc": 0.303125,
+        "rollout_T3_zero": 0.00625
+      }
+    },
+    "gap3": {
+      "overall": "GAP3_PARTIAL",
+      "gates": {
+        "t1_strong": true,
+        "t2_above_random": true,
+        "t4_degrades_but_alive": false,
+        "addr_t1": true
+      },
+      "metrics": {
+        "cos_t1": 0.9123690810054541,
+        "cos_t2": 0.3140950594167225,
+        "cos_t3": 0.04345060822321102,
+        "cos_t4": -0.09421371705946513,
+        "addr_t1": 0.45125,
+        "addr_t2": 0.0,
+        "addr_t3": 0.00875,
+        "addr_t4": 0.0,
+        "cos_t1_shuf_pairs": 0.9123690810054541,
+        "cos_random_baseline": 0.0011401281505823136
+      }
+    },
+    "gap4": {
+      "overall": "GAP4_PARTIAL",
+      "gates": {
+        "mu_sigma_frozen": true,
+        "icl_beats_middle_on_held": true,
+        "icl_beats_noise": true,
+        "registration_alone_weak_on_held_law": true,
+        "icl_strong": false
+      },
+      "metrics": {
+        "cos_middle_held": 0.0994911938905716,
+        "cos_icl_held": 0.5132642388343811,
+        "cos_noise_demos": -0.008416184224188328,
+        "cos_register_only": 0.18324175477027893,
+        "n_registered": 32,
+        "held_walk": 7
+      }
+    },
+    "n_pass": 2,
+    "n_partial": 2,
+    "holes_left": [
+      "Gap1: PASS on held-out pairs, but still lexicon-assisted (WordNet) \u2014 not pure unsupervised",
+      "Gap2: constrained rollout OK; still not open-ended fluent generation / large vocab LM",
+      "Gap3: multi-step idea knowledge weak or collapsing with horizon",
+      "Gap4: freeze+register+ICL transfer incomplete"
+    ],
+    "base_rt": 1.0,
+    "elapsed": 41.98148488998413
+  }
+}
