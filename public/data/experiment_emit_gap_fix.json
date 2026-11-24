@@ -1,0 +1,74 @@
+{
+  "title": "Emit gap fix",
+  "verdict": {
+    "overall": "EMIT_GAP_MEASURED",
+    "residual_sigma": 0.058442335575819016,
+    "arms": [
+      {
+        "name": "A0_baseline_gold",
+        "epochs": 20,
+        "acc_gold_y": 0.6605,
+        "acc_yhat": 0.4085,
+        "acc_zero": 0.0045,
+        "gap_gold_minus_yhat": 0.252,
+        "ablation_ok": true
+      },
+      {
+        "name": "A_more_train_gold",
+        "epochs": 60,
+        "acc_gold_y": 0.6675,
+        "acc_yhat": 0.3815,
+        "acc_zero": 0.001,
+        "gap_gold_minus_yhat": 0.286,
+        "ablation_ok": true
+      },
+      {
+        "name": "B_noise_sigma_resid",
+        "epochs": 20,
+        "acc_gold_y": 0.6575,
+        "acc_yhat": 0.3765,
+        "acc_zero": 0.0045,
+        "gap_gold_minus_yhat": 0.28099999999999997,
+        "ablation_ok": true
+      },
+      {
+        "name": "B2_noise_2x_resid",
+        "epochs": 20,
+        "acc_gold_y": 0.5465,
+        "acc_yhat": 0.326,
+        "acc_zero": 0.0075,
+        "gap_gold_minus_yhat": 0.22049999999999997,
+        "ablation_ok": true
+      },
+      {
+        "name": "C_train_on_yhat",
+        "epochs": 20,
+        "acc_gold_y": 0.508,
+        "acc_yhat": 0.656,
+        "acc_zero": 0.0015,
+        "gap_gold_minus_yhat": -0.14800000000000002,
+        "ablation_ok": true
+      },
+      {
+        "name": "D_mix_gold_yhat",
+        "epochs": 20,
+        "acc_gold_y": 0.6585,
+        "acc_yhat": 0.653,
+        "acc_zero": 0.0015,
+        "gap_gold_minus_yhat": 0.005499999999999949,
+        "ablation_ok": true
+      }
+    ],
+    "best_by_yhat_acc": "C_train_on_yhat",
+    "best_by_smallest_gap": "C_train_on_yhat",
+    "claims": {
+      "more_train_closes_yhat_gap": false,
+      "noise_closes_yhat_gap": false,
+      "train_on_yhat_closes_gap": true,
+      "mix_closes_gap": true
+    },
+    "recommendation": "train_emit_on_yhat_or_mix",
+    "assignment_rt": 1.0,
+    "elapsed": 47.86848998069763
+  }
+}
