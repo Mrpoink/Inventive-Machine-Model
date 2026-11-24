@@ -38,3 +38,18 @@ Lift is real but far below train-time sparse demos. Wrong-recompute adapt stays 
 
 ## English sentence at inference
 **Not applicable** in this Middle (no text channel). A line like “a gorilla has five fingers…” cannot write \(W_1\) unless you also have demos→adapt, in-context demo pairs, or a language→map compiler / LLM prior. See chat writeup.
+
+## Loop 10b — Adversarial verify sparse K=32 → `SPARSE_DEMOS_VERIFIED`
+All gates pass:
+
+| check | result |
+|-------|--------|
+| plain stuck | ~0.03 |
+| sparse unlock | **~0.92**, mode_match 1.0 |
+| scramble-\(z\) | gold ~0.05; follows \(f_0\) ~1.0 |
+| shuffle | ~0 |
+| wrong-recompute | ~0.04 (fails) |
+| half-context demos → held contexts | **~0.89** |
+| \(n\) mode-1 | ~5700 |
+
+**Locked:** thin recomputed demos teach \(W_1\) and transfer. **Still open:** invent \(W_1\) with zero demos.
