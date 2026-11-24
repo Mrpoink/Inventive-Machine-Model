@@ -48,4 +48,6 @@ Process peak RSS on this runner was ~0.7–0.8 GB (Python + datasets + tensors);
 ## Reading
 Under matched ~100k params and similar accuracy, the **pool+MLP geom head trains an order of magnitude faster** than the sequence ComposeTF on CPU. Lattice storage stays ~MB. Peak RSS is dominated by the process/dataset, not the classifier weights.
 
+**Harsh re-check:** that speed gap is architecture (pool MLP vs attention), not a free lunch — see `VERIFY_HARSH_FAIRNESS.md` (`KILLED_SPEED_MYSTERY`). Pool-vs-pool ≈ same time/acc.
+
 Artifact: `public/data/benchmark_time_space.json`

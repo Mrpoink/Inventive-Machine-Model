@@ -1,0 +1,87 @@
+{
+  "title": "Harsh fairness",
+  "verdict": {
+    "overall": "HARSH_FAIRNESS_OK",
+    "verified": true,
+    "summary": {
+      "pool_acc_gap": 0.010263157894736863,
+      "pool_time_ratio": 0.7684777218772648,
+      "equal_geom_acc": 0.4963815794179314,
+      "equal_tf_acc": 0.42703947355872707,
+      "seq_time_ratio": 5.974144690637234,
+      "seq_token_mlp_acc": 0.605065789536426,
+      "seq_tf_acc": 0.48907894733705015
+    },
+    "checks": {
+      "pool_vs_pool_similar_acc": true,
+      "equal_time_both_above_chance": true,
+      "seq_tf_slower_documented": true
+    },
+    "reading": "Pool-vs-pool: similar acc/time \u2192 prior 15\u201320\u00d7 was MLP-pool vs sequence-attention, not a free lunch. Equal wall-time: both train under same budget. Seq-vs-seq: attention still costs more wall time than token-MLP.",
+    "overclaim_status": "KILLED_SPEED_MYSTERY",
+    "n_seeds": 2,
+    "elapsed": 80.64129614830017
+  },
+  "runs": [
+    {
+      "pool_vs_pool": {
+        "geom_params": 99140,
+        "pool_mlp_params": 99140,
+        "geom_acc": 0.4793421052631579,
+        "pool_mlp_acc": 0.47065789467410035,
+        "geom_sec": 1.7602450847625732,
+        "pool_mlp_sec": 0.9359719753265381,
+        "acc_gap": 0.00868421058905755,
+        "time_ratio": 0.5317282141155841
+      },
+      "equal_wall_time": {
+        "budget_sec": 8.0,
+        "geom_acc": 0.49289473746952256,
+        "tf_acc": 0.4322368417915545,
+        "geom_steps": 5035,
+        "tf_steps": 235,
+        "geom_sec": 8.001471996307373,
+        "tf_sec": 8.005099534988403
+      },
+      "seq_vs_seq": {
+        "token_mlp_params": 99140,
+        "tf_params": 90948,
+        "token_mlp_acc": 0.6002631582711873,
+        "tf_acc": 0.4859210525688372,
+        "token_mlp_sec": 2.773092031478882,
+        "tf_sec": 18.144328355789185,
+        "time_ratio_tf_over_tokenmlp": 6.542995381986247
+      }
+    },
+    {
+      "pool_vs_pool": {
+        "geom_params": 99140,
+        "pool_mlp_params": 99140,
+        "geom_acc": 0.4950000001882252,
+        "pool_mlp_acc": 0.48315789498780903,
+        "geom_sec": 1.012333631515503,
+        "pool_mlp_sec": 1.017625331878662,
+        "acc_gap": 0.011842105200416175,
+        "time_ratio": 1.0052272296389455
+      },
+      "equal_wall_time": {
+        "budget_sec": 8.0,
+        "geom_acc": 0.49986842136634024,
+        "tf_acc": 0.4218421053258996,
+        "geom_steps": 4870,
+        "tf_steps": 257,
+        "geom_sec": 8.000226020812988,
+        "tf_sec": 8.019311904907227
+      },
+      "seq_vs_seq": {
+        "token_mlp_params": 99140,
+        "tf_params": 90948,
+        "token_mlp_acc": 0.6098684208016647,
+        "tf_acc": 0.49223684210526314,
+        "token_mlp_sec": 3.0025973320007324,
+        "tf_sec": 16.229921340942383,
+        "time_ratio_tf_over_tokenmlp": 5.405293999288221
+      }
+    }
+  ]
+}
