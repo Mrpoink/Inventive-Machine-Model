@@ -1,0 +1,188 @@
+{
+  "title": "Time/space profile",
+  "verdict": {
+    "overall": "TIME_SPACE_PROFILED",
+    "summary": {
+      "lattice": {
+        "mu_bytes": 65536,
+        "sigma_bytes": 4096,
+        "catalog_bytes": 1048576,
+        "lexicon_est_bytes": 295418,
+        "total_est_mb": 1.3481388092041016
+      },
+      "benchmarks": {
+        "sst2": {
+          "geom_params": 99010.0,
+          "tf_params": 90818.0,
+          "geom_train_sec": 1.350651741027832,
+          "tf_train_sec": 17.8655846118927,
+          "geom_eval_sec": 0.005315065383911133,
+          "tf_eval_sec": 0.03363358974456787,
+          "geom_total_sec": 1.3559668064117432,
+          "tf_total_sec": 17.899218201637268,
+          "geom_peak_rss_mb": 699.166015625,
+          "tf_peak_rss_mb": 742.94140625,
+          "geom_acc": 0.5751146783522509,
+          "tf_acc": 0.5699541292606143,
+          "encode_sec": 0.15573859214782715,
+          "train_speedup_geom_over_tf": 14.668197538190146
+        },
+        "ag_news": {
+          "geom_params": 99140.0,
+          "tf_params": 90948.0,
+          "geom_train_sec": 0.799736499786377,
+          "tf_train_sec": 16.81128990650177,
+          "geom_eval_sec": 0.03943586349487305,
+          "tf_eval_sec": 0.353057861328125,
+          "geom_total_sec": 0.83917236328125,
+          "tf_total_sec": 17.164347767829895,
+          "geom_peak_rss_mb": 807.1796875,
+          "tf_peak_rss_mb": 808.46875,
+          "geom_acc": 0.48717105272569156,
+          "tf_acc": 0.48625000003137087,
+          "encode_sec": 0.7245242595672607,
+          "train_speedup_geom_over_tf": 21.01515919119919
+        }
+      }
+    },
+    "n_seeds": 2,
+    "elapsed": 82.80097913742065,
+    "note": "Peak RSS is process cumulative max (Linux ru_maxrss); deltas are noisy when models run sequentially in one process. Prefer wall-time and param counts for comparison."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "sst2": {
+        "benchmark": "sst2",
+        "n_train": 6000,
+        "n_eval": 872,
+        "encode_sec": 0.17512011528015137,
+        "geom": {
+          "model": "geom",
+          "params": 99010,
+          "train_sec": 1.7746529579162598,
+          "eval_sec": 0.007794857025146484,
+          "total_sec": 1.7824478149414062,
+          "acc": 0.5653669730238958,
+          "rss_before_mb": 429.7734375,
+          "rss_after_mb": 590.6328125,
+          "rss_delta_mb": 160.859375,
+          "peak_rss_mb": 590.6328125
+        },
+        "tf": {
+          "model": "tf",
+          "params": 90818,
+          "train_sec": 17.885820627212524,
+          "eval_sec": 0.033442020416259766,
+          "total_sec": 17.919262647628784,
+          "acc": 0.5619266065982503,
+          "rss_before_mb": 590.6328125,
+          "rss_after_mb": 678.18359375,
+          "rss_delta_mb": 87.55078125,
+          "peak_rss_mb": 678.18359375
+        },
+        "speedup_train_geom_over_tf": 10.078489175829327,
+        "speedup_total_geom_over_tf": 10.053176590876989
+      },
+      "ag_news": {
+        "benchmark": "ag_news",
+        "n_train": 6000,
+        "n_eval": 7600,
+        "encode_sec": 0.7131273746490479,
+        "geom": {
+          "model": "geom",
+          "params": 99140,
+          "train_sec": 0.8043975830078125,
+          "eval_sec": 0.030402660369873047,
+          "total_sec": 0.8348002433776855,
+          "acc": 0.4793421052631579,
+          "rss_before_mb": 715.828125,
+          "rss_after_mb": 805.2109375,
+          "rss_delta_mb": 89.3828125,
+          "peak_rss_mb": 805.2109375
+        },
+        "tf": {
+          "model": "tf",
+          "params": 90948,
+          "train_sec": 17.71566605567932,
+          "eval_sec": 0.37415361404418945,
+          "total_sec": 18.08981966972351,
+          "acc": 0.4822368421680049,
+          "rss_before_mb": 805.2109375,
+          "rss_after_mb": 807.69921875,
+          "rss_delta_mb": 2.48828125,
+          "peak_rss_mb": 807.69921875
+        },
+        "speedup_train_geom_over_tf": 22.02351974932185,
+        "speedup_total_geom_over_tf": 21.6696387108493
+      }
+    },
+    {
+      "seed": 1,
+      "sst2": {
+        "benchmark": "sst2",
+        "n_train": 6000,
+        "n_eval": 872,
+        "encode_sec": 0.13635706901550293,
+        "geom": {
+          "model": "geom",
+          "params": 99010,
+          "train_sec": 0.9266505241394043,
+          "eval_sec": 0.0028352737426757812,
+          "total_sec": 0.9294857978820801,
+          "acc": 0.5848623836806061,
+          "rss_before_mb": 807.69921875,
+          "rss_after_mb": 807.69921875,
+          "rss_delta_mb": 0.0,
+          "peak_rss_mb": 807.69921875
+        },
+        "tf": {
+          "model": "tf",
+          "params": 90818,
+          "train_sec": 17.845348596572876,
+          "eval_sec": 0.03382515907287598,
+          "total_sec": 17.879173755645752,
+          "acc": 0.5779816519229783,
+          "rss_before_mb": 807.69921875,
+          "rss_after_mb": 807.69921875,
+          "rss_delta_mb": 0.0,
+          "peak_rss_mb": 807.69921875
+        },
+        "speedup_train_geom_over_tf": 19.257905900550963,
+        "speedup_total_geom_over_tf": 19.235553460187464
+      },
+      "ag_news": {
+        "benchmark": "ag_news",
+        "n_train": 6000,
+        "n_eval": 7600,
+        "encode_sec": 0.7359211444854736,
+        "geom": {
+          "model": "geom",
+          "params": 99140,
+          "train_sec": 0.7950754165649414,
+          "eval_sec": 0.04846906661987305,
+          "total_sec": 0.8435444831848145,
+          "acc": 0.4950000001882252,
+          "rss_before_mb": 807.69921875,
+          "rss_after_mb": 809.1484375,
+          "rss_delta_mb": 1.44921875,
+          "peak_rss_mb": 809.1484375
+        },
+        "tf": {
+          "model": "tf",
+          "params": 90948,
+          "train_sec": 15.906913757324219,
+          "eval_sec": 0.33196210861206055,
+          "total_sec": 16.23887586593628,
+          "acc": 0.49026315789473685,
+          "rss_before_mb": 809.1484375,
+          "rss_after_mb": 809.23828125,
+          "rss_delta_mb": 0.08984375,
+          "peak_rss_mb": 809.23828125
+        },
+        "speedup_train_geom_over_tf": 20.006798633076524,
+        "speedup_total_geom_over_tf": 19.250764114568288
+      }
+    }
+  ]
+}

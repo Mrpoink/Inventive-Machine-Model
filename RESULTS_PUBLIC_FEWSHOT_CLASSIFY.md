@@ -1,6 +1,8 @@
 # Public few-shot classification (compose → classifier bridge)
 
-Overall: **`PUBLIC_FEWSHOT_OK`** → verify **`PUBLIC_FEWSHOT_VERIFIED`**
+Overall: **`PUBLIC_FEWSHOT_OK`** → verify **`PUBLIC_FEWSHOT_VERIFIED`** (yes, protocol re-verified).
+
+Time/space vs matched TF: **`RESULTS_TIME_SPACE.md`** (geom ~15–21× faster train, ≈same acc).
 
 Frozen GeometryTokenizer compose (ideas) → pool → class logits.  
 Matched ~99k GeomPoolClf vs ComposeTFClf (no vocab embed). Headline = **accuracy %**.

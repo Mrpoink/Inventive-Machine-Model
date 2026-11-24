@@ -28,6 +28,7 @@ pip install -r python/requirements.txt
 cd python
 python3 experiment_public_fewshot_classify.py --n-seeds 2
 python3 verify_public_fewshot_classify.py --n-seeds 2
+python3 benchmark_time_space.py --n-seeds 2
 ```
 
 ## Validity (read this first)
