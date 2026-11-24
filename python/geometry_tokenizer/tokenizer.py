@@ -88,16 +88,29 @@ class GeometryTokenizer:
             x = x + rng.normal(0, self.noise, size=x.shape).astype(np.float32)
         return x
 
-    def encode_vec(self, x: np.ndarray) -> np.ndarray:
-        """Nearest-catalog address (geometry encode)."""
+    def encode_vec(self, x: np.ndarray, *, method: str = "catalog") -> np.ndarray:
+        """Nearest address. method='catalog' (exact CS) or 'factorized' (O(C+S), scalable)."""
         x = np.asarray(x, dtype=np.float32)
         single = x.ndim == 1
         if single:
             x = x[None, :]
-        x2 = (x ** 2).sum(-1, keepdims=True)
-        c2 = (self.catalog ** 2).sum(-1)[None, :]
-        dist = x2 + c2 - 2 * (x @ self.catalog.T)
-        a = dist.argmin(-1).astype(np.int64)
+        if method == "factorized":
+            # nearest μ, then nearest σ on residual — avoids CS catalog NN at scale
+            x2 = (x ** 2).sum(-1, keepdims=True)
+            m2 = (self.mu ** 2).sum(-1)[None, :]
+            c = (x2 + m2 - 2 * (x @ self.mu.T)).argmin(-1)
+            resid = x - self.mu[c]
+            r2 = (resid ** 2).sum(-1, keepdims=True)
+            s2 = (self.sigma ** 2).sum(-1)[None, :]
+            s = (r2 + s2 - 2 * (resid @ self.sigma.T)).argmin(-1)
+            a = (c * self.n_slots + s).astype(np.int64)
+        elif method == "catalog":
+            x2 = (x ** 2).sum(-1, keepdims=True)
+            c2 = (self.catalog ** 2).sum(-1)[None, :]
+            dist = x2 + c2 - 2 * (x @ self.catalog.T)
+            a = dist.argmin(-1).astype(np.int64)
+        else:
+            raise ValueError(method)
         return a[0] if single else a
 
     def invent(self, c: int, s: int) -> np.ndarray:
@@ -215,6 +228,10 @@ class GeometryTokenizer:
         addrs = rng.integers(0, self.n_addr, size=n_noise)
         x = self.compose(addrs, add_noise=True, rng=rng)
         noise_hit = float((self.encode_vec(x) == addrs).mean())
+        # 2b. factorized encode agrees with catalog encode (scalability path)
+        fac = self.encode_vec(x, method="factorized")
+        cat = self.encode_vec(x, method="catalog")
+        factorized_agree = float((fac == cat).mean())
         # 3. lexicon coverage: every addr has canonical
         cov = float(len(self.addr_to_canonical) == self.n_addr)
         # 4. word → addr → compose → encode → addr
@@ -240,6 +257,7 @@ class GeometryTokenizer:
         passes = (
             id_hit >= 0.99
             and noise_hit >= 0.95
+            and factorized_agree >= 0.90
             and cov >= 1.0
             and wr >= 0.95
             and inv_hit >= 0.99
@@ -248,6 +266,7 @@ class GeometryTokenizer:
         return {
             "catalog_identity": id_hit,
             "noisy_compose_hit": noise_hit,
+            "factorized_agree": factorized_agree,
             "lexicon_complete": cov,
             "word_roundtrip_addr": wr,
             "invent_on_manifold": inv_hit,
