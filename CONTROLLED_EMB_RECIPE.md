@@ -62,3 +62,6 @@ See `RESULTS_CONTROLLED_LOOP10.md`.
 
 ## Uncertainty (Loop 11)
 Duck-only + conf head with known=0 on gorilla inputs → abstain on gorillas (`UNCERTAINTY_ABSTAIN_PASS`). Sparse demos restore walk + confidence. See `RESULTS_CONTROLLED_LOOP11.md`.
+
+## English + ICL (Loop 12)
+Toy lexicon round-trip **PASS**; graded conf withholds gorillas without fake soft credit; ICL with support demos **PASS** (label-sensitive). See `RESULTS_CONTROLLED_LOOP12.md`.

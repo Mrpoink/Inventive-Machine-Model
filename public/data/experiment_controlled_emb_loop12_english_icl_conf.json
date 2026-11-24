@@ -1,0 +1,154 @@
+{
+  "title": "Loop12 English + graded conf + ICL",
+  "verdict": {
+    "loop": 12,
+    "overall": "ENGLISH_RT_PASS+GRADED_CONF_OK+ICL_PASS",
+    "english": {
+      "en_to_addr": 0.9583333333333333,
+      "addr_to_en": 1.0,
+      "en_roundtrip": 0.9583333333333333,
+      "passes": true,
+      "note": "Toy lexicon on lattice \u2014 not Wiki. Path A only."
+    },
+    "graded_confidence": {
+      "mode1_soft": 0.02270584460347891,
+      "mode1_hard_coverage": 0.0,
+      "mode0_hard_coverage": 1.0,
+      "mode1_ece_proxy": 1.6718073766242014e-05,
+      "knows_conf_not_just_hard_refuse": true,
+      "reading": "Hard refuse = coverage\u22480 on gorillas. Soft = conf-weighted score. Knows conf if it withholds on m1 but keeps answering m0; soft stays low on m1."
+    },
+    "icl": {
+      "wrong_mode_ctx": 0.0380994682200253,
+      "gorilla_ctx": 0.9362493455410004,
+      "wrong_recompute_ctx": 0.04558467725291848,
+      "noise_ctx": 0.23904677852988243,
+      "passes": true,
+      "reading": "Attention over K gorilla demos at eval (no SGD). Wrong-recompute/noise support must kill lift \u2014 else model ignores demo labels."
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "english": {
+        "en_to_addr": 0.9791666666666666,
+        "addr_to_en": 1.0,
+        "en_roundtrip": 0.9791666666666666,
+        "catalog_nn_id": 1.0
+      },
+      "graded": {
+        "mode0": {
+          "hard_cos_on_answered": 0.99990314245224,
+          "hard_coverage": 1.0,
+          "soft_weighted_cos": 0.99990314245224,
+          "mean_conf": 0.9999963045120239,
+          "ece_proxy": 3.673613719001878e-06,
+          "n": 4229
+        },
+        "mode1": {
+          "hard_cos_on_answered": NaN,
+          "hard_coverage": 0.0,
+          "soft_weighted_cos": -0.01585814170539379,
+          "mean_conf": 1.4231544810172636e-05,
+          "ece_proxy": 1.4231544810172636e-05,
+          "n": 4300
+        },
+        "ambig": {
+          "hard_cos_on_answered": 0.998444676399231,
+          "hard_coverage": 0.3661768942667819,
+          "soft_weighted_cos": 0.7861853241920471,
+          "mean_conf": 0.5659182071685791,
+          "ece_proxy": 0.16675958037376404,
+          "n": 3471
+        }
+      },
+      "icl": {
+        "wrong_mode_ctx": {
+          "cos_c": -0.009095794521272182,
+          "attn_entropy": 2.078840494155884
+        },
+        "gorilla_ctx": {
+          "cos_c": 0.9660550355911255,
+          "attn_entropy": 2.078709602355957
+        },
+        "wrong_recompute_ctx": {
+          "cos_c": 0.012667079456150532,
+          "attn_entropy": 2.078709602355957
+        },
+        "noise_ctx": {
+          "cos_c": -0.03738010674715042,
+          "attn_entropy": 2.078709602355957
+        },
+        "no_icl_moe_cos": -0.004035895224660635
+      },
+      "n_vocab": 48,
+      "n_addr": 32
+    },
+    {
+      "seed": 1,
+      "english": {
+        "en_to_addr": 0.9375,
+        "addr_to_en": 1.0,
+        "en_roundtrip": 0.9375,
+        "catalog_nn_id": 1.0
+      },
+      "graded": {
+        "mode0": {
+          "hard_cos_on_answered": 0.9998697638511658,
+          "hard_coverage": 1.0,
+          "soft_weighted_cos": 0.9998697638511658,
+          "mean_conf": 0.9999967217445374,
+          "ece_proxy": 3.3131741474790033e-06,
+          "n": 4293
+        },
+        "mode1": {
+          "hard_cos_on_answered": NaN,
+          "hard_coverage": 0.0,
+          "soft_weighted_cos": 0.06126983091235161,
+          "mean_conf": 1.9204602722311392e-05,
+          "ece_proxy": 1.9204602722311392e-05,
+          "n": 4325
+        },
+        "ambig": {
+          "hard_cos_on_answered": 0.9993693232536316,
+          "hard_coverage": 0.39207569485511534,
+          "soft_weighted_cos": 0.7964249849319458,
+          "mean_conf": 0.5895723104476929,
+          "ece_proxy": 0.17042560875415802,
+          "n": 3382
+        }
+      },
+      "icl": {
+        "wrong_mode_ctx": {
+          "cos_c": 0.08529473096132278,
+          "attn_entropy": 2.0789132118225098
+        },
+        "gorilla_ctx": {
+          "cos_c": 0.9064436554908752,
+          "attn_entropy": 2.0788145065307617
+        },
+        "wrong_recompute_ctx": {
+          "cos_c": 0.07850227504968643,
+          "attn_entropy": 2.0788145065307617
+        },
+        "noise_ctx": {
+          "cos_c": 0.5154736638069153,
+          "attn_entropy": 2.0788145065307617
+        },
+        "no_icl_moe_cos": 0.04755954071879387
+      },
+      "n_vocab": 48,
+      "n_addr": 32
+    }
+  ],
+  "config": {
+    "n_seeds": 2,
+    "epochs": 60,
+    "n": 12000,
+    "d": 32,
+    "k": 4,
+    "icl_k": 8,
+    "out": "/agent/repos/tmp-789474f95eed21b5/public/data/experiment_controlled_emb_loop12_english_icl_conf.json"
+  },
+  "elapsed": 33.235729455947876
+}

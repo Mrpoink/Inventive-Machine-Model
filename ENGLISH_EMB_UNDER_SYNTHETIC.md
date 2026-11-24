@@ -48,5 +48,11 @@ Motion middle still sees compose-space vectors, not free \(E(w)\).
 3. **Round-trip gate:** EN→addr→EN and addr→EN→addr ≥ thresholds before claiming “English embeddings.”
 4. **Port Loop 10b / 11:** same duck/gorilla tests where “English surface” labels modes but \(x\) stays synthetic.
 
+## Loop 12 status
+Toy Path A **implemented and gated** (`ENGLISH_RT_PASS` ~0.96 round-trip).  
+Graded conf **OK** (withhold gorillas, answer ducks; soft≠fake credit).  
+ICL **PASS** with masked query-\(z\) + adversarial support labels.  
+See `RESULTS_CONTROLLED_LOOP12.md`. Still not Wiki-scale English.
+
 ## Non-goal this phase
 Beat Wiki LM. Prove English can **wear** the synthetic geometry without becoming GloVe mush.
