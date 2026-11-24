@@ -54,5 +54,9 @@ Graded conf **OK** (withhold gorillas, answer ducks; soft≠fake credit).
 ICL **PASS** with masked query-\(z\) + adversarial support labels.  
 See `RESULTS_CONTROLLED_LOOP12.md`. Still not Wiki-scale English.
 
+## GeometryTokenizer
+Package `python/geometry_tokenizer/` — compose-law tokenizer with self-check gates.  
+See `GEOMETRY_TOKENIZER.md`. Re-verified in `VERIFY_CONTROLLED_RECENT.md`.
+
 ## Non-goal this phase
 Beat Wiki LM. Prove English can **wear** the synthetic geometry without becoming GloVe mush.
