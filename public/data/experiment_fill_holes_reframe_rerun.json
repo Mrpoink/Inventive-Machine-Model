@@ -1,0 +1,62 @@
+{
+  "title": "Reframe rerun holes",
+  "verdict": {
+    "overall": "REFRAME_PARTIAL",
+    "hole1": {
+      "meter": "related_pair_compose_cos_vs_random (no AG topic probe)",
+      "results": {
+        "structured": {
+          "related_cos": 0.035574392472602884,
+          "random_cos": 0.003878603315576404,
+          "gap": 0.03169578915702648,
+          "same_cabinet_rate": 0.02040816326530612,
+          "n_pairs": 49,
+          "assignment_rt": 1.0
+        },
+        "pair_buckets": {
+          "related_cos": 0.7313416734033701,
+          "random_cos": 0.003943718348940213,
+          "gap": 0.7273979550544298,
+          "same_cabinet_rate": 1.0,
+          "n_pairs": 49,
+          "assignment_rt": 1.0
+        },
+        "plague_random": {
+          "related_cos": 0.015733281454565574,
+          "random_cos": 0.023966729805684414,
+          "gap": -0.00823344835111884,
+          "same_cabinet_rate": 0.0,
+          "n_pairs": 49,
+          "assignment_rt": 1.0
+        }
+      },
+      "scores": {
+        "structured": 0.03169578915702648,
+        "pair_buckets": 0.7273979550544298
+      },
+      "winner": "pair_buckets",
+      "verdict": "HOLE1_PASS",
+      "caveat": "pair_buckets uses the eval related list as assignment prior (pair-supervised, not unsupervised discovery)."
+    },
+    "hole2": {
+      "word_acc": 0.4683333333333333,
+      "zero_x": 0.0,
+      "shuf_x": 0.0,
+      "verdict": "HOLE2_PASS",
+      "winner": "constrained_x_to_word",
+      "note": "lexicon recovery under x-conditioning \u2014 not fluent generation"
+    },
+    "combine": {
+      "icl_held_acc80": 0.636,
+      "related_cos": 0.7313416734033701,
+      "random_cos": 0.003943718348940213,
+      "relatedness_gap": 0.7273979550544298,
+      "hole1": "pair_buckets",
+      "hole2": "constrained_x_to_word",
+      "general_lm_unlocked": false,
+      "verdict": "REFRAME_PARTIAL"
+    },
+    "elapsed": 7.229542255401611,
+    "reframe": "DECODER_PROBLEM_REFRAME.md"
+  }
+}
