@@ -147,8 +147,9 @@ class GeometryTokenizer:
         if w in self.word_to_addr and self.word_to_addr[w] != addr:
             raise ValueError(f"word collision: {w}")
         self.word_to_addr[w] = addr
-        if w not in self.addr_to_words[addr]:
-            self.addr_to_words[addr].append(w)
+        bucket = self.addr_to_words.setdefault(addr, [])
+        if w not in bucket:
+            bucket.append(w)
         if canonical or addr not in self.addr_to_canonical:
             self.addr_to_canonical[addr] = w
 
