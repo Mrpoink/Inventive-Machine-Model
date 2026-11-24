@@ -66,3 +66,9 @@ Middle sees \(x\in\mathbb{R}^d\) only. Vocab size does **not** grow the Middle. 
 ## Bottom line
 Comparable **coverage** to GloVe = big word→\((c,s)\) map + small factorized \(\mu,\sigma\).  
 Comparable **geometry** = keep compose; never promote co-occurrence vectors to \(x\).
+
+## Scale-loop evidence (see `RESULTS_GEOMETRY_TOKENIZER_SCALE.md`)
+- **Naive** mid packing @ 50k (CS=65k, fat σ): encode collapses (~0.27 hit).
+- **Fixed** packing @ **400k** (CS≈33k, d=128, small σ/ε): **PASS** (~8 µs/tok).
+- **Stress** dense CS=524k @ 400k: collapses again (~0.14).  
+Limitation is **address density / σ**, not V.

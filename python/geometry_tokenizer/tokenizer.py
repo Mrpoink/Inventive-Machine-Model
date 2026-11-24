@@ -82,7 +82,12 @@ class GeometryTokenizer:
 
     def compose(self, addr: int | np.ndarray, *, add_noise: bool = False, rng: np.random.Generator | None = None) -> np.ndarray:
         a = np.asarray(addr, dtype=np.int64)
-        x = self.catalog[a].copy()
+        if self.catalog is not None:
+            x = self.catalog[a].copy()
+        else:
+            c = a // self.n_slots
+            s = a % self.n_slots
+            x = (self.mu[c] + self.sigma[s]).astype(np.float32)
         if add_noise:
             rng = rng or np.random.default_rng(self.seed + 99)
             x = x + rng.normal(0, self.noise, size=x.shape).astype(np.float32)
@@ -94,7 +99,7 @@ class GeometryTokenizer:
         single = x.ndim == 1
         if single:
             x = x[None, :]
-        if method == "factorized":
+        if method == "factorized" or self.catalog is None:
             # nearest μ, then nearest σ on residual — avoids CS catalog NN at scale
             x2 = (x ** 2).sum(-1, keepdims=True)
             m2 = (self.mu ** 2).sum(-1)[None, :]
@@ -171,9 +176,10 @@ class GeometryTokenizer:
 
     def decode_addr(self, addr: int | np.ndarray, *, canonical: bool = True) -> str | list[str]:
         def one(a: int) -> str:
-            if canonical:
-                return self.addr_to_canonical[int(a)]
-            words = self.addr_to_words[int(a)]
+            a = int(a)
+            if canonical and a in self.addr_to_canonical:
+                return self.addr_to_canonical[a]
+            words = self.addr_to_words.get(a) or []
             return words[0] if words else f"<addr{a}>"
 
         if isinstance(addr, (int, np.integer)):
