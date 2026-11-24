@@ -43,6 +43,6 @@ Encode \(x\) = nearest catalog row (L2). That recovers \(a\) (and thus \((c,s)\)
 
 English comes later: decode controlled idea streams → words, or align to GloVe after dynamics work.
 
-## Invent lesson (Loop 3)
-Withheld-edge invent **passes** with a shared ring/offset head (`ring_only` ~0.90).  
-Memorizing GRUs and ring+context hybrids **fail** (~0.01). Teach the motion rule; don’t give a free path to memorize edges.
+## Invent lesson (Loop 3 → verify)
+`ring_only` ~0.90 looked like invent but was **inflated**: holdout was 97% on-ring and matched a **hardcoded self-loop oracle** (gap 0). Off-ring holdout invent = 0.  
+Teaching a pattern helps **in-pattern** generalization only; it is not free invent off the designed rule.

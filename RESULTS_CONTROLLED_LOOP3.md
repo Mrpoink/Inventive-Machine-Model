@@ -1,6 +1,9 @@
 # Controlled Loop 3 — Teach the transition pattern
 
-**Verdict: `PATTERN_TEACH_INVENT_PASS`** (via `ring_only`)
+**Original verdict: `PATTERN_TEACH_INVENT_PASS` — RETRACTED as inflated.**  
+See `VERIFY_RING_INVENT.md`: learned ring_only **=** hardcoded self/ring oracle (gap 0); holdout was **97.5% on-ring**; off-ring holdout invent = **0**.
+
+**Corrected: pattern head recovers in-distribution structure, not true invent.**
 
 Invent = withheld medium-freq address edges; never in CE. Integrity: shuffle dead; ceiling ~0.87.
 
