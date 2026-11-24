@@ -21,7 +21,7 @@ Properties we require (testable):
 3. Hold out transitions → middle / counts behave as designed (leak-hardened).
 4. Invent = unused \((c,s)\) with compose \(x=\mu+\sigma\) is on-manifold by construction.
 
-**Interface to language later:** learn a decoder from controlled idea streams → English (or aligned GloVe) *after* dynamics work — don’t start from GloVe motion.
+**Interface to language:** idea-first decoder / constrained English embedder under synthetic compose law — **not GloVe geometry**. See `ENGLISH_EMB_UNDER_SYNTHETIC.md`.
 
 ## First experiment to ship
 `experiment_controlled_emb_dynamics.py`: synthesize Markov idea chains → compose embeddings → verify trajectory structure (step cos / turns beat shuffle) → train middle → report recovery of known \(P\).

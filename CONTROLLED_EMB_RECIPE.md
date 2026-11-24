@@ -41,7 +41,7 @@ Encode \(x\) = nearest catalog row (L2). That recovers \(a\) (and thus \((c,s)\)
 | Emb ↔ idea invertible by construction | A claim about English geometry |
 | A sandbox to test middle/invent cleanly | Production tokenizer |
 
-English comes later: decode controlled idea streams → words, or align to GloVe after dynamics work.
+English: **not GloVe**. English must wear the synthetic compose law — see `ENGLISH_EMB_UNDER_SYNTHETIC.md`.
 
 ## Invent lesson (Loop 3 → verify)
 `ring_only` ~0.90 looked like invent but was **inflated**: holdout was 97% on-ring and matched a **hardcoded self-loop oracle** (gap 0). Off-ring holdout invent = 0.  
@@ -59,3 +59,6 @@ See `RESULTS_CONTROLLED_LOOPS6_9.md`.
 - Short inference SGD on support lifts but does **not** unlock (~0.44 @ K=128).
 - English sentences are not a channel into Middle without demos/adapt/compiler.
 See `RESULTS_CONTROLLED_LOOP10.md`.
+
+## Uncertainty (Loop 11)
+Duck-only + conf head with known=0 on gorilla inputs → abstain on gorillas (`UNCERTAINTY_ABSTAIN_PASS`). Sparse demos restore walk + confidence. See `RESULTS_CONTROLLED_LOOP11.md`.
