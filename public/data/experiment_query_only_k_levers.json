@@ -1,0 +1,476 @@
+{
+  "title": "Query-only law-k levers \u2014 unlabeled ctx / mix residual / soft ring / controls",
+  "claim": "Infer k without labeled demos or mode oracle; test unlabeled window, mix-train residual middle\u2192soft L, soft ring mix+snap; query-only\u2248chance; mode-bits\u22481.0 oracle (not open-k).",
+  "device": "cpu",
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "ctx_len": 4,
+  "pre_registered_gates": {
+    "oracle_t1_addr": {
+      "arm": "shared",
+      "metric": "oracle_t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "query_only_k_acc": {
+      "arm": "query_only",
+      "metric": "k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "mode_bits_k_acc": {
+      "arm": "mode_bits",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.95
+    },
+    "U_k_acc": {
+      "arm": "unlabeled_ctx",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "U_t1_addr": {
+      "arm": "unlabeled_ctx",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "U_t4_addr": {
+      "arm": "unlabeled_ctx",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "U_wrong_law_addr": {
+      "arm": "unlabeled_ctx",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "U_zero_k_acc": {
+      "arm": "unlabeled_ctx",
+      "metric": "zero_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "U_shuffle_k_acc": {
+      "arm": "unlabeled_ctx",
+      "metric": "shuffle_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "M_k_acc": {
+      "arm": "mix_residual",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "M_t1_addr": {
+      "arm": "mix_residual",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "M_t4_addr": {
+      "arm": "mix_residual",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "M_wrong_law_addr": {
+      "arm": "mix_residual",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "M_zero_k_acc": {
+      "arm": "mix_residual",
+      "metric": "zero_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "M_shuffle_k_acc": {
+      "arm": "mix_residual",
+      "metric": "shuffle_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "S_k_acc": {
+      "arm": "soft_ring_mix",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "S_t1_addr": {
+      "arm": "soft_ring_mix",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "S_t4_addr": {
+      "arm": "soft_ring_mix",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "S_wrong_law_addr": {
+      "arm": "soft_ring_mix",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "S_zero_k_acc": {
+      "arm": "soft_ring_mix",
+      "metric": "zero_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "S_shuffle_k_acc": {
+      "arm": "soft_ring_mix",
+      "metric": "shuffle_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "mu_sigma_frozen": {
+      "arm": "shared",
+      "metric": "mu_sigma_frozen",
+      "op": "==",
+      "thr": 1.0
+    },
+    "mode_bits_not_open_k": {
+      "arm": "mode_bits",
+      "metric": "is_open_k",
+      "op": "==",
+      "thr": 0.0
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "metrics": {
+        "shared": {
+          "oracle_t1_addr": 1.0,
+          "chance": 0.2
+        },
+        "query_only": {
+          "k_acc": 0.185546875,
+          "t1_addr": 0.255859375,
+          "t4_addr": 0.390625,
+          "wrong_law_addr": 0.0625,
+          "zero_k_acc": 0.19140625,
+          "shuffle_k_acc": 0.17578125
+        },
+        "mode_bits": {
+          "k_acc": 1.0,
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "wrong_law_addr": 0.072265625,
+          "zero_k_acc": 0.158203125,
+          "shuffle_k_acc": 1.0,
+          "is_open_k": false,
+          "oracle_channel": true
+        },
+        "unlabeled_ctx": {
+          "k_acc": 0.349609375,
+          "t1_addr": 0.45703125,
+          "t4_addr": 0.525390625,
+          "wrong_law_addr": 0.1015625,
+          "zero_k_acc": 0.2265625,
+          "shuffle_k_acc": 0.216796875
+        },
+        "mix_residual": {
+          "k_acc": 0.181640625,
+          "t1_addr": 0.296875,
+          "t4_addr": 0.43359375,
+          "wrong_law_addr": 0.08203125,
+          "soft_entropy": 1.5315364599227905,
+          "zero_k_acc": 0.19140625,
+          "shuffle_k_acc": 0.181640625,
+          "hard_head_k_acc": 0.181640625
+        },
+        "soft_ring_mix": {
+          "k_acc": 0.21484375,
+          "t1_addr": 0.3359375,
+          "t4_addr": 0.5,
+          "wrong_law_addr": 0.123046875,
+          "soft_entropy": 1.3547965288162231,
+          "zero_k_acc": 0.203125,
+          "shuffle_k_acc": 0.203125
+        },
+        "mu_sigma_frozen": true,
+        "n_laws": 5
+      }
+    },
+    {
+      "seed": 1,
+      "metrics": {
+        "shared": {
+          "oracle_t1_addr": 1.0,
+          "chance": 0.2
+        },
+        "query_only": {
+          "k_acc": 0.1875,
+          "t1_addr": 0.25390625,
+          "t4_addr": 0.3515625,
+          "wrong_law_addr": 0.080078125,
+          "zero_k_acc": 0.18359375,
+          "shuffle_k_acc": 0.203125
+        },
+        "mode_bits": {
+          "k_acc": 1.0,
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "wrong_law_addr": 0.0625,
+          "zero_k_acc": 0.18359375,
+          "shuffle_k_acc": 1.0,
+          "is_open_k": false,
+          "oracle_channel": true
+        },
+        "unlabeled_ctx": {
+          "k_acc": 0.36328125,
+          "t1_addr": 0.484375,
+          "t4_addr": 0.56640625,
+          "wrong_law_addr": 0.10546875,
+          "zero_k_acc": 0.19140625,
+          "shuffle_k_acc": 0.1953125
+        },
+        "mix_residual": {
+          "k_acc": 0.189453125,
+          "t1_addr": 0.294921875,
+          "t4_addr": 0.380859375,
+          "wrong_law_addr": 0.0703125,
+          "soft_entropy": 1.5524811744689941,
+          "zero_k_acc": 0.18359375,
+          "shuffle_k_acc": 0.1796875,
+          "hard_head_k_acc": 0.189453125
+        },
+        "soft_ring_mix": {
+          "k_acc": 0.189453125,
+          "t1_addr": 0.31640625,
+          "t4_addr": 0.44921875,
+          "wrong_law_addr": 0.150390625,
+          "soft_entropy": 1.3602354526519775,
+          "zero_k_acc": 0.1953125,
+          "shuffle_k_acc": 0.2109375
+        },
+        "mu_sigma_frozen": true,
+        "n_laws": 5
+      }
+    }
+  ],
+  "mean": {
+    "shared": {
+      "oracle_t1_addr": 1.0,
+      "chance": 0.2
+    },
+    "unlabeled_ctx": {
+      "k_acc": 0.3564453125,
+      "t1_addr": 0.470703125,
+      "t4_addr": 0.5458984375,
+      "wrong_law_addr": 0.103515625,
+      "zero_k_acc": 0.208984375,
+      "shuffle_k_acc": 0.2060546875
+    },
+    "mix_residual": {
+      "k_acc": 0.185546875,
+      "t1_addr": 0.2958984375,
+      "t4_addr": 0.4072265625,
+      "wrong_law_addr": 0.076171875,
+      "soft_entropy": 1.5420088171958923,
+      "zero_k_acc": 0.1875,
+      "shuffle_k_acc": 0.1806640625,
+      "hard_head_k_acc": 0.185546875
+    },
+    "soft_ring_mix": {
+      "k_acc": 0.2021484375,
+      "t1_addr": 0.326171875,
+      "t4_addr": 0.474609375,
+      "wrong_law_addr": 0.13671875,
+      "soft_entropy": 1.3575159907341003,
+      "zero_k_acc": 0.19921875,
+      "shuffle_k_acc": 0.20703125
+    },
+    "query_only": {
+      "k_acc": 0.1865234375,
+      "t1_addr": 0.2548828125,
+      "t4_addr": 0.37109375,
+      "wrong_law_addr": 0.0712890625,
+      "zero_k_acc": 0.1875,
+      "shuffle_k_acc": 0.189453125
+    },
+    "mode_bits": {
+      "k_acc": 1.0,
+      "t1_addr": 1.0,
+      "t4_addr": 1.0,
+      "wrong_law_addr": 0.0673828125,
+      "zero_k_acc": 0.1708984375,
+      "shuffle_k_acc": 1.0,
+      "is_open_k": false,
+      "oracle_channel": true
+    },
+    "mu_sigma_frozen": true
+  },
+  "gates": {
+    "oracle_t1_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.9,
+      "pass": true
+    },
+    "query_only_k_acc": {
+      "value": 0.1865234375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mode_bits_k_acc": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.95,
+      "pass": true
+    },
+    "U_k_acc": {
+      "value": 0.3564453125,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "U_t1_addr": {
+      "value": 0.470703125,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "U_t4_addr": {
+      "value": 0.5458984375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "U_wrong_law_addr": {
+      "value": 0.103515625,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "U_zero_k_acc": {
+      "value": 0.208984375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "U_shuffle_k_acc": {
+      "value": 0.2060546875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "M_k_acc": {
+      "value": 0.185546875,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "M_t1_addr": {
+      "value": 0.2958984375,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "M_t4_addr": {
+      "value": 0.4072265625,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "M_wrong_law_addr": {
+      "value": 0.076171875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "M_zero_k_acc": {
+      "value": 0.1875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "M_shuffle_k_acc": {
+      "value": 0.1806640625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_k_acc": {
+      "value": 0.2021484375,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t1_addr": {
+      "value": 0.326171875,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t4_addr": {
+      "value": 0.474609375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "S_wrong_law_addr": {
+      "value": 0.13671875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "S_zero_k_acc": {
+      "value": 0.19921875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_shuffle_k_acc": {
+      "value": 0.20703125,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mu_sigma_frozen": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    },
+    "mode_bits_not_open_k": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    }
+  },
+  "arm_verdicts": {
+    "unlabeled_ctx": "FAIL",
+    "mix_residual": "FAIL",
+    "soft_ring_mix": "FAIL",
+    "query_only": "PASS",
+    "mode_bits": "PASS"
+  },
+  "open_arms": [
+    "unlabeled_ctx",
+    "mix_residual",
+    "soft_ring_mix"
+  ],
+  "winner": null,
+  "winner_note": "NONE \u2014 no open-k lever passed; mode_bits oracle does not close hole",
+  "overall": "FAIL",
+  "hole_closed": false,
+  "elapsed_seconds": 8.22
+}
