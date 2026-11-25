@@ -38,7 +38,7 @@
       ]
     }
   },
-  "overall_quality": "CLEAN_CONTINUITY",
+  "overall_quality": "VERIFIED",
   "continuity_with_published": true,
   "public_beat_claim": false,
   "fair_side_by_side": {
@@ -280,6 +280,120 @@
     "light_json": "public/data/experiment_scale_bakeoff_light.json",
     "heavy_json": "public/data/experiment_scale_bakeoff_heavy.json",
     "cpu_continuity_json": "public/data/experiment_scale_bakeoff_fair_cpu_continuity.json",
-    "script": "python/experiment_scale_bakeoff.py"
+    "script": "python/experiment_scale_bakeoff.py",
+    "verify_json": "public/data/verify_scale_bakeoff.json",
+    "general_tasks_json": "public/data/experiment_scale_general_tasks.json"
+  },
+  "adversarial": {
+    "overall": "VERIFIED",
+    "continuity_with_published": true,
+    "public_beat_claim": false,
+    "walks": {
+      "fair_all_held": 0.872582197189331,
+      "fair_status": "SIMILAR",
+      "fair_delta": 2.9802322387695312e-08,
+      "leak_all_held": 0.8897734582424164,
+      "leak_status": "IMPROVED_LEAK",
+      "leak_delta": 0.017191290855407715
+    },
+    "negatives": {
+      "shuffle_dead": true,
+      "zero_dead": true,
+      "wrong_map_hurts": true,
+      "shuffle_cos": 0.0344952791929245,
+      "zero_cos": 0.0,
+      "wrong_map_cos": 0.12019390612840652
+    },
+    "hard_fails": [],
+    "soft_fails": []
+  },
+  "general_transformer_tasks": {
+    "honest_scope": "Lattice/compose proxies of long-context / coding / CoT shapes \u2014 not HumanEval, GSM8K, or long-document QA.",
+    "gpu": {
+      "cuda_visible_devices": "0",
+      "physical_gpu_index": 0,
+      "gpu_name": "NVIDIA GeForce RTX 5070",
+      "torch_device": "cuda:0"
+    },
+    "long_context": {
+      "8": {
+        "geom_acc80": 0.99875,
+        "tf_acc80": 0.99875,
+        "geom_train_sec": 2.3389410972595215,
+        "tf_train_sec": 3.88114857673645,
+        "geom_gpu_peak_mem_mb": 36.49560546875,
+        "tf_gpu_peak_mem_mb": 45.23095703125
+      },
+      "32": {
+        "geom_acc80": 1.0,
+        "tf_acc80": 1.0,
+        "geom_train_sec": 1.0927364826202393,
+        "tf_train_sec": 3.354313373565674,
+        "geom_gpu_peak_mem_mb": 59.3828125,
+        "tf_gpu_peak_mem_mb": 90.51611328125
+      },
+      "64": {
+        "geom_acc80": 1.0,
+        "tf_acc80": 1.0,
+        "geom_train_sec": 1.6380946636199951,
+        "tf_train_sec": 3.338219404220581,
+        "geom_gpu_peak_mem_mb": 114.6328125,
+        "tf_gpu_peak_mem_mb": 201.53076171875
+      },
+      "128": {
+        "geom_acc80": 1.0,
+        "tf_acc80": 1.0,
+        "geom_train_sec": 1.758375883102417,
+        "tf_train_sec": 7.627549171447754,
+        "geom_gpu_peak_mem_mb": 227.142578125,
+        "tf_gpu_peak_mem_mb": 626.609375
+      }
+    },
+    "coding": {
+      "bracket_valid": {
+        "geom_acc": 1.0,
+        "tf_acc": 1.0,
+        "chance": 0.5
+      },
+      "nest_depth": {
+        "geom_acc": 0.9825000166893005,
+        "tf_acc": 0.9950000047683716,
+        "chance": 0.49833333333333335
+      },
+      "bracket_train_sec_g_tf": [
+        2.833181381225586,
+        4.880781650543213
+      ],
+      "depth_train_sec_g_tf": [
+        1.7698054313659668,
+        4.800112962722778
+      ]
+    },
+    "cot_2hop_shared_recipe": {
+      "direct_geom_acc80": 1.0,
+      "direct_tf_acc80": 1.0,
+      "chain_geom_acc80": 1.0,
+      "chain_tf_acc80": 1.0,
+      "note": "shared (W0 then W1); multi-recipe/free pairings remain hard for BOTH @cos\u22650.8"
+    },
+    "nlp_classify": {
+      "sst2": {
+        "geom_acc": 0.5252293567045019,
+        "tf_acc": 0.5550458710128015,
+        "geom_train_sec": 2.277017831802368,
+        "tf_train_sec": 5.232975959777832,
+        "n_train": 4000,
+        "n_eval": 872
+      },
+      "ag_news": {
+        "geom_acc": 0.47400000238418577,
+        "tf_acc": 0.4770000007152557,
+        "geom_train_sec": 0.7110116481781006,
+        "tf_train_sec": 2.9215846061706543,
+        "n_train": 4000,
+        "n_eval": 2000
+      }
+    },
+    "public_beat_claim": false
   }
 }
