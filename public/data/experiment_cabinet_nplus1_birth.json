@@ -1,0 +1,244 @@
+{
+  "title": "Cabinet invent as discrete n+1 birth",
+  "claim": "Far-from-\u03bc queries allocate c_new=n+1 with orthogonalized \u03bc_new, reuse \u03c3 ring, rebuild; legal points stay nearest-\u03bc; slot chooser unchanged; free-map control is not a win.",
+  "device": "cpu",
+  "cuda_available": false,
+  "pre_registered_gates": {
+    "legal_birth_rate": {
+      "arm": "birth",
+      "metric": "legal_birth_rate",
+      "op": "<=",
+      "thr": 0.05
+    },
+    "null_birth_rate": {
+      "arm": "birth",
+      "metric": "null_birth_rate",
+      "op": ">=",
+      "thr": 0.95
+    },
+    "null_second_birth_rate": {
+      "arm": "birth",
+      "metric": "null_second_birth_rate",
+      "op": "<=",
+      "thr": 0.05
+    },
+    "known_nearest_kept": {
+      "arm": "birth",
+      "metric": "known_nearest_kept",
+      "op": ">=",
+      "thr": 0.95
+    },
+    "spawned_plus1_addr": {
+      "arm": "birth",
+      "metric": "spawned_plus1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "spawned_plus1_cab": {
+      "arm": "birth",
+      "metric": "spawned_plus1_cab",
+      "op": ">=",
+      "thr": 0.95
+    },
+    "free_spawned_plus1": {
+      "arm": "free",
+      "metric": "spawned_plus1_addr",
+      "op": "<=",
+      "thr": 0.4
+    },
+    "birth_beats_free": {
+      "arm": "birth-free",
+      "metric": "plus1_gap",
+      "op": ">=",
+      "thr": 0.4
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "metrics": {
+        "birth": {
+          "legal_birth_rate": 0.010416666666666666,
+          "null_birth_rate": 1.0,
+          "null_second_birth_rate": 0.0,
+          "known_nearest_kept": 0.9895833333333334,
+          "spawned_plus1_addr": 1.0,
+          "spawned_plus1_cab": 1.0,
+          "threshold": 0.09104461222887039,
+          "n_mu_start": 24,
+          "n_mu_after_null": 88,
+          "n_births": 64
+        },
+        "free": {
+          "spawned_plus1_addr": 0.0
+        },
+        "birth_beats_free_gap": 1.0,
+        "registers": [
+          {
+            "c_new": 24,
+            "label": "cab_24"
+          },
+          {
+            "c_new": 25,
+            "label": "cab_25"
+          },
+          {
+            "c_new": 26,
+            "label": "cab_26"
+          },
+          {
+            "c_new": 27,
+            "label": "cab_27"
+          },
+          {
+            "c_new": 28,
+            "label": "cab_28"
+          },
+          {
+            "c_new": 29,
+            "label": "cab_29"
+          },
+          {
+            "c_new": 30,
+            "label": "cab_30"
+          },
+          {
+            "c_new": 31,
+            "label": "cab_31"
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "metrics": {
+        "birth": {
+          "legal_birth_rate": 0.010416666666666666,
+          "null_birth_rate": 1.0,
+          "null_second_birth_rate": 0.0,
+          "known_nearest_kept": 0.9895833333333334,
+          "spawned_plus1_addr": 1.0,
+          "spawned_plus1_cab": 1.0,
+          "threshold": 0.0907110869884491,
+          "n_mu_start": 24,
+          "n_mu_after_null": 88,
+          "n_births": 64
+        },
+        "free": {
+          "spawned_plus1_addr": 0.0
+        },
+        "birth_beats_free_gap": 1.0,
+        "registers": [
+          {
+            "c_new": 24,
+            "label": "cab_24"
+          },
+          {
+            "c_new": 25,
+            "label": "cab_25"
+          },
+          {
+            "c_new": 26,
+            "label": "cab_26"
+          },
+          {
+            "c_new": 27,
+            "label": "cab_27"
+          },
+          {
+            "c_new": 28,
+            "label": "cab_28"
+          },
+          {
+            "c_new": 29,
+            "label": "cab_29"
+          },
+          {
+            "c_new": 30,
+            "label": "cab_30"
+          },
+          {
+            "c_new": 31,
+            "label": "cab_31"
+          }
+        ]
+      }
+    }
+  ],
+  "judgment": {
+    "verdict": "VERIFIED",
+    "gates": {
+      "legal_birth_rate": {
+        "value": 0.010416666666666666,
+        "op": "<=",
+        "thr": 0.05,
+        "pass": true
+      },
+      "null_birth_rate": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "null_second_birth_rate": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.05,
+        "pass": true
+      },
+      "known_nearest_kept": {
+        "value": 0.9895833333333334,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "spawned_plus1_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "spawned_plus1_cab": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "free_spawned_plus1": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "birth_beats_free": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      }
+    },
+    "per_seed_all_pass": [
+      true,
+      true
+    ],
+    "mean": {
+      "birth": {
+        "legal_birth_rate": 0.010416666666666666,
+        "null_birth_rate": 1.0,
+        "null_second_birth_rate": 0.0,
+        "known_nearest_kept": 0.9895833333333334,
+        "spawned_plus1_addr": 1.0,
+        "spawned_plus1_cab": 1.0,
+        "threshold": 0.09087784960865974,
+        "n_mu_start": 24.0,
+        "n_mu_after_null": 88.0,
+        "n_births": 64.0
+      },
+      "free": {
+        "spawned_plus1_addr": 0.0
+      },
+      "birth_beats_free_gap": 1.0
+    }
+  },
+  "elapsed_seconds": 2.03
+}
