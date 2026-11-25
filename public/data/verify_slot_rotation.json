@@ -1,0 +1,147 @@
+{
+  "title": "Verify slot rotation",
+  "overall": "SLOT_ROTATION_NOT_VERIFIED",
+  "audit": {
+    "rotation_is_next_slot": true,
+    "mu_mutually_orthogonal": true,
+    "oracle_slot_is_one": true,
+    "oracle_cab_is_one": true,
+    "copy_slot_is_zero": true,
+    "held_drawers_disjoint": true
+  },
+  "per_seed": [
+    {
+      "seed": 0,
+      "file_overall": "SLOT_ROTATION_FAIL",
+      "recomputed_overall": "SLOT_ROTATION_FAIL",
+      "match": true,
+      "failed_gates": [
+        "held_cabinet_kept",
+        "spawn_cabinet_kept",
+        "shuffle_slot_keeps_cab",
+        "horizon_t4_cab",
+        "held_step_k3",
+        "interp_40_cab",
+        "extrap_15_cab"
+      ]
+    },
+    {
+      "seed": 1,
+      "file_overall": "SLOT_ROTATION_FAIL",
+      "recomputed_overall": "SLOT_ROTATION_FAIL",
+      "match": true,
+      "failed_gates": [
+        "held_cabinet_kept",
+        "spawn_cabinet_kept",
+        "shuffle_slot_keeps_cab",
+        "horizon_t4_cab",
+        "interp_40_cab",
+        "extrap_15_cab"
+      ]
+    }
+  ],
+  "fresh_seed": {
+    "seed": 2,
+    "overall": "SLOT_ROTATION_FAIL",
+    "failed_gates": [
+      "held_cabinet_kept",
+      "spawn_cabinet_kept",
+      "shuffle_slot_keeps_cab",
+      "horizon_t4_cab",
+      "interp_40_cab",
+      "extrap_15_cab"
+    ],
+    "metrics": {
+      "seen_cab": 1.0,
+      "seen_slot": 1.0,
+      "held_cab": 0.0,
+      "held_slot": 1.0,
+      "held_mu_cos": -0.017871830612421036,
+      "held_pred_cab_in_train": 1.0,
+      "held_cos_to_chosen_train_mu": 0.3572910726070404,
+      "seen_shuf_slot_cab": 1.0,
+      "seen_shuf_slot_slot": 0.0763888888888889,
+      "held_unseen_drawer_slot": 1.0,
+      "held_unseen_drawer_cab": 0.0,
+      "train_unseen_drawer_slot": 1.0,
+      "spawn_cab": 0.0,
+      "spawn_slot": 1.0,
+      "spawn_unseen_drawer_slot": 1.0,
+      "spawn_unseen_drawer_cab": 0.0,
+      "zero_cab": 0.0,
+      "zero_slot": 0.0625,
+      "shuf_slot_cab": 0.0,
+      "shuf_slot_slot": 0.064453125,
+      "shuf_mu_cab": 0.0,
+      "shuf_mu_slot": 1.0,
+      "copy_slot": 0.0,
+      "copy_cab": 1.0,
+      "shuffle_train_slot": 0.0625,
+      "shuffle_train_cab": 0.0,
+      "wrong_law_agree": 0.0,
+      "full_w_cos": 0.08058249950408936,
+      "procrustes_w_cos": 1.0,
+      "t1_cab": 0.0,
+      "t1_slot": 1.0,
+      "t2_slot": 1.0,
+      "t3_slot": 1.0,
+      "t4_cab": 0.0,
+      "t4_slot": 0.99609375,
+      "angle_trained_slot": 1.0,
+      "angle_k3_slot": 0.787109375,
+      "angle_k3_cab": 0.0,
+      "angle_k3_slot_cos": 0.987877607345581,
+      "angle_40_slot_cos": 0.9957811832427979,
+      "angle_40_cab": 0.0,
+      "angle_15_slot_cos": 0.9961556196212769,
+      "angle_15_cab": 0.0
+    },
+    "example": {
+      "c": 24,
+      "s": 12,
+      "s_next": 13,
+      "x_mu8": [
+        -0.2702,
+        0.1171,
+        0.0808,
+        -0.0193,
+        -0.099,
+        0.1577,
+        -0.1566,
+        0.0987
+      ],
+      "x_slot": [
+        0.0001,
+        -0.3681,
+        -0.0016,
+        0.0089,
+        0.0259,
+        -0.0201,
+        0.009,
+        0.0008
+      ],
+      "y_slot": [
+        0.1339,
+        -0.3234,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pred_slot": [
+        0.1163,
+        -0.3654,
+        -0.0056,
+        0.0058,
+        0.0088,
+        0.0015,
+        0.0043,
+        0.0001
+      ],
+      "pred_cab": 22,
+      "pred_slot_id": 13
+    }
+  }
+}

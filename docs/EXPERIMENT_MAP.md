@@ -33,6 +33,7 @@ Run from `python/` unless noted. Prefer `verify_*.py` before citing numbers.
 | Experiment | Verify / results | What it established |
 |------------|------------------|---------------------|
 | `experiment_general_model_push.py` | `RESULTS_GENERAL_MODEL_PUSH.md` / `verify_general_model_push.py` | Gaps 1–4 PASS/PARTIAL + holes left |
+| `experiment_slot_spine.py` | `RESULTS_SLOT_SPINE.md` / `verify_slot_spine.py` | Rebuild \(x'=\mu_c+\sigma_{s'}\). `SLOT_SPINE_PARTIAL`. Not a rescore of the published English numbers |
 
 ## Data deps (local)
 
