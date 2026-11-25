@@ -1,0 +1,205 @@
+{
+  "title": "Verify ICL semantic motion (trajectory vs word-only)",
+  "verdict": "VERIFIED",
+  "recompute": {
+    "match": true,
+    "arm_verdicts": {
+      "traj_demos": "PASS",
+      "word_only": "PASS",
+      "query_only": "PASS",
+      "mode_bits": "PASS"
+    },
+    "winner": "traj_demos",
+    "overall": "PASS",
+    "gates": {
+      "oracle_t1_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "query_only_k_acc": {
+        "value": 0.2138671875,
+        "op": "<=",
+        "thr": 0.35,
+        "pass": true
+      },
+      "mode_bits_k_acc": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "T_k_acc": {
+        "value": 0.8486328125,
+        "op": ">=",
+        "thr": 0.8,
+        "pass": true
+      },
+      "T_path_cos": {
+        "value": 0.9443329870700836,
+        "op": ">=",
+        "thr": 0.85,
+        "pass": true
+      },
+      "T_middle_cos": {
+        "value": 0.8449043929576874,
+        "op": ">=",
+        "thr": 0.8,
+        "pass": true
+      },
+      "T_t1_addr": {
+        "value": 0.888671875,
+        "op": ">=",
+        "thr": 0.8,
+        "pass": true
+      },
+      "T_t4_addr": {
+        "value": 0.90234375,
+        "op": ">=",
+        "thr": 0.7,
+        "pass": true
+      },
+      "T_wrong_law_addr": {
+        "value": 0.0615234375,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": true
+      },
+      "T_zero_k_acc": {
+        "value": 0.2197265625,
+        "op": "<=",
+        "thr": 0.35,
+        "pass": true
+      },
+      "T_shuffle_k_acc": {
+        "value": 0.220703125,
+        "op": "<=",
+        "thr": 0.35,
+        "pass": true
+      },
+      "T_noise_demo_k_acc": {
+        "value": 0.1962890625,
+        "op": "<=",
+        "thr": 0.35,
+        "pass": true
+      },
+      "W_k_acc": {
+        "value": 0.2060546875,
+        "op": "<=",
+        "thr": 0.35,
+        "pass": true
+      },
+      "W_t1_addr": {
+        "value": 0.2685546875,
+        "op": "<=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "mu_sigma_frozen": {
+        "value": 1.0,
+        "op": "==",
+        "thr": 1.0,
+        "pass": true
+      },
+      "mode_bits_not_open_k": {
+        "value": 1.0,
+        "op": "==",
+        "thr": 1.0,
+        "pass": true
+      },
+      "open_arms_mode_bits_banned_at_test": {
+        "value": 1.0,
+        "op": "==",
+        "thr": 1.0,
+        "pass": true
+      },
+      "traj_lifts_vs_word": {
+        "value": 0.642578125,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "traj_lifts_path_cos": {
+        "value": 0.25762853026390076,
+        "op": ">=",
+        "thr": 0.08,
+        "pass": true
+      },
+      "traj_lifts_t1_addr": {
+        "value": 0.6201171875,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      }
+    }
+  },
+  "fresh_seed": {
+    "seed": 7,
+    "arm_verdicts": {
+      "traj_demos": "PASS",
+      "word_only": "PASS",
+      "query_only": "PASS",
+      "mode_bits": "PASS"
+    },
+    "k_acc": {
+      "traj_demos": 0.857421875,
+      "word_only": 0.20703125,
+      "query_only": 0.1875,
+      "mode_bits": 1.0
+    },
+    "path_cos": {
+      "traj_demos": 0.9460766911506653,
+      "word_only": 0.6977181434631348,
+      "query_only": 0.695003867149353,
+      "mode_bits": 1.0
+    },
+    "lift": {
+      "k_acc": 0.650390625,
+      "path_cos": 0.24835854768753052,
+      "t1_addr": 0.603515625
+    },
+    "traj_pass": true,
+    "word_trap_pass": true
+  },
+  "confounds": {
+    "traps": {
+      "traj_k_acc": 0.830078125,
+      "traj_path_cos": 0.9426435828208923,
+      "traj_middle_cos": 0.8493409156799316,
+      "traj_zero_k_acc": 0.205078125,
+      "traj_noise_demo_k_acc": 0.203125,
+      "traj_mismatch_tracks_demo_law": 0.95703125,
+      "traj_mismatch_tracks_query_gold": 0.0078125,
+      "traj_cross_law_demo_k": 0.169921875,
+      "traj_wrong_law_addr": 0.10546875,
+      "word_only_k_acc": 0.21484375,
+      "word_only_path_cos": 0.7565371990203857,
+      "word_only_t1_addr": 0.271484375,
+      "query_only_k_acc": 0.16015625,
+      "mode_bits_noise_geom_mode_k": 1.0,
+      "mode_bits_blank_geom_mode_k": 1.0,
+      "mode_bits_follows_wrong_mode": 1.0
+    },
+    "checks": {
+      "traj_zero_chance": true,
+      "traj_noise_chance": true,
+      "traj_mismatch_tracks_demos": true,
+      "traj_mismatch_ignores_gold": true,
+      "traj_cross_law_dies": true,
+      "traj_wrong_law_dies": true,
+      "word_only_chance_k": true,
+      "word_only_low_t1": true,
+      "query_only_chance": true,
+      "mode_oracle_noise": true,
+      "mode_oracle_blank": true,
+      "mode_follows_wrong": true,
+      "traj_still_strong": true
+    },
+    "soft_fails": [],
+    "hard_fails": [],
+    "all_pass": true
+  },
+  "experiment_overall": "PASS",
+  "experiment_winner": "traj_demos"
+}
