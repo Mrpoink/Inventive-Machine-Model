@@ -174,6 +174,8 @@ def attn_pool_distances(dists: list[float], rng: np.random.Generator | None = No
 def pool_distance(dists: list[float], kind: str) -> float:
     if kind == "mean":
         return float(np.mean(dists))
+    if kind == "median":
+        return float(np.median(dists))
     if kind == "attn":
         return attn_pool_distances(dists)
     raise ValueError(kind)

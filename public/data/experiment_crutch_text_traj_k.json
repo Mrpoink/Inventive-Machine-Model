@@ -1,0 +1,342 @@
+{
+  "title": "Crutch 4 \u2014 text traj ICL / k-cue options",
+  "crutch": "text traj ICL / k cues",
+  "mechanisms": [
+    "text_traj_icl",
+    "ft_text_demo_vote",
+    "task_mode_prefix",
+    "unlabeled_window",
+    "soft_mix_snap"
+  ],
+  "results": {
+    "text_traj_icl": {
+      "judgment": {
+        "verdict": "PASS",
+        "mean": {
+          "k_acc": 0.8486328125,
+          "path_cos": 0.9502392113208771,
+          "middle_cos": 0.8423906862735748,
+          "t1_addr": 0.8955078125,
+          "t4_addr": 0.9091796875,
+          "wrong_law_addr": 0.080078125,
+          "zero_k_acc": 0.1787109375,
+          "shuffle_k_acc": 0.171875,
+          "noise_demo_k_acc": 0.1875,
+          "mode_bits_at_test": false
+        }
+      },
+      "source": "query_k_bakeoff"
+    },
+    "task_mode_prefix": {
+      "judgment": {
+        "verdict": "PASS",
+        "mean": {
+          "k_acc": 0.859375,
+          "t1_addr": 0.8984375,
+          "t4_addr": 0.9033203125,
+          "wrong_law_addr": 0.072265625,
+          "zero_k_acc": 0.1865234375,
+          "shuffle_k_acc": 0.2021484375,
+          "cue0_none_equiv": 1.0,
+          "honest_cue_at_test": true,
+          "mode_bits_at_test": false
+        }
+      },
+      "source": "query_k_bakeoff"
+    },
+    "unlabeled_window": {
+      "judgment": {
+        "verdict": "FAIL",
+        "mean": {
+          "k_acc": 0.3564453125,
+          "t1_addr": 0.470703125,
+          "t4_addr": 0.5458984375,
+          "wrong_law_addr": 0.103515625,
+          "zero_k_acc": 0.208984375,
+          "shuffle_k_acc": 0.2294921875,
+          "mode_bits_at_test": false
+        }
+      },
+      "source": "query_k_bakeoff"
+    },
+    "soft_mix_snap": {
+      "judgment": {
+        "verdict": "FAIL",
+        "mean": {
+          "k_acc": 0.2021484375,
+          "t1_addr": 0.326171875,
+          "t4_addr": 0.474609375,
+          "wrong_law_addr": 0.13671875,
+          "soft_entropy": 1.3575159907341003,
+          "zero_k_acc": 0.19921875,
+          "shuffle_k_acc": 0.1962890625,
+          "mode_bits_at_test": false
+        }
+      },
+      "source": "query_k_bakeoff"
+    },
+    "ft_text_demo_vote": {
+      "judgment": {
+        "verdict": "PASS",
+        "mean": {
+          "k_acc": 0.9921875,
+          "path_cos": 0.9974577128887177,
+          "middle_cos": 0.8734011352062225,
+          "t1_addr": 0.99609375,
+          "t4_addr": 0.99609375,
+          "wrong_law_addr": 0.0625,
+          "zero_k_acc": 0.22265625,
+          "mode_bits_at_test": false,
+          "ft_steps": 0.0,
+          "n_eval": 128.0
+        }
+      },
+      "source": "ft_vs_icl_text"
+    },
+    "query_only": {
+      "judgment": {
+        "verdict": "PASS",
+        "mean": {
+          "k_acc": 0.1865234375,
+          "t1_addr": 0.2548828125,
+          "t4_addr": 0.37109375,
+          "wrong_law_addr": 0.0712890625,
+          "zero_k_acc": 0.1875,
+          "shuffle_k_acc": 0.1875,
+          "mode_bits_at_test": false
+        }
+      },
+      "role": "control"
+    },
+    "mode_bits": {
+      "judgment": {
+        "verdict": "PASS",
+        "mean": {
+          "k_acc": 1.0,
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "wrong_law_addr": 0.0673828125,
+          "zero_k_acc": 0.1708984375,
+          "shuffle_k_acc": 1.0,
+          "is_open_k": false,
+          "oracle_channel": true,
+          "mode_bits_at_test": true
+        }
+      },
+      "role": "oracle_not_open_k",
+      "is_open_k": false
+    }
+  },
+  "winner": "ft_text_demo_vote",
+  "controls": {
+    "query_only": "PASS",
+    "mode_bits": "PASS",
+    "mode_bits_is_open_k": false
+  },
+  "qk_gates": {
+    "oracle_t1_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.9,
+      "pass": true
+    },
+    "query_only_k_acc": {
+      "value": 0.1865234375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mode_bits_k_acc": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.95,
+      "pass": true
+    },
+    "T_k_acc": {
+      "value": 0.8486328125,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "T_t1_addr": {
+      "value": 0.8955078125,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "T_t4_addr": {
+      "value": 0.9091796875,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "T_wrong_law_addr": {
+      "value": 0.080078125,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "T_zero_k_acc": {
+      "value": 0.1787109375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "T_shuffle_k_acc": {
+      "value": 0.171875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "P_k_acc": {
+      "value": 0.859375,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "P_t1_addr": {
+      "value": 0.8984375,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "P_t4_addr": {
+      "value": 0.9033203125,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "P_wrong_law_addr": {
+      "value": 0.072265625,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "P_zero_k_acc": {
+      "value": 0.1865234375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "P_shuffle_k_acc": {
+      "value": 0.2021484375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "U_k_acc": {
+      "value": 0.3564453125,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "U_t1_addr": {
+      "value": 0.470703125,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "U_t4_addr": {
+      "value": 0.5458984375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "U_wrong_law_addr": {
+      "value": 0.103515625,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "U_zero_k_acc": {
+      "value": 0.208984375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "U_shuffle_k_acc": {
+      "value": 0.2294921875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_k_acc": {
+      "value": 0.2021484375,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t1_addr": {
+      "value": 0.326171875,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t4_addr": {
+      "value": 0.474609375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "S_wrong_law_addr": {
+      "value": 0.13671875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "S_zero_k_acc": {
+      "value": 0.19921875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_shuffle_k_acc": {
+      "value": 0.1962890625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mu_sigma_frozen": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    },
+    "mode_bits_not_open_k": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    },
+    "open_arms_mode_bits_banned": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    }
+  },
+  "public_beat_claim": false,
+  "mode_bits_not_open_k": true,
+  "device": "cpu",
+  "elapsed_seconds": 23.09,
+  "qk_runs_meta": [
+    {
+      "seed": 0,
+      "frozen": true
+    },
+    {
+      "seed": 1,
+      "frozen": true
+    }
+  ],
+  "ft_runs_meta": [
+    {
+      "seed": 0,
+      "frozen": true
+    },
+    {
+      "seed": 1,
+      "frozen": true
+    }
+  ]
+}

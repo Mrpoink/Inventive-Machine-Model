@@ -1,0 +1,359 @@
+{
+  "title": "Crutch 1 \u2014 law+rebuild emit lock options",
+  "crutch": "law+rebuild emit lock",
+  "mechanisms": [
+    "hard_law_rebuild",
+    "soft_mix_snap_emit",
+    "free_yhat_nn_snap",
+    "law_id_table_emit",
+    "procrustes_free_emit"
+  ],
+  "pre_registered_gates": {
+    "t1_addr": {
+      "op": ">=",
+      "thr": 0.9
+    },
+    "t4_addr": {
+      "op": ">=",
+      "thr": 0.75
+    },
+    "zero_addr": {
+      "op": "<=",
+      "thr": 0.08
+    },
+    "shuffle_addr": {
+      "op": "<=",
+      "thr": 0.2
+    }
+  },
+  "results": {
+    "hard_law_rebuild": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "t1_addr": 1.0,
+            "t4_addr": 1.0,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0078125
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "t1_addr": 1.0,
+            "t4_addr": 1.0,
+            "zero_addr": 0.0026041666666666665,
+            "shuffle_addr": 0.0078125
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "PASS",
+        "gates": {
+          "t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "t4_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": true
+          },
+          "zero_addr": {
+            "value": 0.0013020833333333333,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.0078125,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "zero_addr": 0.0013020833333333333,
+          "shuffle_addr": 0.0078125
+        }
+      }
+    },
+    "soft_mix_snap_emit": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "t1_addr": 0.013020833333333334,
+            "t4_addr": 0.0,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0,
+            "encode_match_t1": 0.013020833333333334
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "t1_addr": 0.013020833333333334,
+            "t4_addr": 0.0078125,
+            "zero_addr": 0.0026041666666666665,
+            "shuffle_addr": 0.0,
+            "encode_match_t1": 0.013020833333333334
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "t1_addr": {
+            "value": 0.013020833333333334,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": false
+          },
+          "t4_addr": {
+            "value": 0.00390625,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": false
+          },
+          "zero_addr": {
+            "value": 0.0013020833333333333,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 0.013020833333333334,
+          "t4_addr": 0.00390625,
+          "zero_addr": 0.0013020833333333333,
+          "shuffle_addr": 0.0
+        }
+      }
+    },
+    "free_yhat_nn_snap": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "t1_addr": 0.046875,
+            "t4_addr": 0.0625,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0,
+            "encode_match_t1": 0.046875
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "t1_addr": 0.09375,
+            "t4_addr": 0.059895833333333336,
+            "zero_addr": 0.0026041666666666665,
+            "shuffle_addr": 0.0026041666666666665,
+            "encode_match_t1": 0.09375
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "t1_addr": {
+            "value": 0.0703125,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": false
+          },
+          "t4_addr": {
+            "value": 0.06119791666666667,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": false
+          },
+          "zero_addr": {
+            "value": 0.0013020833333333333,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.0013020833333333333,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 0.0703125,
+          "t4_addr": 0.06119791666666667,
+          "zero_addr": 0.0013020833333333333,
+          "shuffle_addr": 0.0013020833333333333
+        }
+      }
+    },
+    "law_id_table_emit": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "t1_addr": 1.0,
+            "t4_addr": 1.0,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0026041666666666665,
+            "note": "integer L on (c,s) then rebuild \u2014 still law+rebuild family"
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "t1_addr": 1.0,
+            "t4_addr": 1.0,
+            "zero_addr": 0.0026041666666666665,
+            "shuffle_addr": 0.005208333333333333,
+            "note": "integer L on (c,s) then rebuild \u2014 still law+rebuild family"
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "PASS",
+        "gates": {
+          "t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "t4_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": true
+          },
+          "zero_addr": {
+            "value": 0.0013020833333333333,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.00390625,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "zero_addr": 0.0013020833333333333,
+          "shuffle_addr": 0.00390625
+        }
+      }
+    },
+    "procrustes_free_emit": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "t1_addr": 0.046875,
+            "t4_addr": 0.0546875,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0,
+            "encode_match_t1": 0.046875
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "t1_addr": 0.09114583333333333,
+            "t4_addr": 0.0625,
+            "zero_addr": 0.0026041666666666665,
+            "shuffle_addr": 0.0026041666666666665,
+            "encode_match_t1": 0.09114583333333333
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "t1_addr": {
+            "value": 0.06901041666666666,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": false
+          },
+          "t4_addr": {
+            "value": 0.05859375,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": false
+          },
+          "zero_addr": {
+            "value": 0.0013020833333333333,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.0013020833333333333,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 0.06901041666666666,
+          "t4_addr": 0.05859375,
+          "zero_addr": 0.0013020833333333333,
+          "shuffle_addr": 0.0013020833333333333
+        }
+      }
+    }
+  },
+  "winner": "hard_law_rebuild",
+  "public_beat_claim": false,
+  "mode_bits_not_open_k": true,
+  "device": "cpu",
+  "elapsed_seconds": 9.01
+}
