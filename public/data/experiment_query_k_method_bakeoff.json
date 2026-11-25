@@ -1,0 +1,633 @@
+{
+  "title": "Query-k / context-k method bake-off vs text traj ICL (IMM-34)",
+  "claim": "Head-to-head bake-off of unlabeled window, task/mode prefix (honest cue), soft mix\u2192snap, text traj ICL, query-only, and mode-bits oracle. Mode bits are NOT open-k. Winner is best PASS open arm by k_acc.",
+  "device": "cpu",
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "n_demos": 4,
+  "ctx_len": 4,
+  "current_best": "text_traj_icl",
+  "open_arms": [
+    "unlabeled_window",
+    "task_mode_prefix",
+    "soft_mix_snap",
+    "text_traj_icl"
+  ],
+  "control_arms": [
+    "query_only",
+    "mode_bits"
+  ],
+  "pre_registered_gates": {
+    "oracle_t1_addr": [
+      "shared",
+      "oracle_t1_addr",
+      ">=",
+      0.9
+    ],
+    "query_only_k_acc": [
+      "query_only",
+      "k_acc",
+      "<=",
+      0.35
+    ],
+    "mode_bits_k_acc": [
+      "mode_bits",
+      "k_acc",
+      ">=",
+      0.95
+    ],
+    "T_k_acc": [
+      "text_traj_icl",
+      "k_acc",
+      ">=",
+      0.8
+    ],
+    "T_t1_addr": [
+      "text_traj_icl",
+      "t1_addr",
+      ">=",
+      0.8
+    ],
+    "T_t4_addr": [
+      "text_traj_icl",
+      "t4_addr",
+      ">=",
+      0.7
+    ],
+    "T_wrong_law_addr": [
+      "text_traj_icl",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "T_zero_k_acc": [
+      "text_traj_icl",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "T_shuffle_k_acc": [
+      "text_traj_icl",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ],
+    "P_k_acc": [
+      "task_mode_prefix",
+      "k_acc",
+      ">=",
+      0.8
+    ],
+    "P_t1_addr": [
+      "task_mode_prefix",
+      "t1_addr",
+      ">=",
+      0.8
+    ],
+    "P_t4_addr": [
+      "task_mode_prefix",
+      "t4_addr",
+      ">=",
+      0.7
+    ],
+    "P_wrong_law_addr": [
+      "task_mode_prefix",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "P_zero_k_acc": [
+      "task_mode_prefix",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "P_shuffle_k_acc": [
+      "task_mode_prefix",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ],
+    "U_k_acc": [
+      "unlabeled_window",
+      "k_acc",
+      ">=",
+      0.5
+    ],
+    "U_t1_addr": [
+      "unlabeled_window",
+      "t1_addr",
+      ">=",
+      0.5
+    ],
+    "U_t4_addr": [
+      "unlabeled_window",
+      "t4_addr",
+      ">=",
+      0.4
+    ],
+    "U_wrong_law_addr": [
+      "unlabeled_window",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "U_zero_k_acc": [
+      "unlabeled_window",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "U_shuffle_k_acc": [
+      "unlabeled_window",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ],
+    "S_k_acc": [
+      "soft_mix_snap",
+      "k_acc",
+      ">=",
+      0.5
+    ],
+    "S_t1_addr": [
+      "soft_mix_snap",
+      "t1_addr",
+      ">=",
+      0.5
+    ],
+    "S_t4_addr": [
+      "soft_mix_snap",
+      "t4_addr",
+      ">=",
+      0.4
+    ],
+    "S_wrong_law_addr": [
+      "soft_mix_snap",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "S_zero_k_acc": [
+      "soft_mix_snap",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "S_shuffle_k_acc": [
+      "soft_mix_snap",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ]
+  },
+  "runs": [
+    {
+      "shared": {
+        "oracle_t1_addr": 1.0,
+        "chance": 0.2,
+        "mode_bits_banned_at_test_for_open_arms": true
+      },
+      "query_only": {
+        "k_acc": 0.185546875,
+        "t1_addr": 0.255859375,
+        "t4_addr": 0.390625,
+        "wrong_law_addr": 0.0625,
+        "zero_k_acc": 0.19140625,
+        "shuffle_k_acc": 0.19140625,
+        "mode_bits_at_test": false
+      },
+      "mode_bits": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.072265625,
+        "zero_k_acc": 0.158203125,
+        "shuffle_k_acc": 1.0,
+        "is_open_k": false,
+        "oracle_channel": true,
+        "mode_bits_at_test": true
+      },
+      "unlabeled_window": {
+        "k_acc": 0.349609375,
+        "t1_addr": 0.45703125,
+        "t4_addr": 0.525390625,
+        "wrong_law_addr": 0.1015625,
+        "zero_k_acc": 0.2265625,
+        "shuffle_k_acc": 0.23828125,
+        "mode_bits_at_test": false
+      },
+      "soft_mix_snap": {
+        "k_acc": 0.21484375,
+        "t1_addr": 0.3359375,
+        "t4_addr": 0.5,
+        "wrong_law_addr": 0.123046875,
+        "soft_entropy": 1.3547965288162231,
+        "zero_k_acc": 0.203125,
+        "shuffle_k_acc": 0.2109375,
+        "mode_bits_at_test": false
+      },
+      "task_mode_prefix": {
+        "k_acc": 0.84765625,
+        "t1_addr": 0.900390625,
+        "t4_addr": 0.90234375,
+        "wrong_law_addr": 0.07421875,
+        "zero_k_acc": 0.181640625,
+        "shuffle_k_acc": 0.22265625,
+        "cue0_none_equiv": 1.0,
+        "honest_cue_at_test": true,
+        "mode_bits_at_test": false
+      },
+      "text_traj_icl": {
+        "k_acc": 0.85546875,
+        "path_cos": 0.951292872428894,
+        "middle_cos": 0.8644825220108032,
+        "t1_addr": 0.908203125,
+        "t4_addr": 0.912109375,
+        "wrong_law_addr": 0.056640625,
+        "zero_k_acc": 0.177734375,
+        "shuffle_k_acc": 0.1796875,
+        "noise_demo_k_acc": 0.189453125,
+        "mode_bits_at_test": false
+      },
+      "mu_sigma_frozen": true,
+      "n_laws": 5,
+      "n_populated_cs": 4753,
+      "seed": 0,
+      "text_examples": [
+        {
+          "episode": 1,
+          "law": "plus3",
+          "demos": [
+            "sam \u2192 women",
+            "female \u2192 members",
+            "wisconsin \u2192 administration",
+            "now \u2192 andrew"
+          ],
+          "query": "categories \u2192 ?",
+          "gold_after": "design",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        },
+        {
+          "episode": 2,
+          "law": "plus1",
+          "demos": [
+            "sample \u2192 kinds",
+            "affecting \u2192 israel",
+            "restaurants \u2192 central",
+            "downloads \u2192 improving"
+          ],
+          "query": "quality \u2192 ?",
+          "gold_after": "ron",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        }
+      ]
+    },
+    {
+      "shared": {
+        "oracle_t1_addr": 1.0,
+        "chance": 0.2,
+        "mode_bits_banned_at_test_for_open_arms": true
+      },
+      "query_only": {
+        "k_acc": 0.1875,
+        "t1_addr": 0.25390625,
+        "t4_addr": 0.3515625,
+        "wrong_law_addr": 0.080078125,
+        "zero_k_acc": 0.18359375,
+        "shuffle_k_acc": 0.18359375,
+        "mode_bits_at_test": false
+      },
+      "mode_bits": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.0625,
+        "zero_k_acc": 0.18359375,
+        "shuffle_k_acc": 1.0,
+        "is_open_k": false,
+        "oracle_channel": true,
+        "mode_bits_at_test": true
+      },
+      "unlabeled_window": {
+        "k_acc": 0.36328125,
+        "t1_addr": 0.484375,
+        "t4_addr": 0.56640625,
+        "wrong_law_addr": 0.10546875,
+        "zero_k_acc": 0.19140625,
+        "shuffle_k_acc": 0.220703125,
+        "mode_bits_at_test": false
+      },
+      "soft_mix_snap": {
+        "k_acc": 0.189453125,
+        "t1_addr": 0.31640625,
+        "t4_addr": 0.44921875,
+        "wrong_law_addr": 0.150390625,
+        "soft_entropy": 1.3602354526519775,
+        "zero_k_acc": 0.1953125,
+        "shuffle_k_acc": 0.181640625,
+        "mode_bits_at_test": false
+      },
+      "task_mode_prefix": {
+        "k_acc": 0.87109375,
+        "t1_addr": 0.896484375,
+        "t4_addr": 0.904296875,
+        "wrong_law_addr": 0.0703125,
+        "zero_k_acc": 0.19140625,
+        "shuffle_k_acc": 0.181640625,
+        "cue0_none_equiv": 1.0,
+        "honest_cue_at_test": true,
+        "mode_bits_at_test": false
+      },
+      "text_traj_icl": {
+        "k_acc": 0.859375,
+        "path_cos": 0.9452376365661621,
+        "middle_cos": 0.838019073009491,
+        "t1_addr": 0.892578125,
+        "t4_addr": 0.904296875,
+        "wrong_law_addr": 0.0703125,
+        "zero_k_acc": 0.1796875,
+        "shuffle_k_acc": 0.1640625,
+        "noise_demo_k_acc": 0.208984375,
+        "mode_bits_at_test": false
+      },
+      "mu_sigma_frozen": true,
+      "n_laws": 5,
+      "n_populated_cs": 4753,
+      "seed": 1
+    }
+  ],
+  "mean": {
+    "shared": {
+      "oracle_t1_addr": 1.0,
+      "chance": 0.2,
+      "mode_bits_banned_at_test_for_open_arms": true
+    },
+    "unlabeled_window": {
+      "k_acc": 0.3564453125,
+      "t1_addr": 0.470703125,
+      "t4_addr": 0.5458984375,
+      "wrong_law_addr": 0.103515625,
+      "zero_k_acc": 0.208984375,
+      "shuffle_k_acc": 0.2294921875,
+      "mode_bits_at_test": false
+    },
+    "task_mode_prefix": {
+      "k_acc": 0.859375,
+      "t1_addr": 0.8984375,
+      "t4_addr": 0.9033203125,
+      "wrong_law_addr": 0.072265625,
+      "zero_k_acc": 0.1865234375,
+      "shuffle_k_acc": 0.2021484375,
+      "cue0_none_equiv": 1.0,
+      "honest_cue_at_test": true,
+      "mode_bits_at_test": false
+    },
+    "soft_mix_snap": {
+      "k_acc": 0.2021484375,
+      "t1_addr": 0.326171875,
+      "t4_addr": 0.474609375,
+      "wrong_law_addr": 0.13671875,
+      "soft_entropy": 1.3575159907341003,
+      "zero_k_acc": 0.19921875,
+      "shuffle_k_acc": 0.1962890625,
+      "mode_bits_at_test": false
+    },
+    "text_traj_icl": {
+      "k_acc": 0.857421875,
+      "path_cos": 0.9482652544975281,
+      "middle_cos": 0.8512507975101471,
+      "t1_addr": 0.900390625,
+      "t4_addr": 0.908203125,
+      "wrong_law_addr": 0.0634765625,
+      "zero_k_acc": 0.1787109375,
+      "shuffle_k_acc": 0.171875,
+      "noise_demo_k_acc": 0.19921875,
+      "mode_bits_at_test": false
+    },
+    "query_only": {
+      "k_acc": 0.1865234375,
+      "t1_addr": 0.2548828125,
+      "t4_addr": 0.37109375,
+      "wrong_law_addr": 0.0712890625,
+      "zero_k_acc": 0.1875,
+      "shuffle_k_acc": 0.1875,
+      "mode_bits_at_test": false
+    },
+    "mode_bits": {
+      "k_acc": 1.0,
+      "t1_addr": 1.0,
+      "t4_addr": 1.0,
+      "wrong_law_addr": 0.0673828125,
+      "zero_k_acc": 0.1708984375,
+      "shuffle_k_acc": 1.0,
+      "is_open_k": false,
+      "oracle_channel": true,
+      "mode_bits_at_test": true
+    },
+    "mu_sigma_frozen": true
+  },
+  "gates": {
+    "oracle_t1_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.9,
+      "pass": true
+    },
+    "query_only_k_acc": {
+      "value": 0.1865234375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mode_bits_k_acc": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.95,
+      "pass": true
+    },
+    "T_k_acc": {
+      "value": 0.857421875,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "T_t1_addr": {
+      "value": 0.900390625,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "T_t4_addr": {
+      "value": 0.908203125,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "T_wrong_law_addr": {
+      "value": 0.0634765625,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "T_zero_k_acc": {
+      "value": 0.1787109375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "T_shuffle_k_acc": {
+      "value": 0.171875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "P_k_acc": {
+      "value": 0.859375,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "P_t1_addr": {
+      "value": 0.8984375,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "P_t4_addr": {
+      "value": 0.9033203125,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "P_wrong_law_addr": {
+      "value": 0.072265625,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "P_zero_k_acc": {
+      "value": 0.1865234375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "P_shuffle_k_acc": {
+      "value": 0.2021484375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "U_k_acc": {
+      "value": 0.3564453125,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "U_t1_addr": {
+      "value": 0.470703125,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "U_t4_addr": {
+      "value": 0.5458984375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "U_wrong_law_addr": {
+      "value": 0.103515625,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "U_zero_k_acc": {
+      "value": 0.208984375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "U_shuffle_k_acc": {
+      "value": 0.2294921875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_k_acc": {
+      "value": 0.2021484375,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t1_addr": {
+      "value": 0.326171875,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t4_addr": {
+      "value": 0.474609375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "S_wrong_law_addr": {
+      "value": 0.13671875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "S_zero_k_acc": {
+      "value": 0.19921875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_shuffle_k_acc": {
+      "value": 0.1962890625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mu_sigma_frozen": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    },
+    "mode_bits_not_open_k": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    },
+    "open_arms_mode_bits_banned": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    }
+  },
+  "arm_verdicts": {
+    "unlabeled_window": "FAIL",
+    "task_mode_prefix": "PASS",
+    "soft_mix_snap": "FAIL",
+    "text_traj_icl": "PASS",
+    "query_only": "PASS",
+    "mode_bits": "PASS"
+  },
+  "winner": "task_mode_prefix",
+  "beats_current_best": true,
+  "overall": "PASS",
+  "hole_closed_query_only": false,
+  "reading": "Open winner by primary k_acc: **`task_mode_prefix`** (k=0.859) vs current best **`text_traj_icl`** (k=0.857) \u2014 \u0394k\u2248+0.002 (near-tie; both PASS). Fresh seed 7 flips to text_traj_icl (k=0.875 vs prefix 0.848) \u2014 **no durable displacement** of text traj ICL. unlabeled_window FAIL (k=0.356<0.50); soft_mix_snap FAIL (k=0.202~chance). Mode bits oracle k=1.0 (`is_open_k=false`). Query-only ~chance. No-demo query-k / unlabeled context still do not stick; demo-coupled methods do.",
+  "wall_sec": 11.455285549163818,
+  "near_tie_with_current_best": true,
+  "fresh_seed_7_note": "Fresh verify seed 7: winner=text_traj_icl (k=0.875) > task_mode_prefix (k=0.848)"
+}
