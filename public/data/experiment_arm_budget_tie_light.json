@@ -1,0 +1,477 @@
+{
+  "title": "Arm time/space + train-budget tie (IMM-28)",
+  "protocol": "fair_budget_walks_arm_profile",
+  "tier": "light",
+  "gpu": {
+    "cuda_visible_devices": "1",
+    "physical_gpu_index": 1,
+    "gpu_name": "NVIDIA GeForce RTX 3060",
+    "torch_device": "cuda:0",
+    "hostname": "BigDaddysUbuntuMachine"
+  },
+  "world": {
+    "n_vocab": 20000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_walks": 8,
+    "n_train": 10000,
+    "n_test": 2500,
+    "epochs": 20,
+    "icl_epochs": 40,
+    "k_icl": 32,
+    "n_icl_eps": 256,
+    "n_icl_train_eps": 64
+  },
+  "public_beat_claim": false,
+  "walk_arms": {
+    "summary": {
+      "params_middle": 98880.0,
+      "params_tf": 97920.0,
+      "param_ratio": 0.9902912621359223,
+      "assignment_rt": 1.0,
+      "arms": {
+        "all_sup": {
+          "geom_acc80": 0.9412173117078524,
+          "tf_acc80": 0.9053811740590174,
+          "geom_cos": 0.8725821673870087,
+          "tf_cos": 0.8600624799728394,
+          "time_space": {
+            "geom_params": 98880.0,
+            "tf_params": 97920.0,
+            "geom_train_sec": 2.889429211616516,
+            "tf_train_sec": 6.035610795021057,
+            "geom_eval_sec": 0.015011191368103027,
+            "tf_eval_sec": 0.02581965923309326,
+            "geom_total_sec": 2.904440402984619,
+            "tf_total_sec": 6.06143045425415,
+            "geom_peak_rss_mb": 1403.71484375,
+            "tf_peak_rss_mb": 1484.048828125,
+            "geom_gpu_peak_mem_mb": 10.2275390625,
+            "tf_gpu_peak_mem_mb": 11.780029296875,
+            "train_speedup_geom_over_tf": 2.1545411073104526
+          }
+        },
+        "half_sup": {
+          "geom_acc80": 0.0,
+          "tf_acc80": 0.0,
+          "geom_cos": 0.07277469336986542,
+          "tf_cos": 0.06992880627512932,
+          "time_space": {
+            "geom_params": 98880.0,
+            "tf_params": 97920.0,
+            "geom_train_sec": 1.2428653240203857,
+            "tf_train_sec": 2.9506688117980957,
+            "geom_eval_sec": 0.016248106956481934,
+            "tf_eval_sec": 0.017144322395324707,
+            "geom_total_sec": 1.2591134309768677,
+            "tf_total_sec": 2.9678131341934204,
+            "geom_peak_rss_mb": 1484.673828125,
+            "tf_peak_rss_mb": 1484.736328125,
+            "geom_gpu_peak_mem_mb": 11.73828125,
+            "tf_gpu_peak_mem_mb": 13.290771484375,
+            "train_speedup_geom_over_tf": 2.3751008202691573
+          }
+        },
+        "half_icl": {
+          "geom_acc80": 0.560546875,
+          "tf_acc80": 0.0,
+          "geom_cos": 0.789532870054245,
+          "tf_cos": 0.073816679418087,
+          "time_space": {
+            "geom_params": 0.0,
+            "tf_params": 95936.0,
+            "geom_train_sec": 12.1937495470047,
+            "tf_train_sec": 1.681313395500183,
+            "geom_eval_sec": 0.011058688163757324,
+            "tf_eval_sec": 0.03567516803741455,
+            "geom_total_sec": 12.204808235168457,
+            "tf_total_sec": 1.7169885635375977,
+            "geom_peak_rss_mb": 1486.421875,
+            "tf_peak_rss_mb": 1502.00390625,
+            "geom_gpu_peak_mem_mb": 3.021484375,
+            "tf_gpu_peak_mem_mb": 69.35595703125,
+            "train_speedup_geom_over_tf": 0.13793747227794198
+          }
+        },
+        "icl_only": {
+          "geom_acc80": 0.560546875,
+          "tf_acc80": 0.0,
+          "geom_cos": 0.789532870054245,
+          "tf_cos": 0.009208858013153076,
+          "time_space": {
+            "geom_params": 0.0,
+            "tf_params": 95936.0,
+            "geom_train_sec": 10.452892899513245,
+            "tf_train_sec": 0.34036731719970703,
+            "geom_eval_sec": 0.00811624526977539,
+            "tf_eval_sec": 0.01235949993133545,
+            "geom_total_sec": 10.46100914478302,
+            "tf_total_sec": 0.3527268171310425,
+            "geom_peak_rss_mb": 1502.00390625,
+            "tf_peak_rss_mb": 1502.00390625,
+            "geom_gpu_peak_mem_mb": 3.7626953125,
+            "tf_gpu_peak_mem_mb": 70.09716796875,
+            "train_speedup_geom_over_tf": 0.033675857793048006
+          }
+        }
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "params": {
+          "emb_middle": 98880,
+          "compose_tf": 97920,
+          "ratio_tf_over_middle": 0.9902912621359223
+        },
+        "assignment_rt": 1.0,
+        "all_sup": {
+          "geom": {
+            "acc_cos80": 0.9331184528605962,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.24979854955680902,
+            "emb_cos": 0.8667004108428955,
+            "n": 1241
+          },
+          "tf": {
+            "acc_cos80": 0.8887993553585818,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.11845286059629331,
+            "emb_cos": 0.8530028462409973,
+            "n": 1241
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 98880,
+              "train_sec": 3.599569320678711,
+              "eval_sec": 0.018874406814575195,
+              "total_sec": 3.618443727493286,
+              "rss_before_mb": 664.6484375,
+              "peak_rss_mb": 1300.7265625,
+              "rss_delta_mb": 636.078125,
+              "gpu_peak_mem_mb": 10.2275390625
+            },
+            "tf": {
+              "model": "tf",
+              "params": 97920,
+              "train_sec": 6.793443918228149,
+              "eval_sec": 0.03308749198913574,
+              "total_sec": 6.826531410217285,
+              "rss_before_mb": 1300.8515625,
+              "peak_rss_mb": 1461.39453125,
+              "rss_delta_mb": 160.54296875,
+              "gpu_peak_mem_mb": 11.7783203125
+            }
+          }
+        },
+        "half_sup": {
+          "geom": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.0040290088638195,
+            "emb_cos": 0.06999070942401886,
+            "n": 1241
+          },
+          "tf": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.0032232070910556,
+            "emb_cos": 0.07050789147615433,
+            "n": 1241
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 98880,
+              "train_sec": 1.3373358249664307,
+              "eval_sec": 0.018247604370117188,
+              "total_sec": 1.3555834293365479,
+              "rss_before_mb": 1461.39453125,
+              "peak_rss_mb": 1462.64453125,
+              "rss_delta_mb": 1.25,
+              "gpu_peak_mem_mb": 11.73828125
+            },
+            "tf": {
+              "model": "tf",
+              "params": 97920,
+              "train_sec": 3.158447504043579,
+              "eval_sec": 0.010637283325195312,
+              "total_sec": 3.1690847873687744,
+              "rss_before_mb": 1462.64453125,
+              "peak_rss_mb": 1462.76953125,
+              "rss_delta_mb": 0.125,
+              "gpu_peak_mem_mb": 13.2890625
+            }
+          }
+        },
+        "half_icl": {
+          "k": 32,
+          "geom": {
+            "acc_cos80": 0.58984375,
+            "acc_cos50": 0.9296875,
+            "addr_acc": 0.2265625,
+            "emb_cos": 0.7981532216072083,
+            "n": 256
+          },
+          "tf": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.0,
+            "emb_cos": 0.07676920294761658,
+            "n": 256
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 0,
+              "train_sec": 11.989012479782104,
+              "eval_sec": 0.005295515060424805,
+              "total_sec": 11.99430799484253,
+              "rss_before_mb": 1465.51953125,
+              "peak_rss_mb": 1466.140625,
+              "rss_delta_mb": 0.62109375,
+              "gpu_peak_mem_mb": 3.021484375
+            },
+            "tf": {
+              "model": "tf",
+              "params": 95936,
+              "train_sec": 1.6924757957458496,
+              "eval_sec": 0.02478194236755371,
+              "total_sec": 1.7172577381134033,
+              "rss_before_mb": 1466.140625,
+              "peak_rss_mb": 1497.3046875,
+              "rss_delta_mb": 31.1640625,
+              "gpu_peak_mem_mb": 69.35595703125
+            }
+          },
+          "note": "geom=Procrustes closed-form; tf=half_sup warmstart + meta-ICL"
+        },
+        "icl_only": {
+          "k": 32,
+          "geom": {
+            "acc_cos80": 0.58984375,
+            "acc_cos50": 0.9296875,
+            "addr_acc": 0.2265625,
+            "emb_cos": 0.7981532216072083,
+            "n": 256
+          },
+          "tf": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.0,
+            "emb_cos": 0.008339203894138336,
+            "n": 256
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 0,
+              "train_sec": 12.496825456619263,
+              "eval_sec": 0.01345372200012207,
+              "total_sec": 12.510279178619385,
+              "rss_before_mb": 1497.3046875,
+              "peak_rss_mb": 1497.3046875,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 3.7626953125
+            },
+            "tf": {
+              "model": "tf",
+              "params": 95936,
+              "train_sec": 0.3496558666229248,
+              "eval_sec": 0.01269841194152832,
+              "total_sec": 0.3623542785644531,
+              "rss_before_mb": 1497.3046875,
+              "peak_rss_mb": 1497.3046875,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 70.09716796875
+            }
+          },
+          "note": "geom=Procrustes; tf=meta-ICL only (no supervised warmstart)"
+        }
+      },
+      {
+        "seed": 1,
+        "params": {
+          "emb_middle": 98880,
+          "compose_tf": 97920,
+          "ratio_tf_over_middle": 0.9902912621359223
+        },
+        "assignment_rt": 1.0,
+        "all_sup": {
+          "geom": {
+            "acc_cos80": 0.9493161705551086,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.2574416733708769,
+            "emb_cos": 0.8784639239311218,
+            "n": 1243
+          },
+          "tf": {
+            "acc_cos80": 0.9219629927594529,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.10378117457763475,
+            "emb_cos": 0.8671221137046814,
+            "n": 1243
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 98880,
+              "train_sec": 2.1792891025543213,
+              "eval_sec": 0.01114797592163086,
+              "total_sec": 2.190437078475952,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 10.2275390625
+            },
+            "tf": {
+              "model": "tf",
+              "params": 97920,
+              "train_sec": 5.277777671813965,
+              "eval_sec": 0.01855182647705078,
+              "total_sec": 5.296329498291016,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 11.78173828125
+            }
+          }
+        },
+        "half_sup": {
+          "geom": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.008849557522123894,
+            "emb_cos": 0.07555867731571198,
+            "n": 1243
+          },
+          "tf": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.003218020917135961,
+            "emb_cos": 0.06934972107410431,
+            "n": 1243
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 98880,
+              "train_sec": 1.1483948230743408,
+              "eval_sec": 0.01424860954284668,
+              "total_sec": 1.1626434326171875,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 11.73828125
+            },
+            "tf": {
+              "model": "tf",
+              "params": 97920,
+              "train_sec": 2.7428901195526123,
+              "eval_sec": 0.0236513614654541,
+              "total_sec": 2.7665414810180664,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 13.29248046875
+            }
+          }
+        },
+        "half_icl": {
+          "k": 32,
+          "geom": {
+            "acc_cos80": 0.53125,
+            "acc_cos50": 0.94921875,
+            "addr_acc": 0.18359375,
+            "emb_cos": 0.7809125185012817,
+            "n": 256
+          },
+          "tf": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.00390625,
+            "emb_cos": 0.07086415588855743,
+            "n": 256
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 0,
+              "train_sec": 12.398486614227295,
+              "eval_sec": 0.016821861267089844,
+              "total_sec": 12.415308475494385,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 3.021484375
+            },
+            "tf": {
+              "model": "tf",
+              "params": 95936,
+              "train_sec": 1.6701509952545166,
+              "eval_sec": 0.04656839370727539,
+              "total_sec": 1.716719388961792,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 69.35595703125
+            }
+          },
+          "note": "geom=Procrustes closed-form; tf=half_sup warmstart + meta-ICL"
+        },
+        "icl_only": {
+          "k": 32,
+          "geom": {
+            "acc_cos80": 0.53125,
+            "acc_cos50": 0.94921875,
+            "addr_acc": 0.18359375,
+            "emb_cos": 0.7809125185012817,
+            "n": 256
+          },
+          "tf": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.0,
+            "emb_cos": 0.010078512132167816,
+            "n": 256
+          },
+          "time_space": {
+            "geom": {
+              "model": "geom",
+              "params": 0,
+              "train_sec": 8.408960342407227,
+              "eval_sec": 0.002778768539428711,
+              "total_sec": 8.411739110946655,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 3.7626953125
+            },
+            "tf": {
+              "model": "tf",
+              "params": 95936,
+              "train_sec": 0.33107876777648926,
+              "eval_sec": 0.012020587921142578,
+              "total_sec": 0.34309935569763184,
+              "rss_before_mb": 1506.703125,
+              "peak_rss_mb": 1506.703125,
+              "rss_delta_mb": 0.0,
+              "gpu_peak_mem_mb": 70.09716796875
+            }
+          },
+          "note": "geom=Procrustes; tf=meta-ICL only (no supervised warmstart)"
+        }
+      }
+    ],
+    "n_seeds": 2
+  },
+  "elapsed_sec": 77.23908162117004,
+  "continuity_anchors": {
+    "published_all_sup_geom_acc80": 0.9412173117078524,
+    "published_all_sup_tf_acc80": 0.9182649266188804,
+    "published_half_sup_geom_acc80": 0.0,
+    "published_half_icl_geom_acc80": 0.5546875
+  }
+}
