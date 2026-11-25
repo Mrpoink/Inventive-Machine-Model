@@ -1,0 +1,196 @@
+{
+  "title": "Open English walks vs transformer",
+  "verdict": {
+    "overall": "OPEN_ENGLISH_WALKS_PASS",
+    "table": {
+      "assignment_rt": 1.0,
+      "all_overall": 0.8722400367259979,
+      "all_held": 0.8725821673870087,
+      "half_overall": 0.4898093491792679,
+      "half_held": 0.06415608711540699,
+      "half_icl_overall": 0.8528053288340569,
+      "half_icl_held": 0.79482302069664,
+      "half_icl_noise": -0.19306381046772003,
+      "tf_all_emb": 0.09743167832493782,
+      "tf_all_tok": 0.2822,
+      "tf_half_held_emb": 0.0012876571126980707,
+      "tf_half_held_tok": 0.0016096587303079356,
+      "shuffle_dead": 0.07596413046121597
+    },
+    "checks": {
+      "assignment_ok": true,
+      "all_beats_half_held": true,
+      "icl_beats_half_held": true,
+      "icl_near_all": true,
+      "icl_noise_dead": true,
+      "shuffle_dead": true,
+      "expected_order": true
+    },
+    "deltas": {
+      "all_minus_half_held": 0.8084260802716017,
+      "icl_minus_half_held": 0.730666933581233,
+      "all_minus_icl_held": 0.07775914669036865
+    },
+    "reading": "Open-English structured assignment + multi-walk world. Expect all \u2265 half+ICL \u226b half on held walks; transformer reported for parity."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "n_train_half": 5064,
+      "n_te_seen": 1259,
+      "n_te_held": 1241,
+      "results": {
+        "assignment": {
+          "build_s": 0.0378053640000644,
+          "rss_delta_mb": 3.05078125,
+          "rss_after_mb": 234.15234375,
+          "n_vocab": 20000,
+          "n_addr": 4096,
+          "occupied_addrs": 4062,
+          "occupancy": 0.976318359375,
+          "max_drawer": 35,
+          "mean_drawer": 4.923682914820286,
+          "empty_addrs": 34,
+          "catalog_materialized": true,
+          "mu_sigma_mb": 0.069632,
+          "catalog_mb": 1.048576,
+          "assignment": "structured_prefix_length",
+          "roundtrip_factorized": 1.0,
+          "n_realish": 20000
+        },
+        "all_walks": {
+          "seen_cos": 0.8703349828720093,
+          "held_cos": 0.8667004108428955,
+          "overall_cos": 0.8685308694839478
+        },
+        "half_walks": {
+          "seen_cos": 0.907949686050415,
+          "held_cos": 0.05979137495160103,
+          "overall_cos": 0.4869239330291748
+        },
+        "half_icl": {
+          "seen_cos": 0.907949686050415,
+          "held_cos": 0.7888644933700562,
+          "overall_cos": 0.8488357964038848,
+          "noise_demo_cos": -0.1845574826002121
+        },
+        "transformer_all": {
+          "overall": {
+            "token_acc": 0.2792,
+            "emb_cos": 0.09572295099496841
+          },
+          "seen": {
+            "token_acc": 0.28673550436854645,
+            "emb_cos": 0.10301362723112106
+          },
+          "held": {
+            "token_acc": 0.2715551974214343,
+            "emb_cos": 0.08832653611898422
+          }
+        },
+        "transformer_half": {
+          "overall": {
+            "token_acc": 0.1416,
+            "emb_cos": 0.06938295811414719
+          },
+          "seen": {
+            "token_acc": 0.28038125496425736,
+            "emb_cos": 0.13802270591259003
+          },
+          "held": {
+            "token_acc": 0.0008058017727639,
+            "emb_cos": -0.00025237203226424754
+          }
+        },
+        "shuffle_dead": 0.07930728048086166
+      }
+    },
+    {
+      "seed": 1,
+      "n_train_half": 5071,
+      "n_te_seen": 1257,
+      "n_te_held": 1243,
+      "results": {
+        "assignment": {
+          "build_s": 0.03760402700004306,
+          "rss_delta_mb": 0.0,
+          "rss_after_mb": 618.203125,
+          "n_vocab": 20000,
+          "n_addr": 4096,
+          "occupied_addrs": 4062,
+          "occupancy": 0.976318359375,
+          "max_drawer": 35,
+          "mean_drawer": 4.923682914820286,
+          "empty_addrs": 34,
+          "catalog_materialized": true,
+          "mu_sigma_mb": 0.069632,
+          "catalog_mb": 1.048576,
+          "assignment": "structured_prefix_length",
+          "roundtrip_factorized": 1.0,
+          "n_realish": 20000
+        },
+        "all_walks": {
+          "seen_cos": 0.8734624981880188,
+          "held_cos": 0.8784639239311218,
+          "overall_cos": 0.8759492039680481
+        },
+        "half_walks": {
+          "seen_cos": 0.9121445417404175,
+          "held_cos": 0.06852079927921295,
+          "overall_cos": 0.49269476532936096
+        },
+        "half_icl": {
+          "seen_cos": 0.9121445417404175,
+          "held_cos": 0.8007815480232239,
+          "overall_cos": 0.8567748612642289,
+          "noise_demo_cos": -0.20157013833522797
+        },
+        "transformer_all": {
+          "overall": {
+            "token_acc": 0.2852,
+            "emb_cos": 0.09914040565490723
+          },
+          "seen": {
+            "token_acc": 0.294351630867144,
+            "emb_cos": 0.10861919820308685
+          },
+          "held": {
+            "token_acc": 0.2759452936444087,
+            "emb_cos": 0.08955483883619308
+          }
+        },
+        "transformer_half": {
+          "overall": {
+            "token_acc": 0.1512,
+            "emb_cos": 0.07384644448757172
+          },
+          "seen": {
+            "token_acc": 0.29832935560859186,
+            "emb_cos": 0.1440742313861847
+          },
+          "held": {
+            "token_acc": 0.002413515687851971,
+            "emb_cos": 0.002827686257660389
+          }
+        },
+        "shuffle_dead": 0.07262098044157028
+      }
+    }
+  ],
+  "config": {
+    "words": "/tmp/words_alpha.txt",
+    "n_vocab": 20000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_walks": 8,
+    "n_train": 10000,
+    "n_test": 2500,
+    "epochs": 20,
+    "k_icl": 32,
+    "n_seeds": 2,
+    "out": "/agent/repos/Inventive-Machine-Model/public/data/experiment_clean_public_walks_fair_budget.json"
+  },
+  "elapsed": 75.62864947319031,
+  "rss_mb": 693.62890625
+}

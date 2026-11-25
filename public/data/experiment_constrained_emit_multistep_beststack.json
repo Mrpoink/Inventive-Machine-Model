@@ -1,0 +1,475 @@
+{
+  "title": "Constrained multi-step emit (law+rebuild, not free \u0177)",
+  "claim": "Emit is constrained by encode\u2192apply_law(k)\u2192rebuild\u2192catalog emit under frozen \u03c3. Free \u0177 emit and NN-snap(\u0177) emit are not wins. Multi-step T=1..4 law+rebuild holds; ablations die.",
+  "claim_revision": "run-0 showed snap(\u0177)\u2248raw\u22480.05; revised constraint from free-middle snap to law-mediated rebuild.",
+  "device": "cuda",
+  "cuda_available": true,
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "arms": {
+    "A": "free controls: raw \u0177, snap(\u0177), free middle\u2192snap rollout T=3",
+    "B": "law-constrained encode\u2192apply_law\u2192rebuild\u2192emit at T=1..4",
+    "C": "law vs free multi-step contrast"
+  },
+  "budget": {
+    "n_vocab": 10000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_per_law": 600,
+    "epochs_middle": 30,
+    "epochs_emit": 40,
+    "n_seeds": 2,
+    "words": "/tmp/words_alpha.txt"
+  },
+  "continuity_with_published": false,
+  "continuity_reason": "Reduced or mismatched budget vs open-walks published \u2014 do not claim public beat",
+  "public_beat_claim": false,
+  "pre_registered_gates": {
+    "B_t1_addr": {
+      "arm": "B",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "B_t2_addr": {
+      "arm": "B",
+      "metric": "t2_addr",
+      "op": ">=",
+      "thr": 0.85
+    },
+    "B_t3_addr": {
+      "arm": "B",
+      "metric": "t3_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "B_t4_addr": {
+      "arm": "B",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.75
+    },
+    "B_t1_word": {
+      "arm": "B",
+      "metric": "t1_word",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "B_t4_word": {
+      "arm": "B",
+      "metric": "t4_word",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "A_raw_yhat_addr": {
+      "arm": "A",
+      "metric": "raw_yhat_addr",
+      "op": "<=",
+      "thr": 0.4
+    },
+    "A_snap_yhat_addr": {
+      "arm": "A",
+      "metric": "snap_yhat_addr",
+      "op": "<=",
+      "thr": 0.4
+    },
+    "A_free_rollout_t3_addr": {
+      "arm": "A",
+      "metric": "free_rollout_t3_addr",
+      "op": "<=",
+      "thr": 0.4
+    },
+    "B_zero_addr": {
+      "arm": "B",
+      "metric": "zero_addr",
+      "op": "<=",
+      "thr": 0.08
+    },
+    "B_shuffle_addr": {
+      "arm": "B",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "B_wrong_rebuild_addr": {
+      "arm": "B",
+      "metric": "wrong_rebuild_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "law_beats_raw": {
+      "arm": "B-A",
+      "metric": "t1_minus_raw",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "law_beats_snap": {
+      "arm": "B-A",
+      "metric": "t1_minus_snap",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "mu_sigma_frozen": {
+      "arm": "freeze",
+      "metric": "mu_sigma_frozen",
+      "op": "==",
+      "thr": 1.0
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "assignment_rt": 1.0,
+      "n_registered_words": 3073,
+      "middle_cos": 0.8211593627929688,
+      "metrics": {
+        "A": {
+          "raw_yhat_addr": 0.060546875,
+          "snap_yhat_addr": 0.0546875,
+          "snap_encode_match_gold": 0.0546875,
+          "free_rollout_t3_addr": 0.046875,
+          "middle_cos": 0.8211593627929688
+        },
+        "B": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 368,
+          "t1_soft_word": 0.6195652173913043,
+          "t1_soft_word_n": 368,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 363,
+          "t2_soft_word": 0.5730027548209367,
+          "t2_soft_word_n": 363,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 357,
+          "t3_soft_word": 0.5966386554621849,
+          "t3_soft_word_n": 357,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 377,
+          "t4_soft_word": 0.596816976127321,
+          "t4_soft_word_n": 377,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.0078125,
+          "wrong_rebuild_addr": 0.0
+        },
+        "C": {
+          "law_t3_addr": 1.0,
+          "law_t4_addr": 1.0,
+          "free_t3_addr": 0.046875,
+          "law_minus_free_t3": 0.953125
+        },
+        "mu_sigma_frozen": true,
+        "law_beats_raw_gap": 0.939453125,
+        "law_beats_snap_gap": 0.9453125
+      },
+      "example": {
+        "a_t": 808,
+        "c_t": 50,
+        "s_t": 8,
+        "word_t": null,
+        "law": "plus1",
+        "a_next_gold": 809,
+        "word_next": "ascot",
+        "a_snap_yhat": 808,
+        "pred_raw": 808,
+        "pred_snap": 808,
+        "pred_law": 809,
+        "x_head8": [
+          -0.019598504528403282,
+          0.1733030378818512,
+          0.15892162919044495,
+          -0.16104020178318024,
+          -0.000220403540879488,
+          -0.2432599514722824,
+          0.11001609265804291,
+          0.056514300405979156
+        ],
+        "yhat_head8": [
+          -0.019674910232424736,
+          0.0932452529668808,
+          0.11999845504760742,
+          -0.12880827486515045,
+          -0.02832000143826008,
+          -0.15740738809108734,
+          0.06119007244706154,
+          0.040573038160800934
+        ],
+        "xsnap_head8": [
+          -0.02527787536382675,
+          0.18189668655395508,
+          0.13924646377563477,
+          -0.19600029289722443,
+          0.0062385499477386475,
+          -0.2548057436943054,
+          0.12301741540431976,
+          0.05639292299747467
+        ],
+        "y_head8": [
+          -0.0655621662735939,
+          0.18612290918827057,
+          -0.02972993068397045,
+          -0.17034953832626343,
+          -0.05096632242202759,
+          -0.07400108873844147,
+          -0.11439786851406097,
+          0.01574474573135376
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "assignment_rt": 1.0,
+      "n_registered_words": 3073,
+      "middle_cos": 0.8246759176254272,
+      "metrics": {
+        "A": {
+          "raw_yhat_addr": 0.048828125,
+          "snap_yhat_addr": 0.04296875,
+          "snap_encode_match_gold": 0.04296875,
+          "free_rollout_t3_addr": 0.076171875,
+          "middle_cos": 0.8246759176254272
+        },
+        "B": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 346,
+          "t1_soft_word": 0.5780346820809249,
+          "t1_soft_word_n": 346,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 359,
+          "t2_soft_word": 0.6211699164345403,
+          "t2_soft_word_n": 359,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 351,
+          "t3_soft_word": 0.6011396011396012,
+          "t3_soft_word_n": 351,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 383,
+          "t4_soft_word": 0.5300261096605744,
+          "t4_soft_word_n": 383,
+          "zero_addr": 0.001953125,
+          "shuffle_addr": 0.00390625,
+          "wrong_rebuild_addr": 0.0
+        },
+        "C": {
+          "law_t3_addr": 1.0,
+          "law_t4_addr": 1.0,
+          "free_t3_addr": 0.076171875,
+          "law_minus_free_t3": 0.923828125
+        },
+        "mu_sigma_frozen": true,
+        "law_beats_raw_gap": 0.951171875,
+        "law_beats_snap_gap": 0.95703125
+      },
+      "example": {
+        "a_t": 1641,
+        "c_t": 102,
+        "s_t": 9,
+        "word_t": "abbot",
+        "law": "plus1",
+        "a_next_gold": 1642,
+        "word_next": "airliner",
+        "a_snap_yhat": 1641,
+        "pred_raw": 1641,
+        "pred_snap": 1641,
+        "pred_law": 1642,
+        "x_head8": [
+          -0.02868535742163658,
+          -0.02888893522322178,
+          0.1535188853740692,
+          0.019592594355344772,
+          0.04145149514079094,
+          0.20115628838539124,
+          0.09120642393827438,
+          -0.025968007743358612
+        ],
+        "yhat_head8": [
+          -0.014174966141581535,
+          0.008527418598532677,
+          0.05044425278902054,
+          0.020884566009044647,
+          0.04097641259431839,
+          0.145957812666893,
+          0.08817509561777115,
+          0.011072872206568718
+        ],
+        "xsnap_head8": [
+          -0.03913617134094238,
+          -0.020649932324886322,
+          0.16178134083747864,
+          0.027461908757686615,
+          0.03993230313062668,
+          0.1968674510717392,
+          0.10378678143024445,
+          0.030875515192747116
+        ],
+        "y_head8": [
+          -0.06637776643037796,
+          0.07536433637142181,
+          0.11321420222520828,
+          0.0059056356549263,
+          0.05474521964788437,
+          0.16367065906524658,
+          0.08229649811983109,
+          0.10048312693834305
+        ]
+      }
+    }
+  ],
+  "judgment": {
+    "verdict": "VERIFIED",
+    "gates": {
+      "B_t1_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "B_t2_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.85,
+        "pass": true
+      },
+      "B_t3_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.8,
+        "pass": true
+      },
+      "B_t4_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.75,
+        "pass": true
+      },
+      "B_t1_word": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.7,
+        "pass": true
+      },
+      "B_t4_word": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.5,
+        "pass": true
+      },
+      "A_raw_yhat_addr": {
+        "value": 0.0546875,
+        "op": "<=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "A_snap_yhat_addr": {
+        "value": 0.048828125,
+        "op": "<=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "A_free_rollout_t3_addr": {
+        "value": 0.0615234375,
+        "op": "<=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "B_zero_addr": {
+        "value": 0.0009765625,
+        "op": "<=",
+        "thr": 0.08,
+        "pass": true
+      },
+      "B_shuffle_addr": {
+        "value": 0.005859375,
+        "op": "<=",
+        "thr": 0.2,
+        "pass": true
+      },
+      "B_wrong_rebuild_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": true
+      },
+      "law_beats_raw": {
+        "value": 0.9453125,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "law_beats_snap": {
+        "value": 0.951171875,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "mu_sigma_frozen": {
+        "value": 1.0,
+        "op": "==",
+        "thr": 1.0,
+        "pass": true
+      }
+    },
+    "per_seed_all_pass": [
+      true,
+      true
+    ],
+    "mean": {
+      "A": {
+        "raw_yhat_addr": 0.0546875,
+        "snap_yhat_addr": 0.048828125,
+        "snap_encode_match_gold": 0.048828125,
+        "free_rollout_t3_addr": 0.0615234375,
+        "middle_cos": 0.822917640209198
+      },
+      "B": {
+        "t1_addr": 1.0,
+        "t1_word": 1.0,
+        "t1_word_n": 357.0,
+        "t1_soft_word": 0.5987999497361146,
+        "t1_soft_word_n": 357.0,
+        "t2_addr": 1.0,
+        "t2_word": 1.0,
+        "t2_word_n": 361.0,
+        "t2_soft_word": 0.5970863356277385,
+        "t2_soft_word_n": 361.0,
+        "t3_addr": 1.0,
+        "t3_word": 1.0,
+        "t3_word_n": 354.0,
+        "t3_soft_word": 0.598889128300893,
+        "t3_soft_word_n": 354.0,
+        "t4_addr": 1.0,
+        "t4_word": 1.0,
+        "t4_word_n": 380.0,
+        "t4_soft_word": 0.5634215428939477,
+        "t4_soft_word_n": 380.0,
+        "zero_addr": 0.0009765625,
+        "shuffle_addr": 0.005859375,
+        "wrong_rebuild_addr": 0.0
+      },
+      "C": {
+        "law_t3_addr": 1.0,
+        "law_t4_addr": 1.0,
+        "free_t3_addr": 0.0615234375,
+        "law_minus_free_t3": 0.9384765625
+      },
+      "mu_sigma_frozen": true,
+      "law_beats_raw_gap": 0.9453125,
+      "law_beats_snap_gap": 0.951171875
+    },
+    "soft_fail_count": 0
+  },
+  "elapsed_seconds": 11.91
+}

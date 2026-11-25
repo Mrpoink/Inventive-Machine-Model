@@ -1,0 +1,393 @@
+{
+  "title": "Structure-as-idea-motion in general training (IMM-30)",
+  "claim": "Inject nested slot/cabinet walks into general training; evaluate final trajectories + coding proxy before/after. Prior benches did not. Separate from FT-vs-ICL text.",
+  "honest_scope": "Lattice nested structure pretrain + coding/bracket proxy \u2014 not HumanEval; not FT-vs-ICL text bake-off.",
+  "device": "cpu",
+  "elapsed_sec": 4.672037363052368,
+  "config": {
+    "n_vocab": 3000,
+    "n_cabinets": 64,
+    "n_slots": 16,
+    "d": 64,
+    "n_train": 2500,
+    "epochs_middle": 8,
+    "epochs_coding": 6,
+    "mix_flat": 0.5,
+    "seeds": [
+      7
+    ],
+    "words": "/agent/repos/Inventive-Machine-Model/python/data/words_20k.txt"
+  },
+  "mean": {
+    "arms": {
+      "baseline": {
+        "nested_middle_cos": 0.24012058973312378,
+        "zero_cos": 0.018279876559972763,
+        "shuffle_cos": 0.0379205122590065,
+        "traj_t1_cos": 0.19884961851406843,
+        "traj_t4_cos": -0.0015399869764223695,
+        "traj_t1_addr": 0.06,
+        "traj_t4_addr": 0.0,
+        "coding_bracket": 0.54666668176651,
+        "coding_nest": 0.6700000166893005,
+        "pretrain": {
+          "flat_middle_cos": 0.8240812420845032,
+          "kind": "flat_ortho_walks",
+          "nested_middle_cos": 0.24012058973312378
+        },
+        "final_trajectories": {
+          "t1_cos": 0.19884961851406843,
+          "t1_addr": 0.06,
+          "t2_cos": 0.04269492409657687,
+          "t2_addr": 0.01,
+          "t3_cos": 0.009983678641729056,
+          "t3_addr": 0.005,
+          "t4_cos": -0.0015399869764223695,
+          "t4_addr": 0.0
+        },
+        "nested_final_trajectories": {
+          "final_cos": 0.013751232996582985,
+          "final_acc80": 0.0,
+          "mean_nest_depth": 1.995
+        },
+        "coding_proxy": {
+          "bracket_valid": {
+            "acc": 0.54666668176651,
+            "chance": 0.5
+          },
+          "nest_depth": {
+            "acc": 0.6700000166893005,
+            "chance": 0.25
+          }
+        },
+        "arm": "baseline"
+      },
+      "structure": {
+        "nested_middle_cos": 0.7778453826904297,
+        "zero_cos": 0.04971064254641533,
+        "shuffle_cos": 0.05132551118731499,
+        "traj_t1_cos": 0.22672516983002425,
+        "traj_t4_cos": -0.00411891589872539,
+        "traj_t1_addr": 0.07,
+        "traj_t4_addr": 0.01,
+        "coding_bracket": 0.550000011920929,
+        "coding_nest": 0.6233333349227905,
+        "pretrain": {
+          "flat_middle_cos": 0.6666747331619263,
+          "kind": "nested_slot_cabinet_mix",
+          "nested_middle_cos": 0.7778453826904297
+        },
+        "final_trajectories": {
+          "t1_cos": 0.22672516983002425,
+          "t1_addr": 0.07,
+          "t2_cos": 0.0525515345716849,
+          "t2_addr": 0.01,
+          "t3_cos": 0.00841388812288642,
+          "t3_addr": 0.005,
+          "t4_cos": -0.00411891589872539,
+          "t4_addr": 0.01
+        },
+        "nested_final_trajectories": {
+          "final_cos": 0.018414899706840515,
+          "final_acc80": 0.0,
+          "mean_nest_depth": 1.995
+        },
+        "coding_proxy": {
+          "bracket_valid": {
+            "acc": 0.550000011920929,
+            "chance": 0.5
+          },
+          "nest_depth": {
+            "acc": 0.6233333349227905,
+            "chance": 0.25
+          }
+        },
+        "arm": "structure"
+      }
+    },
+    "deltas": {
+      "traj_t1_cos": 0.027875551315955815,
+      "traj_t4_cos": -0.0025789289223030207,
+      "traj_t1_addr": 0.010000000000000009,
+      "traj_t4_addr": 0.01,
+      "coding_bracket": 0.0033333301544189453,
+      "coding_nest": -0.04666668176651001,
+      "nested_middle_cos": 0.5377247929573059,
+      "nested_final_cos": 0.00466366671025753
+    },
+    "gates": {
+      "prior_benches_included_nested_structure_train": {
+        "value": true,
+        "op": "==",
+        "threshold": true,
+        "pass": true
+      },
+      "separated_from_ft_icl_text": {
+        "value": true,
+        "op": "==",
+        "threshold": true,
+        "pass": true
+      },
+      "structure_nested_middle_cos": {
+        "value": 0.7778453826904297,
+        "op": ">=",
+        "threshold": 0.7,
+        "pass": true
+      },
+      "structure_zero_cos": {
+        "value": 0.04971064254641533,
+        "op": "<=",
+        "threshold": 0.35,
+        "pass": true
+      },
+      "structure_shuffle_cos": {
+        "value": 0.05132551118731499,
+        "op": "<=",
+        "threshold": 0.35,
+        "pass": true
+      },
+      "baseline_traj_t1_recorded": {
+        "value": 0.19884961851406843,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "structure_traj_t1_recorded": {
+        "value": 0.22672516983002425,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "baseline_coding_bracket_recorded": {
+        "value": 0.54666668176651,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "structure_coding_bracket_recorded": {
+        "value": 0.550000011920929,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "baseline_coding_nest_recorded": {
+        "value": 0.6700000166893005,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "structure_coding_nest_recorded": {
+        "value": 0.6233333349227905,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      }
+    },
+    "overall": "VERIFIED",
+    "meta": {
+      "prior_benches_included_nested_structure_train": false,
+      "prior_benches_note": "Scale bake-off / arm-budget general probes trained EmbMiddle on flat ortho walks (walk quality) and coding GeomPoolClf from scratch \u2014 no nested slot/cabinet structure-as-idea-motion mix into general train.",
+      "separated_from_ft_icl_text": true,
+      "ft_icl_note": "IMM-29 FT-vs-ICL text bake-off is a separate experiment; no text FT/ICL arms here.",
+      "assignment_rt": 1.0,
+      "n_vocab": 3000,
+      "n_cabinets": 64,
+      "n_slots": 16,
+      "d": 64
+    }
+  },
+  "runs": [
+    {
+      "seed": 7,
+      "meta": {
+        "prior_benches_included_nested_structure_train": false,
+        "prior_benches_note": "Scale bake-off / arm-budget general probes trained EmbMiddle on flat ortho walks (walk quality) and coding GeomPoolClf from scratch \u2014 no nested slot/cabinet structure-as-idea-motion mix into general train.",
+        "separated_from_ft_icl_text": true,
+        "ft_icl_note": "IMM-29 FT-vs-ICL text bake-off is a separate experiment; no text FT/ICL arms here.",
+        "assignment_rt": 1.0,
+        "n_vocab": 3000,
+        "n_cabinets": 64,
+        "n_slots": 16,
+        "d": 64
+      },
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "pretrain": {
+            "flat_middle_cos": 0.8240812420845032,
+            "flat_middle_acc80": 0.7275,
+            "n_train": 2500,
+            "kind": "flat_ortho_walks",
+            "zero_cos": 0.018279876559972763,
+            "shuffle_cos": 0.0379205122590065,
+            "nested_middle_cos": 0.24012058973312378
+          },
+          "final_trajectories": {
+            "t1_cos": 0.19884961851406843,
+            "t1_addr": 0.06,
+            "t2_cos": 0.04269492409657687,
+            "t2_addr": 0.01,
+            "t3_cos": 0.009983678641729056,
+            "t3_addr": 0.005,
+            "t4_cos": -0.0015399869764223695,
+            "t4_addr": 0.0
+          },
+          "nested_final_trajectories": {
+            "final_cos": 0.013751232996582985,
+            "final_acc80": 0.0,
+            "mean_nest_depth": 1.995
+          },
+          "coding_proxy": {
+            "bracket_valid": {
+              "acc": 0.54666668176651,
+              "chance": 0.5
+            },
+            "nest_depth": {
+              "acc": 0.6700000166893005,
+              "chance": 0.25
+            }
+          },
+          "nested_middle_cos": 0.24012058973312378,
+          "zero_cos": 0.018279876559972763,
+          "shuffle_cos": 0.0379205122590065,
+          "traj_t1_cos": 0.19884961851406843,
+          "traj_t4_cos": -0.0015399869764223695,
+          "traj_t1_addr": 0.06,
+          "traj_t4_addr": 0.0,
+          "coding_bracket": 0.54666668176651,
+          "coding_nest": 0.6700000166893005
+        },
+        "structure": {
+          "arm": "structure",
+          "pretrain": {
+            "nested_middle_cos": 0.7778453826904297,
+            "nested_middle_acc80": 0.57,
+            "flat_middle_cos": 0.6666747331619263,
+            "zero_cos": 0.04971064254641533,
+            "shuffle_cos": 0.05132551118731499,
+            "n_train": 2500,
+            "n_nested": 1250,
+            "n_flat": 1250,
+            "mix_flat": 0.5,
+            "kind": "nested_slot_cabinet_mix"
+          },
+          "final_trajectories": {
+            "t1_cos": 0.22672516983002425,
+            "t1_addr": 0.07,
+            "t2_cos": 0.0525515345716849,
+            "t2_addr": 0.01,
+            "t3_cos": 0.00841388812288642,
+            "t3_addr": 0.005,
+            "t4_cos": -0.00411891589872539,
+            "t4_addr": 0.01
+          },
+          "nested_final_trajectories": {
+            "final_cos": 0.018414899706840515,
+            "final_acc80": 0.0,
+            "mean_nest_depth": 1.995
+          },
+          "coding_proxy": {
+            "bracket_valid": {
+              "acc": 0.550000011920929,
+              "chance": 0.5
+            },
+            "nest_depth": {
+              "acc": 0.6233333349227905,
+              "chance": 0.25
+            }
+          },
+          "nested_middle_cos": 0.7778453826904297,
+          "zero_cos": 0.04971064254641533,
+          "shuffle_cos": 0.05132551118731499,
+          "traj_t1_cos": 0.22672516983002425,
+          "traj_t4_cos": -0.00411891589872539,
+          "traj_t1_addr": 0.07,
+          "traj_t4_addr": 0.01,
+          "coding_bracket": 0.550000011920929,
+          "coding_nest": 0.6233333349227905
+        }
+      },
+      "deltas": {
+        "traj_t1_cos": 0.027875551315955815,
+        "traj_t4_cos": -0.0025789289223030207,
+        "traj_t1_addr": 0.010000000000000009,
+        "traj_t4_addr": 0.01,
+        "coding_bracket": 0.0033333301544189453,
+        "coding_nest": -0.04666668176651001,
+        "nested_middle_cos": 0.5377247929573059,
+        "nested_final_cos": 0.00466366671025753
+      },
+      "gates": {
+        "prior_benches_included_nested_structure_train": {
+          "value": true,
+          "op": "==",
+          "threshold": true,
+          "pass": true
+        },
+        "separated_from_ft_icl_text": {
+          "value": true,
+          "op": "==",
+          "threshold": true,
+          "pass": true
+        },
+        "structure_nested_middle_cos": {
+          "value": 0.7778453826904297,
+          "op": ">=",
+          "threshold": 0.7,
+          "pass": true
+        },
+        "structure_zero_cos": {
+          "value": 0.04971064254641533,
+          "op": "<=",
+          "threshold": 0.35,
+          "pass": true
+        },
+        "structure_shuffle_cos": {
+          "value": 0.05132551118731499,
+          "op": "<=",
+          "threshold": 0.35,
+          "pass": true
+        },
+        "baseline_traj_t1_recorded": {
+          "value": 0.19884961851406843,
+          "op": ">=",
+          "threshold": 0.0,
+          "pass": true
+        },
+        "structure_traj_t1_recorded": {
+          "value": 0.22672516983002425,
+          "op": ">=",
+          "threshold": 0.0,
+          "pass": true
+        },
+        "baseline_coding_bracket_recorded": {
+          "value": 0.54666668176651,
+          "op": ">=",
+          "threshold": 0.0,
+          "pass": true
+        },
+        "structure_coding_bracket_recorded": {
+          "value": 0.550000011920929,
+          "op": ">=",
+          "threshold": 0.0,
+          "pass": true
+        },
+        "baseline_coding_nest_recorded": {
+          "value": 0.6700000166893005,
+          "op": ">=",
+          "threshold": 0.0,
+          "pass": true
+        },
+        "structure_coding_nest_recorded": {
+          "value": 0.6233333349227905,
+          "op": ">=",
+          "threshold": 0.0,
+          "pass": true
+        }
+      },
+      "overall": "VERIFIED"
+    }
+  ],
+  "overall": "VERIFIED",
+  "public_beat_claim": false
+}

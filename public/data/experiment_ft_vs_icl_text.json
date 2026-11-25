@@ -1,0 +1,707 @@
+{
+  "title": "FT vs ICL \u2014 text lattice trajectory demos",
+  "claim": "Text lattice trajectory demos (word\u2192word' under fixed L_k) recover k via neural ICL with mode bits banned; offline-FT CondMiddle + demo-vote k is a competing path; word-only glossary text demos fail (~chance).",
+  "device": "cpu",
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "n_demos": 4,
+  "pre_registered_gates": {
+    "oracle_t1_addr": {
+      "arm": "shared",
+      "metric": "oracle_t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "query_only_k_acc": {
+      "arm": "query_only",
+      "metric": "k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "mode_bits_k_acc": {
+      "arm": "mode_bits",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.95
+    },
+    "I_k_acc": {
+      "arm": "icl_text",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "I_path_cos": {
+      "arm": "icl_text",
+      "metric": "path_cos",
+      "op": ">=",
+      "thr": 0.85
+    },
+    "I_middle_cos": {
+      "arm": "icl_text",
+      "metric": "middle_cos",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "I_t1_addr": {
+      "arm": "icl_text",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "I_t4_addr": {
+      "arm": "icl_text",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "I_wrong_law_addr": {
+      "arm": "icl_text",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "I_zero_k_acc": {
+      "arm": "icl_text",
+      "metric": "zero_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "I_shuffle_k_acc": {
+      "arm": "icl_text",
+      "metric": "shuffle_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "I_noise_demo_k_acc": {
+      "arm": "icl_text",
+      "metric": "noise_demo_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "W_k_acc": {
+      "arm": "word_only",
+      "metric": "k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "W_t1_addr": {
+      "arm": "word_only",
+      "metric": "t1_addr",
+      "op": "<=",
+      "thr": 0.4
+    },
+    "F_k_acc": {
+      "arm": "ft_text",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "F_middle_cos": {
+      "arm": "ft_text",
+      "metric": "middle_cos",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "F_t1_addr": {
+      "arm": "ft_text",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "icl_lifts_vs_word": {
+      "arm": "lift",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "icl_lifts_t1": {
+      "arm": "lift",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.4
+    }
+  },
+  "overall": "PASS",
+  "winner": "both_icl_and_ft",
+  "arm_verdicts": {
+    "icl_text": "PASS",
+    "ft_text": "PASS",
+    "word_only": "PASS",
+    "query_only": "PASS",
+    "mode_bits": "PASS"
+  },
+  "mean": {
+    "lift_icl_vs_word": {
+      "k_acc": 0.705078125,
+      "t1_addr": 0.6474609375,
+      "middle_cos_icl_minus_ft": -0.003102600574493408,
+      "path_cos": 0.280667245388031
+    },
+    "icl_text": {
+      "wrong_law_addr": 0.0576171875,
+      "zero_k_acc": 0.2109375,
+      "shuffle_k_acc": 0.212890625,
+      "t4_addr": 0.9326171875,
+      "middle_cos": 0.8626939058303833,
+      "path_cos": 0.9637506008148193,
+      "noise_demo_k_acc": 0.20703125,
+      "mode_bits_at_test": false,
+      "k_acc": 0.892578125,
+      "t1_addr": 0.9150390625
+    },
+    "query_only": {
+      "wrong_law_addr": 0.0869140625,
+      "t4_addr": 0.3740234375,
+      "middle_cos": 0.7080711722373962,
+      "path_cos": 0.7080711722373962,
+      "mode_bits_at_test": false,
+      "k_acc": 0.193359375,
+      "t1_addr": 0.2568359375
+    },
+    "mode_bits": {
+      "wrong_law_addr": 0.0751953125,
+      "is_open_k": false,
+      "t4_addr": 1.0,
+      "middle_cos": 1.0,
+      "path_cos": 1.0,
+      "mode_bits_at_test": true,
+      "k_acc": 1.0,
+      "t1_addr": 1.0
+    },
+    "ft_text": {
+      "wrong_law_addr": 0.05859375,
+      "zero_k_acc": 0.22265625,
+      "n_eval": 128.0,
+      "t4_addr": 0.99609375,
+      "middle_cos": 0.8657965064048767,
+      "path_cos": 0.9970079064369202,
+      "mode_bits_at_test": false,
+      "k_acc": 0.9921875,
+      "t1_addr": 0.99609375,
+      "note": "episode_sgd_on_K4_hurts_middle; offline FT + demo-vote used",
+      "ft_steps": 0.0,
+      "k_from": "demo_vote+offline_ft_cond_middle"
+    },
+    "shared": {
+      "mu_sigma_frozen": true,
+      "mode_bits_banned_at_test_for_open_arms": true,
+      "chance": 0.2,
+      "oracle_t1_addr": 1.0
+    },
+    "n_populated_cs": 3806.0,
+    "word_only": {
+      "wrong_law_addr": 0.1005859375,
+      "zero_k_acc": 0.189453125,
+      "shuffle_k_acc": 0.2001953125,
+      "t4_addr": 0.361328125,
+      "middle_cos": 0.7343049645423889,
+      "path_cos": 0.6830833554267883,
+      "noise_demo_k_acc": 0.1923828125,
+      "mode_bits_at_test": false,
+      "k_acc": 0.1875,
+      "t1_addr": 0.267578125
+    },
+    "text_examples": {
+      "icl_traj": [
+        {
+          "episode": 0,
+          "law": "mirror",
+          "demos": [
+            "abbest \u2192 airstream",
+            "administerings \u2192 aetiogenic",
+            "adrenocorticosteroid \u2192 adrenocorticosteroid",
+            "absinthol \u2192 absconder"
+          ],
+          "query": "aclemon \u2192 ?",
+          "gold_after": "aberrator",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        },
+        {
+          "episode": 5,
+          "law": "plus1",
+          "demos": [
+            "abuleia \u2192 abdomina",
+            "abandum \u2192 abaddon",
+            "aborter \u2192 aboulic",
+            "abbozzo \u2192 acier"
+          ],
+          "query": "agglutinatively \u2192 ?",
+          "gold_after": "abend",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        },
+        {
+          "episode": 17,
+          "law": "plus3",
+          "demos": [
+            "aaa \u2192 afternoon",
+            "adiate \u2192 ablactate",
+            "abuna \u2192 algid",
+            "acetoxim \u2192 aboudikro"
+          ],
+          "query": "abuttal \u2192 ?",
+          "gold_after": "abderian",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        }
+      ],
+      "word_only_glossary": [
+        {
+          "episode": 0,
+          "law": "hypernym_move",
+          "demos": [
+            "aizoaceous ~ almida",
+            "abigeat ~ abigeat",
+            "abhenries ~ acoasma",
+            "affableness ~ affectation"
+          ],
+          "query": "albainn \u2192 ?",
+          "gold_after": "albainn",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        },
+        {
+          "episode": 3,
+          "law": "hypernym_move",
+          "demos": [
+            "acieral ~ absenter",
+            "aesculapius ~ aimee",
+            "adient ~ adicea",
+            "afterfermentation ~ afterdischarge"
+          ],
+          "query": "affinely \u2192 ?",
+          "gold_after": "acronymizing",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        }
+      ]
+    }
+  },
+  "gates": {
+    "oracle_t1_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.9,
+      "pass": true
+    },
+    "query_only_k_acc": {
+      "value": 0.193359375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mode_bits_k_acc": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.95,
+      "pass": true
+    },
+    "I_k_acc": {
+      "value": 0.892578125,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "I_path_cos": {
+      "value": 0.9637506008148193,
+      "op": ">=",
+      "thr": 0.85,
+      "pass": true
+    },
+    "I_middle_cos": {
+      "value": 0.8626939058303833,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "I_t1_addr": {
+      "value": 0.9150390625,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "I_t4_addr": {
+      "value": 0.9326171875,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "I_wrong_law_addr": {
+      "value": 0.0576171875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "I_zero_k_acc": {
+      "value": 0.2109375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "I_shuffle_k_acc": {
+      "value": 0.212890625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "I_noise_demo_k_acc": {
+      "value": 0.20703125,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "W_k_acc": {
+      "value": 0.1875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "W_t1_addr": {
+      "value": 0.267578125,
+      "op": "<=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "F_k_acc": {
+      "value": 0.9921875,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "F_middle_cos": {
+      "value": 0.8657965064048767,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "F_t1_addr": {
+      "value": 0.99609375,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "icl_lifts_vs_word": {
+      "value": 0.705078125,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "icl_lifts_t1": {
+      "value": 0.6474609375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "open_arms_mode_bits_banned": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 1.0,
+      "pass": true
+    },
+    "mode_bits_is_open_k": {
+      "value": 0.0,
+      "op": "<=",
+      "thr": 0.0,
+      "pass": true
+    },
+    "mu_sigma_frozen": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 1.0,
+      "pass": true
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "n_populated_cs": 3806,
+      "query_only": {
+        "k_acc": 0.203125,
+        "path_cos": 0.7010723352432251,
+        "middle_cos": 0.7010723352432251,
+        "t1_addr": 0.26953125,
+        "t4_addr": 0.376953125,
+        "wrong_law_addr": 0.091796875,
+        "mode_bits_at_test": false
+      },
+      "mode_bits": {
+        "k_acc": 1.0,
+        "path_cos": 1.0,
+        "middle_cos": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.06640625,
+        "is_open_k": false,
+        "mode_bits_at_test": true
+      },
+      "shared": {
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "mode_bits_banned_at_test_for_open_arms": true,
+        "chance": 0.2
+      },
+      "icl_text": {
+        "k_acc": 0.8984375,
+        "path_cos": 0.9667297601699829,
+        "middle_cos": 0.8666514158248901,
+        "t1_addr": 0.927734375,
+        "t4_addr": 0.939453125,
+        "wrong_law_addr": 0.0546875,
+        "zero_k_acc": 0.20703125,
+        "shuffle_k_acc": 0.197265625,
+        "noise_demo_k_acc": 0.208984375,
+        "mode_bits_at_test": false
+      },
+      "word_only": {
+        "k_acc": 0.181640625,
+        "path_cos": 0.6830873489379883,
+        "middle_cos": 0.7338067293167114,
+        "t1_addr": 0.255859375,
+        "t4_addr": 0.359375,
+        "wrong_law_addr": 0.1171875,
+        "zero_k_acc": 0.1875,
+        "shuffle_k_acc": 0.19140625,
+        "noise_demo_k_acc": 0.19140625,
+        "mode_bits_at_test": false
+      },
+      "ft_text": {
+        "k_acc": 0.9921875,
+        "path_cos": 1.0,
+        "middle_cos": 0.8781399726867676,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.0546875,
+        "zero_k_acc": 0.2421875,
+        "mode_bits_at_test": false,
+        "ft_steps": 0,
+        "k_from": "demo_vote+offline_ft_cond_middle",
+        "note": "episode_sgd_on_K4_hurts_middle; offline FT + demo-vote used",
+        "n_eval": 128
+      },
+      "lift_icl_vs_word": {
+        "k_acc": 0.716796875,
+        "path_cos": 0.28364241123199463,
+        "t1_addr": 0.671875,
+        "middle_cos_icl_minus_ft": -0.011488556861877441
+      },
+      "text_examples": {
+        "icl_traj": [
+          {
+            "episode": 2,
+            "law": "plus1",
+            "demos": [
+              "aceituna \u2192 alabastra",
+              "absurdism \u2192 abscision",
+              "almight \u2192 almadie",
+              "africanization \u2192 agyiomania"
+            ],
+            "query": "abapical \u2192 ?",
+            "gold_after": "abrotin",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          },
+          {
+            "episode": 3,
+            "law": "plus1",
+            "demos": [
+              "abutilons \u2192 abdominals",
+              "adiathermal \u2192 adiantiform",
+              "abbotric \u2192 abscise",
+              "agaricic \u2192 agalwood"
+            ],
+            "query": "abumbral \u2192 ?",
+            "gold_after": "abdominal",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          },
+          {
+            "episode": 5,
+            "law": "mirror",
+            "demos": [
+              "alchemic \u2192 altaian",
+              "aetiological \u2192 aetiological",
+              "abysmal \u2192 acorns",
+              "abscesses \u2192 abscesses"
+            ],
+            "query": "advisorily \u2192 ?",
+            "gold_after": "acocantherin",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          }
+        ],
+        "word_only_glossary": [
+          {
+            "episode": 0,
+            "law": "hypernym_move",
+            "demos": [
+              "agranulocytosis ~ agriculturalist",
+              "abos ~ akkad",
+              "aerobically ~ aerosolized",
+              "alchemic ~ alcabala"
+            ],
+            "query": "actinidiaceae \u2192 ?",
+            "gold_after": "actinidiaceae",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          },
+          {
+            "episode": 3,
+            "law": "hypernym_move",
+            "demos": [
+              "abaft ~ abase",
+              "abscam ~ abbasid",
+              "acedia ~ abortin",
+              "abkar ~ acad"
+            ],
+            "query": "alchemic \u2192 ?",
+            "gold_after": "alchemic",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "n_populated_cs": 3806,
+      "query_only": {
+        "k_acc": 0.18359375,
+        "path_cos": 0.7150700092315674,
+        "middle_cos": 0.7150700092315674,
+        "t1_addr": 0.244140625,
+        "t4_addr": 0.37109375,
+        "wrong_law_addr": 0.08203125,
+        "mode_bits_at_test": false
+      },
+      "mode_bits": {
+        "k_acc": 1.0,
+        "path_cos": 1.0,
+        "middle_cos": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.083984375,
+        "is_open_k": false,
+        "mode_bits_at_test": true
+      },
+      "shared": {
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "mode_bits_banned_at_test_for_open_arms": true,
+        "chance": 0.2
+      },
+      "icl_text": {
+        "k_acc": 0.88671875,
+        "path_cos": 0.9607714414596558,
+        "middle_cos": 0.8587363958358765,
+        "t1_addr": 0.90234375,
+        "t4_addr": 0.92578125,
+        "wrong_law_addr": 0.060546875,
+        "zero_k_acc": 0.21484375,
+        "shuffle_k_acc": 0.228515625,
+        "noise_demo_k_acc": 0.205078125,
+        "mode_bits_at_test": false
+      },
+      "word_only": {
+        "k_acc": 0.193359375,
+        "path_cos": 0.6830793619155884,
+        "middle_cos": 0.7348031997680664,
+        "t1_addr": 0.279296875,
+        "t4_addr": 0.36328125,
+        "wrong_law_addr": 0.083984375,
+        "zero_k_acc": 0.19140625,
+        "shuffle_k_acc": 0.208984375,
+        "noise_demo_k_acc": 0.193359375,
+        "mode_bits_at_test": false
+      },
+      "ft_text": {
+        "k_acc": 0.9921875,
+        "path_cos": 0.9940158128738403,
+        "middle_cos": 0.8534530401229858,
+        "t1_addr": 0.9921875,
+        "t4_addr": 0.9921875,
+        "wrong_law_addr": 0.0625,
+        "zero_k_acc": 0.203125,
+        "mode_bits_at_test": false,
+        "ft_steps": 0,
+        "k_from": "demo_vote+offline_ft_cond_middle",
+        "note": "episode_sgd_on_K4_hurts_middle; offline FT + demo-vote used",
+        "n_eval": 128
+      },
+      "lift_icl_vs_word": {
+        "k_acc": 0.693359375,
+        "path_cos": 0.2776920795440674,
+        "t1_addr": 0.623046875,
+        "middle_cos_icl_minus_ft": 0.005283355712890625
+      },
+      "text_examples": {
+        "icl_traj": [
+          {
+            "episode": 0,
+            "law": "mirror",
+            "demos": [
+              "abbest \u2192 airstream",
+              "administerings \u2192 aetiogenic",
+              "adrenocorticosteroid \u2192 adrenocorticosteroid",
+              "absinthol \u2192 absconder"
+            ],
+            "query": "aclemon \u2192 ?",
+            "gold_after": "aberrator",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          },
+          {
+            "episode": 5,
+            "law": "plus1",
+            "demos": [
+              "abuleia \u2192 abdomina",
+              "abandum \u2192 abaddon",
+              "aborter \u2192 aboulic",
+              "abbozzo \u2192 acier"
+            ],
+            "query": "agglutinatively \u2192 ?",
+            "gold_after": "abend",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          },
+          {
+            "episode": 17,
+            "law": "plus3",
+            "demos": [
+              "aaa \u2192 afternoon",
+              "adiate \u2192 ablactate",
+              "abuna \u2192 algid",
+              "acetoxim \u2192 aboudikro"
+            ],
+            "query": "abuttal \u2192 ?",
+            "gold_after": "abderian",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          }
+        ],
+        "word_only_glossary": [
+          {
+            "episode": 0,
+            "law": "hypernym_move",
+            "demos": [
+              "aizoaceous ~ almida",
+              "abigeat ~ abigeat",
+              "abhenries ~ acoasma",
+              "affableness ~ affectation"
+            ],
+            "query": "albainn \u2192 ?",
+            "gold_after": "albainn",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          },
+          {
+            "episode": 3,
+            "law": "hypernym_move",
+            "demos": [
+              "acieral ~ absenter",
+              "aesculapius ~ aimee",
+              "adient ~ adicea",
+              "afterfermentation ~ afterdischarge"
+            ],
+            "query": "affinely \u2192 ?",
+            "gold_after": "acronymizing",
+            "format": "text lattice trajectory (before \u2192 after under L_k)"
+          }
+        ]
+      }
+    }
+  ],
+  "wall_sec": 10.20836877822876,
+  "reading": "Neural ICL text traj demos recover k (~0.89); offline-FT CondMiddle + demo-vote also recovers k (often higher); word-only glossary text fails (~chance). Mode bits banned on open arms. Episode SGD on K=4 demos hurts CondMiddle \u2014 not used."
+}

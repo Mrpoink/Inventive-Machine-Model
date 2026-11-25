@@ -1,0 +1,704 @@
+{
+  "title": "General-model hole gauge vs VERIFIED spine",
+  "claim": "Score open-k, open naming, public continuity, and free rollout against frozen-\u03c3 + law+rebuild emit spine. Expect failures; no beat without continuity+clean.",
+  "spine": [
+    "frozen shared \u03c3 ring",
+    "pooled \u03bc-birth (available on branch)",
+    "law+rebuild constrained emit"
+  ],
+  "device": "cuda",
+  "cuda_available": true,
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "budget": {
+    "n_vocab": 10000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_per_law": 400,
+    "n_train_chooser": 2000,
+    "epochs_chooser": 25,
+    "epochs_emit": 30,
+    "n_seeds": 2,
+    "words": "/tmp/words_alpha.txt",
+    "n_demos": 4
+  },
+  "continuity_with_published": true,
+  "continuity_reason": "matched published 20k/256/16/64",
+  "public_beat_claim": false,
+  "improved_leak_flags": [
+    "walks_all_held_cos"
+  ],
+  "pre_registered_gates": {
+    "oracle_t1_addr": {
+      "arm": "oracle",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "oracle_t4_addr": {
+      "arm": "oracle",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.75
+    },
+    "open_t1_addr": {
+      "arm": "open",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "open_t4_addr": {
+      "arm": "open",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "open_t1_word": {
+      "arm": "open",
+      "metric": "t1_word",
+      "op": ">=",
+      "thr": 0.6
+    },
+    "open_t4_word": {
+      "arm": "open",
+      "metric": "t4_word",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "open_k_acc": {
+      "arm": "open",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "open_vs_oracle_gap_t1": {
+      "arm": "open",
+      "metric": "gap_t1",
+      "op": "<=",
+      "thr": 0.15
+    },
+    "open_zero_addr": {
+      "arm": "open",
+      "metric": "zero_addr",
+      "op": "<=",
+      "thr": 0.08
+    },
+    "open_shuffle_addr": {
+      "arm": "open",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "open_noise_demo_k_acc": {
+      "arm": "open",
+      "metric": "noise_demo_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "known_soft_word": {
+      "arm": "naming",
+      "metric": "known_soft_word",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "held_out_soft_word": {
+      "arm": "naming",
+      "metric": "held_out_soft_word",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "held_out_register_hit": {
+      "arm": "naming",
+      "metric": "held_out_register_hit",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "naming_shuffle_trap": {
+      "arm": "naming",
+      "metric": "shuffle_trap",
+      "op": "<=",
+      "thr": 0.15
+    },
+    "free_after_tf_t2_addr": {
+      "arm": "free",
+      "metric": "t2_addr",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "free_after_tf_t4_addr": {
+      "arm": "free",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "free_collapse_t": {
+      "arm": "free",
+      "metric": "collapse_t",
+      "op": ">=",
+      "thr": 4.0
+    }
+  },
+  "public": {
+    "status": "FAIL",
+    "continuity_with_published": true,
+    "continuity_reason": "matched published 20k/256/16/64",
+    "improved_leak_flags": [
+      "walks_all_held_cos"
+    ],
+    "public_beat_claim": false,
+    "comparisons": [
+      {
+        "metric": "fair_all_sup_geom_acc80",
+        "published": 0.9412173117078524,
+        "now": 0.9412173117078524,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_all_sup_tf_acc80",
+        "published": 0.9182649266188804,
+        "now": 0.9182649266188804,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_half_sup_geom_acc80",
+        "published": 0.0,
+        "now": 0.0,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_half_icl_geom_acc80",
+        "published": 0.5546875,
+        "now": 0.5546875,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_half_icl_tf_acc80",
+        "published": 0.0,
+        "now": 0.0,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "walks_all_held_cos",
+        "published": 0.8725821673870087,
+        "now": 0.8897734582424164,
+        "delta": 0.0172,
+        "status": "IMPROVED_LEAK"
+      },
+      {
+        "metric": "walks_half_held_cos",
+        "published": 0.06415608711540699,
+        "now": 0.06275369599461555,
+        "delta": -0.0014,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "walks_half_icl_held_cos",
+        "published": 0.7965584993362427,
+        "now": 0.7956781387329102,
+        "delta": -0.0009,
+        "status": "SIMILAR"
+      }
+    ],
+    "fair_now": {
+      "all_sup_geom_acc80": 0.9412173117078524,
+      "all_sup_tf_acc80": 0.9182649266188804,
+      "half_sup_geom_acc80": 0.0,
+      "half_sup_tf_acc80": 0.0,
+      "half_icl_geom_acc80": 0.5546875,
+      "half_icl_tf_acc80": 0.0
+    },
+    "walks_now": {
+      "all_held_cos": 0.8897734582424164,
+      "half_held_cos": 0.06275369599461555,
+      "half_icl_held_cos": 0.7956781387329102
+    },
+    "artifacts": {
+      "fair": "/home/mrpoink/Projects/CPA-hole-gauge/public/data/experiment_public_fair_tf_rerun.json",
+      "walks": "/home/mrpoink/Projects/CPA-hole-gauge/public/data/experiment_public_open_walks_rerun.json"
+    },
+    "half_sup_icl_headlines": {
+      "half_sup_geom_acc80": 0.0,
+      "half_sup_tf_acc80": 0.0,
+      "half_icl_geom_acc80": 0.5546875,
+      "half_icl_tf_acc80": 0.0,
+      "walks_half_held_cos": 0.06275369599461555,
+      "walks_half_icl_held_cos": 0.7956781387329102
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "assignment_rt": 1.0,
+      "mu_sigma_frozen": true,
+      "metrics": {
+        "oracle": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 380,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 371,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 381,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 381
+        },
+        "open": {
+          "t1_path_addr": 0.884765625,
+          "t1_addr": 0.884765625,
+          "t1_word": 0.8921052631578947,
+          "t1_word_n": 380,
+          "k_acc": 0.82421875,
+          "t2_path_addr": 0.888671875,
+          "t2_addr": 0.888671875,
+          "t2_word": 0.9002695417789758,
+          "t2_word_n": 371,
+          "t3_path_addr": 0.875,
+          "t3_addr": 0.875,
+          "t3_word": 0.8923884514435696,
+          "t3_word_n": 381,
+          "t4_path_addr": 0.88671875,
+          "t4_addr": 0.88671875,
+          "t4_word": 0.889763779527559,
+          "t4_word_n": 381,
+          "gap_t1": 0.115234375,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.0,
+          "noise_demo_k_acc": 0.212890625,
+          "query_only_k_acc": 0.197265625,
+          "query_only_t1_path_addr": 0.3671875
+        },
+        "naming": {
+          "known_soft_word": 0.10135135135135136,
+          "known_registered_word": 1.0,
+          "held_out_soft_word": 0.0,
+          "held_out_register_hit": 0.0,
+          "shuffle_trap": 0.0,
+          "n_known_eval": 148,
+          "n_held_eval": 51,
+          "n_held_lexicon": 247,
+          "n_known_lexicon": 743
+        },
+        "free": {
+          "t1_addr": 1.0,
+          "t1_emit_addr": 1.0,
+          "t2_addr": 0.904296875,
+          "t2_emit_addr": 0.904296875,
+          "t3_addr": 0.92578125,
+          "t3_emit_addr": 0.92578125,
+          "t4_addr": 0.900390625,
+          "t4_emit_addr": 0.900390625,
+          "t5_addr": 0.923828125,
+          "t5_emit_addr": 0.923828125,
+          "t6_addr": 0.90234375,
+          "t6_emit_addr": 0.90234375,
+          "collapse_t": 7.0,
+          "tf_prefix": 1,
+          "total_T": 6
+        },
+        "mu_sigma_frozen": true
+      }
+    },
+    {
+      "seed": 1,
+      "assignment_rt": 1.0,
+      "mu_sigma_frozen": true,
+      "metrics": {
+        "oracle": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 364,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 367,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 369,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 375
+        },
+        "open": {
+          "t1_path_addr": 0.8515625,
+          "t1_addr": 0.8515625,
+          "t1_word": 0.8598901098901099,
+          "t1_word_n": 364,
+          "k_acc": 0.8203125,
+          "t2_path_addr": 0.865234375,
+          "t2_addr": 0.865234375,
+          "t2_word": 0.8692098092643051,
+          "t2_word_n": 367,
+          "t3_path_addr": 0.845703125,
+          "t3_addr": 0.845703125,
+          "t3_word": 0.8455284552845529,
+          "t3_word_n": 369,
+          "t4_path_addr": 0.859375,
+          "t4_addr": 0.859375,
+          "t4_word": 0.864,
+          "t4_word_n": 375,
+          "gap_t1": 0.1484375,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.00390625,
+          "noise_demo_k_acc": 0.201171875,
+          "query_only_k_acc": 0.193359375,
+          "query_only_t1_path_addr": 0.193359375
+        },
+        "naming": {
+          "known_soft_word": 0.11805555555555555,
+          "known_registered_word": 1.0,
+          "held_out_soft_word": 0.0,
+          "held_out_register_hit": 0.0,
+          "shuffle_trap": 0.0,
+          "n_known_eval": 144,
+          "n_held_eval": 51,
+          "n_held_lexicon": 252,
+          "n_known_lexicon": 758
+        },
+        "free": {
+          "t1_addr": 1.0,
+          "t1_emit_addr": 1.0,
+          "t2_addr": 0.873046875,
+          "t2_emit_addr": 0.873046875,
+          "t3_addr": 0.8828125,
+          "t3_emit_addr": 0.8828125,
+          "t4_addr": 0.86328125,
+          "t4_emit_addr": 0.86328125,
+          "t5_addr": 0.875,
+          "t5_emit_addr": 0.875,
+          "t6_addr": 0.85546875,
+          "t6_emit_addr": 0.85546875,
+          "collapse_t": 7.0,
+          "tf_prefix": 1,
+          "total_T": 6
+        },
+        "mu_sigma_frozen": true
+      }
+    }
+  ],
+  "judgment": {
+    "overall": "FAIL",
+    "holes_closed": 2,
+    "holes_total": 4,
+    "mu_sigma_frozen": true,
+    "mean": {
+      "oracle": {
+        "t1_addr": 1.0,
+        "t1_word": 1.0,
+        "t1_word_n": 372.0,
+        "t2_addr": 1.0,
+        "t2_word": 1.0,
+        "t2_word_n": 369.0,
+        "t3_addr": 1.0,
+        "t3_word": 1.0,
+        "t3_word_n": 375.0,
+        "t4_addr": 1.0,
+        "t4_word": 1.0,
+        "t4_word_n": 378.0
+      },
+      "open": {
+        "t1_path_addr": 0.8681640625,
+        "t1_addr": 0.8681640625,
+        "t1_word": 0.8759976865240023,
+        "t1_word_n": 372.0,
+        "k_acc": 0.822265625,
+        "t2_path_addr": 0.876953125,
+        "t2_addr": 0.876953125,
+        "t2_word": 0.8847396755216405,
+        "t2_word_n": 369.0,
+        "t3_path_addr": 0.8603515625,
+        "t3_addr": 0.8603515625,
+        "t3_word": 0.8689584533640613,
+        "t3_word_n": 375.0,
+        "t4_path_addr": 0.873046875,
+        "t4_addr": 0.873046875,
+        "t4_word": 0.8768818897637796,
+        "t4_word_n": 378.0,
+        "gap_t1": 0.1318359375,
+        "zero_addr": 0.0,
+        "shuffle_addr": 0.001953125,
+        "noise_demo_k_acc": 0.20703125,
+        "query_only_k_acc": 0.1953125,
+        "query_only_t1_path_addr": 0.2802734375
+      },
+      "naming": {
+        "known_soft_word": 0.10970345345345345,
+        "known_registered_word": 1.0,
+        "held_out_soft_word": 0.0,
+        "held_out_register_hit": 0.0,
+        "shuffle_trap": 0.0,
+        "n_known_eval": 146.0,
+        "n_held_eval": 51.0,
+        "n_held_lexicon": 249.5,
+        "n_known_lexicon": 750.5
+      },
+      "free": {
+        "t1_addr": 1.0,
+        "t1_emit_addr": 1.0,
+        "t2_addr": 0.888671875,
+        "t2_emit_addr": 0.888671875,
+        "t3_addr": 0.904296875,
+        "t3_emit_addr": 0.904296875,
+        "t4_addr": 0.8818359375,
+        "t4_emit_addr": 0.8818359375,
+        "t5_addr": 0.8994140625,
+        "t5_emit_addr": 0.8994140625,
+        "t6_addr": 0.87890625,
+        "t6_emit_addr": 0.87890625,
+        "collapse_t": 7.0,
+        "tf_prefix": 1.0,
+        "total_T": 6.0
+      },
+      "mu_sigma_frozen": true
+    },
+    "holes": {
+      "open_law_k": {
+        "verdict": "PASS",
+        "gates": {
+          "oracle_t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "oracle_t4_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": true
+          },
+          "open_t1_addr": {
+            "value": 0.8681640625,
+            "op": ">=",
+            "thr": 0.8,
+            "pass": true
+          },
+          "open_t4_addr": {
+            "value": 0.873046875,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": true
+          },
+          "open_t1_word": {
+            "value": 0.8759976865240023,
+            "op": ">=",
+            "thr": 0.6,
+            "pass": true
+          },
+          "open_t4_word": {
+            "value": 0.8768818897637796,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": true
+          },
+          "open_k_acc": {
+            "value": 0.822265625,
+            "op": ">=",
+            "thr": 0.8,
+            "pass": true
+          },
+          "open_vs_oracle_gap_t1": {
+            "value": 0.1318359375,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "open_zero_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "open_shuffle_addr": {
+            "value": 0.001953125,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          },
+          "open_noise_demo_k_acc": {
+            "value": 0.20703125,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          }
+        },
+        "headline": {
+          "oracle_t1": 1.0,
+          "oracle_t4": 1.0,
+          "open_t1": 0.8681640625,
+          "open_t4": 0.873046875,
+          "open_k_acc": 0.822265625,
+          "gap_t1": 0.1318359375,
+          "noise_demo_k_acc": 0.20703125,
+          "query_only_k_acc": 0.1953125,
+          "query_only_t1_path_addr": 0.2802734375
+        }
+      },
+      "open_naming": {
+        "verdict": "FAIL",
+        "gates": {
+          "known_soft_word": {
+            "value": 0.10970345345345345,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": false
+          },
+          "held_out_soft_word": {
+            "value": 0.0,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "held_out_register_hit": {
+            "value": 0.0,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "naming_shuffle_trap": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          }
+        },
+        "headline": {
+          "known_soft": 0.10970345345345345,
+          "known_registered": 1.0,
+          "held_soft": 0.0,
+          "held_register": 0.0,
+          "shuffle_trap": 0.0
+        }
+      },
+      "public_continuity": {
+        "verdict": "FAIL",
+        "continuity_with_published": true,
+        "improved_leak_flags": [
+          "walks_all_held_cos"
+        ],
+        "public_beat_claim": false,
+        "comparisons": [
+          {
+            "metric": "fair_all_sup_geom_acc80",
+            "published": 0.9412173117078524,
+            "now": 0.9412173117078524,
+            "delta": 0.0,
+            "status": "SIMILAR"
+          },
+          {
+            "metric": "fair_all_sup_tf_acc80",
+            "published": 0.9182649266188804,
+            "now": 0.9182649266188804,
+            "delta": 0.0,
+            "status": "SIMILAR"
+          },
+          {
+            "metric": "fair_half_sup_geom_acc80",
+            "published": 0.0,
+            "now": 0.0,
+            "delta": 0.0,
+            "status": "SIMILAR"
+          },
+          {
+            "metric": "fair_half_icl_geom_acc80",
+            "published": 0.5546875,
+            "now": 0.5546875,
+            "delta": 0.0,
+            "status": "SIMILAR"
+          },
+          {
+            "metric": "fair_half_icl_tf_acc80",
+            "published": 0.0,
+            "now": 0.0,
+            "delta": 0.0,
+            "status": "SIMILAR"
+          },
+          {
+            "metric": "walks_all_held_cos",
+            "published": 0.8725821673870087,
+            "now": 0.8897734582424164,
+            "delta": 0.0172,
+            "status": "IMPROVED_LEAK"
+          },
+          {
+            "metric": "walks_half_held_cos",
+            "published": 0.06415608711540699,
+            "now": 0.06275369599461555,
+            "delta": -0.0014,
+            "status": "SIMILAR"
+          },
+          {
+            "metric": "walks_half_icl_held_cos",
+            "published": 0.7965584993362427,
+            "now": 0.7956781387329102,
+            "delta": -0.0009,
+            "status": "SIMILAR"
+          }
+        ],
+        "headline": {
+          "half_sup_geom_acc80": 0.0,
+          "half_sup_tf_acc80": 0.0,
+          "half_icl_geom_acc80": 0.5546875,
+          "half_icl_tf_acc80": 0.0,
+          "walks_half_held_cos": 0.06275369599461555,
+          "walks_half_icl_held_cos": 0.7956781387329102
+        }
+      },
+      "free_rollout": {
+        "verdict": "PASS",
+        "gates": {
+          "free_after_tf_t2_addr": {
+            "value": 0.888671875,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": true
+          },
+          "free_after_tf_t4_addr": {
+            "value": 0.8818359375,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": true
+          },
+          "free_collapse_t": {
+            "value": 7.0,
+            "op": ">=",
+            "thr": 4.0,
+            "pass": true
+          }
+        },
+        "headline": {
+          "t2": 0.888671875,
+          "t4": 0.8818359375,
+          "t6": 0.87890625,
+          "collapse_t": 7.0
+        }
+      },
+      "half_sup_icl": {
+        "verdict": "HEADLINE",
+        "headline": {
+          "half_sup_geom_acc80": 0.0,
+          "half_sup_tf_acc80": 0.0,
+          "half_icl_geom_acc80": 0.5546875,
+          "half_icl_tf_acc80": 0.0,
+          "walks_half_held_cos": 0.06275369599461555,
+          "walks_half_icl_held_cos": 0.7956781387329102
+        }
+      }
+    },
+    "is_general_model": false,
+    "note": "Not a general model until open-k, naming, public continuity (no leak), and free rollout all PASS."
+  },
+  "elapsed_seconds": 4.8
+}

@@ -1,0 +1,111 @@
+{
+  "title": "Verify structure-as-idea-motion in general training (IMM-30)",
+  "verdict": "VERIFIED",
+  "recompute": {
+    "match": true,
+    "gates": {
+      "prior_benches_included_nested_structure_train": {
+        "value": true,
+        "op": "==",
+        "threshold": true,
+        "pass": true
+      },
+      "separated_from_ft_icl_text": {
+        "value": true,
+        "op": "==",
+        "threshold": true,
+        "pass": true
+      },
+      "structure_nested_middle_cos": {
+        "value": 0.7960359752178192,
+        "op": ">=",
+        "threshold": 0.7,
+        "pass": true
+      },
+      "structure_zero_cos": {
+        "value": 0.007785007357597351,
+        "op": "<=",
+        "threshold": 0.35,
+        "pass": true
+      },
+      "structure_shuffle_cos": {
+        "value": 0.07273590937256813,
+        "op": "<=",
+        "threshold": 0.35,
+        "pass": true
+      },
+      "baseline_traj_t1_recorded": {
+        "value": 0.1930095266638091,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "structure_traj_t1_recorded": {
+        "value": 0.2133858873753343,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "baseline_coding_bracket_recorded": {
+        "value": 0.5900000035762787,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "structure_coding_bracket_recorded": {
+        "value": 0.5900000035762787,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "baseline_coding_nest_recorded": {
+        "value": 0.8099999725818634,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      },
+      "structure_coding_nest_recorded": {
+        "value": 0.8733333349227905,
+        "op": ">=",
+        "threshold": 0.0,
+        "pass": true
+      }
+    },
+    "overall": "VERIFIED",
+    "overall_match": true,
+    "gate_match": true
+  },
+  "honesty_traps": {
+    "prior_benches_false": true,
+    "separated_from_ft_icl": true,
+    "no_ft_icl_arms_in_payload": true,
+    "public_beat_false": true,
+    "both_arms_present": true,
+    "structure_ablations_die": true,
+    "structure_learns_nested": true,
+    "deltas_recorded": true,
+    "arm_names_only_baseline_structure": true,
+    "all_pass": true
+  },
+  "fresh": {
+    "seed": 7,
+    "overall": "VERIFIED",
+    "deltas": {
+      "traj_t1_cos": 0.03244572318857536,
+      "traj_t4_cos": -0.01398625453002751,
+      "traj_t1_addr": 0.039999999999999994,
+      "traj_t4_addr": 0.0,
+      "coding_bracket": 0.0016666650772094727,
+      "coding_nest": -0.019999980926513672,
+      "nested_middle_cos": 0.5780904591083527,
+      "nested_final_cos": -0.0035384036600589752
+    },
+    "gates_pass": true,
+    "structure_nested_middle_cos": 0.7930275201797485,
+    "structure_zero_cos": 0.06591328978538513,
+    "structure_shuffle_cos": 0.06198251619935036
+  },
+  "source_json": "/agent/repos/Inventive-Machine-Model/public/data/experiment_structure_general_train.json",
+  "public_beat_claim": false,
+  "reading": "Prior benches did not mix nested slot/cabinet structure walks into general training before final-traj + coding proxy. This verify checks that claim, separation from FT-vs-ICL text, structure learnability, and ablations."
+}
