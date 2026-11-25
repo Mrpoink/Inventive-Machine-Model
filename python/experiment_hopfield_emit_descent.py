@@ -79,7 +79,6 @@ from experiment_open_english_walks_compare import (
 )
 from experiment_slot_rotation import (
     D_MU,
-    N_SLOTS,
     NOISE,
     TRAIN_SLOTS,
     build_world,
