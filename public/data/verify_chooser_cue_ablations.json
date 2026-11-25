@@ -1,22 +1,109 @@
 {
-  "title": "Verify chooser cue ablations",
+  "title": "Adversarial re-break \u2014 chooser cue ablations",
   "verdict": "VERIFIED",
-  "traps": {
+  "theory_implication": "Mode bits are an oracle side-channel (not open-k); ICL/mix recover k from demos only \u2014 query-only hole remains.",
+  "base_traps": {
     "gates_source_intact": true,
     "judgment_recompute_match": true,
+    "all_gates_recompute_pass": true,
+    "fresh_arms_pass": true,
     "mu_sigma_frozen_fresh": true,
     "oracle_alive_fresh": true,
     "query_only_chance_fresh": true,
-    "A_wrong_law_dies_fresh": true,
-    "B_noise_demo_dies_fresh": true,
-    "C_no_oracle_at_query_fresh": true,
     "winner_consistent": true,
-    "C_oracle_cue_not_required": true
+    "A_flagged_oracle_channel": true,
+    "B_C_are_non_oracle_open_k": true,
+    "confound_A_noise_geom_mode_is_oracle": true,
+    "confound_A_blank_geom_mode_is_oracle": true,
+    "confound_A_wrong_mode_dominates": true,
+    "confound_A_wrong_mode_not_gold": true,
+    "confound_B_mismatch_tracks_demos": true,
+    "confound_B_mismatch_not_query_gold": true,
+    "confound_B_cross_law_demo_dies": true,
+    "confound_B_cross_law_follows_wrong": true,
+    "confound_B_zero_demos_chance": true,
+    "confound_B_held_query_transfer": true,
+    "confound_C_none_equals_explicit_zero": true,
+    "confound_C_zero_cue_stays_high": true,
+    "confound_C_gold_cue_not_below_zero": true,
+    "confound_C_gold_lifts_or_ties": true,
+    "confound_C_all_blank_chance": true,
+    "confound_C_zero_demo_zero_cue_chance": true,
+    "confound_C_cue_only_not_secret_perfect": true
+  },
+  "confound_traps": {
+    "A_noise_geom_mode_is_oracle": true,
+    "A_blank_geom_mode_is_oracle": true,
+    "A_wrong_mode_dominates": true,
+    "A_wrong_mode_not_gold": true,
+    "B_mismatch_tracks_demos": true,
+    "B_mismatch_not_query_gold": true,
+    "B_cross_law_demo_dies": true,
+    "B_cross_law_follows_wrong": true,
+    "B_zero_demos_chance": true,
+    "B_held_query_transfer": true,
+    "C_none_equals_explicit_zero": true,
+    "C_zero_cue_stays_high": true,
+    "C_gold_cue_not_below_zero": true,
+    "C_gold_lifts_or_ties": true,
+    "C_all_blank_chance": true,
+    "C_zero_demo_zero_cue_chance": true,
+    "C_cue_only_not_secret_perfect": true
+  },
+  "confound_metrics": {
+    "A": {
+      "noise_geom_correct_mode_k": 1.0,
+      "blank_geom_correct_mode_k": 1.0,
+      "wrong_mode_follows_wrong": 1.0,
+      "wrong_mode_vs_gold": 0.0,
+      "oracle_channel": true
+    },
+    "B": {
+      "mismatch_tracks_demo_law": 0.84765625,
+      "mismatch_tracks_query_gold": 0.08203125,
+      "cross_law_demo_k": 0.068359375,
+      "cross_law_follows_wrong": 0.84375,
+      "zero_demo_k": 0.205078125,
+      "held_query_duck_demo_k": 0.83203125
+    },
+    "C": {
+      "none_k": 0.8515625,
+      "zero_cue_k": 0.8515625,
+      "gold_cue_k": 0.93359375,
+      "none_equals_zero_frac": 1.0,
+      "cue_only_k": 0.400390625,
+      "all_blank_k": 0.205078125,
+      "zero_demo_zero_cue_k": 0.193359375,
+      "gold_lifts_over_zero": 0.08203125
+    }
   },
   "recompute_arm_verdicts": {
     "mode_bits": "PASS",
     "icl_demos": "PASS",
     "mix_chooser": "PASS"
+  },
+  "recompute_gate_pass": {
+    "oracle_t1_addr": true,
+    "query_only_k_acc": true,
+    "A_k_acc": true,
+    "A_t1_addr": true,
+    "A_t4_addr": true,
+    "A_wrong_law_addr": true,
+    "A_shuffle_addr": true,
+    "A_zero_mode_k_acc": true,
+    "B_k_acc": true,
+    "B_t1_addr": true,
+    "B_t4_addr": true,
+    "B_wrong_law_addr": true,
+    "B_shuffle_addr": true,
+    "B_noise_demo_k_acc": true,
+    "C_k_acc": true,
+    "C_t1_addr": true,
+    "C_t4_addr": true,
+    "C_wrong_law_addr": true,
+    "C_shuffle_addr": true,
+    "C_query_no_oracle_k": true,
+    "mu_sigma_frozen": true
   },
   "fresh_arm_verdicts": {
     "mode_bits": "PASS",
@@ -25,14 +112,18 @@
   },
   "fresh_k_acc": {
     "mode_bits": 1.0,
-    "icl_demos": 0.87109375,
-    "mix_chooser": 0.86328125
+    "icl_demos": 0.859375,
+    "mix_chooser": 0.85546875
   },
   "fresh_shared": {
     "oracle_t1_addr": 1.0,
-    "query_only_k_acc": 0.173828125
+    "query_only_k_acc": 0.2109375
   },
   "payload_winner": "mode_bits",
   "payload_overall": "PASS",
-  "device": "cuda"
+  "hard_ok": true,
+  "soft_fail_count": 0,
+  "device": "cuda",
+  "fresh_seed": 7,
+  "attack_seed": 11
 }

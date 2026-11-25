@@ -1,8 +1,10 @@
 # Chooser cue ablations (law index k)
 
-**Overall: `PASS`.** Verify: **VERIFIED**. Winner by k_acc: `mode_bits` (oracle-like upper bound).
-ICL demos and mix-trained chooser also **PASS** at query-time with **no oracle k**.
+**Overall: `PASS`.** Adversarial re-break: **VERIFIED**. Winner by k_acc: `mode_bits` (**oracle channel**, not open-k).
+ICL demos and mix-trained chooser also **PASS** at query-time with **no oracle k**; confounds clean.
 Query-only x alone stays **chance**. Frozen shared σ. Motion always `apply_law → rebuild`.
+
+Theory: mode bits are an oracle side-channel; ICL/mix recover k from demos only — query-only hole remains.
 
 ## Claim
 Under frozen μ/σ, compare three cue regimes for selecting law index k. Controls: query-only x; wrong-law / shuffle traps.
@@ -26,10 +28,21 @@ Under frozen μ/σ, compare three cue regimes for selecting law index k. Control
 | C oracle_cue_k_acc (diag) | 0.916 | — | — |
 | mu_sigma_frozen | true | true | ✓ |
 
+## Adversarial re-break
+| Confound | Pass | Key number |
+|----------|:----:|------------|
+| A noise/blank geom + mode = oracle | ✓ | k=1.0 |
+| A wrong mode dominates gold | ✓ | follows wrong=1.0 |
+| B mismatch tracks demos not gold | ✓ | demo 0.85 / gold 0.08 |
+| B cross-law demo y dies | ✓ | k vs gold 0.07 |
+| B zero demos → chance | ✓ | 0.21 |
+| C none ≡ explicit zero cue | ✓ | 1.0 |
+| C zero-cue high; zd+zc chance | ✓ | 0.85 / 0.19 |
+
 ## Reading
-- Mode bits are a privileged side-channel (upper bound), not a query-only win.
-- ICL demos close open-k without stuffing k into x (matches gauge open-k PASS).
-- Mix-train gold/hat cue does **not** buy a new regime over plain ICL; at query with zero cue channel it tracks B.
+- Mode bits are a privileged oracle side-channel, not a query-only win.
+- ICL demos close open-k without stuffing k into x; leakage attacks confirm demo-coupling.
+- Mix-train cue=0 path is honest (demo-driven); cue-only alone is weak (~0.40), not a secret oracle.
 - Query-only hole remains: x alone ≈ chance (0.18).
 
 ## Reproduce
