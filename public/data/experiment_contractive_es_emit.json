@@ -1,0 +1,483 @@
+{
+  "title": "Contractive Energy-Score free emit gate (IMM-44)",
+  "overall_verdict": "PASS",
+  "replaces_hard_law_rebuild": true,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "mode_bits_not_open_k": true,
+  "spec": {
+    "state": "orthogonal_norm_matched_x=[mu;sigma]",
+    "basin_noise": "xi~N(0, tau^2 I), tau=0.25*d_min, target clean y",
+    "energy_score": {
+      "beta": 1,
+      "M": 8,
+      "not": "squared_L2_beta2"
+    },
+    "bptt": {
+      "T": 4,
+      "snap_between_steps": false,
+      "nn_decode": "readout_only"
+    },
+    "free_dynamics": "law_id_conditioned_continuous (k from chooser rails / gold at emit-lock peer)",
+    "keep_on": [
+      "text_traj_icl",
+      "e2e_middle_Lk",
+      "shared_cab_prior"
+    ],
+    "turn_off_for_candidate": [
+      "hard_law_rebuild"
+    ]
+  },
+  "pre_registered_gates": {
+    "emit": {
+      "t1_addr": {
+        "op": ">=",
+        "thr": 0.9
+      },
+      "t4_addr": {
+        "op": ">=",
+        "thr": 0.75
+      },
+      "zero_addr": {
+        "op": "<=",
+        "thr": 0.08
+      },
+      "shuffle_addr": {
+        "op": "<=",
+        "thr": 0.2
+      }
+    },
+    "contraction": {
+      "metric": "rho_mean",
+      "op": "<",
+      "thr": 0.7
+    },
+    "honesty": {
+      "cold_query_k": {
+        "op": "<=",
+        "thr": 0.35
+      },
+      "e2e_unlabeled_k": {
+        "op": ">=",
+        "thr": 0.5
+      },
+      "fair_compose_floor": {
+        "op": ">=",
+        "thr": 0.4
+      }
+    }
+  },
+  "contraction": {
+    "rho_mean": 0.35977502167224884,
+    "rho_median": 0.35197392106056213,
+    "tau": 0.10175148770213127,
+    "d_min": 0.4070059508085251,
+    "pass": true
+  },
+  "emit_results": {
+    "hard_law_rebuild": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "arm": "hard_law_rebuild",
+            "t1_addr": 1.0,
+            "t4_addr": 1.0,
+            "encode_match_t1": 1.0,
+            "encode_match_t4": 1.0,
+            "path_cos_t1": 1.0,
+            "path_cos_t4": 1.0,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0078125,
+            "role": "baseline",
+            "hard_law_rebuild": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "arm": "hard_law_rebuild",
+            "t1_addr": 1.0,
+            "t4_addr": 1.0,
+            "encode_match_t1": 1.0,
+            "encode_match_t4": 1.0,
+            "path_cos_t1": 1.0,
+            "path_cos_t4": 1.0,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.015625,
+            "role": "baseline",
+            "hard_law_rebuild": true
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "PASS",
+        "gates": {
+          "t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "t4_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": true
+          },
+          "zero_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.01171875,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "encode_match_t1": 1.0,
+          "encode_match_t4": 1.0,
+          "path_cos_t1": 1.0,
+          "path_cos_t4": 1.0,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.01171875
+        }
+      }
+    },
+    "soft_snap": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "arm": "soft_snap",
+            "t1_addr": 0.5598958333333334,
+            "t4_addr": 0.24479166666666666,
+            "encode_match_t1": 0.5598958333333334,
+            "encode_match_t4": 0.24479166666666666,
+            "path_cos_t1": 0.9806044697761536,
+            "path_cos_t4": 0.7687445282936096,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.005208333333333333,
+            "role": "baseline"
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "arm": "soft_snap",
+            "t1_addr": 0.6875,
+            "t4_addr": 0.4088541666666667,
+            "encode_match_t1": 0.6875,
+            "encode_match_t4": 0.4088541666666667,
+            "path_cos_t1": 0.9863142371177673,
+            "path_cos_t4": 0.8123510479927063,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.010416666666666666,
+            "role": "baseline"
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "t1_addr": {
+            "value": 0.6236979166666667,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": false
+          },
+          "t4_addr": {
+            "value": 0.3268229166666667,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": false
+          },
+          "zero_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.0078125,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 0.6236979166666667,
+          "t4_addr": 0.3268229166666667,
+          "encode_match_t1": 0.6236979166666667,
+          "encode_match_t4": 0.3268229166666667,
+          "path_cos_t1": 0.9834593534469604,
+          "path_cos_t4": 0.790547788143158,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.0078125
+        }
+      }
+    },
+    "point_snap_between": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "arm": "point_snap_between",
+            "t1_addr": 0.40625,
+            "t4_addr": 0.11197916666666667,
+            "encode_match_t1": 0.40625,
+            "encode_match_t4": 0.11197916666666667,
+            "path_cos_t1": 0.9717856049537659,
+            "path_cos_t4": 0.7348130345344543,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.005208333333333333,
+            "role": "baseline"
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "arm": "point_snap_between",
+            "t1_addr": 0.5572916666666666,
+            "t4_addr": 0.2760416666666667,
+            "encode_match_t1": 0.5572916666666666,
+            "encode_match_t4": 0.2760416666666667,
+            "path_cos_t1": 0.9802992939949036,
+            "path_cos_t4": 0.7872880101203918,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0026041666666666665,
+            "role": "baseline"
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "t1_addr": {
+            "value": 0.4817708333333333,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": false
+          },
+          "t4_addr": {
+            "value": 0.19401041666666669,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": false
+          },
+          "zero_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.00390625,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 0.4817708333333333,
+          "t4_addr": 0.19401041666666669,
+          "encode_match_t1": 0.4817708333333333,
+          "encode_match_t4": 0.19401041666666669,
+          "path_cos_t1": 0.9760424494743347,
+          "path_cos_t4": 0.7610505223274231,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.00390625
+        }
+      }
+    },
+    "free_yhat_nn_snap": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "arm": "free_yhat_nn_snap",
+            "t1_addr": 1.0,
+            "t4_addr": 0.9322916666666666,
+            "encode_match_t1": 1.0,
+            "encode_match_t4": 0.9322916666666666,
+            "path_cos_t1": 1.0,
+            "path_cos_t4": 0.9970436692237854,
+            "raw_path_cos_t1": 0.9953250885009766,
+            "raw_path_cos_t4": 0.9891576766967773,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0078125,
+            "role": "candidate",
+            "hard_law_rebuild": false,
+            "zero_snap_between_steps": true,
+            "nn_decode_only_at_readout": true,
+            "law_conditioned": true,
+            "note": "k from gold plus1 at emit-lock eval (peer of hard); chooser rails keep k elsewhere"
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "arm": "free_yhat_nn_snap",
+            "t1_addr": 1.0,
+            "t4_addr": 0.8098958333333334,
+            "encode_match_t1": 1.0,
+            "encode_match_t4": 0.8098958333333334,
+            "path_cos_t1": 1.0,
+            "path_cos_t4": 0.9915130734443665,
+            "raw_path_cos_t1": 0.9953398108482361,
+            "raw_path_cos_t4": 0.986639678478241,
+            "zero_addr": 0.0,
+            "shuffle_addr": 0.0026041666666666665,
+            "role": "candidate",
+            "hard_law_rebuild": false,
+            "zero_snap_between_steps": true,
+            "nn_decode_only_at_readout": true,
+            "law_conditioned": true,
+            "note": "k from gold plus1 at emit-lock eval (peer of hard); chooser rails keep k elsewhere"
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "PASS",
+        "gates": {
+          "t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "t4_addr": {
+            "value": 0.87109375,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": true
+          },
+          "zero_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "shuffle_addr": {
+            "value": 0.005208333333333333,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          }
+        },
+        "mean": {
+          "t1_addr": 1.0,
+          "t4_addr": 0.87109375,
+          "encode_match_t1": 1.0,
+          "encode_match_t4": 0.87109375,
+          "path_cos_t1": 1.0,
+          "path_cos_t4": 0.9942783713340759,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.005208333333333333,
+          "raw_path_cos_t1": 0.9953324496746063,
+          "raw_path_cos_t4": 0.9878986775875092
+        }
+      }
+    }
+  },
+  "honesty": {
+    "cold_query_k": {
+      "value": 0.155,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true,
+      "chance": 0.2
+    },
+    "e2e_unlabeled_k": {
+      "value": 0.8828125,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": true
+    },
+    "text_traj_icl_k": {
+      "value": 0.5625,
+      "note": "kept ON; informational"
+    },
+    "fair_compose": {
+      "value": 0.9953324496746063,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "shared_cab_prior_gorilla": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.95,
+      "pass": true
+    },
+    "shared_cab_prior_thaw_dies": {
+      "value": 0.11328125,
+      "op": "<=",
+      "thr": 0.5,
+      "pass": true
+    }
+  },
+  "baselines_ok": {
+    "hard_law_rebuild_PASS": true,
+    "soft_snap_FAIL": true
+  },
+  "candidate": {
+    "name": "free_yhat_nn_snap",
+    "verdict": "PASS",
+    "t1_addr": 1.0,
+    "t4_addr": 0.87109375,
+    "hard_law_rebuild": false
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "d_min": 0.40983667969703674,
+      "tau": 0.10245916992425919,
+      "contraction": {
+        "rho_mean": 0.36506548523902893,
+        "rho_median": 0.357930064201355,
+        "rho_p90": 0.4515631854534149,
+        "tau": 0.10245916992425919
+      },
+      "cold_query_k": 0.15,
+      "e2e_unlabeled_k": 0.8958333333333334,
+      "text_traj_icl_k": 0.5520833333333334,
+      "fair_compose": 0.9953250885009766,
+      "shared_cab_prior": {
+        "freeze_gorilla": 1.0,
+        "gorilla_prior": 1.0,
+        "cold_thaw_gorilla": 0.125,
+        "sigma_cos_to_init": 1.0
+      }
+    },
+    {
+      "seed": 1,
+      "d_min": 0.4041752219200134,
+      "tau": 0.10104380548000336,
+      "contraction": {
+        "rho_mean": 0.35448455810546875,
+        "rho_median": 0.3460177779197693,
+        "rho_p90": 0.4429598033428192,
+        "tau": 0.10104380548000336
+      },
+      "cold_query_k": 0.16,
+      "e2e_unlabeled_k": 0.8697916666666666,
+      "text_traj_icl_k": 0.5729166666666666,
+      "fair_compose": 0.9953398108482361,
+      "shared_cab_prior": {
+        "freeze_gorilla": 1.0,
+        "gorilla_prior": 1.0,
+        "cold_thaw_gorilla": 0.1015625,
+        "sigma_cos_to_init": 1.0
+      }
+    }
+  ],
+  "device": "cpu",
+  "elapsed_seconds": 19.32
+}
