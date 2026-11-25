@@ -1,0 +1,1189 @@
+{
+  "title": "K-collapse context gauge \u2014 ICL/demo window sweep (mode bits off)",
+  "claim": "Sweep demo window K for mean-pool ICL chooser (mode bits banned); report K where k_acc/path drops; compare equation vs empirical.",
+  "device": "cpu",
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "k_grid": [
+    0,
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128
+  ],
+  "arms": [
+    "mean",
+    "attn"
+  ],
+  "n_seeds": 2,
+  "n_train": 1500,
+  "n_eval": 512,
+  "epochs_chooser": 20,
+  "d": 64,
+  "n_cabinets": 256,
+  "n_slots": 16,
+  "equation": {
+    "mean_pool_spine": {
+      "formula": "h_ctx=(1/K) sum_i f([x_i;y_i]); k_hat=g([h_ctx;q])",
+      "n_vec": "N_vec(K)=2K+1",
+      "architectural_k_max": null,
+      "reason": "mean-pool collapses K demos to fixed width; params independent of K",
+      "param_width_independent_of_K": true,
+      "hidden": 128,
+      "d": 64
+    },
+    "statistical_lower": {
+      "formula": "K=0 => E[k_acc]=1/|L|",
+      "chance": 0.2,
+      "n_laws": 5,
+      "predicted_collapse_K": 0
+    },
+    "soft_attn_contrast": {
+      "formula": "alpha_i \u221d exp(score_i); E[alpha_i] ~ 1/K",
+      "predicted_upper_collapse": "possible under distractors/noise as K grows; not guaranteed on clean same-law demos"
+    },
+    "healthy_gates": {
+      "k_acc": 0.8,
+      "t1_addr": 0.8,
+      "t4_addr": 0.7,
+      "chance_band": 0.35
+    },
+    "mode_bits_at_test": false
+  },
+  "curves": {
+    "mean": [
+      {
+        "K": 0,
+        "arm": "mean",
+        "n_vec": 1,
+        "metrics": {
+          "k_acc": 0.2177734375,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2177734375,
+          "t1_addr": 0.2724609375,
+          "t4_addr": 0.365234375,
+          "wrong_law_addr": 0.1025390625,
+          "zero_k_acc": 0.2177734375,
+          "status": "COLLAPSED_CHANCE"
+        },
+        "query_only_k_acc": 0.2177734375,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 1,
+        "arm": "mean",
+        "n_vec": 3,
+        "metrics": {
+          "k_acc": 0.41015625,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2216796875,
+          "t1_addr": 0.474609375,
+          "t4_addr": 0.546875,
+          "wrong_law_addr": 0.08203125,
+          "zero_k_acc": 0.1943359375,
+          "status": "DEGRADED"
+        },
+        "query_only_k_acc": 0.1796875,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 2,
+        "arm": "mean",
+        "n_vec": 5,
+        "metrics": {
+          "k_acc": 0.533203125,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2080078125,
+          "t1_addr": 0.591796875,
+          "t4_addr": 0.662109375,
+          "wrong_law_addr": 0.0927734375,
+          "zero_k_acc": 0.1982421875,
+          "status": "DEGRADED"
+        },
+        "query_only_k_acc": 0.208984375,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 4,
+        "arm": "mean",
+        "n_vec": 9,
+        "metrics": {
+          "k_acc": 0.7060546875,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.16796875,
+          "t1_addr": 0.751953125,
+          "t4_addr": 0.771484375,
+          "wrong_law_addr": 0.0732421875,
+          "zero_k_acc": 0.1953125,
+          "status": "DEGRADED"
+        },
+        "query_only_k_acc": 0.2001953125,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 8,
+        "arm": "mean",
+        "n_vec": 17,
+        "metrics": {
+          "k_acc": 0.849609375,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.21484375,
+          "t1_addr": 0.87890625,
+          "t4_addr": 0.88671875,
+          "wrong_law_addr": 0.08203125,
+          "zero_k_acc": 0.17578125,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.173828125,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 16,
+        "arm": "mean",
+        "n_vec": 33,
+        "metrics": {
+          "k_acc": 0.9091796875,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.1982421875,
+          "t1_addr": 0.9375,
+          "t4_addr": 0.939453125,
+          "wrong_law_addr": 0.068359375,
+          "zero_k_acc": 0.1923828125,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.1982421875,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 32,
+        "arm": "mean",
+        "n_vec": 65,
+        "metrics": {
+          "k_acc": 0.9794921875,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2021484375,
+          "t1_addr": 0.982421875,
+          "t4_addr": 0.982421875,
+          "wrong_law_addr": 0.0732421875,
+          "zero_k_acc": 0.2138671875,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.2080078125,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 64,
+        "arm": "mean",
+        "n_vec": 129,
+        "metrics": {
+          "k_acc": 0.9931640625,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2080078125,
+          "t1_addr": 0.9951171875,
+          "t4_addr": 0.9951171875,
+          "wrong_law_addr": 0.06640625,
+          "zero_k_acc": 0.2060546875,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.2001953125,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 128,
+        "arm": "mean",
+        "n_vec": 257,
+        "metrics": {
+          "k_acc": 1.0,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2060546875,
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "wrong_law_addr": 0.0673828125,
+          "zero_k_acc": 0.212890625,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.2060546875,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      }
+    ],
+    "attn": [
+      {
+        "K": 0,
+        "arm": "attn",
+        "n_vec": 1,
+        "metrics": {
+          "k_acc": 0.2109375,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2109375,
+          "t1_addr": 0.267578125,
+          "t4_addr": 0.380859375,
+          "wrong_law_addr": 0.1044921875,
+          "zero_k_acc": 0.2109375,
+          "status": "COLLAPSED_CHANCE"
+        },
+        "query_only_k_acc": 0.2109375,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 1,
+        "arm": "attn",
+        "n_vec": 3,
+        "metrics": {
+          "k_acc": 0.416015625,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.205078125,
+          "t1_addr": 0.4794921875,
+          "t4_addr": 0.54296875,
+          "wrong_law_addr": 0.0751953125,
+          "zero_k_acc": 0.19921875,
+          "status": "DEGRADED"
+        },
+        "query_only_k_acc": 0.2099609375,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 2,
+        "arm": "attn",
+        "n_vec": 5,
+        "metrics": {
+          "k_acc": 0.6123046875,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2021484375,
+          "t1_addr": 0.6650390625,
+          "t4_addr": 0.69921875,
+          "wrong_law_addr": 0.0712890625,
+          "zero_k_acc": 0.1904296875,
+          "status": "DEGRADED"
+        },
+        "query_only_k_acc": 0.19140625,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 4,
+        "arm": "attn",
+        "n_vec": 9,
+        "metrics": {
+          "k_acc": 0.763671875,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.1884765625,
+          "t1_addr": 0.8212890625,
+          "t4_addr": 0.837890625,
+          "wrong_law_addr": 0.0791015625,
+          "zero_k_acc": 0.2265625,
+          "status": "DEGRADED"
+        },
+        "query_only_k_acc": 0.201171875,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 8,
+        "arm": "attn",
+        "n_vec": 17,
+        "metrics": {
+          "k_acc": 0.923828125,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.19921875,
+          "t1_addr": 0.9375,
+          "t4_addr": 0.9384765625,
+          "wrong_law_addr": 0.0576171875,
+          "zero_k_acc": 0.1650390625,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.2109375,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 16,
+        "arm": "attn",
+        "n_vec": 33,
+        "metrics": {
+          "k_acc": 0.9755859375,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.1884765625,
+          "t1_addr": 0.9814453125,
+          "t4_addr": 0.9814453125,
+          "wrong_law_addr": 0.064453125,
+          "zero_k_acc": 0.2001953125,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.1904296875,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 32,
+        "arm": "attn",
+        "n_vec": 65,
+        "metrics": {
+          "k_acc": 0.9716796875,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2041015625,
+          "t1_addr": 0.9765625,
+          "t4_addr": 0.9765625,
+          "wrong_law_addr": 0.0966796875,
+          "zero_k_acc": 0.177734375,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.1826171875,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 64,
+        "arm": "attn",
+        "n_vec": 129,
+        "metrics": {
+          "k_acc": 1.0,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.197265625,
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "wrong_law_addr": 0.0869140625,
+          "zero_k_acc": 0.2021484375,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.2099609375,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      },
+      {
+        "K": 128,
+        "arm": "attn",
+        "n_vec": 257,
+        "metrics": {
+          "k_acc": 0.9990234375,
+          "mode_bits_at_test": false,
+          "noise_demo_k_acc": 0.2041015625,
+          "t1_addr": 0.9990234375,
+          "t4_addr": 0.9990234375,
+          "wrong_law_addr": 0.0771484375,
+          "zero_k_acc": 0.203125,
+          "status": "HEALTHY"
+        },
+        "query_only_k_acc": 0.205078125,
+        "oracle_t1_addr": 1.0,
+        "mu_sigma_frozen": true,
+        "chance": 0.2,
+        "n_seeds": 2
+      }
+    ]
+  },
+  "collapse_edges": {
+    "mean": {
+      "low_collapse_max_K": 0,
+      "first_healthy_K": 8,
+      "upper_status_drop_K": null,
+      "peak_K": 128,
+      "peak_k_acc": 1.0,
+      "k_acc_drop_ge_0p10_from_peak_K": null
+    },
+    "attn": {
+      "low_collapse_max_K": 0,
+      "first_healthy_K": 8,
+      "upper_status_drop_K": null,
+      "peak_K": 64,
+      "peak_k_acc": 1.0,
+      "k_acc_drop_ge_0p10_from_peak_K": null
+    }
+  },
+  "equation_vs_empirical": {
+    "equation_predicts_lower_collapse_at_K": 0,
+    "empirical_low_collapse_max_K": 0,
+    "equation_predicts_architectural_upper_K_max": null,
+    "empirical_upper_status_drop_K": null,
+    "empirical_k_acc_drop_ge_0p10_from_peak_K": null,
+    "match_lower": true,
+    "match_upper_no_arch_cap": true,
+    "first_healthy_K": 8,
+    "peak_K": 128,
+    "peak_k_acc": 1.0
+  },
+  "honesty": {
+    "mode_bits_banned_at_test": true,
+    "all_points_mode_bits_off": true,
+    "mu_sigma_frozen": true,
+    "oracle_t1_addr_mean": 1.0,
+    "query_only_k_acc_mean": 0.20030381944444445
+  },
+  "overall": "PASS",
+  "elapsed_sec": 59.034284591674805,
+  "runs": [
+    {
+      "seed": 0,
+      "K": 0,
+      "arm": "mean",
+      "n_vec": 1,
+      "metrics": {
+        "k_acc": 0.205078125,
+        "t1_addr": 0.265625,
+        "t4_addr": 0.353515625,
+        "wrong_law_addr": 0.09765625,
+        "zero_k_acc": 0.205078125,
+        "noise_demo_k_acc": 0.205078125,
+        "mode_bits_at_test": false,
+        "status": "COLLAPSED_CHANCE"
+      },
+      "query_only_k_acc": 0.205078125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 0,
+      "arm": "mean",
+      "n_vec": 1,
+      "metrics": {
+        "k_acc": 0.23046875,
+        "t1_addr": 0.279296875,
+        "t4_addr": 0.376953125,
+        "wrong_law_addr": 0.107421875,
+        "zero_k_acc": 0.23046875,
+        "noise_demo_k_acc": 0.23046875,
+        "mode_bits_at_test": false,
+        "status": "COLLAPSED_CHANCE"
+      },
+      "query_only_k_acc": 0.23046875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 1,
+      "arm": "mean",
+      "n_vec": 3,
+      "metrics": {
+        "k_acc": 0.392578125,
+        "t1_addr": 0.46875,
+        "t4_addr": 0.55078125,
+        "wrong_law_addr": 0.091796875,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.2265625,
+        "noise_demo_k_acc": 0.220703125
+      },
+      "query_only_k_acc": 0.166015625,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 1,
+      "arm": "mean",
+      "n_vec": 3,
+      "metrics": {
+        "k_acc": 0.427734375,
+        "t1_addr": 0.48046875,
+        "t4_addr": 0.54296875,
+        "wrong_law_addr": 0.072265625,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.162109375,
+        "noise_demo_k_acc": 0.22265625
+      },
+      "query_only_k_acc": 0.193359375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 2,
+      "arm": "mean",
+      "n_vec": 5,
+      "metrics": {
+        "k_acc": 0.513671875,
+        "t1_addr": 0.578125,
+        "t4_addr": 0.65234375,
+        "wrong_law_addr": 0.10546875,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.197265625,
+        "noise_demo_k_acc": 0.21484375
+      },
+      "query_only_k_acc": 0.201171875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 2,
+      "arm": "mean",
+      "n_vec": 5,
+      "metrics": {
+        "k_acc": 0.552734375,
+        "t1_addr": 0.60546875,
+        "t4_addr": 0.671875,
+        "wrong_law_addr": 0.080078125,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.19921875,
+        "noise_demo_k_acc": 0.201171875
+      },
+      "query_only_k_acc": 0.216796875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 4,
+      "arm": "mean",
+      "n_vec": 9,
+      "metrics": {
+        "k_acc": 0.720703125,
+        "t1_addr": 0.76171875,
+        "t4_addr": 0.7890625,
+        "wrong_law_addr": 0.07421875,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.19140625,
+        "noise_demo_k_acc": 0.173828125
+      },
+      "query_only_k_acc": 0.21875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 4,
+      "arm": "mean",
+      "n_vec": 9,
+      "metrics": {
+        "k_acc": 0.69140625,
+        "t1_addr": 0.7421875,
+        "t4_addr": 0.75390625,
+        "wrong_law_addr": 0.072265625,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.19921875,
+        "noise_demo_k_acc": 0.162109375
+      },
+      "query_only_k_acc": 0.181640625,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 8,
+      "arm": "mean",
+      "n_vec": 17,
+      "metrics": {
+        "k_acc": 0.8515625,
+        "t1_addr": 0.87890625,
+        "t4_addr": 0.88671875,
+        "wrong_law_addr": 0.06640625,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.185546875,
+        "noise_demo_k_acc": 0.208984375
+      },
+      "query_only_k_acc": 0.1796875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 8,
+      "arm": "mean",
+      "n_vec": 17,
+      "metrics": {
+        "k_acc": 0.84765625,
+        "t1_addr": 0.87890625,
+        "t4_addr": 0.88671875,
+        "wrong_law_addr": 0.09765625,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.166015625,
+        "noise_demo_k_acc": 0.220703125
+      },
+      "query_only_k_acc": 0.16796875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 16,
+      "arm": "mean",
+      "n_vec": 33,
+      "metrics": {
+        "k_acc": 0.91015625,
+        "t1_addr": 0.9375,
+        "t4_addr": 0.94140625,
+        "wrong_law_addr": 0.06640625,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.1796875,
+        "noise_demo_k_acc": 0.19140625
+      },
+      "query_only_k_acc": 0.189453125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 16,
+      "arm": "mean",
+      "n_vec": 33,
+      "metrics": {
+        "k_acc": 0.908203125,
+        "t1_addr": 0.9375,
+        "t4_addr": 0.9375,
+        "wrong_law_addr": 0.0703125,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.205078125,
+        "noise_demo_k_acc": 0.205078125
+      },
+      "query_only_k_acc": 0.20703125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 32,
+      "arm": "mean",
+      "n_vec": 65,
+      "metrics": {
+        "k_acc": 0.984375,
+        "t1_addr": 0.986328125,
+        "t4_addr": 0.986328125,
+        "wrong_law_addr": 0.076171875,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.201171875,
+        "noise_demo_k_acc": 0.20703125
+      },
+      "query_only_k_acc": 0.228515625,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 32,
+      "arm": "mean",
+      "n_vec": 65,
+      "metrics": {
+        "k_acc": 0.974609375,
+        "t1_addr": 0.978515625,
+        "t4_addr": 0.978515625,
+        "wrong_law_addr": 0.0703125,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.2265625,
+        "noise_demo_k_acc": 0.197265625
+      },
+      "query_only_k_acc": 0.1875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 64,
+      "arm": "mean",
+      "n_vec": 129,
+      "metrics": {
+        "k_acc": 0.994140625,
+        "t1_addr": 0.99609375,
+        "t4_addr": 0.99609375,
+        "wrong_law_addr": 0.06640625,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.220703125,
+        "noise_demo_k_acc": 0.208984375
+      },
+      "query_only_k_acc": 0.193359375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 64,
+      "arm": "mean",
+      "n_vec": 129,
+      "metrics": {
+        "k_acc": 0.9921875,
+        "t1_addr": 0.994140625,
+        "t4_addr": 0.994140625,
+        "wrong_law_addr": 0.06640625,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.19140625,
+        "noise_demo_k_acc": 0.20703125
+      },
+      "query_only_k_acc": 0.20703125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 128,
+      "arm": "mean",
+      "n_vec": 257,
+      "metrics": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.06640625,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.212890625,
+        "noise_demo_k_acc": 0.201171875
+      },
+      "query_only_k_acc": 0.203125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 128,
+      "arm": "mean",
+      "n_vec": 257,
+      "metrics": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.068359375,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.212890625,
+        "noise_demo_k_acc": 0.2109375
+      },
+      "query_only_k_acc": 0.208984375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 0,
+      "arm": "attn",
+      "n_vec": 1,
+      "metrics": {
+        "k_acc": 0.2109375,
+        "t1_addr": 0.255859375,
+        "t4_addr": 0.369140625,
+        "wrong_law_addr": 0.1015625,
+        "zero_k_acc": 0.2109375,
+        "noise_demo_k_acc": 0.2109375,
+        "mode_bits_at_test": false,
+        "status": "COLLAPSED_CHANCE"
+      },
+      "query_only_k_acc": 0.2109375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 0,
+      "arm": "attn",
+      "n_vec": 1,
+      "metrics": {
+        "k_acc": 0.2109375,
+        "t1_addr": 0.279296875,
+        "t4_addr": 0.392578125,
+        "wrong_law_addr": 0.107421875,
+        "zero_k_acc": 0.2109375,
+        "noise_demo_k_acc": 0.2109375,
+        "mode_bits_at_test": false,
+        "status": "COLLAPSED_CHANCE"
+      },
+      "query_only_k_acc": 0.2109375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 1,
+      "arm": "attn",
+      "n_vec": 3,
+      "metrics": {
+        "k_acc": 0.423828125,
+        "t1_addr": 0.48046875,
+        "t4_addr": 0.548828125,
+        "wrong_law_addr": 0.0703125,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.21484375,
+        "noise_demo_k_acc": 0.177734375
+      },
+      "query_only_k_acc": 0.208984375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 1,
+      "arm": "attn",
+      "n_vec": 3,
+      "metrics": {
+        "k_acc": 0.408203125,
+        "t1_addr": 0.478515625,
+        "t4_addr": 0.537109375,
+        "wrong_law_addr": 0.080078125,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.18359375,
+        "noise_demo_k_acc": 0.232421875
+      },
+      "query_only_k_acc": 0.2109375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 2,
+      "arm": "attn",
+      "n_vec": 5,
+      "metrics": {
+        "k_acc": 0.603515625,
+        "t1_addr": 0.65234375,
+        "t4_addr": 0.693359375,
+        "wrong_law_addr": 0.080078125,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.19140625,
+        "noise_demo_k_acc": 0.201171875
+      },
+      "query_only_k_acc": 0.20703125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 2,
+      "arm": "attn",
+      "n_vec": 5,
+      "metrics": {
+        "k_acc": 0.62109375,
+        "t1_addr": 0.677734375,
+        "t4_addr": 0.705078125,
+        "wrong_law_addr": 0.0625,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.189453125,
+        "noise_demo_k_acc": 0.203125
+      },
+      "query_only_k_acc": 0.17578125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 4,
+      "arm": "attn",
+      "n_vec": 9,
+      "metrics": {
+        "k_acc": 0.78515625,
+        "t1_addr": 0.8515625,
+        "t4_addr": 0.869140625,
+        "wrong_law_addr": 0.0703125,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.21484375,
+        "noise_demo_k_acc": 0.173828125
+      },
+      "query_only_k_acc": 0.19921875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 4,
+      "arm": "attn",
+      "n_vec": 9,
+      "metrics": {
+        "k_acc": 0.7421875,
+        "t1_addr": 0.791015625,
+        "t4_addr": 0.806640625,
+        "wrong_law_addr": 0.087890625,
+        "status": "DEGRADED",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.23828125,
+        "noise_demo_k_acc": 0.203125
+      },
+      "query_only_k_acc": 0.203125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 8,
+      "arm": "attn",
+      "n_vec": 17,
+      "metrics": {
+        "k_acc": 0.93359375,
+        "t1_addr": 0.943359375,
+        "t4_addr": 0.943359375,
+        "wrong_law_addr": 0.05859375,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.154296875,
+        "noise_demo_k_acc": 0.19140625
+      },
+      "query_only_k_acc": 0.21875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 8,
+      "arm": "attn",
+      "n_vec": 17,
+      "metrics": {
+        "k_acc": 0.9140625,
+        "t1_addr": 0.931640625,
+        "t4_addr": 0.93359375,
+        "wrong_law_addr": 0.056640625,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.17578125,
+        "noise_demo_k_acc": 0.20703125
+      },
+      "query_only_k_acc": 0.203125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 16,
+      "arm": "attn",
+      "n_vec": 33,
+      "metrics": {
+        "k_acc": 0.98046875,
+        "t1_addr": 0.984375,
+        "t4_addr": 0.984375,
+        "wrong_law_addr": 0.078125,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.2109375,
+        "noise_demo_k_acc": 0.171875
+      },
+      "query_only_k_acc": 0.1953125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 16,
+      "arm": "attn",
+      "n_vec": 33,
+      "metrics": {
+        "k_acc": 0.970703125,
+        "t1_addr": 0.978515625,
+        "t4_addr": 0.978515625,
+        "wrong_law_addr": 0.05078125,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.189453125,
+        "noise_demo_k_acc": 0.205078125
+      },
+      "query_only_k_acc": 0.185546875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 32,
+      "arm": "attn",
+      "n_vec": 65,
+      "metrics": {
+        "k_acc": 0.970703125,
+        "t1_addr": 0.9765625,
+        "t4_addr": 0.9765625,
+        "wrong_law_addr": 0.099609375,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.18359375,
+        "noise_demo_k_acc": 0.208984375
+      },
+      "query_only_k_acc": 0.189453125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 32,
+      "arm": "attn",
+      "n_vec": 65,
+      "metrics": {
+        "k_acc": 0.97265625,
+        "t1_addr": 0.9765625,
+        "t4_addr": 0.9765625,
+        "wrong_law_addr": 0.09375,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.171875,
+        "noise_demo_k_acc": 0.19921875
+      },
+      "query_only_k_acc": 0.17578125,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 64,
+      "arm": "attn",
+      "n_vec": 129,
+      "metrics": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.08203125,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.1953125,
+        "noise_demo_k_acc": 0.1875
+      },
+      "query_only_k_acc": 0.2109375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 64,
+      "arm": "attn",
+      "n_vec": 129,
+      "metrics": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.091796875,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.208984375,
+        "noise_demo_k_acc": 0.20703125
+      },
+      "query_only_k_acc": 0.208984375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 0,
+      "K": 128,
+      "arm": "attn",
+      "n_vec": 257,
+      "metrics": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.064453125,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.19921875,
+        "noise_demo_k_acc": 0.212890625
+      },
+      "query_only_k_acc": 0.208984375,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    },
+    {
+      "seed": 1,
+      "K": 128,
+      "arm": "attn",
+      "n_vec": 257,
+      "metrics": {
+        "k_acc": 0.998046875,
+        "t1_addr": 0.998046875,
+        "t4_addr": 0.998046875,
+        "wrong_law_addr": 0.08984375,
+        "status": "HEALTHY",
+        "mode_bits_at_test": false,
+        "zero_k_acc": 0.20703125,
+        "noise_demo_k_acc": 0.1953125
+      },
+      "query_only_k_acc": 0.201171875,
+      "oracle_t1_addr": 1.0,
+      "mu_sigma_frozen": true,
+      "chance": 0.2
+    }
+  ]
+}
