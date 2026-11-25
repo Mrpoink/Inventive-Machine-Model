@@ -1,0 +1,125 @@
+{
+  "title": "IMM-3 public/fair suite recheck",
+  "verdict": "PARTIAL",
+  "note": "Unexpected improvement(s) vs published (flag leakage): ['walks_all_held_cos']",
+  "continuity_with_published": true,
+  "continuity_reason": "Same n_seeds and words_alpha path present",
+  "published": {
+    "fair_tf": {
+      "all_sup_geom_acc80": 0.9412173117078524,
+      "all_sup_tf_acc80": 0.9182649266188804,
+      "half_sup_geom_acc80": 0.0,
+      "half_sup_tf_acc80": 0.0,
+      "half_icl_geom_acc80": 0.5546875,
+      "half_icl_tf_acc80": 0.0,
+      "budget": {
+        "n_vocab": 20000,
+        "n_cabinets": 256,
+        "n_slots": 16,
+        "d": 64,
+        "n_walks": 8,
+        "n_train": 10000,
+        "n_test": 2500,
+        "epochs": 20,
+        "n_seeds": 2,
+        "words": "/tmp/words_alpha.txt"
+      }
+    },
+    "open_walks": {
+      "all_held_cos": 0.8725821673870087,
+      "half_held_cos": 0.06415608711540699,
+      "half_icl_held_cos": 0.7965584993362427,
+      "budget": {
+        "n_vocab": 20000,
+        "n_cabinets": 256,
+        "n_slots": 16,
+        "d": 64,
+        "n_walks": 8,
+        "n_train": 12000,
+        "n_test": 3000,
+        "epochs": 25,
+        "n_seeds": 2,
+        "words": "/tmp/words_alpha.txt"
+      }
+    }
+  },
+  "fair_now": {
+    "all_sup_geom_acc80": 0.9412173117078524,
+    "all_sup_tf_acc80": 0.9182649266188804,
+    "half_sup_geom_acc80": 0.0,
+    "half_sup_tf_acc80": 0.0,
+    "half_icl_geom_acc80": 0.5546875,
+    "half_icl_tf_acc80": 0.0
+  },
+  "walks_now": {
+    "all_held_cos": 0.8897734582424164,
+    "half_held_cos": 0.06275369599461555,
+    "half_icl_held_cos": 0.7956781387329102
+  },
+  "comparisons": [
+    {
+      "metric": "fair_all_sup_geom_acc80",
+      "published": 0.9412173117078524,
+      "now": 0.9412173117078524,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_all_sup_tf_acc80",
+      "published": 0.9182649266188804,
+      "now": 0.9182649266188804,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_half_sup_geom_acc80",
+      "published": 0.0,
+      "now": 0.0,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_half_icl_geom_acc80",
+      "published": 0.5546875,
+      "now": 0.5546875,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_half_icl_tf_acc80",
+      "published": 0.0,
+      "now": 0.0,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "walks_all_held_cos",
+      "published": 0.8725821673870087,
+      "now": 0.8897734582424164,
+      "delta": 0.0172,
+      "status": "IMPROVED_LEAK?"
+    },
+    {
+      "metric": "walks_half_held_cos",
+      "published": 0.06415608711540699,
+      "now": 0.06275369599461555,
+      "delta": -0.0014,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "walks_half_icl_held_cos",
+      "published": 0.7965584993362427,
+      "now": 0.7956781387329102,
+      "delta": -0.0009,
+      "status": "SIMILAR"
+    }
+  ],
+  "surprising_improvements": [
+    "walks_all_held_cos"
+  ],
+  "artifacts": {
+    "fair": "/agent/repos/CPA/public/data/experiment_imm3_fair_tf_rerun.json",
+    "walks": "/agent/repos/CPA/public/data/experiment_imm3_open_walks_rerun.json"
+  },
+  "elapsed_seconds": 0.0
+}

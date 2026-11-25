@@ -1,0 +1,242 @@
+{
+  "title": "IMM-2 attention-gated idea motion",
+  "hypothesis": "Attention helps only if it selects among fixed slot operators then rebuild; free full-space maps die by ~t2 / fail gorilla transfer.",
+  "device": "cpu",
+  "cuda_available": false,
+  "pre_registered_gates": {
+    "A_gorilla_addr": {
+      "arm": "A",
+      "metric": "gorilla_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "A_zero_addr": {
+      "arm": "A",
+      "metric": "zero_addr",
+      "op": "<=",
+      "thr": 0.08
+    },
+    "A_shuffle_addr": {
+      "arm": "A",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "A_wrong_law_addr": {
+      "arm": "A",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "A_t4_addr": {
+      "arm": "A",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "A_t4_cab": {
+      "arm": "A",
+      "metric": "t4_cab",
+      "op": ">=",
+      "thr": 0.95
+    },
+    "B_duck_t1_addr": {
+      "arm": "B",
+      "metric": "duck_t1_addr",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "B_duck_t2_addr": {
+      "arm": "B",
+      "metric": "duck_t2_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "B_gorilla_t1_addr": {
+      "arm": "B",
+      "metric": "gorilla_t1_addr",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "C_gorilla_addr": {
+      "arm": "C",
+      "metric": "gorilla_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "C_wrong_law_addr": {
+      "arm": "C",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "A_beats_B_gorilla": {
+      "arm": "A-B",
+      "metric": "gorilla_gap",
+      "op": ">=",
+      "thr": 0.4
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "metrics": {
+        "A": {
+          "gorilla_addr": 1.0,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.055989583333333336,
+          "wrong_law_addr": 0.0,
+          "t4_addr": 1.0,
+          "t4_cab": 1.0,
+          "law_acc_mixed": 1.0,
+          "addr_mixed_natural": 1.0
+        },
+        "B": {
+          "duck_t1_addr": 1.0,
+          "duck_t2_addr": 0.9993489583333334,
+          "gorilla_t1_addr": 0.0,
+          "gorilla_t4_addr": 0.0
+        },
+        "C": {
+          "gorilla_addr": 1.0,
+          "wrong_law_addr": 0.0,
+          "mixed_addr": 0.9921875
+        },
+        "A_beats_B_gap": 1.0
+      }
+    },
+    {
+      "seed": 1,
+      "metrics": {
+        "A": {
+          "gorilla_addr": 1.0,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.0546875,
+          "wrong_law_addr": 0.0,
+          "t4_addr": 1.0,
+          "t4_cab": 1.0,
+          "law_acc_mixed": 1.0,
+          "addr_mixed_natural": 1.0
+        },
+        "B": {
+          "duck_t1_addr": 1.0,
+          "duck_t2_addr": 1.0,
+          "gorilla_t1_addr": 0.0,
+          "gorilla_t4_addr": 0.0
+        },
+        "C": {
+          "gorilla_addr": 1.0,
+          "wrong_law_addr": 0.0,
+          "mixed_addr": 0.99609375
+        },
+        "A_beats_B_gap": 1.0
+      }
+    }
+  ],
+  "judgment": {
+    "verdict": "NOT_VERIFIED",
+    "gates": {
+      "A_gorilla_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "A_zero_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.08,
+        "pass": true
+      },
+      "A_shuffle_addr": {
+        "value": 0.05533854166666667,
+        "op": "<=",
+        "thr": 0.2,
+        "pass": true
+      },
+      "A_wrong_law_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": true
+      },
+      "A_t4_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.7,
+        "pass": true
+      },
+      "A_t4_cab": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "B_duck_t1_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "B_duck_t2_addr": {
+        "value": 0.9996744791666667,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": false
+      },
+      "B_gorilla_t1_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.35,
+        "pass": true
+      },
+      "C_gorilla_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "C_wrong_law_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": true
+      },
+      "A_beats_B_gorilla": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      }
+    },
+    "per_seed_all_pass": [
+      false,
+      false
+    ],
+    "mean": {
+      "A": {
+        "gorilla_addr": 1.0,
+        "zero_addr": 0.0,
+        "shuffle_addr": 0.05533854166666667,
+        "wrong_law_addr": 0.0,
+        "t4_addr": 1.0,
+        "t4_cab": 1.0,
+        "law_acc_mixed": 1.0,
+        "addr_mixed_natural": 1.0
+      },
+      "B": {
+        "duck_t1_addr": 1.0,
+        "duck_t2_addr": 0.9996744791666667,
+        "gorilla_t1_addr": 0.0,
+        "gorilla_t4_addr": 0.0
+      },
+      "C": {
+        "gorilla_addr": 1.0,
+        "wrong_law_addr": 0.0,
+        "mixed_addr": 0.994140625
+      },
+      "A_beats_B_gap": 1.0
+    }
+  },
+  "elapsed_seconds": 9.04
+}
