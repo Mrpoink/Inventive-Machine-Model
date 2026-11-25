@@ -1,0 +1,670 @@
+{
+  "title": "Anneal scaffold campaign (IMM-40)",
+  "campaign": "stabilize_then_anneal",
+  "arms": [
+    "e2e_middle_Lk",
+    "aux_invent_loss",
+    "anneal_soft_snap",
+    "shared_cab_prior",
+    "struct_open_emit"
+  ],
+  "results": {
+    "e2e_middle_Lk": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "stabilize_mode_k": 1.0,
+            "anneal_k_acc": 0.6953125,
+            "anneal_t1_addr": 0.81640625,
+            "anneal_t4_addr": 0.82421875,
+            "anneal_zero_k": 0.21484375,
+            "anneal_shuffle_k": 0.234375,
+            "cold_query_k": 0.21875,
+            "mu_sigma_frozen": true,
+            "is_open_k_mode": false,
+            "mode_bits_at_test": false
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "stabilize_mode_k": 1.0,
+            "anneal_k_acc": 0.72265625,
+            "anneal_t1_addr": 0.85546875,
+            "anneal_t4_addr": 0.8671875,
+            "anneal_zero_k": 0.23046875,
+            "anneal_shuffle_k": 0.203125,
+            "cold_query_k": 0.21484375,
+            "mu_sigma_frozen": true,
+            "is_open_k_mode": false,
+            "mode_bits_at_test": false
+          }
+        }
+      ],
+      "mean": {
+        "stabilize_mode_k": 1.0,
+        "anneal_k_acc": 0.708984375,
+        "anneal_t1_addr": 0.8359375,
+        "anneal_t4_addr": 0.845703125,
+        "anneal_zero_k": 0.22265625,
+        "anneal_shuffle_k": 0.21875,
+        "cold_query_k": 0.216796875,
+        "mu_sigma_frozen": true,
+        "is_open_k_mode": false,
+        "mode_bits_at_test": false
+      },
+      "judgment": {
+        "verdict": "PASS",
+        "stabilize_ok": true,
+        "gates": {
+          "stabilize_mode_k": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.95,
+            "pass": true
+          },
+          "anneal_k_acc": {
+            "value": 0.708984375,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": true
+          },
+          "anneal_t1_addr": {
+            "value": 0.8359375,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": true
+          },
+          "anneal_t4_addr": {
+            "value": 0.845703125,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": true
+          },
+          "anneal_zero_k": {
+            "value": 0.22265625,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "anneal_shuffle_k": {
+            "value": 0.21875,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "cold_query_k": {
+            "value": 0.216796875,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": true,
+            "op": "==",
+            "thr": true,
+            "pass": true
+          },
+          "is_open_k_mode": {
+            "value": false,
+            "op": "==",
+            "thr": false,
+            "pass": true
+          }
+        },
+        "mean": {
+          "stabilize_mode_k": 1.0,
+          "anneal_k_acc": 0.708984375,
+          "anneal_t1_addr": 0.8359375,
+          "anneal_t4_addr": 0.845703125,
+          "anneal_zero_k": 0.22265625,
+          "anneal_shuffle_k": 0.21875,
+          "cold_query_k": 0.216796875,
+          "mu_sigma_frozen": true,
+          "is_open_k_mode": false,
+          "mode_bits_at_test": false
+        }
+      },
+      "pre_registered_gates": {
+        "stabilize_mode_k": {
+          "op": ">=",
+          "thr": 0.95
+        },
+        "anneal_k_acc": {
+          "op": ">=",
+          "thr": 0.5
+        },
+        "anneal_t1_addr": {
+          "op": ">=",
+          "thr": 0.5
+        },
+        "anneal_t4_addr": {
+          "op": ">=",
+          "thr": 0.4
+        },
+        "anneal_zero_k": {
+          "op": "<=",
+          "thr": 0.35
+        },
+        "anneal_shuffle_k": {
+          "op": "<=",
+          "thr": 0.35
+        },
+        "cold_query_k": {
+          "op": "<=",
+          "thr": 0.35
+        },
+        "mu_sigma_frozen": {
+          "op": "==",
+          "thr": true
+        },
+        "is_open_k_mode": {
+          "op": "==",
+          "thr": false
+        }
+      }
+    },
+    "aux_invent_loss": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "stabilize_held_reg": 1.0,
+            "anneal_held_reg": 0.0,
+            "anneal_known": 1.0,
+            "anneal_shuffle": 0.0,
+            "cold_no_aux_held": 0.0,
+            "mu_sigma_frozen": true,
+            "born_rate": 0.5625,
+            "note": "aux invent on birth_train split; eval held probe-only (no bind)"
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "stabilize_held_reg": 1.0,
+            "anneal_held_reg": 0.0,
+            "anneal_known": 1.0,
+            "anneal_shuffle": 0.0,
+            "cold_no_aux_held": 0.0,
+            "mu_sigma_frozen": true,
+            "born_rate": 0.625,
+            "note": "aux invent on birth_train split; eval held probe-only (no bind)"
+          }
+        }
+      ],
+      "mean": {
+        "stabilize_held_reg": 1.0,
+        "anneal_held_reg": 0.0,
+        "anneal_known": 1.0,
+        "anneal_shuffle": 0.0,
+        "cold_no_aux_held": 0.0,
+        "mu_sigma_frozen": true,
+        "born_rate": 0.59375,
+        "note": "aux invent on birth_train split; eval held probe-only (no bind)"
+      },
+      "judgment": {
+        "verdict": "FAIL",
+        "stabilize_ok": true,
+        "gates": {
+          "stabilize_held_reg": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": true
+          },
+          "anneal_held_reg": {
+            "value": 0.0,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "anneal_known": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": true
+          },
+          "anneal_shuffle": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "cold_no_aux_held": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": true,
+            "op": "==",
+            "thr": true,
+            "pass": true
+          }
+        },
+        "mean": {
+          "stabilize_held_reg": 1.0,
+          "anneal_held_reg": 0.0,
+          "anneal_known": 1.0,
+          "anneal_shuffle": 0.0,
+          "cold_no_aux_held": 0.0,
+          "mu_sigma_frozen": true,
+          "born_rate": 0.59375,
+          "note": "aux invent on birth_train split; eval held probe-only (no bind)"
+        }
+      },
+      "pre_registered_gates": {
+        "stabilize_held_reg": {
+          "op": ">=",
+          "thr": 0.4
+        },
+        "anneal_held_reg": {
+          "op": ">=",
+          "thr": 0.4
+        },
+        "anneal_known": {
+          "op": ">=",
+          "thr": 0.7
+        },
+        "anneal_shuffle": {
+          "op": "<=",
+          "thr": 0.15
+        },
+        "cold_no_aux_held": {
+          "op": "<=",
+          "thr": 0.15
+        },
+        "mu_sigma_frozen": {
+          "op": "==",
+          "thr": true
+        }
+      }
+    },
+    "anneal_soft_snap": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "stabilize_t1": 1.0,
+            "stabilize_t4": 0.99609375,
+            "anneal_t1": 0.0078125,
+            "anneal_t4": 0.0,
+            "anneal_zero": 0.0,
+            "anneal_shuffle": 0.0,
+            "cold_soft_t1": 0.01171875,
+            "mu_sigma_frozen": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "stabilize_t1": 1.0,
+            "stabilize_t4": 1.0,
+            "anneal_t1": 0.01171875,
+            "anneal_t4": 0.00390625,
+            "anneal_zero": 0.0,
+            "anneal_shuffle": 0.00390625,
+            "cold_soft_t1": 0.01953125,
+            "mu_sigma_frozen": true
+          }
+        }
+      ],
+      "mean": {
+        "stabilize_t1": 1.0,
+        "stabilize_t4": 0.998046875,
+        "anneal_t1": 0.009765625,
+        "anneal_t4": 0.001953125,
+        "anneal_zero": 0.0,
+        "anneal_shuffle": 0.001953125,
+        "cold_soft_t1": 0.015625,
+        "mu_sigma_frozen": true
+      },
+      "judgment": {
+        "verdict": "FAIL",
+        "stabilize_ok": true,
+        "gates": {
+          "stabilize_t1": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "stabilize_t4": {
+            "value": 0.998046875,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": true
+          },
+          "anneal_t1": {
+            "value": 0.009765625,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": false
+          },
+          "anneal_t4": {
+            "value": 0.001953125,
+            "op": ">=",
+            "thr": 0.75,
+            "pass": false
+          },
+          "anneal_zero": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.08,
+            "pass": true
+          },
+          "anneal_shuffle": {
+            "value": 0.001953125,
+            "op": "<=",
+            "thr": 0.2,
+            "pass": true
+          },
+          "cold_soft_t1": {
+            "value": 0.015625,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": true,
+            "op": "==",
+            "thr": true,
+            "pass": true
+          }
+        },
+        "mean": {
+          "stabilize_t1": 1.0,
+          "stabilize_t4": 0.998046875,
+          "anneal_t1": 0.009765625,
+          "anneal_t4": 0.001953125,
+          "anneal_zero": 0.0,
+          "anneal_shuffle": 0.001953125,
+          "cold_soft_t1": 0.015625,
+          "mu_sigma_frozen": true
+        }
+      },
+      "pre_registered_gates": {
+        "stabilize_t1": {
+          "op": ">=",
+          "thr": 0.9
+        },
+        "stabilize_t4": {
+          "op": ">=",
+          "thr": 0.75
+        },
+        "anneal_t1": {
+          "op": ">=",
+          "thr": 0.9
+        },
+        "anneal_t4": {
+          "op": ">=",
+          "thr": 0.75
+        },
+        "anneal_zero": {
+          "op": "<=",
+          "thr": 0.08
+        },
+        "anneal_shuffle": {
+          "op": "<=",
+          "thr": 0.2
+        },
+        "cold_soft_t1": {
+          "op": "<=",
+          "thr": 0.35
+        },
+        "mu_sigma_frozen": {
+          "op": "==",
+          "thr": true
+        }
+      }
+    },
+    "shared_cab_prior": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "stabilize_gorilla": 1.0,
+            "anneal_gorilla": 1.0,
+            "anneal_sigma_cos": 1.0,
+            "cold_thaw_gorilla": 0.171875,
+            "mu_sigma_frozen_stabilize": true,
+            "prior_mu_norm": 0.0
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "stabilize_gorilla": 1.0,
+            "anneal_gorilla": 1.0,
+            "anneal_sigma_cos": 1.0,
+            "cold_thaw_gorilla": 0.125,
+            "mu_sigma_frozen_stabilize": true,
+            "prior_mu_norm": 0.0
+          }
+        }
+      ],
+      "mean": {
+        "stabilize_gorilla": 1.0,
+        "anneal_gorilla": 1.0,
+        "anneal_sigma_cos": 1.0,
+        "cold_thaw_gorilla": 0.1484375,
+        "mu_sigma_frozen_stabilize": true,
+        "prior_mu_norm": 0.0
+      },
+      "judgment": {
+        "verdict": "PASS",
+        "stabilize_ok": true,
+        "gates": {
+          "stabilize_gorilla": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.95,
+            "pass": true
+          },
+          "anneal_gorilla": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.95,
+            "pass": true
+          },
+          "anneal_sigma_cos": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.99,
+            "pass": true
+          },
+          "cold_thaw_gorilla": {
+            "value": 0.1484375,
+            "op": "<=",
+            "thr": 0.5,
+            "pass": true
+          },
+          "mu_sigma_frozen_stabilize": {
+            "value": true,
+            "op": "==",
+            "thr": true,
+            "pass": true
+          }
+        },
+        "mean": {
+          "stabilize_gorilla": 1.0,
+          "anneal_gorilla": 1.0,
+          "anneal_sigma_cos": 1.0,
+          "cold_thaw_gorilla": 0.1484375,
+          "mu_sigma_frozen_stabilize": true,
+          "prior_mu_norm": 0.0
+        }
+      },
+      "pre_registered_gates": {
+        "stabilize_gorilla": {
+          "op": ">=",
+          "thr": 0.95
+        },
+        "anneal_gorilla": {
+          "op": ">=",
+          "thr": 0.95
+        },
+        "anneal_sigma_cos": {
+          "op": ">=",
+          "thr": 0.99
+        },
+        "cold_thaw_gorilla": {
+          "op": "<=",
+          "thr": 0.5
+        },
+        "mu_sigma_frozen_stabilize": {
+          "op": "==",
+          "thr": true
+        }
+      }
+    },
+    "struct_open_emit": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "stabilize_nested_cos": 0.85450279712677,
+            "stabilize_law_t1": 1.0,
+            "anneal_open_t1": 0.0546875,
+            "anneal_open_t4": 0.08984375,
+            "anneal_zero": 0.0,
+            "cold_open_t1": 0.1328125,
+            "mu_sigma_frozen": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "stabilize_nested_cos": 0.859982967376709,
+            "stabilize_law_t1": 1.0,
+            "anneal_open_t1": 0.0703125,
+            "anneal_open_t4": 0.0546875,
+            "anneal_zero": 0.00390625,
+            "cold_open_t1": 0.16015625,
+            "mu_sigma_frozen": true
+          }
+        }
+      ],
+      "mean": {
+        "stabilize_nested_cos": 0.8572428822517395,
+        "stabilize_law_t1": 1.0,
+        "anneal_open_t1": 0.0625,
+        "anneal_open_t4": 0.072265625,
+        "anneal_zero": 0.001953125,
+        "cold_open_t1": 0.146484375,
+        "mu_sigma_frozen": true
+      },
+      "judgment": {
+        "verdict": "FAIL",
+        "stabilize_ok": true,
+        "gates": {
+          "stabilize_nested_cos": {
+            "value": 0.8572428822517395,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": true
+          },
+          "stabilize_law_t1": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "anneal_open_t1": {
+            "value": 0.0625,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "anneal_open_t4": {
+            "value": 0.072265625,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "anneal_zero": {
+            "value": 0.001953125,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "cold_open_t1": {
+            "value": 0.146484375,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": true,
+            "op": "==",
+            "thr": true,
+            "pass": true
+          }
+        },
+        "mean": {
+          "stabilize_nested_cos": 0.8572428822517395,
+          "stabilize_law_t1": 1.0,
+          "anneal_open_t1": 0.0625,
+          "anneal_open_t4": 0.072265625,
+          "anneal_zero": 0.001953125,
+          "cold_open_t1": 0.146484375,
+          "mu_sigma_frozen": true
+        }
+      },
+      "pre_registered_gates": {
+        "stabilize_nested_cos": {
+          "op": ">=",
+          "thr": 0.7
+        },
+        "stabilize_law_t1": {
+          "op": ">=",
+          "thr": 0.9
+        },
+        "anneal_open_t1": {
+          "op": ">=",
+          "thr": 0.5
+        },
+        "anneal_open_t4": {
+          "op": ">=",
+          "thr": 0.4
+        },
+        "anneal_zero": {
+          "op": "<=",
+          "thr": 0.35
+        },
+        "cold_open_t1": {
+          "op": "<=",
+          "thr": 0.35
+        },
+        "mu_sigma_frozen": {
+          "op": "==",
+          "thr": true
+        }
+      }
+    }
+  },
+  "winners": {
+    "e2e_middle_Lk": "e2e_middle_Lk",
+    "aux_invent_loss": null,
+    "anneal_soft_snap": null,
+    "shared_cab_prior": "shared_cab_prior",
+    "struct_open_emit": null
+  },
+  "any_anneal_cleared": true,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "mode_bits_not_open_k": true,
+  "device": "cpu",
+  "elapsed_seconds": 12.75,
+  "budget": {
+    "n_vocab": 4000,
+    "n_cabinets": 128,
+    "n_slots": 16,
+    "d": 64,
+    "n_seeds": 2,
+    "continuity_with_published": false
+  }
+}
