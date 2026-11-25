@@ -1,0 +1,719 @@
+{
+  "title": "Law theory bake-off \u2014 fewer / soft / delta vs discrete bank text ICL (IMM-35)",
+  "claim": "Bake-off of fewer typed laws (stay/\u00b11/mirror/hypernym), soft mix\u2192snap, ring delta\u2192snap vs discrete FULL bank + text traj ICL. Mode bits are NOT open-k. Winner is best PASS open arm by k_acc.",
+  "device": "cpu",
+  "full_laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "fewer_laws": [
+    "synonym_stay",
+    "plus1",
+    "mirror",
+    "hypernym_move"
+  ],
+  "n_demos": 4,
+  "baseline": "discrete_bank_text_icl",
+  "open_arms": [
+    "fewer_typed_laws",
+    "soft_mix_snap",
+    "ring_delta_snap",
+    "discrete_bank_text_icl"
+  ],
+  "control_arms": [
+    "query_only",
+    "mode_bits"
+  ],
+  "pre_registered_gates": {
+    "oracle_t1_addr": [
+      "shared",
+      "oracle_t1_addr",
+      ">=",
+      0.9
+    ],
+    "query_only_k_acc": [
+      "query_only",
+      "k_acc",
+      "<=",
+      0.35
+    ],
+    "mode_bits_k_acc": [
+      "mode_bits",
+      "k_acc",
+      ">=",
+      0.95
+    ],
+    "D_k_acc": [
+      "discrete_bank_text_icl",
+      "k_acc",
+      ">=",
+      0.8
+    ],
+    "D_t1_addr": [
+      "discrete_bank_text_icl",
+      "t1_addr",
+      ">=",
+      0.8
+    ],
+    "D_t4_addr": [
+      "discrete_bank_text_icl",
+      "t4_addr",
+      ">=",
+      0.7
+    ],
+    "D_wrong_law_addr": [
+      "discrete_bank_text_icl",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "D_zero_k_acc": [
+      "discrete_bank_text_icl",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "D_shuffle_k_acc": [
+      "discrete_bank_text_icl",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ],
+    "F_k_acc": [
+      "fewer_typed_laws",
+      "k_acc",
+      ">=",
+      0.8
+    ],
+    "F_t1_addr": [
+      "fewer_typed_laws",
+      "t1_addr",
+      ">=",
+      0.8
+    ],
+    "F_t4_addr": [
+      "fewer_typed_laws",
+      "t4_addr",
+      ">=",
+      0.7
+    ],
+    "F_wrong_law_addr": [
+      "fewer_typed_laws",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "F_zero_k_acc": [
+      "fewer_typed_laws",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "F_shuffle_k_acc": [
+      "fewer_typed_laws",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ],
+    "S_k_acc": [
+      "soft_mix_snap",
+      "k_acc",
+      ">=",
+      0.5
+    ],
+    "S_t1_addr": [
+      "soft_mix_snap",
+      "t1_addr",
+      ">=",
+      0.5
+    ],
+    "S_t4_addr": [
+      "soft_mix_snap",
+      "t4_addr",
+      ">=",
+      0.4
+    ],
+    "S_wrong_law_addr": [
+      "soft_mix_snap",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "S_zero_k_acc": [
+      "soft_mix_snap",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "S_shuffle_k_acc": [
+      "soft_mix_snap",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ],
+    "R_k_acc": [
+      "ring_delta_snap",
+      "k_acc",
+      ">=",
+      0.5
+    ],
+    "R_t1_addr": [
+      "ring_delta_snap",
+      "t1_addr",
+      ">=",
+      0.5
+    ],
+    "R_t4_addr": [
+      "ring_delta_snap",
+      "t4_addr",
+      ">=",
+      0.4
+    ],
+    "R_wrong_law_addr": [
+      "ring_delta_snap",
+      "wrong_law_addr",
+      "<=",
+      0.25
+    ],
+    "R_zero_k_acc": [
+      "ring_delta_snap",
+      "zero_k_acc",
+      "<=",
+      0.35
+    ],
+    "R_shuffle_k_acc": [
+      "ring_delta_snap",
+      "shuffle_k_acc",
+      "<=",
+      0.35
+    ]
+  },
+  "runs": [
+    {
+      "shared": {
+        "oracle_t1_addr": 1.0,
+        "chance_full": 0.2,
+        "chance_fewer": 0.25,
+        "mode_bits_banned_at_test_for_open_arms": true,
+        "full_laws": [
+          "plus1",
+          "plus3",
+          "mirror",
+          "synonym_stay",
+          "hypernym_move"
+        ],
+        "fewer_laws": [
+          "synonym_stay",
+          "plus1",
+          "mirror",
+          "hypernym_move"
+        ]
+      },
+      "query_only": {
+        "k_acc": 0.185546875,
+        "t1_addr": 0.255859375,
+        "t4_addr": 0.390625,
+        "wrong_law_addr": 0.0625,
+        "zero_k_acc": 0.19140625,
+        "shuffle_k_acc": 0.15234375,
+        "mode_bits_at_test": false
+      },
+      "mode_bits": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.072265625,
+        "zero_k_acc": 0.158203125,
+        "shuffle_k_acc": 1.0,
+        "is_open_k": false,
+        "oracle_channel": true,
+        "mode_bits_at_test": true
+      },
+      "soft_mix_snap": {
+        "k_acc": 0.21484375,
+        "t1_addr": 0.3359375,
+        "t4_addr": 0.5,
+        "wrong_law_addr": 0.123046875,
+        "soft_entropy": 1.3547965288162231,
+        "zero_k_acc": 0.203125,
+        "shuffle_k_acc": 0.22265625,
+        "mode_bits_at_test": false
+      },
+      "ring_delta_snap": {
+        "k_acc": 0.2109375,
+        "t1_addr": 0.306640625,
+        "t4_addr": 0.373046875,
+        "wrong_law_addr": 0.08203125,
+        "delta_acc": 0.34375,
+        "cab_acc": 0.841796875,
+        "zero_k_acc": 0.2109375,
+        "shuffle_k_acc": 0.208984375,
+        "mode_bits_at_test": false
+      },
+      "discrete_bank_text_icl": {
+        "k_acc": 0.91015625,
+        "path_cos": 0.974890947341919,
+        "middle_cos": 0.8635866641998291,
+        "t1_addr": 0.94140625,
+        "t4_addr": 0.94921875,
+        "wrong_law_addr": 0.07421875,
+        "zero_k_acc": 0.1953125,
+        "shuffle_k_acc": 0.21484375,
+        "noise_demo_k_acc": 0.2109375,
+        "mode_bits_at_test": false
+      },
+      "fewer_typed_laws": {
+        "k_acc": 0.8984375,
+        "path_cos": 0.963632345199585,
+        "middle_cos": 0.8724895715713501,
+        "t1_addr": 0.927734375,
+        "t4_addr": 0.9453125,
+        "wrong_law_addr": 0.140625,
+        "zero_k_acc": 0.228515625,
+        "shuffle_k_acc": 0.232421875,
+        "noise_demo_k_acc": 0.21875,
+        "mode_bits_at_test": false,
+        "n_laws": 4,
+        "laws": [
+          "synonym_stay",
+          "plus1",
+          "mirror",
+          "hypernym_move"
+        ]
+      },
+      "mu_sigma_frozen": true,
+      "n_laws_full": 5,
+      "n_laws_fewer": 4,
+      "n_populated_cs": 3806,
+      "seed": 0,
+      "text_examples_full": [
+        {
+          "episode": 3,
+          "law": "plus1",
+          "demos": [
+            "aetheling \u2192 administers",
+            "acidyl \u2192 airbrushing",
+            "abbotric \u2192 abscise",
+            "agrammatical \u2192 agrobacterium"
+          ],
+          "query": "abhorson \u2192 ?",
+          "gold_after": "acoela",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        },
+        {
+          "episode": 6,
+          "law": "plus3",
+          "demos": [
+            "allheal \u2192 allegro",
+            "afunctional \u2192 aked",
+            "absconder \u2192 abbeystead",
+            "agujon \u2192 aegopodium"
+          ],
+          "query": "acacian \u2192 ?",
+          "gold_after": "acantha",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        }
+      ],
+      "text_examples_fewer": [
+        {
+          "episode": 4,
+          "law": "hypernym_move",
+          "demos": [
+            "ablaut \u2192 acale",
+            "albacea \u2192 albacea",
+            "adscititious \u2192 adscititious",
+            "acceder \u2192 acceder"
+          ],
+          "query": "almerian \u2192 ?",
+          "gold_after": "almerian",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        },
+        {
+          "episode": 5,
+          "law": "hypernym_move",
+          "demos": [
+            "acrylaldehyde \u2192 acrylaldehyde",
+            "abigeat \u2192 alkane",
+            "akmudar \u2192 akmudar",
+            "abbozzo \u2192 abbozzo"
+          ],
+          "query": "abeam \u2192 ?",
+          "gold_after": "abdom",
+          "format": "text lattice trajectory (before \u2192 after under L_k)"
+        }
+      ]
+    },
+    {
+      "shared": {
+        "oracle_t1_addr": 1.0,
+        "chance_full": 0.2,
+        "chance_fewer": 0.25,
+        "mode_bits_banned_at_test_for_open_arms": true,
+        "full_laws": [
+          "plus1",
+          "plus3",
+          "mirror",
+          "synonym_stay",
+          "hypernym_move"
+        ],
+        "fewer_laws": [
+          "synonym_stay",
+          "plus1",
+          "mirror",
+          "hypernym_move"
+        ]
+      },
+      "query_only": {
+        "k_acc": 0.1875,
+        "t1_addr": 0.25390625,
+        "t4_addr": 0.3515625,
+        "wrong_law_addr": 0.080078125,
+        "zero_k_acc": 0.18359375,
+        "shuffle_k_acc": 0.19140625,
+        "mode_bits_at_test": false
+      },
+      "mode_bits": {
+        "k_acc": 1.0,
+        "t1_addr": 1.0,
+        "t4_addr": 1.0,
+        "wrong_law_addr": 0.0625,
+        "zero_k_acc": 0.18359375,
+        "shuffle_k_acc": 1.0,
+        "is_open_k": false,
+        "oracle_channel": true,
+        "mode_bits_at_test": true
+      },
+      "soft_mix_snap": {
+        "k_acc": 0.189453125,
+        "t1_addr": 0.31640625,
+        "t4_addr": 0.44921875,
+        "wrong_law_addr": 0.150390625,
+        "soft_entropy": 1.3602354526519775,
+        "zero_k_acc": 0.1953125,
+        "shuffle_k_acc": 0.1953125,
+        "mode_bits_at_test": false
+      },
+      "ring_delta_snap": {
+        "k_acc": 0.19140625,
+        "t1_addr": 0.314453125,
+        "t4_addr": 0.419921875,
+        "wrong_law_addr": 0.08984375,
+        "delta_acc": 0.38671875,
+        "cab_acc": 0.81640625,
+        "zero_k_acc": 0.189453125,
+        "shuffle_k_acc": 0.19921875,
+        "mode_bits_at_test": false
+      },
+      "discrete_bank_text_icl": {
+        "k_acc": 0.861328125,
+        "path_cos": 0.9465832710266113,
+        "middle_cos": 0.8524027466773987,
+        "t1_addr": 0.88671875,
+        "t4_addr": 0.90625,
+        "wrong_law_addr": 0.080078125,
+        "zero_k_acc": 0.208984375,
+        "shuffle_k_acc": 0.16796875,
+        "noise_demo_k_acc": 0.177734375,
+        "mode_bits_at_test": false
+      },
+      "fewer_typed_laws": {
+        "k_acc": 0.884765625,
+        "path_cos": 0.9625387191772461,
+        "middle_cos": 0.8615540266036987,
+        "t1_addr": 0.927734375,
+        "t4_addr": 0.939453125,
+        "wrong_law_addr": 0.115234375,
+        "zero_k_acc": 0.255859375,
+        "shuffle_k_acc": 0.23828125,
+        "noise_demo_k_acc": 0.27734375,
+        "mode_bits_at_test": false,
+        "n_laws": 4,
+        "laws": [
+          "synonym_stay",
+          "plus1",
+          "mirror",
+          "hypernym_move"
+        ]
+      },
+      "mu_sigma_frozen": true,
+      "n_laws_full": 5,
+      "n_laws_fewer": 4,
+      "n_populated_cs": 3806,
+      "seed": 1
+    }
+  ],
+  "mean": {
+    "shared": {
+      "oracle_t1_addr": 1.0,
+      "chance_full": 0.2,
+      "chance_fewer": 0.25,
+      "mode_bits_banned_at_test_for_open_arms": true
+    },
+    "fewer_typed_laws": {
+      "k_acc": 0.8916015625,
+      "path_cos": 0.9630855321884155,
+      "middle_cos": 0.8670217990875244,
+      "t1_addr": 0.927734375,
+      "t4_addr": 0.9423828125,
+      "wrong_law_addr": 0.1279296875,
+      "zero_k_acc": 0.2421875,
+      "shuffle_k_acc": 0.2353515625,
+      "noise_demo_k_acc": 0.248046875,
+      "mode_bits_at_test": false,
+      "n_laws": 4.0
+    },
+    "soft_mix_snap": {
+      "k_acc": 0.2021484375,
+      "t1_addr": 0.326171875,
+      "t4_addr": 0.474609375,
+      "wrong_law_addr": 0.13671875,
+      "soft_entropy": 1.3575159907341003,
+      "zero_k_acc": 0.19921875,
+      "shuffle_k_acc": 0.208984375,
+      "mode_bits_at_test": false
+    },
+    "ring_delta_snap": {
+      "k_acc": 0.201171875,
+      "t1_addr": 0.310546875,
+      "t4_addr": 0.396484375,
+      "wrong_law_addr": 0.0859375,
+      "delta_acc": 0.365234375,
+      "cab_acc": 0.8291015625,
+      "zero_k_acc": 0.2001953125,
+      "shuffle_k_acc": 0.2041015625,
+      "mode_bits_at_test": false
+    },
+    "discrete_bank_text_icl": {
+      "k_acc": 0.8857421875,
+      "path_cos": 0.9607371091842651,
+      "middle_cos": 0.8579947054386139,
+      "t1_addr": 0.9140625,
+      "t4_addr": 0.927734375,
+      "wrong_law_addr": 0.0771484375,
+      "zero_k_acc": 0.2021484375,
+      "shuffle_k_acc": 0.19140625,
+      "noise_demo_k_acc": 0.1943359375,
+      "mode_bits_at_test": false
+    },
+    "query_only": {
+      "k_acc": 0.1865234375,
+      "t1_addr": 0.2548828125,
+      "t4_addr": 0.37109375,
+      "wrong_law_addr": 0.0712890625,
+      "zero_k_acc": 0.1875,
+      "shuffle_k_acc": 0.171875,
+      "mode_bits_at_test": false
+    },
+    "mode_bits": {
+      "k_acc": 1.0,
+      "t1_addr": 1.0,
+      "t4_addr": 1.0,
+      "wrong_law_addr": 0.0673828125,
+      "zero_k_acc": 0.1708984375,
+      "shuffle_k_acc": 1.0,
+      "is_open_k": false,
+      "oracle_channel": true,
+      "mode_bits_at_test": true
+    },
+    "mu_sigma_frozen": true
+  },
+  "gates": {
+    "oracle_t1_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.9,
+      "pass": true
+    },
+    "query_only_k_acc": {
+      "value": 0.1865234375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mode_bits_k_acc": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.95,
+      "pass": true
+    },
+    "D_k_acc": {
+      "value": 0.8857421875,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "D_t1_addr": {
+      "value": 0.9140625,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "D_t4_addr": {
+      "value": 0.927734375,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "D_wrong_law_addr": {
+      "value": 0.0771484375,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "D_zero_k_acc": {
+      "value": 0.2021484375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "D_shuffle_k_acc": {
+      "value": 0.19140625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "F_k_acc": {
+      "value": 0.8916015625,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "F_t1_addr": {
+      "value": 0.927734375,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "F_t4_addr": {
+      "value": 0.9423828125,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "F_wrong_law_addr": {
+      "value": 0.1279296875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "F_zero_k_acc": {
+      "value": 0.2421875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "F_shuffle_k_acc": {
+      "value": 0.2353515625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_k_acc": {
+      "value": 0.2021484375,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t1_addr": {
+      "value": 0.326171875,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "S_t4_addr": {
+      "value": 0.474609375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": true
+    },
+    "S_wrong_law_addr": {
+      "value": 0.13671875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "S_zero_k_acc": {
+      "value": 0.19921875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "S_shuffle_k_acc": {
+      "value": 0.208984375,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "R_k_acc": {
+      "value": 0.201171875,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "R_t1_addr": {
+      "value": 0.310546875,
+      "op": ">=",
+      "thr": 0.5,
+      "pass": false
+    },
+    "R_t4_addr": {
+      "value": 0.396484375,
+      "op": ">=",
+      "thr": 0.4,
+      "pass": false
+    },
+    "R_wrong_law_addr": {
+      "value": 0.0859375,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "R_zero_k_acc": {
+      "value": 0.2001953125,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "R_shuffle_k_acc": {
+      "value": 0.2041015625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "mu_sigma_frozen": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    },
+    "open_arms_mode_bits_banned": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    },
+    "mode_bits_is_open_k": {
+      "value": 0.0,
+      "op": "==",
+      "thr": 0.0,
+      "pass": true
+    }
+  },
+  "arm_verdicts": {
+    "fewer_typed_laws": "PASS",
+    "soft_mix_snap": "FAIL",
+    "ring_delta_snap": "FAIL",
+    "discrete_bank_text_icl": "PASS",
+    "query_only": "PASS",
+    "mode_bits": "PASS"
+  },
+  "winner": "fewer_typed_laws",
+  "beats_baseline": true,
+  "overall": "PASS",
+  "mode_bits_not_open_k": true,
+  "reading": "**`fewer_typed_laws` beats baseline `discrete_bank_text_icl`** on open gates (k=0.892 vs 0.886). Mode bits remain oracle, not an open-k win.",
+  "wall_sec": 11.639514446258545
+}
