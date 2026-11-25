@@ -1,0 +1,133 @@
+{
+  "title": "Verify amend suite",
+  "overall": "AMEND_SUITE_VERIFIED",
+  "continuity_with_published": false,
+  "gates_match_file": true,
+  "readout_required_for_every_combo": true,
+  "agreed_passers": [
+    "readout",
+    "word",
+    "pose",
+    "mode",
+    "abstain",
+    "reapply"
+  ],
+  "per_seed": [
+    {
+      "seed": 0,
+      "file": {
+        "readout": "PASS",
+        "word": "PASS",
+        "pose": "PASS",
+        "mode": "PASS",
+        "abstain": "PASS",
+        "reapply": "PASS"
+      },
+      "recomputed": {
+        "readout": "PASS",
+        "word": "PASS",
+        "pose": "PASS",
+        "mode": "PASS",
+        "abstain": "PASS",
+        "reapply": "PASS"
+      }
+    },
+    {
+      "seed": 1,
+      "file": {
+        "readout": "PASS",
+        "word": "PASS",
+        "pose": "PASS",
+        "mode": "PASS",
+        "abstain": "PASS",
+        "reapply": "PASS"
+      },
+      "recomputed": {
+        "readout": "PASS",
+        "word": "PASS",
+        "pose": "PASS",
+        "mode": "PASS",
+        "abstain": "PASS",
+        "reapply": "PASS"
+      }
+    }
+  ],
+  "fresh_seed": {
+    "seed": 2,
+    "status": {
+      "readout": "PASS",
+      "word": "PASS",
+      "pose": "PASS",
+      "mode": "PASS",
+      "abstain": "PASS",
+      "reapply": "PASS"
+    },
+    "final": [
+      "readout",
+      "word",
+      "pose",
+      "mode",
+      "abstain",
+      "reapply"
+    ],
+    "final_passed": true,
+    "final_metrics": {
+      "address": 1.0,
+      "zero": 0.0,
+      "flipped": 0.0,
+      "pose": 0.974609375,
+      "legal_abstain": 0.005859375,
+      "null_abstain": 1.0,
+      "word": 1.0,
+      "word_wrong_context": 0.0
+    },
+    "metrics": {
+      "readout": {
+        "nn_gorilla": 1.0,
+        "nn_zero": 0.0,
+        "proj_gorilla": 0.0,
+        "proj_seen": 1.0
+      },
+      "word": {
+        "seen_context": 1.0,
+        "shuffle_context": 0.5065104166666666,
+        "gorilla_table": 1.0,
+        "gorilla_unregistered": 0.0
+      },
+      "pose": {
+        "gorilla": 0.974609375,
+        "zero": 0.0,
+        "shuffle": 0.06640625
+      },
+      "mode": {
+        "plus": 1.0,
+        "mirror": 1.0,
+        "flipped": 0.0
+      },
+      "abstain": {
+        "legal_abstain": 0.005859375,
+        "null_abstain": 1.0,
+        "threshold": 0.09162025898694992,
+        "null_dist_p50": 1.4142134189605713
+      },
+      "reapply": {
+        "duck_t1": 0.7981770833333334,
+        "duck_t1_cos": 0.9987077713012695,
+        "duck_t2": 0.095703125,
+        "mlp_t1": 0.0078125,
+        "known_t4": 1.0,
+        "known_t4_snap_cos": 0.31241750717163086,
+        "known_t4_moved": 0.9921875,
+        "emit_seen_t4": 0.994140625,
+        "emit_mlp_t4": 0.005859375,
+        "emit_addr_overlap": 0.6953125,
+        "emit_gorilla_t4": 0.88671875
+      }
+    }
+  },
+  "notes": {
+    "known_t4": "legacy tautology field NN(W^4x)==NN(W^4x); gate now uses known_t4_snap_cos + known_t4_moved",
+    "emit_gorilla_t4": "not a gate; overlap with trained landings is recorded as emit_addr_overlap",
+    "joint_word": "registration table, so a correct address makes the word id correct"
+  }
+}
