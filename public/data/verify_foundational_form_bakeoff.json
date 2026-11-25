@@ -1,0 +1,73 @@
+{
+  "title": "Verify foundational-form bakeoff",
+  "verdict": "VERIFIED",
+  "hard_fails": [],
+  "soft_fails": [],
+  "fresh_seed": 7,
+  "fresh_detail": {
+    "arm_a": {
+      "hard_t1": 1.0,
+      "es_t1": 0.0390625,
+      "soft_t1": 0.02734375,
+      "cold_k_es": 0.195
+    },
+    "arm_b_sigma": {
+      "shared_frozen": 1.0,
+      "naked_thaw": 0.2421875,
+      "block_orth_cyclic": 1.0,
+      "block_orth_on_thawed_sigma": 0.0
+    },
+    "arm_b_hebb": {
+      "held_with_observe_bind": 1.0,
+      "held_without_observe_bind": 0.0,
+      "known_control": 1.0,
+      "coords_only_orthography": 0.125,
+      "shuffle_trap": 0.0,
+      "birth_rate": 1.0
+    }
+  },
+  "arm_a_verdict": "FAIL",
+  "arm_b_verdict": "PASS",
+  "summary": {
+    "arm_a": "FAIL",
+    "arm_b": "PASS",
+    "energy_score_closes_cold_query_k": false,
+    "hard_law_rebuild_t1": 1.0,
+    "energy_score_t1": 0.025390625,
+    "soft_snap_t1": 0.00390625,
+    "block_orth_gorilla": 1.0,
+    "frozen_gorilla": 1.0,
+    "thaw_gorilla": 0.125,
+    "hebb_held_with": 1.0,
+    "hebb_held_without": 0.0
+  },
+  "holes": {
+    "free_soft_emit": {
+      "status": "still_closed",
+      "class": "info_theoretic_multimodal",
+      "note": "Without gold-k / typed law, next-token on the lattice is multimodal; ES sharpens samples but does not identify which law mode is correct."
+    },
+    "cold_query_only_k": {
+      "status": "still_closed",
+      "class": "info_theoretic_multimodal",
+      "cold_query_k_es": 0.19,
+      "cold_query_k_mse": 0.195,
+      "note": "ES alone does not close query-only k; unlabeled context window still needed."
+    },
+    "open_naming_without_bind": {
+      "status": "still_closed",
+      "class": "info_theoretic",
+      "coords_only": 0.0625,
+      "without_bind": 0.0,
+      "note": "Hebbian/softmax KV requires an observe-bind event; coords alone \u2260 orthography."
+    },
+    "frozen_sigma_vs_group_op": {
+      "status": "softened_by_group_op",
+      "class": "solvable_as_algebraic_sharing",
+      "note": "Cyclic block-orth L_k transfers gorilla without SlotReg freeze; naked thaw and group-on-thawed still die \u2014 ring geometry remains load-bearing."
+    }
+  },
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "elapsed_seconds": 6.17
+}
