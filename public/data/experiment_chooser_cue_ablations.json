@@ -1,0 +1,383 @@
+{
+  "title": "Chooser cue ablations \u2014 mode bits / ICL demos / mix-trained chooser",
+  "claim": "Frozen \u03c3; always apply_law\u2192rebuild; compare cue regimes for law index k; query-only x is chance; wrong-law/shuffle traps.",
+  "device": "cuda",
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "n_demos": 4,
+  "pre_registered_gates": {
+    "oracle_t1_addr": {
+      "arm": "shared",
+      "metric": "oracle_t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "query_only_k_acc": {
+      "arm": "shared",
+      "metric": "query_only_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "A_k_acc": {
+      "arm": "mode_bits",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "A_t1_addr": {
+      "arm": "mode_bits",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "A_t4_addr": {
+      "arm": "mode_bits",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "A_wrong_law_addr": {
+      "arm": "mode_bits",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "A_shuffle_addr": {
+      "arm": "mode_bits",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "A_zero_mode_k_acc": {
+      "arm": "mode_bits",
+      "metric": "zero_mode_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "B_k_acc": {
+      "arm": "icl_demos",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "B_t1_addr": {
+      "arm": "icl_demos",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "B_t4_addr": {
+      "arm": "icl_demos",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "B_wrong_law_addr": {
+      "arm": "icl_demos",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "B_shuffle_addr": {
+      "arm": "icl_demos",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "B_noise_demo_k_acc": {
+      "arm": "icl_demos",
+      "metric": "noise_demo_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "C_k_acc": {
+      "arm": "mix_chooser",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "C_t1_addr": {
+      "arm": "mix_chooser",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "C_t4_addr": {
+      "arm": "mix_chooser",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "C_wrong_law_addr": {
+      "arm": "mix_chooser",
+      "metric": "wrong_law_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "C_shuffle_addr": {
+      "arm": "mix_chooser",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "C_query_no_oracle_k": {
+      "arm": "mix_chooser",
+      "metric": "k_acc",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "mu_sigma_frozen": {
+      "arm": "shared",
+      "metric": "mu_sigma_frozen",
+      "op": "==",
+      "thr": 1.0
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "metrics": {
+        "shared": {
+          "oracle_t1_addr": 1.0,
+          "query_only_k_acc": 0.185546875
+        },
+        "mode_bits": {
+          "k_acc": 1.0,
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "wrong_law_addr": 0.064453125,
+          "shuffle_addr": 0.0,
+          "shuffle_mode_k_acc": 1.0,
+          "zero_mode_k_acc": 0.17578125
+        },
+        "icl_demos": {
+          "k_acc": 0.876953125,
+          "t1_addr": 0.91796875,
+          "t4_addr": 0.927734375,
+          "wrong_law_addr": 0.05078125,
+          "shuffle_addr": 0.0,
+          "noise_demo_k_acc": 0.2265625
+        },
+        "mix_chooser": {
+          "k_acc": 0.873046875,
+          "t1_addr": 0.9140625,
+          "t4_addr": 0.921875,
+          "wrong_law_addr": 0.056640625,
+          "shuffle_addr": 0.0,
+          "oracle_cue_k_acc": 0.927734375
+        },
+        "mu_sigma_frozen": true,
+        "n_laws": 5
+      }
+    },
+    {
+      "seed": 1,
+      "metrics": {
+        "shared": {
+          "oracle_t1_addr": 1.0,
+          "query_only_k_acc": 0.1796875
+        },
+        "mode_bits": {
+          "k_acc": 1.0,
+          "t1_addr": 1.0,
+          "t4_addr": 1.0,
+          "wrong_law_addr": 0.07421875,
+          "shuffle_addr": 0.001953125,
+          "shuffle_mode_k_acc": 1.0,
+          "zero_mode_k_acc": 0.1875
+        },
+        "icl_demos": {
+          "k_acc": 0.8359375,
+          "t1_addr": 0.876953125,
+          "t4_addr": 0.896484375,
+          "wrong_law_addr": 0.064453125,
+          "shuffle_addr": 0.0,
+          "noise_demo_k_acc": 0.18359375
+        },
+        "mix_chooser": {
+          "k_acc": 0.818359375,
+          "t1_addr": 0.86328125,
+          "t4_addr": 0.880859375,
+          "wrong_law_addr": 0.0703125,
+          "shuffle_addr": 0.001953125,
+          "oracle_cue_k_acc": 0.904296875
+        },
+        "mu_sigma_frozen": true,
+        "n_laws": 5
+      }
+    }
+  ],
+  "mean": {
+    "shared": {
+      "oracle_t1_addr": 1.0,
+      "query_only_k_acc": 0.1826171875
+    },
+    "mode_bits": {
+      "k_acc": 1.0,
+      "t1_addr": 1.0,
+      "t4_addr": 1.0,
+      "wrong_law_addr": 0.0693359375,
+      "shuffle_addr": 0.0009765625,
+      "shuffle_mode_k_acc": 1.0,
+      "zero_mode_k_acc": 0.181640625
+    },
+    "icl_demos": {
+      "k_acc": 0.8564453125,
+      "t1_addr": 0.8974609375,
+      "t4_addr": 0.912109375,
+      "wrong_law_addr": 0.0576171875,
+      "shuffle_addr": 0.0,
+      "noise_demo_k_acc": 0.205078125
+    },
+    "mix_chooser": {
+      "k_acc": 0.845703125,
+      "t1_addr": 0.888671875,
+      "t4_addr": 0.9013671875,
+      "wrong_law_addr": 0.0634765625,
+      "shuffle_addr": 0.0009765625,
+      "oracle_cue_k_acc": 0.916015625
+    },
+    "mu_sigma_frozen": true
+  },
+  "gates": {
+    "oracle_t1_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.9,
+      "pass": true
+    },
+    "query_only_k_acc": {
+      "value": 0.1826171875,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "A_k_acc": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "A_t1_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "A_t4_addr": {
+      "value": 1.0,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "A_wrong_law_addr": {
+      "value": 0.0693359375,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "A_shuffle_addr": {
+      "value": 0.0009765625,
+      "op": "<=",
+      "thr": 0.2,
+      "pass": true
+    },
+    "A_zero_mode_k_acc": {
+      "value": 0.181640625,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "B_k_acc": {
+      "value": 0.8564453125,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "B_t1_addr": {
+      "value": 0.8974609375,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "B_t4_addr": {
+      "value": 0.912109375,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "B_wrong_law_addr": {
+      "value": 0.0576171875,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "B_shuffle_addr": {
+      "value": 0.0,
+      "op": "<=",
+      "thr": 0.2,
+      "pass": true
+    },
+    "B_noise_demo_k_acc": {
+      "value": 0.205078125,
+      "op": "<=",
+      "thr": 0.35,
+      "pass": true
+    },
+    "C_k_acc": {
+      "value": 0.845703125,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "C_t1_addr": {
+      "value": 0.888671875,
+      "op": ">=",
+      "thr": 0.8,
+      "pass": true
+    },
+    "C_t4_addr": {
+      "value": 0.9013671875,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "C_wrong_law_addr": {
+      "value": 0.0634765625,
+      "op": "<=",
+      "thr": 0.25,
+      "pass": true
+    },
+    "C_shuffle_addr": {
+      "value": 0.0009765625,
+      "op": "<=",
+      "thr": 0.2,
+      "pass": true
+    },
+    "C_query_no_oracle_k": {
+      "value": 0.845703125,
+      "op": ">=",
+      "thr": 0.7,
+      "pass": true
+    },
+    "mu_sigma_frozen": {
+      "value": 1.0,
+      "op": "==",
+      "thr": 1.0,
+      "pass": true
+    }
+  },
+  "arm_verdicts": {
+    "mode_bits": "PASS",
+    "icl_demos": "PASS",
+    "mix_chooser": "PASS"
+  },
+  "winner": "mode_bits",
+  "overall": "PASS",
+  "elapsed_seconds": 8.27
+}
