@@ -1,0 +1,557 @@
+{
+  "title": "Fair TF benchmark",
+  "verdict": {
+    "overall": "FAIR_TF_BENCHMARK_OK",
+    "protocol_ok": true,
+    "summary": {
+      "params_middle": 98880.0,
+      "params_tf": 97920.0,
+      "param_ratio": 0.9902912621359223,
+      "assignment_rt": 1.0,
+      "oracle_held_acc80": 1.0,
+      "oracle_held_addr": 1.0,
+      "oracle_held_cos": 1.0,
+      "chance_held_acc80": 0.0,
+      "chance_held_addr": 0.0016096587303079356,
+      "all_geom_acc80": 0.9412173117078524,
+      "all_tf_acc80": 0.9182649266188804,
+      "all_geom_acc50": 1.0,
+      "all_tf_acc50": 1.0,
+      "all_geom_addr": 0.253620111463843,
+      "all_tf_addr": 0.11836858527009918,
+      "all_geom_cos": 0.872582197189331,
+      "all_tf_cos": 0.8600645959377289,
+      "half_geom_acc80": 0.0,
+      "half_tf_acc80": 0.0,
+      "half_geom_addr": 0.006439283192971696,
+      "half_tf_addr": 0.0032212622758357352,
+      "half_geom_cos": 0.07277463376522064,
+      "half_tf_cos": 0.06869728863239288,
+      "icl_geom_acc80": 0.5546875,
+      "icl_tf_acc80": 0.0,
+      "icl_geom_addr": 0.2109375,
+      "icl_tf_addr": 0.001953125,
+      "icl_geom_cos": 0.7896217107772827,
+      "icl_tf_cos": 0.07643977180123329,
+      "icl_geom_noise_acc80": 0.0,
+      "icl_tf_noise_acc80": 0.0,
+      "icl_geom_wrong_acc80": 0.0,
+      "icl_tf_wrong_acc80": 0.0,
+      "time_space": {
+        "device": "cpu",
+        "encode_complexity_note": "Geom lattice encode/compose is O(C+S) factorized nearest-neighbor; ComposeTF attention is O(T^2 \u00b7 d) per layer (here T=1 for supervised x\u2192y).",
+        "all_sup": {
+          "geom_params": 98880.0,
+          "tf_params": 97920.0,
+          "geom_train_sec": 3.1624337434768677,
+          "tf_train_sec": 7.63151490688324,
+          "geom_eval_sec": 0.014199018478393555,
+          "tf_eval_sec": 0.00992584228515625,
+          "geom_total_sec": 3.1766327619552612,
+          "tf_total_sec": 7.641440749168396,
+          "geom_peak_rss_mb": 415.654296875,
+          "tf_peak_rss_mb": 421.408203125,
+          "geom_gpu_peak_mem_mb": null,
+          "tf_gpu_peak_mem_mb": null,
+          "train_speedup_geom_over_tf": 2.439217286034802
+        },
+        "half_sup": {
+          "geom_train_sec": 1.371467113494873,
+          "tf_train_sec": 3.9669350385665894,
+          "geom_total_sec": 1.4965142011642456,
+          "tf_total_sec": 4.039551734924316,
+          "geom_peak_rss_mb": 421.970703125,
+          "tf_peak_rss_mb": 422.658203125
+        },
+        "rss_note": "Peak RSS is process cumulative max (Linux ru_maxrss); deltas are noisy when models run sequentially in one process. Prefer wall-time and param counts."
+      }
+    },
+    "time_space": {
+      "device": "cpu",
+      "encode_complexity_note": "Geom lattice encode/compose is O(C+S) factorized nearest-neighbor; ComposeTF attention is O(T^2 \u00b7 d) per layer (here T=1 for supervised x\u2192y).",
+      "all_sup": {
+        "geom_params": 98880.0,
+        "tf_params": 97920.0,
+        "geom_train_sec": 3.1624337434768677,
+        "tf_train_sec": 7.63151490688324,
+        "geom_eval_sec": 0.014199018478393555,
+        "tf_eval_sec": 0.00992584228515625,
+        "geom_total_sec": 3.1766327619552612,
+        "tf_total_sec": 7.641440749168396,
+        "geom_peak_rss_mb": 415.654296875,
+        "tf_peak_rss_mb": 421.408203125,
+        "geom_gpu_peak_mem_mb": null,
+        "tf_gpu_peak_mem_mb": null,
+        "train_speedup_geom_over_tf": 2.439217286034802
+      },
+      "half_sup": {
+        "geom_train_sec": 1.371467113494873,
+        "tf_train_sec": 3.9669350385665894,
+        "geom_total_sec": 1.4965142011642456,
+        "tf_total_sec": 4.039551734924316,
+        "geom_peak_rss_mb": 421.970703125,
+        "tf_peak_rss_mb": 422.658203125
+      },
+      "rss_note": "Peak RSS is process cumulative max (Linux ru_maxrss); deltas are noisy when models run sequentially in one process. Prefer wall-time and param counts."
+    },
+    "checks": {
+      "params_matched": true,
+      "assignment_ok": true,
+      "oracle_near_perfect": true,
+      "chance_near_floor": true,
+      "all_above_half_geom": true,
+      "icl_above_half_geom": true,
+      "icl_noise_hurts_geom": true,
+      "icl_wrong_hurts_geom": true,
+      "comparable_protocol": true,
+      "time_space_recorded": true
+    },
+    "reading": "Matched-capacity ComposeTF (no vocab embed) vs EmbMiddle / Procrustes on the same open-English walk world. Headline = acc@cos\u22650.8 (%). addr_acc kept as strict NN secondary (harsh on continuous Wx). best_case_oracle = true W. best_case_arm = better of geom vs tf under arm rules. time_space records wall train+eval, params, peak RSS / GPU mem under the same fair budget.",
+    "n_seeds": 2,
+    "elapsed": 43.495580196380615
+  },
+  "runs": [
+    {
+      "assignment_rt": 1.0,
+      "params": {
+        "emb_middle": 98880,
+        "compose_tf": 97920,
+        "ratio_tf_over_middle": 0.9902912621359223
+      },
+      "n_held": 1241,
+      "n_seen": 1259,
+      "n_tr_half": 5064,
+      "best_case_oracle": {
+        "held": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1241
+        },
+        "seen": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1259
+        }
+      },
+      "chance": {
+        "held": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0008058017727639,
+          "emb_cos": 0.004638744983822107,
+          "n": 1241
+        }
+      },
+      "all_sup": {
+        "geom": {
+          "acc_cos80": 0.9331184528605962,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.24979854955680902,
+          "emb_cos": 0.8667004704475403,
+          "n": 1241
+        },
+        "tf": {
+          "acc_cos80": 0.9033037872683319,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.13215149073327961,
+          "emb_cos": 0.8537670373916626,
+          "n": 1241
+        },
+        "best_case_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1241
+        },
+        "best_case_arm": {
+          "acc_cos80": 0.9331184528605962,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.24979854955680902,
+          "emb_cos": 0.8667004704475403,
+          "n": 1241
+        },
+        "best_case_arm_who": "geom",
+        "time_space": {
+          "geom": {
+            "model": "geom",
+            "params": 98880,
+            "train_sec": 3.466737747192383,
+            "eval_sec": 0.004992246627807617,
+            "total_sec": 3.4717299938201904,
+            "rss_before_mb": 261.484375,
+            "peak_rss_mb": 348.33984375,
+            "rss_delta_mb": 86.85546875,
+            "gpu_peak_mem_mb": null
+          },
+          "tf": {
+            "model": "tf",
+            "params": 97920,
+            "train_sec": 7.5179877281188965,
+            "eval_sec": 0.00962209701538086,
+            "total_sec": 7.527609825134277,
+            "rss_before_mb": 348.33984375,
+            "peak_rss_mb": 359.84765625,
+            "rss_delta_mb": 11.5078125,
+            "gpu_peak_mem_mb": null
+          }
+        }
+      },
+      "half_sup": {
+        "geom_held": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0040290088638195,
+          "emb_cos": 0.0699906051158905,
+          "n": 1241
+        },
+        "tf_held": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0040290088638195,
+          "emb_cos": 0.0642370954155922,
+          "n": 1241
+        },
+        "geom_seen": {
+          "acc_cos80": 0.977760127084988,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.2907069102462272,
+          "emb_cos": 0.9103078842163086,
+          "n": 1259
+        },
+        "tf_seen": {
+          "acc_cos80": 0.9872915011914217,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.1572676727561557,
+          "emb_cos": 0.9118673801422119,
+          "n": 1259
+        },
+        "best_case_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1241
+        },
+        "best_case_arm": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0040290088638195,
+          "emb_cos": 0.0699906051158905,
+          "n": 1241
+        },
+        "best_case_arm_who": "geom",
+        "time_space": {
+          "geom": {
+            "model": "geom",
+            "params": 98880,
+            "train_sec": 1.2388887405395508,
+            "eval_sec": 0.12503337860107422,
+            "total_sec": 1.363922119140625,
+            "rss_before_mb": 359.84765625,
+            "peak_rss_mb": 360.97265625,
+            "rss_delta_mb": 1.125,
+            "gpu_peak_mem_mb": null
+          },
+          "tf": {
+            "model": "tf",
+            "params": 97920,
+            "train_sec": 3.957289695739746,
+            "eval_sec": 0.12952017784118652,
+            "total_sec": 4.086809873580933,
+            "rss_before_mb": 360.97265625,
+            "peak_rss_mb": 362.34765625,
+            "rss_delta_mb": 1.375,
+            "gpu_peak_mem_mb": null
+          }
+        }
+      },
+      "half_icl": {
+        "k": 32,
+        "geom": {
+          "acc_cos80": 0.58984375,
+          "acc_cos50": 0.93359375,
+          "addr_acc": 0.2265625,
+          "emb_cos": 0.7992541193962097,
+          "n": 256
+        },
+        "tf": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.08194272220134735,
+          "n": 256
+        },
+        "geom_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": -0.013815045356750488,
+          "n": 256
+        },
+        "tf_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.06317876279354095,
+          "n": 256
+        },
+        "geom_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.00390625,
+          "emb_cos": 0.023097101598978043,
+          "n": 256
+        },
+        "tf_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.078403040766716,
+          "n": 256
+        },
+        "best_case_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 256,
+          "note": "oracle applies true W; gold y is W x so ceiling is 1.0"
+        },
+        "best_case_arm": {
+          "acc_cos80": 0.58984375,
+          "acc_cos50": 0.93359375,
+          "addr_acc": 0.2265625,
+          "emb_cos": 0.7992541193962097,
+          "n": 256
+        },
+        "best_case_arm_who": "geom_procrustes"
+      }
+    },
+    {
+      "assignment_rt": 1.0,
+      "params": {
+        "emb_middle": 98880,
+        "compose_tf": 97920,
+        "ratio_tf_over_middle": 0.9902912621359223
+      },
+      "n_held": 1243,
+      "n_seen": 1257,
+      "n_tr_half": 5071,
+      "best_case_oracle": {
+        "held": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1243
+        },
+        "seen": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1257
+        }
+      },
+      "chance": {
+        "held": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.002413515687851971,
+          "emb_cos": -0.0032137634698301554,
+          "n": 1243
+        }
+      },
+      "all_sup": {
+        "geom": {
+          "acc_cos80": 0.9493161705551086,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.2574416733708769,
+          "emb_cos": 0.8784639239311218,
+          "n": 1243
+        },
+        "tf": {
+          "acc_cos80": 0.9332260659694288,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.10458567980691874,
+          "emb_cos": 0.8663621544837952,
+          "n": 1243
+        },
+        "best_case_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1243
+        },
+        "best_case_arm": {
+          "acc_cos80": 0.9493161705551086,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.2574416733708769,
+          "emb_cos": 0.8784639239311218,
+          "n": 1243
+        },
+        "best_case_arm_who": "geom",
+        "time_space": {
+          "geom": {
+            "model": "geom",
+            "params": 98880,
+            "train_sec": 2.8581297397613525,
+            "eval_sec": 0.023405790328979492,
+            "total_sec": 2.881535530090332,
+            "rss_before_mb": 482.96875,
+            "peak_rss_mb": 482.96875,
+            "rss_delta_mb": 0.0,
+            "gpu_peak_mem_mb": null
+          },
+          "tf": {
+            "model": "tf",
+            "params": 97920,
+            "train_sec": 7.745042085647583,
+            "eval_sec": 0.01022958755493164,
+            "total_sec": 7.755271673202515,
+            "rss_before_mb": 482.96875,
+            "peak_rss_mb": 482.96875,
+            "rss_delta_mb": 0.0,
+            "gpu_peak_mem_mb": null
+          }
+        }
+      },
+      "half_sup": {
+        "geom_held": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.008849557522123894,
+          "emb_cos": 0.07555866241455078,
+          "n": 1243
+        },
+        "tf_held": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.002413515687851971,
+          "emb_cos": 0.07315748184919357,
+          "n": 1243
+        },
+        "geom_seen": {
+          "acc_cos80": 0.9864757358790772,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.2832140015910899,
+          "emb_cos": 0.9138336181640625,
+          "n": 1257
+        },
+        "tf_seen": {
+          "acc_cos80": 0.984884645982498,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.14558472553699284,
+          "emb_cos": 0.9003327488899231,
+          "n": 1257
+        },
+        "best_case_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1243
+        },
+        "best_case_arm": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.008849557522123894,
+          "emb_cos": 0.07555866241455078,
+          "n": 1243
+        },
+        "best_case_arm_who": "geom",
+        "time_space": {
+          "geom": {
+            "model": "geom",
+            "params": 98880,
+            "train_sec": 1.5040454864501953,
+            "eval_sec": 0.1250607967376709,
+            "total_sec": 1.6291062831878662,
+            "rss_before_mb": 482.96875,
+            "peak_rss_mb": 482.96875,
+            "rss_delta_mb": 0.0,
+            "gpu_peak_mem_mb": null
+          },
+          "tf": {
+            "model": "tf",
+            "params": 97920,
+            "train_sec": 3.9765803813934326,
+            "eval_sec": 0.015713214874267578,
+            "total_sec": 3.9922935962677,
+            "rss_before_mb": 482.96875,
+            "peak_rss_mb": 482.96875,
+            "rss_delta_mb": 0.0,
+            "gpu_peak_mem_mb": null
+          }
+        }
+      },
+      "half_icl": {
+        "k": 32,
+        "geom": {
+          "acc_cos80": 0.51953125,
+          "acc_cos50": 0.9296875,
+          "addr_acc": 0.1953125,
+          "emb_cos": 0.7799893021583557,
+          "n": 256
+        },
+        "tf": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.00390625,
+          "emb_cos": 0.07093682140111923,
+          "n": 256
+        },
+        "geom_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 6.417976692318916e-05,
+          "n": 256
+        },
+        "tf_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.06785747408866882,
+          "n": 256
+        },
+        "geom_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.023899070918560028,
+          "n": 256
+        },
+        "tf_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.0737396702170372,
+          "n": 256
+        },
+        "best_case_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 256,
+          "note": "oracle applies true W; gold y is W x so ceiling is 1.0"
+        },
+        "best_case_arm": {
+          "acc_cos80": 0.51953125,
+          "acc_cos50": 0.9296875,
+          "addr_acc": 0.1953125,
+          "emb_cos": 0.7799893021583557,
+          "n": 256
+        },
+        "best_case_arm_who": "geom_procrustes"
+      }
+    }
+  ]
+}

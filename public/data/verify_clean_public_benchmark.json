@@ -1,0 +1,78 @@
+{
+  "title": "Verify clean public benchmark",
+  "verdict": "VERIFIED",
+  "traps": {
+    "judgment_recompute_match": true,
+    "fair_geom_similar": true,
+    "fair_tf_similar": true,
+    "fair_budget_walks_recovers_published": true,
+    "fair_budget_no_improved_leak": true,
+    "leak_budget_flags_improved_leak": true,
+    "leak_bump_near_plus_017": true,
+    "public_beat_claim_false": true,
+    "continuity_true": true,
+    "old_plus017_not_claimed_as_beat": true,
+    "negative_controls_pass": true,
+    "time_space_recorded": true
+  },
+  "soft_fails": [],
+  "hard_fails": [],
+  "recompute": {
+    "fair_all_sup_geom_acc80": {
+      "status": "SIMILAR",
+      "delta": 0.0,
+      "now": 0.9412173117078524
+    },
+    "fair_all_sup_tf_acc80": {
+      "status": "SIMILAR",
+      "now": 0.9182649266188804
+    },
+    "walks_fair_all_held": {
+      "status": "SIMILAR",
+      "delta": 2.9802322387695312e-08,
+      "now": 0.872582197189331,
+      "published": 0.8725821673870087
+    },
+    "walks_leak_all_held": {
+      "status": "IMPROVED_LEAK",
+      "delta": 0.017191290855407715,
+      "now": 0.8897734582424164,
+      "published": 0.8725821673870087
+    }
+  },
+  "negative_controls": {
+    "base_cos": 0.5360193848609924,
+    "shuffle_cos": 0.0344952829182148,
+    "zero_cos": 0.0,
+    "wrong_map_cos": 0.12019390612840652,
+    "shuffle_dead": true,
+    "zero_dead": true,
+    "wrong_map_hurts": true
+  },
+  "time_space": {
+    "recorded": true,
+    "all_sup": {
+      "geom_params": 98880.0,
+      "tf_params": 97920.0,
+      "geom_train_sec": 3.1624337434768677,
+      "tf_train_sec": 7.63151490688324,
+      "geom_eval_sec": 0.014199018478393555,
+      "tf_eval_sec": 0.00992584228515625,
+      "geom_total_sec": 3.1766327619552612,
+      "tf_total_sec": 7.641440749168396,
+      "geom_peak_rss_mb": 415.654296875,
+      "tf_peak_rss_mb": 421.408203125,
+      "geom_gpu_peak_mem_mb": null,
+      "tf_gpu_peak_mem_mb": null,
+      "train_speedup_geom_over_tf": 2.439217286034802
+    },
+    "device": "cpu",
+    "encode_complexity_note": "Geom lattice encode/compose is O(C+S) factorized nearest-neighbor; ComposeTF attention is O(T^2 \u00b7 d) per layer (here T=1 for supervised x\u2192y)."
+  },
+  "public_beat_claim": false,
+  "continuity_with_published": true,
+  "protocol": "fair_budget_walks",
+  "improve_eps": 0.01,
+  "tol_similar": 0.05,
+  "reading": "VERIFIED means fair budget recovers published, leak budget still shows the old +0.017 trap, beat claim stays false, and time/space for geom vs TF was recorded under the same fair run."
+}
