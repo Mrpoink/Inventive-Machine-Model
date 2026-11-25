@@ -1,57 +1,68 @@
-# Slotform (CPA — Cluster Position Attention)
+# Inventive Machine Model
 
-Shared **cluster × slot** embeddings: \(e = \mu_c + \sigma_s\).  
-Research prototype with a small usable train/generate/spawn API.
+Controlled **idea geometry** for language: English surfaces wear a synthetic compose lattice, motion happens in idea space, and emit stays glued to that geometry.
 
-## Method roadmap
+\[
+x = \mu_c + \sigma_s + \varepsilon
+\quad\rightarrow\quad
+\hat y \approx W x
+\quad\rightarrow\quad
+\text{address / word}
+\]
 
-Full target architecture + build ladder: **[`METHOD.md`](METHOD.md)** (Steps 1–5 **PASS**; never-seen: **lattice PASS** ≈ Bayes; discrete CE/factorized/combo still FAIL invent).
+This is **not** a free-embedding Transformer and **not** GloVe-as-motion. Conventional / co-occurrence signals may **label drawers** only.
 
-## Fair TF benchmark (accuracy %)
+## Start here
 
-Matched-capacity EmbMiddle / Procrustes vs ComposeTF (no vocab embed) on open-English walks.
-Headline: **acc@cos≥0.8**. See `RESULTS_FAIR_TF_BENCHMARK.md` / `VERIFY_FAIR_TF_BENCHMARK.md`.
+| Doc | Why |
+|-----|-----|
+| [`docs/INDEX.md`](docs/INDEX.md) | Full documentation map |
+| [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md) | Verified state, holes, next priority |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the stack works |
+| [`docs/WORKING_WITH_ME.md`](docs/WORKING_WITH_ME.md) | How to work with the project owner |
+| [`docs/AGENT_HANDOFF.md`](docs/AGENT_HANDOFF.md) | Short checklist for a new local agent |
+| [`docs/EXPERIMENT_MAP.md`](docs/EXPERIMENT_MAP.md) | Experiments ↔ verify scripts |
+| [`MOTION_EMIT_HARD_EXAMPLE.md`](MOTION_EMIT_HARD_EXAMPLE.md) | Whiteboard numerical walkthrough |
+| [`TRANSFER_TO_GITHUB.md`](TRANSFER_TO_GITHUB.md) | Copy to personal private GitHub |
+| [`AUDIT.md`](AUDIT.md) | Older validity audit (defer on conflicts with early RESULTS) |
 
-```bash
-cd python
-python3 experiment_fair_tf_benchmark.py --n-seeds 2
-python3 verify_fair_tf_benchmark.py --n-seeds 2
-```
+## Current status (short)
 
-## Public few-shot (SST-2 / AG News)
+**Spine works** (compose → motion → mix emit; ablations die).  
+**Semantics clothing** can stack (WordNet+PMI hybrid / pair buckets).  
+**Not a general model yet** — push **constrained multi-step emit** next; then horizon; then less lexicon-heavy labeling; then real transfer.
 
-Compose → classifier head on named benchmarks vs matched ComposeTF.
-See `RESULTS_PUBLIC_FEWSHOT_CLASSIFY.md`.
+Latest suite: `GENERAL_PUSH_VERIFIED` — see `RESULTS_GENERAL_MODEL_PUSH.md`.
 
-```bash
-pip install -r python/requirements.txt
-cd python
-python3 experiment_public_fewshot_classify.py --n-seeds 2
-python3 verify_public_fewshot_classify.py --n-seeds 2
-python3 benchmark_time_space.py --n-seeds 2
-```
-
-## Validity (read this first)
-
-An independent audit found several overclaims. **Source of truth: [`AUDIT.md`](AUDIT.md).**
-
-| Area | Honest status |
-|------|----------------|
-| Residual shared-slot structure on synthetic additive data | **Plausible / MIXED** |
-| Hard LM with residual/hybrid vs continuous | **Close, MIXED** — not a clean “beats SOTA” win |
-| Never-seen answers as “invention” | **Not supported** — post-fix rerun `MIXED` 3/14; does not beat rotate/Bayes |
-| Unsupervised discovery of the geometry | **Not shown** |
-
-## Usable API (toy synthetic)
+## Setup
 
 ```bash
 pip install -r python/requirements.txt
+# optional NLP deps used by recent semantics / general push:
+pip install nltk datasets
+python3 -c "import nltk; nltk.download('wordnet'); nltk.download('omw-1.4')"
+```
+
+Data expected under `data/` (WikiText-2 raw, GloVe 6B 50d for labeler contrast). Word lists often via `/tmp/words_alpha.txt`.
+
+## Re-verify latest claims
+
+```bash
+cd python
+python3 verify_general_model_push.py --reuse   # or omit --reuse to rerun
+python3 verify_semantics_path_ab.py --reuse
+python3 verify_motion_emit_train.py --reuse
+```
+
+## Usable toy API (synthetic lattice)
+
+```bash
 cd python && python3 train_usable.py
 python3 -m slotform generate --start 0 --steps 8
 python3 -m slotform spawn-cluster
 ```
 
-## Web demo
+## Web demo (if present)
 
 ```bash
 npm install
@@ -62,22 +73,16 @@ npm run dev
 
 | Path | Role |
 |------|------|
-| `AUDIT.md` | Independent validity review + corrected claims |
-| `python/slotform/` | Lattice + structural LM package |
-| `python/experiment_*.py` | Benchmarks (regen after eval fixes before citing numbers) |
-| `PROBLEM_DYNAMICS.md` / `PHASE_DYNAMICS.md` | Geometric dynamics invent problem + \(g\) ablation protocol |
-| `PHASE_PHI_S0.md` | Contextual \(\Phi\) over frozen GloVe — Wiki S0-lift test |
-| `ENCODER_CONTRACT.md` | Encoder = translation only (E1–E5); not next-token |
-| `GEOMETRY_HUNT_LEDGER.md` | Exhaustive inventory, Mythbusters ladders, piece-wise goals |
-| `RESULTS_*.md` | Historical result writeups — defer to `AUDIT.md` on conflicts |
+| `docs/` | Status, architecture, working preferences, experiment map |
+| `python/geometry_tokenizer/` | Compose lattice tokenizer |
+| `python/slotform/` | Earlier CPA / structural LM package |
+| `python/experiment_*.py` | Research experiments |
+| `python/verify_*.py` | Adversarial / gate verification |
+| `public/data/*.json` | Machine-readable results |
+| `RESULTS_*.md` / `VERIFY_*.md` | Human writeups (prefer recent + CURRENT_STATUS) |
 
-### Dynamics ablation (GPU)
+## Naming
 
-```bash
-cd python
-python3 experiment_dynamics_ablation.py \
-  --max-vocab 1000 --n-seeds 2 --max-epochs 30 \
-  --n-det-seq 2000 --max-windows 3000 --fixed-cs 256,8
-```
-
-See `PHASE_DYNAMICS.md` for families, metrics, and sanity checks.
+Product / research name: **Inventive Machine Model**.  
+Suggested private GitHub repo: `Inventive-Machine-Model` (see `TRANSFER_TO_GITHUB.md`).  
+Legacy names in older docs: Slotform, CPA, GeometryTokenizer, controlled emb loops — same research line.
