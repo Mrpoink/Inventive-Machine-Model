@@ -1,0 +1,613 @@
+{
+  "title": "Emit A/B after lattice rebuild (x' vs x'+law id)",
+  "claim": "After law-bank rebuild, catalog-emit from x' recovers addr+registered word at T=1..4 under mix(gold y, middle \u0177); law-id side channel optional and must not bypass geometry; zero/shuffle/wrong-rebuild die.",
+  "device": "cuda",
+  "cuda_available": true,
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "synonym_stay",
+    "hypernym_move"
+  ],
+  "arms": {
+    "A": "catalog emit from rebuilt x' only (+ soft full-vocab word head)",
+    "B": "catalog emit from x' + law id k side channel (+ soft word head)"
+  },
+  "budget": {
+    "n_vocab": 10000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_per_law": 600,
+    "epochs_middle": 30,
+    "epochs_emit": 40,
+    "n_seeds": 2,
+    "words": "/tmp/words_alpha.txt"
+  },
+  "continuity_with_published": false,
+  "continuity_reason": "Reduced or mismatched budget vs open-walks published \u2014 do not claim public beat",
+  "public_beat_claim": false,
+  "pre_registered_gates": {
+    "A_t1_addr": {
+      "arm": "A",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "A_t2_addr": {
+      "arm": "A",
+      "metric": "t2_addr",
+      "op": ">=",
+      "thr": 0.85
+    },
+    "A_t3_addr": {
+      "arm": "A",
+      "metric": "t3_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "A_t4_addr": {
+      "arm": "A",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.75
+    },
+    "A_t1_word": {
+      "arm": "A",
+      "metric": "t1_word",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "A_t4_word": {
+      "arm": "A",
+      "metric": "t4_word",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "A_mix_yhat_addr": {
+      "arm": "A",
+      "metric": "mix_yhat_addr",
+      "op": ">=",
+      "thr": 0.45
+    },
+    "A_zero_addr": {
+      "arm": "A",
+      "metric": "zero_addr",
+      "op": "<=",
+      "thr": 0.08
+    },
+    "A_shuffle_addr": {
+      "arm": "A",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "A_wrong_rebuild_addr": {
+      "arm": "A",
+      "metric": "wrong_rebuild_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "B_t1_addr": {
+      "arm": "B",
+      "metric": "t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "B_t2_addr": {
+      "arm": "B",
+      "metric": "t2_addr",
+      "op": ">=",
+      "thr": 0.85
+    },
+    "B_t3_addr": {
+      "arm": "B",
+      "metric": "t3_addr",
+      "op": ">=",
+      "thr": 0.8
+    },
+    "B_t4_addr": {
+      "arm": "B",
+      "metric": "t4_addr",
+      "op": ">=",
+      "thr": 0.75
+    },
+    "B_t1_word": {
+      "arm": "B",
+      "metric": "t1_word",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "B_t4_word": {
+      "arm": "B",
+      "metric": "t4_word",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "B_mix_yhat_addr": {
+      "arm": "B",
+      "metric": "mix_yhat_addr",
+      "op": ">=",
+      "thr": 0.45
+    },
+    "B_zero_addr": {
+      "arm": "B",
+      "metric": "zero_addr",
+      "op": "<=",
+      "thr": 0.08
+    },
+    "B_shuffle_addr": {
+      "arm": "B",
+      "metric": "shuffle_addr",
+      "op": "<=",
+      "thr": 0.2
+    },
+    "B_wrong_rebuild_addr": {
+      "arm": "B",
+      "metric": "wrong_rebuild_addr",
+      "op": "<=",
+      "thr": 0.25
+    },
+    "B_zero_x_with_k_addr": {
+      "arm": "B",
+      "metric": "zero_x_with_k_addr",
+      "op": "<=",
+      "thr": 0.15
+    },
+    "B_wrong_rebuild_gold_k_addr": {
+      "arm": "B",
+      "metric": "wrong_rebuild_gold_k_addr",
+      "op": "<=",
+      "thr": 0.25
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "assignment_rt": 1.0,
+      "occupancy": 0.750244140625,
+      "n_registered_words": 3073,
+      "middle_cos": 0.8211593627929688,
+      "metrics": {
+        "A": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 368,
+          "t1_soft_word": 0.6847826086956522,
+          "t1_soft_word_n": 368,
+          "t1_encode_addr": 1.0,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 363,
+          "t2_soft_word": 0.6391184573002755,
+          "t2_soft_word_n": 363,
+          "t2_encode_addr": 1.0,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 357,
+          "t3_soft_word": 0.6302521008403361,
+          "t3_soft_word_n": 357,
+          "t3_encode_addr": 1.0,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 377,
+          "t4_soft_word": 0.623342175066313,
+          "t4_soft_word_n": 377,
+          "t4_encode_addr": 1.0,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.0078125,
+          "wrong_rebuild_addr": 0.0,
+          "mix_yhat_addr": 0.021484375,
+          "gold_rebuild_addr": 1.0,
+          "encode_gold_addr": 1.0
+        },
+        "B": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 364,
+          "t1_soft_word": 0.3598901098901099,
+          "t1_soft_word_n": 364,
+          "t1_encode_addr": 1.0,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 353,
+          "t2_soft_word": 0.3087818696883853,
+          "t2_soft_word_n": 353,
+          "t2_encode_addr": 1.0,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 369,
+          "t3_soft_word": 0.3035230352303523,
+          "t3_soft_word_n": 369,
+          "t3_encode_addr": 1.0,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 375,
+          "t4_soft_word": 0.28,
+          "t4_soft_word_n": 375,
+          "t4_encode_addr": 1.0,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.001953125,
+          "wrong_rebuild_addr": 0.0,
+          "mix_yhat_addr": 0.09765625,
+          "gold_rebuild_addr": 1.0,
+          "encode_gold_addr": 1.0,
+          "zero_x_with_k_addr": 0.0,
+          "wrong_rebuild_gold_k_addr": 0.0
+        },
+        "mu_sigma_frozen": true,
+        "B_minus_A_t4_addr": 0.0,
+        "B_minus_A_mix_yhat": 0.076171875
+      },
+      "example": {
+        "a_t": 1322,
+        "c_t": 82,
+        "s_t": 10,
+        "word_t": "bucket",
+        "law": "plus1",
+        "a_next": 1323,
+        "c_next": 82,
+        "s_next": 11,
+        "word_next": "banquet",
+        "pred_A": 1323,
+        "pred_B": 1323,
+        "word_pred_A": "banquet",
+        "word_pred_B": "banquet",
+        "x_head8": [
+          0.16810235381126404,
+          -0.17994709312915802,
+          0.12527848780155182,
+          -0.06245158612728119,
+          0.20178541541099548,
+          -0.11823143064975739,
+          -0.14944472908973694,
+          0.03206941485404968
+        ],
+        "y_head8": [
+          0.12783782184123993,
+          0.01512226089835167,
+          0.2896241843700409,
+          -0.3419724404811859,
+          0.08678560703992844,
+          -0.23357334733009338,
+          -0.23274123668670654,
+          0.0015476644039154053
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "assignment_rt": 1.0,
+      "occupancy": 0.750244140625,
+      "n_registered_words": 3073,
+      "middle_cos": 0.8246759176254272,
+      "metrics": {
+        "A": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 346,
+          "t1_soft_word": 0.6502890173410405,
+          "t1_soft_word_n": 346,
+          "t1_encode_addr": 1.0,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 359,
+          "t2_soft_word": 0.6601671309192201,
+          "t2_soft_word_n": 359,
+          "t2_encode_addr": 1.0,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 351,
+          "t3_soft_word": 0.6609686609686609,
+          "t3_soft_word_n": 351,
+          "t3_encode_addr": 1.0,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 383,
+          "t4_soft_word": 0.577023498694517,
+          "t4_soft_word_n": 383,
+          "t4_encode_addr": 1.0,
+          "zero_addr": 0.001953125,
+          "shuffle_addr": 0.00390625,
+          "wrong_rebuild_addr": 0.0,
+          "mix_yhat_addr": 0.015625,
+          "gold_rebuild_addr": 1.0,
+          "encode_gold_addr": 1.0
+        },
+        "B": {
+          "t1_addr": 1.0,
+          "t1_word": 1.0,
+          "t1_word_n": 343,
+          "t1_soft_word": 0.3236151603498542,
+          "t1_soft_word_n": 343,
+          "t1_encode_addr": 1.0,
+          "t2_addr": 1.0,
+          "t2_word": 1.0,
+          "t2_word_n": 361,
+          "t2_soft_word": 0.3268698060941828,
+          "t2_soft_word_n": 361,
+          "t2_encode_addr": 1.0,
+          "t3_addr": 1.0,
+          "t3_word": 1.0,
+          "t3_word_n": 371,
+          "t3_soft_word": 0.2857142857142857,
+          "t3_soft_word_n": 371,
+          "t3_encode_addr": 1.0,
+          "t4_addr": 1.0,
+          "t4_word": 1.0,
+          "t4_word_n": 366,
+          "t4_soft_word": 0.22131147540983606,
+          "t4_soft_word_n": 366,
+          "t4_encode_addr": 1.0,
+          "zero_addr": 0.0,
+          "shuffle_addr": 0.001953125,
+          "wrong_rebuild_addr": 0.0,
+          "mix_yhat_addr": 0.2109375,
+          "gold_rebuild_addr": 1.0,
+          "encode_gold_addr": 1.0,
+          "zero_x_with_k_addr": 0.0,
+          "wrong_rebuild_gold_k_addr": 0.0
+        },
+        "mu_sigma_frozen": true,
+        "B_minus_A_t4_addr": 0.0,
+        "B_minus_A_mix_yhat": 0.1953125
+      },
+      "example": {
+        "a_t": 2872,
+        "c_t": 179,
+        "s_t": 8,
+        "word_t": "attraction",
+        "law": "plus1",
+        "a_next": 2873,
+        "c_next": 179,
+        "s_next": 9,
+        "word_next": "academia",
+        "pred_A": 2873,
+        "pred_B": 2873,
+        "word_pred_A": "academia",
+        "word_pred_B": "academia",
+        "x_head8": [
+          -0.03187663108110428,
+          0.05956115573644638,
+          -0.23397725820541382,
+          -0.09012971073389053,
+          -0.022803734987974167,
+          -0.1260720193386078,
+          -0.09308742731809616,
+          0.05887665972113609
+        ],
+        "y_head8": [
+          0.007217323407530785,
+          0.049068380147218704,
+          -0.12085844576358795,
+          -0.13816678524017334,
+          0.011672081425786018,
+          0.01682087406516075,
+          -0.04204800724983215,
+          0.06889307498931885
+        ]
+      }
+    }
+  ],
+  "judgment": {
+    "verdict": "PARTIAL",
+    "gates": {
+      "A_t1_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "A_t2_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.85,
+        "pass": true
+      },
+      "A_t3_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.8,
+        "pass": true
+      },
+      "A_t4_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.75,
+        "pass": true
+      },
+      "A_t1_word": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.7,
+        "pass": true
+      },
+      "A_t4_word": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.5,
+        "pass": true
+      },
+      "A_mix_yhat_addr": {
+        "value": 0.0185546875,
+        "op": ">=",
+        "thr": 0.45,
+        "pass": false
+      },
+      "A_zero_addr": {
+        "value": 0.0009765625,
+        "op": "<=",
+        "thr": 0.08,
+        "pass": true
+      },
+      "A_shuffle_addr": {
+        "value": 0.005859375,
+        "op": "<=",
+        "thr": 0.2,
+        "pass": true
+      },
+      "A_wrong_rebuild_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": true
+      },
+      "B_t1_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "B_t2_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.85,
+        "pass": true
+      },
+      "B_t3_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.8,
+        "pass": true
+      },
+      "B_t4_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.75,
+        "pass": true
+      },
+      "B_t1_word": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.7,
+        "pass": true
+      },
+      "B_t4_word": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.5,
+        "pass": true
+      },
+      "B_mix_yhat_addr": {
+        "value": 0.154296875,
+        "op": ">=",
+        "thr": 0.45,
+        "pass": false
+      },
+      "B_zero_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.08,
+        "pass": true
+      },
+      "B_shuffle_addr": {
+        "value": 0.001953125,
+        "op": "<=",
+        "thr": 0.2,
+        "pass": true
+      },
+      "B_wrong_rebuild_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": true
+      },
+      "B_zero_x_with_k_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.15,
+        "pass": true
+      },
+      "B_wrong_rebuild_gold_k_addr": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.25,
+        "pass": true
+      },
+      "mu_sigma_frozen": {
+        "value": 1.0,
+        "op": "==",
+        "thr": 1.0,
+        "pass": true
+      }
+    },
+    "per_seed_all_pass": [
+      false,
+      false
+    ],
+    "mean": {
+      "A": {
+        "t1_addr": 1.0,
+        "t1_word": 1.0,
+        "t1_word_n": 357.0,
+        "t1_soft_word": 0.6675358130183464,
+        "t1_soft_word_n": 357.0,
+        "t1_encode_addr": 1.0,
+        "t2_addr": 1.0,
+        "t2_word": 1.0,
+        "t2_word_n": 361.0,
+        "t2_soft_word": 0.6496427941097478,
+        "t2_soft_word_n": 361.0,
+        "t2_encode_addr": 1.0,
+        "t3_addr": 1.0,
+        "t3_word": 1.0,
+        "t3_word_n": 354.0,
+        "t3_soft_word": 0.6456103809044985,
+        "t3_soft_word_n": 354.0,
+        "t3_encode_addr": 1.0,
+        "t4_addr": 1.0,
+        "t4_word": 1.0,
+        "t4_word_n": 380.0,
+        "t4_soft_word": 0.600182836880415,
+        "t4_soft_word_n": 380.0,
+        "t4_encode_addr": 1.0,
+        "zero_addr": 0.0009765625,
+        "shuffle_addr": 0.005859375,
+        "wrong_rebuild_addr": 0.0,
+        "mix_yhat_addr": 0.0185546875,
+        "gold_rebuild_addr": 1.0,
+        "encode_gold_addr": 1.0
+      },
+      "B": {
+        "t1_addr": 1.0,
+        "t1_word": 1.0,
+        "t1_word_n": 353.5,
+        "t1_soft_word": 0.34175263511998205,
+        "t1_soft_word_n": 353.5,
+        "t1_encode_addr": 1.0,
+        "t2_addr": 1.0,
+        "t2_word": 1.0,
+        "t2_word_n": 357.0,
+        "t2_soft_word": 0.31782583789128405,
+        "t2_soft_word_n": 357.0,
+        "t2_encode_addr": 1.0,
+        "t3_addr": 1.0,
+        "t3_word": 1.0,
+        "t3_word_n": 370.0,
+        "t3_soft_word": 0.294618660472319,
+        "t3_soft_word_n": 370.0,
+        "t3_encode_addr": 1.0,
+        "t4_addr": 1.0,
+        "t4_word": 1.0,
+        "t4_word_n": 370.5,
+        "t4_soft_word": 0.25065573770491806,
+        "t4_soft_word_n": 370.5,
+        "t4_encode_addr": 1.0,
+        "zero_addr": 0.0,
+        "shuffle_addr": 0.001953125,
+        "wrong_rebuild_addr": 0.0,
+        "mix_yhat_addr": 0.154296875,
+        "gold_rebuild_addr": 1.0,
+        "encode_gold_addr": 1.0,
+        "zero_x_with_k_addr": 0.0,
+        "wrong_rebuild_gold_k_addr": 0.0
+      },
+      "mu_sigma_frozen": true,
+      "B_minus_A_t4_addr": 0.0,
+      "B_minus_A_mix_yhat": 0.1357421875
+    },
+    "soft_fail_count": 2
+  },
+  "elapsed_seconds": 27.42
+}
