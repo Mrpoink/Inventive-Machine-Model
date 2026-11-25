@@ -1,0 +1,444 @@
+{
+  "title": "Hole campaign Step1 \u2014 open naming (5 mechanisms)",
+  "baseline": "gauge held soft/register = 0.0",
+  "device": "cuda",
+  "pre_registered_gates": {
+    "held_addr_acc": {
+      "metric": "held_addr_acc",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "held_register_hit": {
+      "metric": "held_register_hit",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "known_addr_acc": {
+      "metric": "known_addr_acc",
+      "op": ">=",
+      "thr": 0.7
+    },
+    "shuffle_trap_addr": {
+      "metric": "shuffle_trap_addr",
+      "op": "<=",
+      "thr": 0.15
+    },
+    "random_bind_trap": {
+      "metric": "random_bind_trap",
+      "op": "<=",
+      "thr": 0.15
+    },
+    "mu_sigma_frozen": {
+      "metric": "mu_sigma_frozen",
+      "op": "==",
+      "thr": 1.0
+    }
+  },
+  "mechanisms": [
+    "register_encode",
+    "contrastive",
+    "char_cs_head",
+    "icl_register",
+    "bigram_nn"
+  ],
+  "results": {
+    "register_encode": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "held_addr_acc": 0.010416666666666666,
+            "held_register_hit": 0.010416666666666666,
+            "known_addr_acc": 0.004772234273318872,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "held_addr_acc": 0.0,
+            "held_register_hit": 0.0,
+            "known_addr_acc": 0.006507592190889371,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "held_addr_acc": {
+            "value": 0.005208333333333333,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "held_register_hit": {
+            "value": 0.005208333333333333,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "known_addr_acc": {
+            "value": 0.005639913232104121,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": false
+          },
+          "shuffle_trap_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "random_bind_trap": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "held_addr_acc": 0.005208333333333333,
+          "held_register_hit": 0.005208333333333333,
+          "known_addr_acc": 0.005639913232104121,
+          "shuffle_trap_addr": 0.0,
+          "random_bind_trap": 0.0,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "contrastive": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "held_addr_acc": 0.006510416666666667,
+            "held_register_hit": 0.006510416666666667,
+            "known_addr_acc": 0.03383947939262473,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "held_addr_acc": 0.006510416666666667,
+            "held_register_hit": 0.006510416666666667,
+            "known_addr_acc": 0.03253796095444685,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "held_addr_acc": {
+            "value": 0.006510416666666667,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "held_register_hit": {
+            "value": 0.006510416666666667,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "known_addr_acc": {
+            "value": 0.03318872017353579,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": false
+          },
+          "shuffle_trap_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "random_bind_trap": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "held_addr_acc": 0.006510416666666667,
+          "held_register_hit": 0.006510416666666667,
+          "known_addr_acc": 0.03318872017353579,
+          "shuffle_trap_addr": 0.0,
+          "random_bind_trap": 0.0,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "char_cs_head": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "held_addr_acc": 0.00390625,
+            "held_register_hit": 0.00390625,
+            "known_addr_acc": 0.03557483731019523,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "held_addr_acc": 0.00390625,
+            "held_register_hit": 0.00390625,
+            "known_addr_acc": 0.025162689804772233,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "held_addr_acc": {
+            "value": 0.00390625,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "held_register_hit": {
+            "value": 0.00390625,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "known_addr_acc": {
+            "value": 0.030368763557483733,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": false
+          },
+          "shuffle_trap_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "random_bind_trap": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "held_addr_acc": 0.00390625,
+          "held_register_hit": 0.00390625,
+          "known_addr_acc": 0.030368763557483733,
+          "shuffle_trap_addr": 0.0,
+          "random_bind_trap": 0.0,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "icl_register": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "held_addr_acc": 0.0013020833333333333,
+            "held_register_hit": 0.0013020833333333333,
+            "known_addr_acc": 0.0,
+            "shuffle_trap_addr": 0.0013020833333333333,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "held_addr_acc": 0.0,
+            "held_register_hit": 0.0,
+            "known_addr_acc": 0.0004338394793926247,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0013020833333333333,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "held_addr_acc": {
+            "value": 0.0006510416666666666,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "held_register_hit": {
+            "value": 0.0006510416666666666,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "known_addr_acc": {
+            "value": 0.00021691973969631235,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": false
+          },
+          "shuffle_trap_addr": {
+            "value": 0.0006510416666666666,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "random_bind_trap": {
+            "value": 0.0006510416666666666,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "held_addr_acc": 0.0006510416666666666,
+          "held_register_hit": 0.0006510416666666666,
+          "known_addr_acc": 0.00021691973969631235,
+          "shuffle_trap_addr": 0.0006510416666666666,
+          "random_bind_trap": 0.0006510416666666666,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "bigram_nn": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "held_addr_acc": 0.0,
+            "held_register_hit": 0.0,
+            "known_addr_acc": 0.9982646420824295,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "held_addr_acc": 0.0,
+            "held_register_hit": 0.0,
+            "known_addr_acc": 0.9978308026030369,
+            "shuffle_trap_addr": 0.0,
+            "random_bind_trap": 0.0,
+            "mu_sigma_frozen": true,
+            "n_known": 2305,
+            "n_held": 768
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "held_addr_acc": {
+            "value": 0.0,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "held_register_hit": {
+            "value": 0.0,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "known_addr_acc": {
+            "value": 0.9980477223427332,
+            "op": ">=",
+            "thr": 0.7,
+            "pass": true
+          },
+          "shuffle_trap_addr": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "random_bind_trap": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "held_addr_acc": 0.0,
+          "held_register_hit": 0.0,
+          "known_addr_acc": 0.9980477223427332,
+          "shuffle_trap_addr": 0.0,
+          "random_bind_trap": 0.0,
+          "mu_sigma_frozen": true
+        }
+      }
+    }
+  },
+  "winner": null,
+  "winner_note": "NONE \u2014 no mechanism passed; reevaluate naming hole",
+  "elapsed_seconds": 20.59
+}

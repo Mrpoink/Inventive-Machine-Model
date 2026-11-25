@@ -1,0 +1,424 @@
+{
+  "title": "Hole campaign Step2 \u2014 query-only open k (5 mechanisms)",
+  "baseline": "gauge query-only k_acc\u22480.195",
+  "device": "cuda",
+  "pre_registered_gates": {
+    "query_k_acc": {
+      "metric": "query_k_acc",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "query_t1_path_addr": {
+      "metric": "query_t1_path_addr",
+      "op": ">=",
+      "thr": 0.5
+    },
+    "query_t4_path_addr": {
+      "metric": "query_t4_path_addr",
+      "op": ">=",
+      "thr": 0.4
+    },
+    "oracle_t1_addr": {
+      "metric": "oracle_t1_addr",
+      "op": ">=",
+      "thr": 0.9
+    },
+    "noise_x_k_acc": {
+      "metric": "noise_x_k_acc",
+      "op": "<=",
+      "thr": 0.35
+    },
+    "mu_sigma_frozen": {
+      "metric": "mu_sigma_frozen",
+      "op": "==",
+      "thr": 1.0
+    }
+  },
+  "mechanisms": [
+    "slot_mlp",
+    "energy_consistency",
+    "enumerate_snap",
+    "law_bank_attn",
+    "prior_plus1"
+  ],
+  "results": {
+    "slot_mlp": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "query_k_acc": 0.20392156862745098,
+            "query_t1_path_addr": 0.27450980392156865,
+            "query_t4_path_addr": 0.2607843137254902,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.18235294117647058,
+            "mu_sigma_frozen": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "query_k_acc": 0.19411764705882353,
+            "query_t1_path_addr": 0.2725490196078431,
+            "query_t4_path_addr": 0.26666666666666666,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.18627450980392157,
+            "mu_sigma_frozen": true
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "query_k_acc": {
+            "value": 0.19901960784313727,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t1_path_addr": {
+            "value": 0.2735294117647059,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t4_path_addr": {
+            "value": 0.26372549019607844,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "oracle_t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "noise_x_k_acc": {
+            "value": 0.1843137254901961,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "query_k_acc": 0.19901960784313727,
+          "query_t1_path_addr": 0.2735294117647059,
+          "query_t4_path_addr": 0.26372549019607844,
+          "oracle_t1_addr": 1.0,
+          "noise_x_k_acc": 0.1843137254901961,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "energy_consistency": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "query_k_acc": 0.20784313725490197,
+            "query_t1_path_addr": 0.33137254901960783,
+            "query_t4_path_addr": 0.48823529411764705,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.20588235294117646,
+            "mu_sigma_frozen": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "query_k_acc": 0.19411764705882353,
+            "query_t1_path_addr": 0.3352941176470588,
+            "query_t4_path_addr": 0.48627450980392156,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.1784313725490196,
+            "mu_sigma_frozen": true
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "query_k_acc": {
+            "value": 0.20098039215686275,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t1_path_addr": {
+            "value": 0.3333333333333333,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t4_path_addr": {
+            "value": 0.4872549019607843,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": true
+          },
+          "oracle_t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "noise_x_k_acc": {
+            "value": 0.19215686274509802,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "query_k_acc": 0.20098039215686275,
+          "query_t1_path_addr": 0.3333333333333333,
+          "query_t4_path_addr": 0.4872549019607843,
+          "oracle_t1_addr": 1.0,
+          "noise_x_k_acc": 0.19215686274509802,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "enumerate_snap": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "query_k_acc": 0.21568627450980393,
+            "query_t1_path_addr": 0.3333333333333333,
+            "query_t4_path_addr": 0.44509803921568625,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.20980392156862746,
+            "mu_sigma_frozen": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "query_k_acc": 0.17450980392156862,
+            "query_t1_path_addr": 0.296078431372549,
+            "query_t4_path_addr": 0.3941176470588235,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.19607843137254902,
+            "mu_sigma_frozen": true
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "query_k_acc": {
+            "value": 0.19509803921568628,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t1_path_addr": {
+            "value": 0.31470588235294117,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t4_path_addr": {
+            "value": 0.41960784313725485,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": true
+          },
+          "oracle_t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "noise_x_k_acc": {
+            "value": 0.20294117647058824,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "query_k_acc": 0.19509803921568628,
+          "query_t1_path_addr": 0.31470588235294117,
+          "query_t4_path_addr": 0.41960784313725485,
+          "oracle_t1_addr": 1.0,
+          "noise_x_k_acc": 0.20294117647058824,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "law_bank_attn": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "query_k_acc": 0.21764705882352942,
+            "query_t1_path_addr": 0.28431372549019607,
+            "query_t4_path_addr": 0.25882352941176473,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.1843137254901961,
+            "mu_sigma_frozen": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "query_k_acc": 0.19607843137254902,
+            "query_t1_path_addr": 0.25882352941176473,
+            "query_t4_path_addr": 0.2372549019607843,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.20980392156862746,
+            "mu_sigma_frozen": true
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "query_k_acc": {
+            "value": 0.2068627450980392,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t1_path_addr": {
+            "value": 0.2715686274509804,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t4_path_addr": {
+            "value": 0.24803921568627452,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "oracle_t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "noise_x_k_acc": {
+            "value": 0.1970588235294118,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "query_k_acc": 0.2068627450980392,
+          "query_t1_path_addr": 0.2715686274509804,
+          "query_t4_path_addr": 0.24803921568627452,
+          "oracle_t1_addr": 1.0,
+          "noise_x_k_acc": 0.1970588235294118,
+          "mu_sigma_frozen": true
+        }
+      }
+    },
+    "prior_plus1": {
+      "runs": [
+        {
+          "seed": 0,
+          "metrics": {
+            "query_k_acc": 0.2,
+            "query_t1_path_addr": 0.2,
+            "query_t4_path_addr": 0.2,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.2,
+            "mu_sigma_frozen": true
+          }
+        },
+        {
+          "seed": 1,
+          "metrics": {
+            "query_k_acc": 0.2,
+            "query_t1_path_addr": 0.2,
+            "query_t4_path_addr": 0.2,
+            "oracle_t1_addr": 1.0,
+            "noise_x_k_acc": 0.2,
+            "mu_sigma_frozen": true
+          }
+        }
+      ],
+      "judgment": {
+        "verdict": "FAIL",
+        "gates": {
+          "query_k_acc": {
+            "value": 0.2,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t1_path_addr": {
+            "value": 0.2,
+            "op": ">=",
+            "thr": 0.5,
+            "pass": false
+          },
+          "query_t4_path_addr": {
+            "value": 0.2,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": false
+          },
+          "oracle_t1_addr": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.9,
+            "pass": true
+          },
+          "noise_x_k_acc": {
+            "value": 0.2,
+            "op": "<=",
+            "thr": 0.35,
+            "pass": true
+          },
+          "mu_sigma_frozen": {
+            "value": 1.0,
+            "op": "==",
+            "thr": 1.0,
+            "pass": true
+          }
+        },
+        "mean": {
+          "query_k_acc": 0.2,
+          "query_t1_path_addr": 0.2,
+          "query_t4_path_addr": 0.2,
+          "oracle_t1_addr": 1.0,
+          "noise_x_k_acc": 0.2,
+          "mu_sigma_frozen": true
+        }
+      }
+    }
+  },
+  "winner": null,
+  "winner_note": "NONE \u2014 no mechanism passed",
+  "elapsed_seconds": 10.77
+}
