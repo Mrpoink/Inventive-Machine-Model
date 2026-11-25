@@ -1,0 +1,899 @@
+{
+  "protocol": "rails_off_open_tasks",
+  "world": {
+    "n_vocab": 20000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_walks": 8,
+    "n_train": 10000,
+    "n_test": 2500,
+    "epochs": 20,
+    "icl_epochs": 40,
+    "k_icl": 32,
+    "n_icl_eps": 256,
+    "n_icl_train_eps": 64
+  },
+  "epochs": 20,
+  "proxy_epochs": 12,
+  "n_seeds": 2,
+  "device": "cpu",
+  "gpu": {
+    "cuda_visible_devices": null,
+    "physical_gpu_index": null,
+    "gpu_name": null,
+    "torch_device": "cpu",
+    "hostname": "cursor"
+  },
+  "tasks": [
+    "coding",
+    "cot",
+    "fair_compose",
+    "long_context"
+  ],
+  "arms": {
+    "rails_on": "law+rebuild snap + Procrustes ICL + mode-bit oracle (is_open_k=false)",
+    "rails_off": "free EmbMiddle only",
+    "tf": "param-matched ComposeTF (no vocab embed)"
+  },
+  "fair_compose_runs": [
+    {
+      "seed": 0,
+      "rails_applicable": true,
+      "assignment_rt": 1.0,
+      "rails_off": {
+        "all_sup": {
+          "acc_cos80": 0.9242546333601934,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.2586623690572119,
+          "emb_cos": 0.8667618036270142,
+          "n": 1241
+        },
+        "time_space": {
+          "model": "rails_off",
+          "params": 98880,
+          "train_sec": 3.081465005874634,
+          "eval_sec": 0.019787311553955078,
+          "total_sec": 3.101252317428589,
+          "rss_before_mb": 257.2578125,
+          "peak_rss_mb": 344.67578125,
+          "rss_delta_mb": 87.41796875,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "rails_on": {
+        "all_sup_free": {
+          "acc_cos80": 0.9379532634971797,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.23851732473811443,
+          "emb_cos": 0.8673993945121765,
+          "n": 1241
+        },
+        "all_sup_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.024174053182917002,
+          "addr_acc": 0.23851732473811443,
+          "emb_cos": 0.34407514333724976,
+          "n": 1241
+        },
+        "half_icl": {
+          "acc_cos80": 0.66796875,
+          "acc_cos50": 0.9453125,
+          "addr_acc": 0.2890625,
+          "emb_cos": 0.8191623687744141,
+          "n": 256
+        },
+        "half_icl_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.015625,
+          "addr_acc": 0.2890625,
+          "emb_cos": 0.330623596906662,
+          "n": 256
+        },
+        "mode_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.6293311845286059,
+          "emb_cos": 0.984737753868103,
+          "n": 1241
+        },
+        "mode_oracle_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0443190975020145,
+          "addr_acc": 0.6293311845286059,
+          "emb_cos": 0.3877382278442383,
+          "n": 1241
+        },
+        "mode_noise": {
+          "acc_cos80": 0.11925866236905722,
+          "acc_cos50": 0.12409347300564061,
+          "addr_acc": 0.0854149879129734,
+          "emb_cos": 0.2838091254234314,
+          "n": 1241
+        },
+        "time_space_sup": {
+          "model": "rails_on_sup",
+          "params": 98880,
+          "train_sec": 2.2805709838867188,
+          "eval_sec": 0.04442620277404785,
+          "total_sec": 2.3249971866607666,
+          "rss_before_mb": 344.67578125,
+          "peak_rss_mb": 352.17578125,
+          "rss_delta_mb": 7.5,
+          "gpu_peak_mem_mb": null
+        },
+        "time_space_icl": {
+          "train_sec": 0.18274903297424316,
+          "params": 0
+        },
+        "time_space_mode_train_sec": 4.028900384902954,
+        "params_middle": 98880,
+        "params_mode": 98880,
+        "is_open_k_mode": false,
+        "note": "mode_oracle = walk-id one-hot stuffed; not open-k"
+      },
+      "tf": {
+        "all_sup": {
+          "acc_cos80": 0.9016921837228042,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.11039484286865431,
+          "emb_cos": 0.8527877330780029,
+          "n": 1241
+        },
+        "half_icl": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.00390625,
+          "emb_cos": 0.06828039884567261,
+          "n": 256
+        },
+        "time_space": {
+          "model": "tf",
+          "params": 97920,
+          "train_sec": 7.972046852111816,
+          "eval_sec": 0.027472734451293945,
+          "total_sec": 7.99951958656311,
+          "rss_before_mb": 357.59375,
+          "peak_rss_mb": 368.14453125,
+          "rss_delta_mb": 10.55078125,
+          "gpu_peak_mem_mb": null
+        },
+        "time_space_icl": {
+          "model": "tf_icl",
+          "params": 95936,
+          "train_sec": 4.063697814941406,
+          "eval_sec": 0.030436038970947266,
+          "total_sec": 4.0941338539123535,
+          "rss_before_mb": 368.14453125,
+          "peak_rss_mb": 459.02734375,
+          "rss_delta_mb": 90.8828125,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 97920,
+        "params_icl": 95936
+      },
+      "param_ratio_tf_over_off": 0.9902912621359223
+    },
+    {
+      "seed": 1,
+      "rails_applicable": true,
+      "assignment_rt": 1.0,
+      "rails_off": {
+        "all_sup": {
+          "acc_cos80": 0.9573612228479486,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.25583266291230894,
+          "emb_cos": 0.8789623975753784,
+          "n": 1243
+        },
+        "time_space": {
+          "model": "rails_off",
+          "params": 98880,
+          "train_sec": 2.428973913192749,
+          "eval_sec": 0.020747900009155273,
+          "total_sec": 2.4497218132019043,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "rails_on": {
+        "all_sup_free": {
+          "acc_cos80": 0.9493161705551086,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.24617860016090104,
+          "emb_cos": 0.8766952157020569,
+          "n": 1243
+        },
+        "all_sup_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.011263073209975865,
+          "addr_acc": 0.24617860016090104,
+          "emb_cos": 0.3354380130767822,
+          "n": 1243
+        },
+        "half_icl": {
+          "acc_cos80": 0.62890625,
+          "acc_cos50": 0.9375,
+          "addr_acc": 0.30859375,
+          "emb_cos": 0.8095386028289795,
+          "n": 256
+        },
+        "half_icl_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.01953125,
+          "addr_acc": 0.30859375,
+          "emb_cos": 0.3092057406902313,
+          "n": 256
+        },
+        "mode_oracle": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.6194690265486725,
+          "emb_cos": 0.9848040342330933,
+          "n": 1243
+        },
+        "mode_oracle_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.02413515687851971,
+          "addr_acc": 0.6194690265486725,
+          "emb_cos": 0.3803916573524475,
+          "n": 1243
+        },
+        "mode_noise": {
+          "acc_cos80": 0.10539018503620273,
+          "acc_cos50": 0.11021721641190668,
+          "addr_acc": 0.07079646017699115,
+          "emb_cos": 0.2812916040420532,
+          "n": 1243
+        },
+        "time_space_sup": {
+          "model": "rails_on_sup",
+          "params": 98880,
+          "train_sec": 2.4383037090301514,
+          "eval_sec": 0.051851749420166016,
+          "total_sec": 2.4901554584503174,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "time_space_icl": {
+          "train_sec": 0.19159936904907227,
+          "params": 0
+        },
+        "time_space_mode_train_sec": 4.233158349990845,
+        "params_middle": 98880,
+        "params_mode": 98880,
+        "is_open_k_mode": false,
+        "note": "mode_oracle = walk-id one-hot stuffed; not open-k"
+      },
+      "tf": {
+        "all_sup": {
+          "acc_cos80": 0.8889782783588094,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.10217216411906678,
+          "emb_cos": 0.8556345105171204,
+          "n": 1243
+        },
+        "half_icl": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.06711068749427795,
+          "n": 256
+        },
+        "time_space": {
+          "model": "tf",
+          "params": 97920,
+          "train_sec": 6.751825571060181,
+          "eval_sec": 0.019688129425048828,
+          "total_sec": 6.7715137004852295,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "time_space_icl": {
+          "model": "tf_icl",
+          "params": 95936,
+          "train_sec": 3.600139617919922,
+          "eval_sec": 0.03177762031555176,
+          "total_sec": 3.6319172382354736,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 97920,
+        "params_icl": 95936
+      },
+      "param_ratio_tf_over_off": 0.9902912621359223
+    }
+  ],
+  "long_context_runs": [
+    {
+      "T": 32,
+      "seed": 0,
+      "rails_applicable": true,
+      "rails_off": {
+        "score": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.37375,
+          "emb_cos": 0.9817407131195068,
+          "n": 800
+        },
+        "time_space": {
+          "model": "rails_off",
+          "params": 98880,
+          "train_sec": 2.124516248703003,
+          "eval_sec": 0.02866840362548828,
+          "total_sec": 2.153184652328491,
+          "rss_before_mb": 459.02734375,
+          "peak_rss_mb": 476.3125,
+          "rss_delta_mb": 17.28515625,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "rails_on": {
+        "free": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.36625,
+          "emb_cos": 0.9819886684417725,
+          "n": 800
+        },
+        "rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.01,
+          "addr_acc": 0.36625,
+          "emb_cos": 0.3220057785511017,
+          "n": 800
+        },
+        "icl": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.5475,
+          "emb_cos": 0.9711134433746338,
+          "n": 800
+        },
+        "icl_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0225,
+          "addr_acc": 0.5475,
+          "emb_cos": 0.370614230632782,
+          "n": 800
+        },
+        "time_space": {
+          "model": "rails_on",
+          "params": 98880,
+          "train_sec": 2.008894681930542,
+          "eval_sec": 0.0558619499206543,
+          "total_sec": 2.0647566318511963,
+          "rss_before_mb": 476.3125,
+          "peak_rss_mb": 507.5703125,
+          "rss_delta_mb": 31.2578125,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "tf": {
+        "score": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.5075,
+          "emb_cos": 0.9830865263938904,
+          "n": 800
+        },
+        "time_space": {
+          "model": "tf",
+          "params": 97920,
+          "train_sec": 11.227447032928467,
+          "eval_sec": 0.04823493957519531,
+          "total_sec": 11.275681972503662,
+          "rss_before_mb": 507.5703125,
+          "peak_rss_mb": 507.5703125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 97920
+      },
+      "param_ratio": 0.9902912621359223
+    },
+    {
+      "T": 32,
+      "seed": 1,
+      "rails_applicable": true,
+      "rails_off": {
+        "score": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.35375,
+          "emb_cos": 0.981618344783783,
+          "n": 800
+        },
+        "time_space": {
+          "model": "rails_off",
+          "params": 98880,
+          "train_sec": 2.1383252143859863,
+          "eval_sec": 0.0330662727355957,
+          "total_sec": 2.171391487121582,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "rails_on": {
+        "free": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.3675,
+          "emb_cos": 0.981691837310791,
+          "n": 800
+        },
+        "rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.00375,
+          "addr_acc": 0.3675,
+          "emb_cos": 0.3149902820587158,
+          "n": 800
+        },
+        "icl": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.56875,
+          "emb_cos": 0.9714776873588562,
+          "n": 800
+        },
+        "icl_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0125,
+          "addr_acc": 0.56875,
+          "emb_cos": 0.36349722743034363,
+          "n": 800
+        },
+        "time_space": {
+          "model": "rails_on",
+          "params": 98880,
+          "train_sec": 2.1345088481903076,
+          "eval_sec": 0.05298256874084473,
+          "total_sec": 2.1874914169311523,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "tf": {
+        "score": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.5,
+          "emb_cos": 0.9821884036064148,
+          "n": 800
+        },
+        "time_space": {
+          "model": "tf",
+          "params": 97920,
+          "train_sec": 11.431045532226562,
+          "eval_sec": 0.038153886795043945,
+          "total_sec": 11.469199419021606,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 97920
+      },
+      "param_ratio": 0.9902912621359223
+    }
+  ],
+  "coding_runs": [
+    {
+      "seed": 0,
+      "rails_applicable": false,
+      "note": "law+rebuild/ICL/mode do not supply bracket structure; rails_on and rails_off both = free GeomPoolClf (no fake rail).",
+      "bracket_valid": {
+        "rails_off_acc": 0.75,
+        "rails_on_acc": 0.75,
+        "tf_acc": 1.0,
+        "chance": 0.5,
+        "mode_oracle_banned": null,
+        "geom_time_space": {
+          "model": "geom",
+          "params": 99010,
+          "train_sec": 1.254779577255249,
+          "eval_sec": 0.004483461380004883,
+          "total_sec": 1.259263038635254,
+          "rss_before_mb": 507.5703125,
+          "peak_rss_mb": 507.5703125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "tf_time_space": {
+          "model": "tf",
+          "params": 91842,
+          "train_sec": 26.38972520828247,
+          "eval_sec": 0.13484597206115723,
+          "total_sec": 26.524571180343628,
+          "rss_before_mb": 507.5703125,
+          "peak_rss_mb": 636.73828125,
+          "rss_delta_mb": 129.16796875,
+          "gpu_peak_mem_mb": null
+        },
+        "params_geom": 99010,
+        "params_tf": 91842
+      },
+      "nest_depth": {
+        "rails_off_acc": 0.9825000166893005,
+        "rails_on_acc": 0.9825000166893005,
+        "tf_acc": 0.9975000023841858,
+        "chance": 0.49833333333333335,
+        "mode_oracle_banned": null,
+        "geom_time_space": {
+          "model": "geom",
+          "params": 99140,
+          "train_sec": 1.2292394638061523,
+          "eval_sec": 0.002488851547241211,
+          "total_sec": 1.2317283153533936,
+          "rss_before_mb": 636.73828125,
+          "peak_rss_mb": 636.73828125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "tf_time_space": {
+          "model": "tf",
+          "params": 91972,
+          "train_sec": 25.829213857650757,
+          "eval_sec": 0.12581205368041992,
+          "total_sec": 25.955025911331177,
+          "rss_before_mb": 636.73828125,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.13671875,
+          "gpu_peak_mem_mb": null
+        },
+        "params_geom": 99140,
+        "params_tf": 91972
+      }
+    },
+    {
+      "seed": 1,
+      "rails_applicable": false,
+      "note": "law+rebuild/ICL/mode do not supply bracket structure; rails_on and rails_off both = free GeomPoolClf (no fake rail).",
+      "bracket_valid": {
+        "rails_off_acc": 0.875,
+        "rails_on_acc": 0.875,
+        "tf_acc": 1.0,
+        "chance": 0.5,
+        "mode_oracle_banned": null,
+        "geom_time_space": {
+          "model": "geom",
+          "params": 99010,
+          "train_sec": 1.238252878189087,
+          "eval_sec": 0.00255584716796875,
+          "total_sec": 1.2408087253570557,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "tf_time_space": {
+          "model": "tf",
+          "params": 91842,
+          "train_sec": 25.03787922859192,
+          "eval_sec": 0.13582324981689453,
+          "total_sec": 25.173702478408813,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 638.17578125,
+          "rss_delta_mb": 1.30078125,
+          "gpu_peak_mem_mb": null
+        },
+        "params_geom": 99010,
+        "params_tf": 91842
+      },
+      "nest_depth": {
+        "rails_off_acc": 0.9816666841506958,
+        "rails_on_acc": 0.9816666841506958,
+        "tf_acc": 1.0,
+        "chance": 0.5016666666666667,
+        "mode_oracle_banned": null,
+        "geom_time_space": {
+          "model": "geom",
+          "params": 99140,
+          "train_sec": 1.1791646480560303,
+          "eval_sec": 0.0024967193603515625,
+          "total_sec": 1.1816613674163818,
+          "rss_before_mb": 638.17578125,
+          "peak_rss_mb": 638.17578125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "tf_time_space": {
+          "model": "tf",
+          "params": 91972,
+          "train_sec": 25.074021577835083,
+          "eval_sec": 0.11908125877380371,
+          "total_sec": 25.193102836608887,
+          "rss_before_mb": 638.17578125,
+          "peak_rss_mb": 638.17578125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params_geom": 99140,
+        "params_tf": 91972
+      }
+    }
+  ],
+  "cot_runs": [
+    {
+      "seed": 0,
+      "rails_applicable": true,
+      "rails_off": {
+        "direct": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.37333333333333335,
+          "emb_cos": 0.9993585348129272,
+          "n": 1500
+        },
+        "time_space": {
+          "model": "rails_off",
+          "params": 98880,
+          "train_sec": 0.9107620716094971,
+          "eval_sec": 0.022388219833374023,
+          "total_sec": 0.9331502914428711,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "rails_on": {
+        "chain_free": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.258,
+          "emb_cos": 0.9901028871536255,
+          "n": 1500
+        },
+        "chain_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.024666666666666667,
+          "addr_acc": 0.007333333333333333,
+          "emb_cos": 0.33296340703964233,
+          "n": 1500
+        },
+        "chain_rebuild_out": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.007333333333333333,
+          "emb_cos": 0.10250060260295868,
+          "n": 1500
+        },
+        "oracle_map": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1500
+        },
+        "oracle_map_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.024666666666666667,
+          "addr_acc": 1.0,
+          "emb_cos": 0.3812389373779297,
+          "n": 1500
+        },
+        "wrong_law_plus1x2": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0006666666666666666,
+          "emb_cos": 0.09014520049095154,
+          "n": 1500
+        },
+        "time_space": {
+          "model": "rails_on",
+          "params": 197760,
+          "train_sec": 1.83217191696167,
+          "eval_sec": 0.2150876522064209,
+          "total_sec": 2.047259569168091,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 197760
+      },
+      "tf": {
+        "direct": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.6206666666666667,
+          "emb_cos": 0.989754319190979,
+          "n": 1500
+        },
+        "time_space": {
+          "model": "tf",
+          "params": 97920,
+          "train_sec": 2.6644043922424316,
+          "eval_sec": 0.026019573211669922,
+          "total_sec": 2.6904239654541016,
+          "rss_before_mb": 636.875,
+          "peak_rss_mb": 636.875,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 97920
+      },
+      "param_ratio": 0.9902912621359223
+    },
+    {
+      "seed": 1,
+      "rails_applicable": true,
+      "rails_off": {
+        "direct": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.4186666666666667,
+          "emb_cos": 0.9993642568588257,
+          "n": 1500
+        },
+        "time_space": {
+          "model": "rails_off",
+          "params": 98880,
+          "train_sec": 0.8556697368621826,
+          "eval_sec": 0.021428823471069336,
+          "total_sec": 0.877098560333252,
+          "rss_before_mb": 638.17578125,
+          "peak_rss_mb": 638.17578125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 98880
+      },
+      "rails_on": {
+        "chain_free": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.24866666666666667,
+          "emb_cos": 0.9884788393974304,
+          "n": 1500
+        },
+        "chain_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.028,
+          "addr_acc": 0.008666666666666666,
+          "emb_cos": 0.3276769518852234,
+          "n": 1500
+        },
+        "chain_rebuild_out": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.008666666666666666,
+          "emb_cos": 0.0962776318192482,
+          "n": 1500
+        },
+        "oracle_map": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 1.0,
+          "emb_cos": 1.0,
+          "n": 1500
+        },
+        "oracle_map_rebuild": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.038,
+          "addr_acc": 1.0,
+          "emb_cos": 0.38031360507011414,
+          "n": 1500
+        },
+        "wrong_law_plus1x2": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0006666666666666666,
+          "addr_acc": 0.0,
+          "emb_cos": 0.06313108652830124,
+          "n": 1500
+        },
+        "time_space": {
+          "model": "rails_on",
+          "params": 197760,
+          "train_sec": 1.7681560516357422,
+          "eval_sec": 0.22109150886535645,
+          "total_sec": 1.9892475605010986,
+          "rss_before_mb": 638.17578125,
+          "peak_rss_mb": 638.17578125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 197760
+      },
+      "tf": {
+        "direct": {
+          "acc_cos80": 1.0,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.6253333333333333,
+          "emb_cos": 0.9903661012649536,
+          "n": 1500
+        },
+        "time_space": {
+          "model": "tf",
+          "params": 97920,
+          "train_sec": 2.5831151008605957,
+          "eval_sec": 0.02772355079650879,
+          "total_sec": 2.6108386516571045,
+          "rss_before_mb": 638.17578125,
+          "peak_rss_mb": 638.17578125,
+          "rss_delta_mb": 0.0,
+          "gpu_peak_mem_mb": null
+        },
+        "params": 97920
+      },
+      "param_ratio": 0.9902912621359223
+    }
+  ],
+  "summary": {
+    "fair_compose": {
+      "rails_off_all_sup": 0.940807928104071,
+      "rails_on_all_sup_free": 0.9436347170261441,
+      "rails_on_all_sup_rebuild": 0.0,
+      "rails_on_half_icl": 0.6484375,
+      "rails_on_mode_oracle": 1.0,
+      "rails_on_mode_noise": 0.11232442370262997,
+      "tf_all_sup": 0.8953352310408068,
+      "tf_half_icl": 0.0,
+      "param_ratio": 0.9902912621359223
+    },
+    "long_context": {
+      "rails_off": 1.0,
+      "rails_on_rebuild": 0.0,
+      "rails_on_icl": 1.0,
+      "tf": 1.0
+    },
+    "coding": {
+      "bracket_rails_off": 0.8125,
+      "bracket_tf": 1.0,
+      "nest_rails_off": 0.9820833504199982,
+      "nest_tf": 0.9987500011920929,
+      "rails_applicable": false
+    },
+    "cot": {
+      "rails_off_direct": 1.0,
+      "rails_on_chain_rebuild": 0.0,
+      "rails_on_oracle_map": 1.0,
+      "rails_on_wrong_law": 0.0,
+      "tf_direct": 1.0
+    },
+    "beats": {
+      "fair_compose_rails_off_beats_tf": true,
+      "fair_compose_icl_crutch_helps": true,
+      "icl_crutch_beats_tf_icl": true,
+      "mode_oracle_beats_free": true,
+      "mode_noise_hurts": true,
+      "lc_rails_off_vs_tf": 0.0,
+      "coding_bracket_tf_wins": true,
+      "cot_rails_off_vs_tf": 0.0,
+      "cot_wrong_law_dies": true
+    },
+    "rails_off_competes_with_tf": {
+      "fair_compose": true,
+      "long_context": true,
+      "coding_bracket": false,
+      "coding_nest": true,
+      "cot": true
+    },
+    "n_compete": 4,
+    "reading": "Free EmbMiddle (rails_off) competes with matched ComposeTF on 4/5 open-task meters without law+rebuild/ICL/mode. ICL Procrustes and mode-oracle are crutches (mode is_open_k=false). Coding bracket: rails do not apply; TF edge recorded, not a geom beat."
+  },
+  "public_beat_claim": false,
+  "honest_scope": "Lattice/compose proxies of TF task shapes \u2014 not HumanEval/GSM8K/long-doc QA. No public suite beat claimed.",
+  "wall_sec": 203.97992157936096
+}

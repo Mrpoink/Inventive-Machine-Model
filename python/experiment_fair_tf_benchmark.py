@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import resource
 import time
 from pathlib import Path
 
@@ -45,6 +46,48 @@ from experiment_open_english_walks_compare import (
 
 def count_params(m: nn.Module) -> int:
     return int(sum(p.numel() for p in m.parameters()))
+
+
+def peak_rss_mb() -> float:
+    # Linux: ru_maxrss is KB
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
+def gpu_mem_mb() -> float | None:
+    if not torch.cuda.is_available():
+        return None
+    return float(torch.cuda.max_memory_allocated() / (1024 * 1024))
+
+
+def profile_train_eval(
+    *,
+    name: str,
+    params: int,
+    train_fn,
+    eval_fn,
+) -> dict:
+    """Wall-clock train+eval and process peak RSS around one model arm."""
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+    rss0 = peak_rss_mb()
+    t0 = time.time()
+    train_fn()
+    train_s = time.time() - t0
+    t1 = time.time()
+    eval_fn()
+    eval_s = time.time() - t1
+    rss1 = peak_rss_mb()
+    return {
+        "model": name,
+        "params": int(params),
+        "train_sec": float(train_s),
+        "eval_sec": float(eval_s),
+        "total_sec": float(train_s + eval_s),
+        "rss_before_mb": float(rss0),
+        "peak_rss_mb": float(rss1),
+        "rss_delta_mb": float(max(0.0, rss1 - rss0)),
+        "gpu_peak_mem_mb": gpu_mem_mb(),
+    }
 
 
 class ComposeTF(nn.Module):
@@ -284,15 +327,41 @@ def run_seed(args, seed: int, device) -> dict:
     # ========== ARM all_sup ==========
     torch.manual_seed(seed + 17)
     m_all = EmbMiddle(args.d).to(device)
-    train_middle(m_all, x[tr], y[tr], args.epochs, seed, device)
-    pred = eval_middle_pred(m_all, x[te_held], device)
-    geom_all = score(tok, pred, y[te_held])
+    geom_all_holder: dict = {}
+
+    def _train_geom_all():
+        train_middle(m_all, x[tr], y[tr], args.epochs, seed, device)
+
+    def _eval_geom_all():
+        pred = eval_middle_pred(m_all, x[te_held], device)
+        geom_all_holder["score"] = score(tok, pred, y[te_held])
+
+    geom_all_ts = profile_train_eval(
+        name="geom",
+        params=count_params(m_all),
+        train_fn=_train_geom_all,
+        eval_fn=_eval_geom_all,
+    )
+    geom_all = geom_all_holder["score"]
 
     torch.manual_seed(seed + 18)
     tf_all = ComposeTF(args.d).to(device)
-    train_tf_supervised(tf_all, x[tr], y[tr], args.epochs, seed, device)
-    pred = eval_tf_supervised(tf_all, x[te_held], device)
-    tf_all_s = score(tok, pred, y[te_held])
+    tf_all_holder: dict = {}
+
+    def _train_tf_all():
+        train_tf_supervised(tf_all, x[tr], y[tr], args.epochs, seed, device)
+
+    def _eval_tf_all():
+        pred = eval_tf_supervised(tf_all, x[te_held], device)
+        tf_all_holder["score"] = score(tok, pred, y[te_held])
+
+    tf_all_ts = profile_train_eval(
+        name="tf",
+        params=count_params(tf_all),
+        train_fn=_train_tf_all,
+        eval_fn=_eval_tf_all,
+    )
+    tf_all_s = tf_all_holder["score"]
 
     out["all_sup"] = {
         "geom": geom_all,
@@ -300,24 +369,53 @@ def run_seed(args, seed: int, device) -> dict:
         "best_case_oracle": oracle_held,
         "best_case_arm": geom_all if geom_all["acc_cos80"] >= tf_all_s["acc_cos80"] else tf_all_s,
         "best_case_arm_who": "geom" if geom_all["acc_cos80"] >= tf_all_s["acc_cos80"] else "tf",
+        "time_space": {"geom": geom_all_ts, "tf": tf_all_ts},
     }
 
     # ========== ARM half_sup ==========
     torch.manual_seed(seed + 19)
     m_half = EmbMiddle(args.d).to(device)
-    train_middle(m_half, x[tr_half], y[tr_half], args.epochs, seed, device)
-    pred = eval_middle_pred(m_half, x[te_held], device)
-    geom_half = score(tok, pred, y[te_held])
-    pred_seen = eval_middle_pred(m_half, x[te_seen], device)
-    geom_half_seen = score(tok, pred_seen, y[te_seen])
+    geom_half_holder: dict = {}
+
+    def _train_geom_half():
+        train_middle(m_half, x[tr_half], y[tr_half], args.epochs, seed, device)
+
+    def _eval_geom_half():
+        pred = eval_middle_pred(m_half, x[te_held], device)
+        geom_half_holder["held"] = score(tok, pred, y[te_held])
+        pred_seen = eval_middle_pred(m_half, x[te_seen], device)
+        geom_half_holder["seen"] = score(tok, pred_seen, y[te_seen])
+
+    geom_half_ts = profile_train_eval(
+        name="geom",
+        params=count_params(m_half),
+        train_fn=_train_geom_half,
+        eval_fn=_eval_geom_half,
+    )
+    geom_half = geom_half_holder["held"]
+    geom_half_seen = geom_half_holder["seen"]
 
     torch.manual_seed(seed + 20)
     tf_half = ComposeTF(args.d).to(device)
-    train_tf_supervised(tf_half, x[tr_half], y[tr_half], args.epochs, seed, device)
-    pred = eval_tf_supervised(tf_half, x[te_held], device)
-    tf_half_s = score(tok, pred, y[te_held])
-    pred_seen = eval_tf_supervised(tf_half, x[te_seen], device)
-    tf_half_seen = score(tok, pred_seen, y[te_seen])
+    tf_half_holder: dict = {}
+
+    def _train_tf_half():
+        train_tf_supervised(tf_half, x[tr_half], y[tr_half], args.epochs, seed, device)
+
+    def _eval_tf_half():
+        pred = eval_tf_supervised(tf_half, x[te_held], device)
+        tf_half_holder["held"] = score(tok, pred, y[te_held])
+        pred_seen = eval_tf_supervised(tf_half, x[te_seen], device)
+        tf_half_holder["seen"] = score(tok, pred_seen, y[te_seen])
+
+    tf_half_ts = profile_train_eval(
+        name="tf",
+        params=count_params(tf_half),
+        train_fn=_train_tf_half,
+        eval_fn=_eval_tf_half,
+    )
+    tf_half_s = tf_half_holder["held"]
+    tf_half_seen = tf_half_holder["seen"]
 
     out["half_sup"] = {
         "geom_held": geom_half,
@@ -327,6 +425,7 @@ def run_seed(args, seed: int, device) -> dict:
         "best_case_oracle": oracle_held,
         "best_case_arm": geom_half if geom_half["acc_cos80"] >= tf_half_s["acc_cos80"] else tf_half_s,
         "best_case_arm_who": "geom" if geom_half["acc_cos80"] >= tf_half_s["acc_cos80"] else "tf",
+        "time_space": {"geom": geom_half_ts, "tf": tf_half_ts},
     }
 
     # ========== ARM half_icl ==========
@@ -444,8 +543,22 @@ def main():
         "--out",
         default=str(root / "public" / "data" / "experiment_fair_tf_benchmark.json"),
     )
+    ap.add_argument(
+        "--device",
+        default="auto",
+        choices=["auto", "cpu", "cuda"],
+        help="auto picks cuda:0 when CUDA is available (respects CUDA_VISIBLE_DEVICES)",
+    )
     args = ap.parse_args()
-    device = torch.device("cpu")
+    if args.device == "cpu":
+        device = torch.device("cpu")
+    elif args.device == "cuda":
+        if not torch.cuda.is_available():
+            raise SystemExit("--device cuda requested but CUDA is not available")
+        device = torch.device("cuda:0")
+    else:
+        device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    print(f"device={device}", flush=True)
     t0 = time.time()
     runs = [run_seed(args, s, device) for s in range(args.n_seeds)]
 
@@ -485,6 +598,57 @@ def main():
         "icl_tf_wrong_acc80": mean_path(runs, "half_icl.tf_wrong_walk.acc_cos80"),
     }
 
+    def mean_ts(arm: str, model: str, key: str) -> float:
+        return float(np.mean([r[arm]["time_space"][model][key] for r in runs]))
+
+    time_space = {
+        "device": "cuda" if torch.cuda.is_available() else "cpu",
+        "encode_complexity_note": (
+            "Geom lattice encode/compose is O(C+S) factorized nearest-neighbor; "
+            "ComposeTF attention is O(T^2 · d) per layer (here T=1 for supervised x→y)."
+        ),
+        "all_sup": {
+            "geom_params": mean_ts("all_sup", "geom", "params"),
+            "tf_params": mean_ts("all_sup", "tf", "params"),
+            "geom_train_sec": mean_ts("all_sup", "geom", "train_sec"),
+            "tf_train_sec": mean_ts("all_sup", "tf", "train_sec"),
+            "geom_eval_sec": mean_ts("all_sup", "geom", "eval_sec"),
+            "tf_eval_sec": mean_ts("all_sup", "tf", "eval_sec"),
+            "geom_total_sec": mean_ts("all_sup", "geom", "total_sec"),
+            "tf_total_sec": mean_ts("all_sup", "tf", "total_sec"),
+            "geom_peak_rss_mb": mean_ts("all_sup", "geom", "peak_rss_mb"),
+            "tf_peak_rss_mb": mean_ts("all_sup", "tf", "peak_rss_mb"),
+            "geom_gpu_peak_mem_mb": None
+            if runs[0]["all_sup"]["time_space"]["geom"]["gpu_peak_mem_mb"] is None
+            else mean_ts("all_sup", "geom", "gpu_peak_mem_mb"),
+            "tf_gpu_peak_mem_mb": None
+            if runs[0]["all_sup"]["time_space"]["tf"]["gpu_peak_mem_mb"] is None
+            else mean_ts("all_sup", "tf", "gpu_peak_mem_mb"),
+            "train_speedup_geom_over_tf": float(
+                np.mean(
+                    [
+                        r["all_sup"]["time_space"]["tf"]["train_sec"]
+                        / max(1e-9, r["all_sup"]["time_space"]["geom"]["train_sec"])
+                        for r in runs
+                    ]
+                )
+            ),
+        },
+        "half_sup": {
+            "geom_train_sec": mean_ts("half_sup", "geom", "train_sec"),
+            "tf_train_sec": mean_ts("half_sup", "tf", "train_sec"),
+            "geom_total_sec": mean_ts("half_sup", "geom", "total_sec"),
+            "tf_total_sec": mean_ts("half_sup", "tf", "total_sec"),
+            "geom_peak_rss_mb": mean_ts("half_sup", "geom", "peak_rss_mb"),
+            "tf_peak_rss_mb": mean_ts("half_sup", "tf", "peak_rss_mb"),
+        },
+        "rss_note": (
+            "Peak RSS is process cumulative max (Linux ru_maxrss); deltas are noisy when "
+            "models run sequentially in one process. Prefer wall-time and param counts."
+        ),
+    }
+    summary["time_space"] = time_space
+
     # Fairness / verifiability gates (not "we win" gates)
     checks = {
         "params_matched": abs(summary["param_ratio"] - 1.0) <= 0.05,
@@ -496,17 +660,23 @@ def main():
         "icl_noise_hurts_geom": summary["icl_geom_noise_acc80"] <= summary["icl_geom_acc80"] - 0.15,
         "icl_wrong_hurts_geom": summary["icl_geom_wrong_acc80"] <= summary["icl_geom_acc80"] - 0.15,
         "comparable_protocol": True,  # same world/splits/metrics by construction
+        "time_space_recorded": (
+            time_space["all_sup"]["geom_total_sec"] > 0
+            and time_space["all_sup"]["tf_total_sec"] > 0
+        ),
     }
     verd = {
         "overall": "FAIR_TF_BENCHMARK_OK" if all(checks.values()) else "FAIR_TF_BENCHMARK_PROTOCOL_FAIL",
         "protocol_ok": all(checks.values()),
         "summary": summary,
+        "time_space": time_space,
         "checks": checks,
         "reading": (
             "Matched-capacity ComposeTF (no vocab embed) vs EmbMiddle / Procrustes on the same "
             "open-English walk world. Headline = acc@cos≥0.8 (%). addr_acc kept as strict NN "
             "secondary (harsh on continuous Wx). best_case_oracle = true W. best_case_arm = "
-            "better of geom vs tf under arm rules."
+            "better of geom vs tf under arm rules. time_space records wall train+eval, params, "
+            "peak RSS / GPU mem under the same fair budget."
         ),
         "n_seeds": args.n_seeds,
         "elapsed": time.time() - t0,
