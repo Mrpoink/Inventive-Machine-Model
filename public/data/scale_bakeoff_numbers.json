@@ -1,0 +1,285 @@
+{
+  "protocol": "fair_budget_world_scale_capacity",
+  "host": "BigDaddysUbuntuMachine",
+  "words_20k_md5": "c0190594b2a3a30a89bd0367b0892e0e",
+  "words_note": "Required python/data/words_20k.txt \u2192 /tmp/words_20k.txt for published occupancy",
+  "world": {
+    "n_vocab": 20000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "n_walks": 8,
+    "n_train": 10000,
+    "n_test": 2500,
+    "epochs": 20,
+    "n_seeds": 2,
+    "k_icl": 32,
+    "n_icl_eps": 256,
+    "icl_epochs": 40,
+    "n_icl_train_eps": 64
+  },
+  "gpu_placement": {
+    "light": {
+      "physical_gpu_index": 1,
+      "gpu_name": "NVIDIA GeForce RTX 3060",
+      "cuda_visible_devices": "1",
+      "points": [
+        "tiny",
+        "fair"
+      ],
+      "note": "display/desktop headroom"
+    },
+    "heavy": {
+      "physical_gpu_index": 0,
+      "gpu_name": "NVIDIA GeForce RTX 5070",
+      "cuda_visible_devices": "0",
+      "points": [
+        "mid",
+        "large"
+      ]
+    }
+  },
+  "overall_quality": "CLEAN_CONTINUITY",
+  "continuity_with_published": true,
+  "public_beat_claim": false,
+  "fair_side_by_side": {
+    "all_sup_geom_acc80": {
+      "published": 0.9412173117078524,
+      "gpu_now": 0.9412173117078524,
+      "cpu_now": 0.9412173117078524,
+      "cpu_status": "SIMILAR",
+      "cpu_delta": 0.0,
+      "gpu_status": "SIMILAR",
+      "gpu_delta": 0.0
+    },
+    "all_sup_tf_acc80": {
+      "published": 0.9182649266188804,
+      "gpu_now": 0.9053811740590174,
+      "cpu_now": 0.9182649266188804,
+      "cpu_status": "SIMILAR",
+      "cpu_delta": 0.0,
+      "gpu_status": "SIMILAR",
+      "gpu_delta": -0.01288375255986296
+    },
+    "half_sup_geom_acc80": {
+      "published": 0.0,
+      "gpu_now": 0.0,
+      "cpu_now": 0.0,
+      "cpu_status": "SIMILAR",
+      "cpu_delta": 0.0,
+      "gpu_status": "SIMILAR",
+      "gpu_delta": 0.0
+    },
+    "half_icl_geom_acc80": {
+      "published": 0.5546875,
+      "gpu_now": 0.560546875,
+      "cpu_now": 0.560546875,
+      "cpu_status": "SIMILAR",
+      "cpu_delta": 0.005859375,
+      "gpu_status": "SIMILAR",
+      "gpu_delta": 0.005859375
+    },
+    "half_icl_tf_acc80": {
+      "published": 0.0,
+      "gpu_now": 0.0,
+      "cpu_now": 0.0,
+      "cpu_status": "SIMILAR",
+      "cpu_delta": 0.0,
+      "gpu_status": "SIMILAR",
+      "gpu_delta": 0.0
+    }
+  },
+  "cpu_continuity_summary": {
+    "all_geom_acc80": 0.9412173117078524,
+    "all_tf_acc80": 0.9182649266188804,
+    "half_geom_acc80": 0.0,
+    "half_tf_acc80": 0.0,
+    "icl_geom_acc80": 0.560546875,
+    "icl_tf_acc80": 0.0,
+    "protocol_ok": true
+  },
+  "leak_trap": {
+    "published_all_held_cos": 0.872582197189331,
+    "leak_12k25ep_all_held_cos": 0.8897734582424164,
+    "leak_delta": 0.017191290855407715,
+    "status": "IMPROVED_LEAK",
+    "public_beat_claim": false,
+    "note": "12k/25ep walks bump is harness/headline mismatch \u2014 refused as beat"
+  },
+  "scaling_table": [
+    {
+      "point": "tiny",
+      "tier": "light",
+      "gpu": {
+        "physical_gpu_index": 1,
+        "gpu_name": "NVIDIA GeForce RTX 3060",
+        "cuda_visible_devices": "1"
+      },
+      "config": {
+        "d": 32,
+        "geom_hidden": 128,
+        "tf_layers": 2,
+        "tf_heads": 4,
+        "tf_ff": 80
+      },
+      "params_geom": 24864.0,
+      "params_tf": 24352.0,
+      "param_ratio": 0.9794079794079794,
+      "all_sup": {
+        "geom_acc80": 0.8969220430107527,
+        "tf_acc80": 0.6533736559139784,
+        "geom_cos": 0.870404839515686,
+        "tf_cos": 0.8157067000865936,
+        "geom_train_sec": 3.1580491065979004,
+        "tf_train_sec": 7.291192889213562,
+        "geom_eval_sec": 0.0007953643798828125,
+        "tf_eval_sec": 0.02633535861968994,
+        "geom_total_sec": 3.158844470977783,
+        "tf_total_sec": 7.317528247833252,
+        "geom_gpu_peak_mem_mb": 8.83349609375,
+        "tf_gpu_peak_mem_mb": 9.575439453125,
+        "geom_peak_rss_mb": 1364.365234375,
+        "tf_peak_rss_mb": 1444.37890625,
+        "train_speedup_geom_over_tf": 2.3087648871515523
+      },
+      "half_sup": null,
+      "half_icl": null,
+      "full_quality": false,
+      "n_seeds": 2
+    },
+    {
+      "point": "fair",
+      "tier": "light",
+      "gpu": {
+        "physical_gpu_index": 1,
+        "gpu_name": "NVIDIA GeForce RTX 3060",
+        "cuda_visible_devices": "1"
+      },
+      "config": {
+        "d": 64,
+        "geom_hidden": 256,
+        "tf_layers": 2,
+        "tf_heads": 4,
+        "tf_ff": 192
+      },
+      "params_geom": 98880.0,
+      "params_tf": 97920.0,
+      "param_ratio": 0.9902912621359223,
+      "all_sup": {
+        "geom_acc80": 0.9412173117078524,
+        "tf_acc80": 0.9053811740590174,
+        "geom_cos": 0.8725821673870087,
+        "tf_cos": 0.8600624799728394,
+        "geom_train_sec": 3.306597590446472,
+        "tf_train_sec": 8.211081504821777,
+        "geom_eval_sec": 0.0005830526351928711,
+        "tf_eval_sec": 0.0016453266143798828,
+        "geom_total_sec": 3.307180643081665,
+        "tf_total_sec": 8.212726831436157,
+        "geom_gpu_peak_mem_mb": 11.353515625,
+        "tf_gpu_peak_mem_mb": 12.906005859375,
+        "geom_peak_rss_mb": 1492.193359375,
+        "tf_peak_rss_mb": 1494.630859375,
+        "train_speedup_geom_over_tf": 2.4832418461035286
+      },
+      "half_sup": {
+        "geom_acc80": 0.0,
+        "tf_acc80": 0.0
+      },
+      "half_icl": {
+        "geom_acc80": 0.560546875,
+        "tf_acc80": 0.0,
+        "geom_cos": 0.789532870054245,
+        "tf_cos": 0.073816679418087
+      },
+      "full_quality": true,
+      "n_seeds": 2
+    },
+    {
+      "point": "mid",
+      "tier": "heavy",
+      "gpu": {
+        "physical_gpu_index": 0,
+        "gpu_name": "NVIDIA GeForce RTX 5070",
+        "cuda_visible_devices": "0"
+      },
+      "config": {
+        "d": 128,
+        "geom_hidden": 512,
+        "tf_layers": 2,
+        "tf_heads": 8,
+        "tf_ff": 416
+      },
+      "params_geom": 394368.0,
+      "params_tf": 392512.0,
+      "param_ratio": 0.9952937358000649,
+      "all_sup": {
+        "geom_acc80": 0.9602447885173915,
+        "tf_acc80": 1.0,
+        "geom_cos": 0.9135143756866455,
+        "tf_cos": 0.9697120785713196,
+        "geom_train_sec": 3.6738635301589966,
+        "tf_train_sec": 7.258129000663757,
+        "geom_eval_sec": 0.0009101629257202148,
+        "tf_eval_sec": 0.014636993408203125,
+        "geom_total_sec": 3.674773693084717,
+        "tf_total_sec": 7.2727659940719604,
+        "geom_gpu_peak_mem_mb": 39.0771484375,
+        "tf_gpu_peak_mem_mb": 42.6259765625,
+        "geom_peak_rss_mb": 1673.6328125,
+        "tf_peak_rss_mb": 1772.169921875,
+        "train_speedup_geom_over_tf": 1.9756120337844019
+      },
+      "half_sup": null,
+      "half_icl": null,
+      "full_quality": false,
+      "n_seeds": 2
+    },
+    {
+      "point": "large",
+      "tier": "heavy",
+      "gpu": {
+        "physical_gpu_index": 0,
+        "gpu_name": "NVIDIA GeForce RTX 5070",
+        "cuda_visible_devices": "0"
+      },
+      "config": {
+        "d": 256,
+        "geom_hidden": 1024,
+        "tf_layers": 2,
+        "tf_heads": 8,
+        "tf_ff": 864
+      },
+      "params_geom": 1575168.0,
+      "params_tf": 1571520.0,
+      "param_ratio": 0.9976840565577767,
+      "all_sup": {
+        "geom_acc80": 1.0,
+        "tf_acc80": 0.9987713011043663,
+        "geom_cos": 0.9751818180084229,
+        "tf_cos": 0.9712445735931396,
+        "geom_train_sec": 5.041316509246826,
+        "tf_train_sec": 14.158681988716125,
+        "geom_eval_sec": 0.001100778579711914,
+        "tf_eval_sec": 0.0025446414947509766,
+        "geom_total_sec": 5.042417287826538,
+        "tf_total_sec": 14.161226630210876,
+        "geom_gpu_peak_mem_mb": 57.6533203125,
+        "tf_gpu_peak_mem_mb": 69.203125,
+        "geom_peak_rss_mb": 1848.20703125,
+        "tf_peak_rss_mb": 1853.08203125,
+        "train_speedup_geom_over_tf": 2.808528677528211
+      },
+      "half_sup": null,
+      "half_icl": null,
+      "full_quality": false,
+      "n_seeds": 2
+    }
+  ],
+  "reading": "Capacity ladder on fixed fair-budget walk world. Geom EmbMiddle vs param-matched ComposeTF. Light points on RTX 3060 (GPU1); heavy on RTX 5070 (GPU0). Geom keeps ~2\u20132.8\u00d7 train wall-time advantage; peak GPU mem stays <<1GB. At mid/large TF can match/beat geom acc@0.8 under matched params; geom still cheaper wall+mem. No public beat; walks 12k/25ep leak refused.",
+  "artifacts": {
+    "light_json": "public/data/experiment_scale_bakeoff_light.json",
+    "heavy_json": "public/data/experiment_scale_bakeoff_heavy.json",
+    "cpu_continuity_json": "public/data/experiment_scale_bakeoff_fair_cpu_continuity.json",
+    "script": "python/experiment_scale_bakeoff.py"
+  }
+}

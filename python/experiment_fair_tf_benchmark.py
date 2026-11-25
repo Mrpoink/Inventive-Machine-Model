@@ -543,8 +543,22 @@ def main():
         "--out",
         default=str(root / "public" / "data" / "experiment_fair_tf_benchmark.json"),
     )
+    ap.add_argument(
+        "--device",
+        default="auto",
+        choices=["auto", "cpu", "cuda"],
+        help="auto picks cuda:0 when CUDA is available (respects CUDA_VISIBLE_DEVICES)",
+    )
     args = ap.parse_args()
-    device = torch.device("cpu")
+    if args.device == "cpu":
+        device = torch.device("cpu")
+    elif args.device == "cuda":
+        if not torch.cuda.is_available():
+            raise SystemExit("--device cuda requested but CUDA is not available")
+        device = torch.device("cuda:0")
+    else:
+        device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    print(f"device={device}", flush=True)
     t0 = time.time()
     runs = [run_seed(args, s, device) for s in range(args.n_seeds)]
 
