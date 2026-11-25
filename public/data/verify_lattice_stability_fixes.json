@@ -1,0 +1,202 @@
+{
+  "title": "Verify lattice stability fixes (IMM-39)",
+  "verdict": "VERIFIED",
+  "recompute": {
+    "match": true,
+    "overall": "VERIFIED",
+    "gates": {
+      "not_drop_rails": {
+        "arm": "meta",
+        "metric": "not_drop_rails",
+        "op": "==",
+        "thr": true,
+        "value": true,
+        "pass": true
+      },
+      "mode_bits_banned_open_arms": {
+        "arm": "meta",
+        "metric": "mode_bits_banned",
+        "op": "==",
+        "thr": true,
+        "value": true,
+        "pass": true
+      },
+      "mu_sigma_frozen": {
+        "arm": "meta",
+        "metric": "mu_sigma_frozen",
+        "op": "==",
+        "thr": true,
+        "value": true,
+        "pass": true
+      },
+      "public_beat_claim_false": {
+        "arm": "meta",
+        "metric": "public_beat_claim",
+        "op": "==",
+        "thr": false,
+        "value": false,
+        "pass": true
+      },
+      "baseline_k_acc": {
+        "arm": "baseline_rails",
+        "metric": "k_acc",
+        "op": ">=",
+        "thr": 0.8,
+        "value": 0.8583984375,
+        "pass": true
+      },
+      "baseline_t1_addr": {
+        "arm": "baseline_rails",
+        "metric": "t1_addr",
+        "op": ">=",
+        "thr": 0.8,
+        "value": 0.8974609375,
+        "pass": true
+      },
+      "baseline_t4_addr": {
+        "arm": "baseline_rails",
+        "metric": "t4_addr",
+        "op": ">=",
+        "thr": 0.7,
+        "value": 0.912109375,
+        "pass": true
+      },
+      "treatment_k_acc": {
+        "arm": "stability_fixes",
+        "metric": "k_acc",
+        "op": ">=",
+        "thr": 0.8,
+        "value": 0.962890625,
+        "pass": true
+      },
+      "treatment_t1_addr": {
+        "arm": "stability_fixes",
+        "metric": "t1_addr",
+        "op": ">=",
+        "thr": 0.8,
+        "value": 0.978515625,
+        "pass": true
+      },
+      "treatment_t4_addr": {
+        "arm": "stability_fixes",
+        "metric": "t4_addr",
+        "op": ">=",
+        "thr": 0.7,
+        "value": 0.9833984375,
+        "pass": true
+      },
+      "baseline_zero_k_acc": {
+        "arm": "baseline_rails",
+        "metric": "zero_k_acc",
+        "op": "<=",
+        "thr": 0.35,
+        "value": 0.20703125,
+        "pass": true
+      },
+      "baseline_shuffle_k_acc": {
+        "arm": "baseline_rails",
+        "metric": "shuffle_k_acc",
+        "op": "<=",
+        "thr": 0.35,
+        "value": 0.208984375,
+        "pass": true
+      },
+      "treatment_zero_k_acc": {
+        "arm": "stability_fixes",
+        "metric": "zero_k_acc",
+        "op": "<=",
+        "thr": 0.35,
+        "value": 0.20703125,
+        "pass": true
+      },
+      "treatment_shuffle_k_acc": {
+        "arm": "stability_fixes",
+        "metric": "shuffle_k_acc",
+        "op": "<=",
+        "thr": 0.35,
+        "value": 0.19140625,
+        "pass": true
+      },
+      "treatment_nested_middle_cos": {
+        "arm": "stability_fixes",
+        "metric": "nested_middle_cos",
+        "op": ">=",
+        "thr": 0.7,
+        "value": 0.7562876343727112,
+        "pass": true
+      },
+      "stability_improves": {
+        "arm": "meta",
+        "metric": "stability_improves",
+        "op": "==",
+        "thr": true,
+        "value": true,
+        "pass": true
+      }
+    },
+    "comparison": {
+      "delta_t4_addr": 0.0712890625,
+      "delta_residual_frac": 2.0866285264492035,
+      "treatment_nested_middle_cos": 0.7562876343727112,
+      "baseline_nested_middle_cos": 0.2913474887609482,
+      "delta_emit_yhat_addr": 0.1865234375,
+      "wins": [
+        "t4_addr",
+        "residual_frac",
+        "nested_middle_cos",
+        "emit_yhat_addr"
+      ],
+      "n_wins": 4,
+      "stability_improves": true
+    }
+  },
+  "traps": {
+    "checks": {
+      "baseline_zero_chance": true,
+      "baseline_shuffle_chance": true,
+      "treatment_zero_chance": true,
+      "treatment_shuffle_chance": true,
+      "not_drop_rails_baseline": 1.0,
+      "not_drop_rails_treatment": 1.0,
+      "treatment_has_structure": true,
+      "treatment_has_damping": true,
+      "treatment_has_emit_mix": true,
+      "baseline_no_damping": true,
+      "baseline_no_structure": true,
+      "public_beat_claim_false": true,
+      "mode_bits_banned": true
+    },
+    "fails": [],
+    "pass": true
+  },
+  "fresh": {
+    "seed": 7,
+    "baseline_t4": 0.876953125,
+    "treatment_t4": 0.970703125,
+    "baseline_residual_frac": 2.313103199005127,
+    "treatment_residual_frac": 0.2716481685638428,
+    "baseline_nested": 0.31291690468788147,
+    "treatment_nested": 0.7487564086914062,
+    "comparison": {
+      "delta_t4_addr": 0.09375,
+      "delta_residual_frac": 2.041455030441284,
+      "treatment_nested_middle_cos": 0.7487564086914062,
+      "baseline_nested_middle_cos": 0.31291690468788147,
+      "delta_emit_yhat_addr": 0.197265625,
+      "wins": [
+        "t4_addr",
+        "residual_frac",
+        "nested_middle_cos",
+        "emit_yhat_addr"
+      ],
+      "n_wins": 4,
+      "stability_improves": true
+    },
+    "stability_improves": true,
+    "rails_ok": true
+  },
+  "soft_fails": [],
+  "public_beat_claim": false,
+  "not_drop_rails": true,
+  "reading": "Recompute match; traps hold; fresh seed still improves lattice stability without dropping rails."
+}
