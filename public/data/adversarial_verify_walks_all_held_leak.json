@@ -1,0 +1,122 @@
+{
+  "title": "Adversarial verify walks all_held +0.017 leak",
+  "verdict": "LEAK",
+  "cause": "Published walks all_held bit-matches fair TF geom emb_cos; 12k/25ep rerun stably ~+0.017 while fair-budget (10k/20ep) recovers published \u2014 comparison leak/artifact, not a real beat.",
+  "public_beat_claim": false,
+  "attack1_recompute_deltas": {
+    "comparisons": [
+      {
+        "metric": "fair_all_sup_geom_acc80",
+        "published": 0.9412173117078524,
+        "now": 0.9412173117078524,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_all_sup_tf_acc80",
+        "published": 0.9182649266188804,
+        "now": 0.9182649266188804,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_half_sup_geom_acc80",
+        "published": 0.0,
+        "now": 0.0,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_half_icl_geom_acc80",
+        "published": 0.5546875,
+        "now": 0.5546875,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "fair_half_icl_tf_acc80",
+        "published": 0.0,
+        "now": 0.0,
+        "delta": 0.0,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "walks_all_held_cos",
+        "published": 0.8725821673870087,
+        "now": 0.8897734582424164,
+        "delta": 0.0172,
+        "status": "IMPROVED_LEAK?"
+      },
+      {
+        "metric": "walks_half_held_cos",
+        "published": 0.06415608711540699,
+        "now": 0.06275369599461555,
+        "delta": -0.0014,
+        "status": "SIMILAR"
+      },
+      {
+        "metric": "walks_half_icl_held_cos",
+        "published": 0.7965584993362427,
+        "now": 0.7956781387329102,
+        "delta": -0.0009,
+        "status": "SIMILAR"
+      }
+    ],
+    "only_improved_leak_metrics": [
+      "walks_all_held_cos"
+    ],
+    "only_walks_all_held_flagged": true,
+    "walks_all_held_delta": 0.0172,
+    "improve_eps": 0.01
+  },
+  "attack2_fresh_published_budget": {
+    "fresh_all_held": 0.8897734582424164,
+    "prior_public_rerun_all_held": 0.8897734582424164,
+    "published_all_held": 0.8725821673870087,
+    "delta_vs_published": 0.0172,
+    "matches_prior_rerun": true,
+    "bump_reproduces": true
+  },
+  "attack3_ablations": {
+    "fair_budget_10k_20ep_all_held": 0.8725821673870087,
+    "fair_budget_delta_vs_published": 0.0,
+    "fair_budget_recovers_published": true,
+    "seed01_mean_all_held": 0.8897734582424164,
+    "seed23_mean_all_held": 0.8946842551231384,
+    "seed23_still_above_published": true,
+    "reduced_vocab_8k_all_held": 0.897405594587326,
+    "no_words20k_all_held": 0.9192312061786652,
+    "no_words20k_delta_vs_fresh_pub_budget": 0.0295,
+    "scrambled_wordlist_all_held": 0.9115766882896423,
+    "shuffle_dead_from_fresh": 0.06671662256121635,
+    "shuffle_dead_collapsed": true
+  },
+  "attack4_code_path": {
+    "fair_published_all_geom_emb_cos": [
+      0.8667004108428955,
+      0.8784639239311218
+    ],
+    "walks_published_all_held_cos": [
+      0.8667004108428955,
+      0.8784639239311218
+    ],
+    "fair_emb_cos_bitmatch_walks_held": true,
+    "note": "Published walks all_held per-seed floats are bit-identical to fair TF all_sup.geom.emb_cos, despite documented walks budget (12k/25ep) vs fair (10k/20ep). Suggests published walks headline was shared with / derived from the fair geom arm, or an older aligned run.",
+    "walks_code_still_defaults": {
+      "n_train": 12000,
+      "n_test": 3000,
+      "epochs": 25,
+      "words": "/tmp/words_alpha.txt",
+      "words_20k_preferred_if_present": true
+    }
+  },
+  "attack5_birth": {
+    "birth_recomputed_verdict": "VERIFIED",
+    "fresh_seed": 3,
+    "fresh_birth_ok": true,
+    "fresh_spawned_cab_used": 1.0,
+    "fresh_free": 0.0,
+    "independent_of_walks_bump": true
+  },
+  "elapsed_seconds": 768.17
+}

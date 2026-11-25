@@ -19,7 +19,7 @@
 
 | Metric | Published | Now | Δ | Status |
 |--------|----------:|----:|--:|:------:|
-| all held cos | 0.8726 | **0.8898** | **+0.017** | **IMPROVED_LEAK?** |
+| all held cos | 0.8726 | **0.8898** | **+0.017** | **LEAK** (confirmed) |
 | half held cos | 0.0642 | 0.0628 | −0.001 | SIMILAR |
 | half+ICL held | 0.7966 | 0.7957 | −0.001 | SIMILAR |
 
@@ -28,7 +28,7 @@
 **Birth verdict: `VERIFIED`** (fresh seed also passes). Spawned cab used=1.0; churn=0; free=0; legal birth≈0.008.
 
 ## Reading
-Fair TF bit-matches published. Walks `all_held_cos` rose ~0.017 under continuity → flagged leak, not a win. Birth invent gates pass on the public tokenizer budget. Overall **PARTIAL**; no beat claim.
+Fair TF bit-matches published. Walks `all_held_cos` rose ~0.017 under continuity → **LEAK** (published headline bit-matched fair geom emb_cos; fair budget recovers it — see `RESULTS_ADVERSARIAL_WALKS_LEAK.md`). Birth invent gates pass on the public tokenizer budget. Overall **PARTIAL**; no beat claim.
 
 ## Artifacts
 - `public/data/experiment_public_law_bank_nplus1.json`
