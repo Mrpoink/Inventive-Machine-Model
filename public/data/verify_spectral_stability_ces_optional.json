@@ -1,0 +1,84 @@
+{
+  "title": "Verify spectral stability + CES-optional",
+  "verify": "VERIFIED",
+  "hard_fails": [],
+  "elapsed_sec": 1.4163920879364014,
+  "fresh_seed": 7,
+  "fresh_overall": "PASS",
+  "fresh": {
+    "spectral": {
+      "verdict": "PASS",
+      "max_opnorm_unit_beta02": 1.0000000000000016,
+      "min_opnorm_unit_beta_gt2": 1.4999999999992493,
+      "min_opnorm_nonunit": 12.601888717792491,
+      "gates": {
+        "unit_beta02_le_1": {
+          "value": 1.0000000000000016,
+          "thr": 1.000001,
+          "pass": true
+        },
+        "beta_gt2_gt_1": {
+          "value": 1.4999999999992493,
+          "thr": 1.0,
+          "pass": true
+        },
+        "nonunit_gt_1": {
+          "value": 12.601888717792491,
+          "thr": 1.0,
+          "pass": true
+        }
+      }
+    },
+    "unseen": {
+      "verdict": "PASS",
+      "stable_t4_path_cos": 0.9804542586745232,
+      "stable_t4_addr": 0.9375,
+      "unstable_beta_t4_path_cos": -0.041762199140862384,
+      "unstable_key_t4_path_cos": 0.044426976560996,
+      "gates": {
+        "t4_path_cos": {
+          "value": 0.9804542586745232,
+          "thr": 0.85,
+          "pass": true
+        },
+        "t4_addr": {
+          "value": 0.9375,
+          "thr": 0.75,
+          "pass": true
+        },
+        "beats_beta_gt2": {
+          "value": 1.0222164578153856,
+          "thr": 0.15,
+          "pass": true
+        },
+        "beats_nonunit_keys": {
+          "value": 0.9360272821135271,
+          "thr": 0.15,
+          "pass": true
+        }
+      }
+    },
+    "ces_optional": {
+      "verdict": "PASS",
+      "known_ces_t1_addr": 0.98828125,
+      "unseen_ces_no_law_id_addr": 0.0,
+      "gates": {
+        "known_ces_optional_works": {
+          "value": 0.98828125,
+          "thr": 0.9,
+          "pass": true
+        },
+        "unseen_ces_without_law_weak": {
+          "value": 0.0,
+          "thr": 0.35,
+          "pass": true
+        }
+      },
+      "reading": "CES stabilizes known discrete laws optionally; without law-id it does not control unseen rollouts \u2014 spectral fused path carries unseen drift."
+    },
+    "cold_addr": 0.0
+  },
+  "experiment_overall": "PASS",
+  "public_beat_claim": false,
+  "is_general_model": false
+}

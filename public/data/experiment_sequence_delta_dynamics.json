@@ -1,0 +1,522 @@
+{
+  "title": "Sequence Delta dynamics gate (three upgrades)",
+  "imm_issue": "IMM-47",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "mode_bits_not_open_k": true,
+  "elapsed_seconds": 1.32,
+  "n_seeds": 2,
+  "n_seq_per_seed": 24,
+  "verdict": "PASS",
+  "levers": {
+    "per_token_sequence_dynamics": {
+      "verdict": "PASS",
+      "gates": {
+        "state_tracking": {
+          "value": 0.9194013598411205,
+          "op": ">=",
+          "thr": 0.8,
+          "pass": true
+        },
+        "nest_depth": {
+          "value": 0.9697916666666668,
+          "op": ">=",
+          "thr": 0.85,
+          "pass": true
+        },
+        "beats_hebbian_online_margin": {
+          "value": 0.27393947603329594,
+          "op": ">=",
+          "thr": 0.1,
+          "pass": true
+        },
+        "uses_no_sixteen_pass_loop": {
+          "value": 1.0,
+          "op": "==",
+          "thr": 1.0,
+          "pass": true
+        },
+        "nest_competitive_vs_hebbian": {
+          "value": 0.06250000000000011,
+          "op": ">=",
+          "thr": -0.02,
+          "pass": true
+        }
+      },
+      "best_mech": "seq_delta_dyn_beta01",
+      "hebb_ref": "hebbian_online_dynamic",
+      "vals": {
+        "state_tracking": 0.9194013598411205,
+        "nest_depth": 0.9697916666666668,
+        "beats_hebbian_online_margin": 0.27393947603329594,
+        "uses_no_sixteen_pass_loop": 1.0
+      }
+    },
+    "beta_unlock_0_2": {
+      "verdict": "PASS",
+      "gates": {
+        "beta02_minus_beta01_polarity": {
+          "value": 0.7604166666666666,
+          "op": ">=",
+          "thr": 0.25,
+          "pass": true
+        },
+        "beta02_polarity": {
+          "value": 0.9270833333333333,
+          "op": ">=",
+          "thr": 0.9,
+          "pass": true
+        },
+        "used_beta_gt_1": {
+          "value": 2.0,
+          "op": ">",
+          "thr": 1.0,
+          "pass": true
+        }
+      },
+      "vals": {
+        "beta02_minus_beta01_polarity": 0.7604166666666666,
+        "beta02_polarity": 0.9270833333333333,
+        "beta02_bracket_valid": 1.0,
+        "beta01_polarity": 0.16666666666666666,
+        "beta01_state": 0.3961384532769105,
+        "beta02_state": 0.4090854845641672,
+        "beta02_max_beta": 2.0
+      }
+    },
+    "dynamic_motion_keys": {
+      "verdict": "PASS",
+      "gates": {
+        "dyn_minus_static_state": {
+          "value": 0.52326290656421,
+          "op": ">=",
+          "thr": 0.15,
+          "pass": true
+        },
+        "dyn_minus_static_nest": {
+          "value": 0.3031250000000001,
+          "op": ">=",
+          "thr": 0.1,
+          "pass": true
+        },
+        "dyn_state_tracking": {
+          "value": 0.9194013598411205,
+          "op": ">=",
+          "thr": 0.8,
+          "pass": true
+        }
+      },
+      "vals": {
+        "dyn_minus_static_state": 0.52326290656421,
+        "dyn_minus_static_nest": 0.3031250000000001,
+        "dyn_state_tracking": 0.9194013598411205,
+        "dyn_nest_depth": 0.9697916666666668,
+        "static_state": 0.3961384532769105,
+        "static_nest": 0.6666666666666667
+      }
+    }
+  },
+  "lever_verdicts": {
+    "per_token_sequence_dynamics": "PASS",
+    "beta_unlock_0_2": "PASS",
+    "dynamic_motion_keys": "PASS"
+  },
+  "mechanisms_mean": {
+    "hebbian_online_static": {
+      "nest_depth": 0.39895833333333336,
+      "state_tracking": 0.33107849401569,
+      "bracket_valid": 0.5272970085470086,
+      "polarity": 0.16666666666666669,
+      "max_beta": 0.0,
+      "mean_beta": 0.0,
+      "uses_sixteen_pass": false,
+      "key_mode": "static_char",
+      "beta_regime": "beta01",
+      "update": "hebbian"
+    },
+    "hebbian_online_dynamic": {
+      "nest_depth": 0.9072916666666667,
+      "state_tracking": 0.6454618838078245,
+      "bracket_valid": 0.7567004176379177,
+      "polarity": 0.28125,
+      "max_beta": 0.0,
+      "mean_beta": 0.0,
+      "uses_sixteen_pass": false,
+      "key_mode": "dynamic_depth",
+      "beta_regime": "beta01",
+      "update": "hebbian"
+    },
+    "seq_delta_static_beta01": {
+      "nest_depth": 0.6666666666666667,
+      "state_tracking": 0.3961384532769105,
+      "bracket_valid": 1.0,
+      "polarity": 0.16666666666666666,
+      "max_beta": 1.0,
+      "mean_beta": 0.893385817536761,
+      "uses_sixteen_pass": false,
+      "key_mode": "static_char",
+      "beta_regime": "beta01",
+      "update": "delta"
+    },
+    "seq_delta_static_beta02": {
+      "nest_depth": 0.665625,
+      "state_tracking": 0.4090854845641672,
+      "bracket_valid": 1.0,
+      "polarity": 0.9270833333333333,
+      "max_beta": 2.0,
+      "mean_beta": 1.0377603950324077,
+      "uses_sixteen_pass": false,
+      "key_mode": "static_char",
+      "beta_regime": "beta02",
+      "update": "delta"
+    },
+    "seq_delta_dyn_beta01": {
+      "nest_depth": 0.9697916666666668,
+      "state_tracking": 0.9194013598411205,
+      "bracket_valid": 0.9438236531986531,
+      "polarity": 0.08333333333333333,
+      "max_beta": 1.0,
+      "mean_beta": 0.9078265365617961,
+      "uses_sixteen_pass": false,
+      "key_mode": "dynamic_depth",
+      "beta_regime": "beta01",
+      "update": "delta"
+    },
+    "seq_delta_dyn_beta02": {
+      "nest_depth": 0.9609374999999999,
+      "state_tracking": 0.9067276152418192,
+      "bracket_valid": 0.9494439588189587,
+      "polarity": 1.0,
+      "max_beta": 2.0,
+      "mean_beta": 1.037906632442796,
+      "uses_sixteen_pass": false,
+      "key_mode": "dynamic_depth",
+      "beta_regime": "beta02",
+      "update": "delta"
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "mechanisms": {
+        "hebbian_online_static": {
+          "nest_depth": 0.4166666666666667,
+          "state_tracking": 0.3348451947471062,
+          "bracket_valid": 0.5504807692307693,
+          "polarity": 0.1875,
+          "max_beta": 0.0,
+          "mean_beta": 0.0,
+          "mean_updates_per_seq": 52.625,
+          "uses_sixteen_pass": false,
+          "key_mode": "static_char",
+          "beta_regime": "beta01",
+          "update": "hebbian"
+        },
+        "hebbian_online_dynamic": {
+          "nest_depth": 0.9031250000000001,
+          "state_tracking": 0.638146648694029,
+          "bracket_valid": 0.7509793447293447,
+          "polarity": 0.2916666666666667,
+          "max_beta": 0.0,
+          "mean_beta": 0.0,
+          "mean_updates_per_seq": 53.125,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "hebbian"
+        },
+        "seq_delta_static_beta01": {
+          "nest_depth": 0.6697916666666668,
+          "state_tracking": 0.3876508731272111,
+          "bracket_valid": 1.0,
+          "polarity": 0.16666666666666666,
+          "max_beta": 1.0,
+          "mean_beta": 0.8932079167338602,
+          "mean_updates_per_seq": 52.791666666666664,
+          "uses_sixteen_pass": false,
+          "key_mode": "static_char",
+          "beta_regime": "beta01",
+          "update": "delta"
+        },
+        "seq_delta_static_beta02": {
+          "nest_depth": 0.665625,
+          "state_tracking": 0.3981132729824524,
+          "bracket_valid": 1.0,
+          "polarity": 0.9375,
+          "max_beta": 2.0,
+          "mean_beta": 1.0377727443765181,
+          "mean_updates_per_seq": 52.958333333333336,
+          "uses_sixteen_pass": false,
+          "key_mode": "static_char",
+          "beta_regime": "beta02",
+          "update": "delta"
+        },
+        "seq_delta_dyn_beta01": {
+          "nest_depth": 0.9729166666666668,
+          "state_tracking": 0.9257808212069892,
+          "bracket_valid": 0.9680555555555556,
+          "polarity": 0.08333333333333333,
+          "max_beta": 1.0,
+          "mean_beta": 0.9073601826196168,
+          "mean_updates_per_seq": 53.375,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "delta"
+        },
+        "seq_delta_dyn_beta02": {
+          "nest_depth": 0.9718749999999999,
+          "state_tracking": 0.9246986589018754,
+          "bracket_valid": 0.9676913364413364,
+          "polarity": 1.0,
+          "max_beta": 2.0,
+          "mean_beta": 1.0378926338045835,
+          "mean_updates_per_seq": 52.791666666666664,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta02",
+          "update": "delta"
+        }
+      },
+      "honesty": {
+        "held_with_observe_bind": 1.0,
+        "held_without_observe_bind": 0.0,
+        "coords_only_orthography": 0.0625,
+        "hebbian_held_with": 1.0,
+        "mu_sigma_frozen": true,
+        "prior_hebbian_without": 0.0,
+        "prior_hebbian_coords": 0.0625
+      }
+    },
+    {
+      "seed": 1,
+      "mechanisms": {
+        "hebbian_online_static": {
+          "nest_depth": 0.38125000000000003,
+          "state_tracking": 0.3273117932842738,
+          "bracket_valid": 0.504113247863248,
+          "polarity": 0.14583333333333334,
+          "max_beta": 0.0,
+          "mean_beta": 0.0,
+          "mean_updates_per_seq": 52.791666666666664,
+          "uses_sixteen_pass": false,
+          "key_mode": "static_char",
+          "beta_regime": "beta01",
+          "update": "hebbian"
+        },
+        "hebbian_online_dynamic": {
+          "nest_depth": 0.9114583333333334,
+          "state_tracking": 0.6527771189216202,
+          "bracket_valid": 0.7624214905464907,
+          "polarity": 0.2708333333333333,
+          "max_beta": 0.0,
+          "mean_beta": 0.0,
+          "mean_updates_per_seq": 53.0,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "hebbian"
+        },
+        "seq_delta_static_beta01": {
+          "nest_depth": 0.6635416666666667,
+          "state_tracking": 0.4046260334266099,
+          "bracket_valid": 1.0,
+          "polarity": 0.16666666666666666,
+          "max_beta": 1.0,
+          "mean_beta": 0.8935637183396619,
+          "mean_updates_per_seq": 53.208333333333336,
+          "uses_sixteen_pass": false,
+          "key_mode": "static_char",
+          "beta_regime": "beta01",
+          "update": "delta"
+        },
+        "seq_delta_static_beta02": {
+          "nest_depth": 0.665625,
+          "state_tracking": 0.420057696145882,
+          "bracket_valid": 1.0,
+          "polarity": 0.9166666666666666,
+          "max_beta": 2.0,
+          "mean_beta": 1.0377480456882973,
+          "mean_updates_per_seq": 53.0,
+          "uses_sixteen_pass": false,
+          "key_mode": "static_char",
+          "beta_regime": "beta02",
+          "update": "delta"
+        },
+        "seq_delta_dyn_beta01": {
+          "nest_depth": 0.9666666666666668,
+          "state_tracking": 0.9130218984752517,
+          "bracket_valid": 0.9195917508417507,
+          "polarity": 0.08333333333333333,
+          "max_beta": 1.0,
+          "mean_beta": 0.9082928905039754,
+          "mean_updates_per_seq": 53.166666666666664,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "delta"
+        },
+        "seq_delta_dyn_beta02": {
+          "nest_depth": 0.9499999999999998,
+          "state_tracking": 0.888756571581763,
+          "bracket_valid": 0.9311965811965811,
+          "polarity": 1.0,
+          "max_beta": 2.0,
+          "mean_beta": 1.0379206310810085,
+          "mean_updates_per_seq": 52.75,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta02",
+          "update": "delta"
+        }
+      },
+      "honesty": {
+        "held_with_observe_bind": 1.0,
+        "held_without_observe_bind": 0.0,
+        "coords_only_orthography": 0.0,
+        "hebbian_held_with": 1.0,
+        "mu_sigma_frozen": true,
+        "prior_hebbian_without": 0.0,
+        "prior_hebbian_coords": 0.0625
+      }
+    }
+  ],
+  "honesty": {
+    "verdict": "PASS",
+    "gates": {
+      "held_without_observe_bind": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.15,
+        "pass": true
+      },
+      "coords_only_orthography": {
+        "value": 0.03125,
+        "op": "<=",
+        "thr": 0.15,
+        "pass": true
+      },
+      "held_with_observe_bind": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      }
+    }
+  },
+  "honesty_mean": {
+    "held_with_observe_bind": 1.0,
+    "held_without_observe_bind": 0.0,
+    "coords_only_orthography": 0.03125,
+    "hebbian_held_with": 1.0,
+    "mu_sigma_frozen": true
+  },
+  "whitening_naming_note": {
+    "note": "Whitened/orthogonal keys \u2192 LMS naming invent+bind converges in 1\u20132 passes; overlapping char-keys needed ~16 passes in IMM-46. Sequence claim uses per-token online updates, not multi-pass invent.",
+    "orth_mse_1pass": 1.0712052268155507e-14,
+    "orth_mse_2pass": 9.35373270413633e-15,
+    "orth_mse_16pass": 9.35373270413633e-15,
+    "raw_mse_1pass": 0.19441792464223093,
+    "raw_mse_2pass": 0.06758023453837307,
+    "raw_mse_16pass": 2.964200979566813e-07,
+    "naming_1_2_pass_ok_if_whitened": true
+  },
+  "prior_coding_proxies": {
+    "rails_off_bracket_valid": 0.8125,
+    "tf_bracket_valid": 1.0,
+    "structure_mix_bracket_valid": 0.59,
+    "structure_mix_nest_depth": 0.873,
+    "best_stack_bracket_valid": 0.56,
+    "source": "docs/rails-off-open-tasks-verdict.md; structure-general-train; best-stack-suite"
+  },
+  "vs_prior_coding": {
+    "seq_delta_bracket_valid": 0.9438236531986531,
+    "seq_delta_nest_depth": 0.9697916666666668,
+    "seq_delta_householder_polarity": 1.0,
+    "prior_rails_off_bracket": 0.8125,
+    "prior_tf_bracket": 1.0,
+    "prior_structure_nest": 0.873,
+    "note": "Synthetic opcode/bracket proxy \u2014 not HumanEval; not a public beat.",
+    "public_beat_claim": false
+  },
+  "baselines": {
+    "static_hebbian_delta_invent_bind": "IMM-46 / docs/delta-rule-binding-verdict.md",
+    "hebbian_online": "hebbian_online_static / hebbian_online_dynamic"
+  },
+  "pre_registered_gates": {
+    "lever1": {
+      "state_tracking": {
+        "op": ">=",
+        "thr": 0.8
+      },
+      "nest_depth": {
+        "op": ">=",
+        "thr": 0.85
+      },
+      "beats_hebbian_online_margin": {
+        "op": ">=",
+        "thr": 0.1
+      },
+      "uses_no_sixteen_pass_loop": {
+        "op": "==",
+        "thr": 1.0
+      }
+    },
+    "lever2": {
+      "beta02_minus_beta01_polarity": {
+        "op": ">=",
+        "thr": 0.25
+      },
+      "beta02_polarity": {
+        "op": ">=",
+        "thr": 0.9
+      }
+    },
+    "lever3": {
+      "dyn_minus_static_state": {
+        "op": ">=",
+        "thr": 0.15
+      },
+      "dyn_minus_static_nest": {
+        "op": ">=",
+        "thr": 0.1
+      },
+      "dyn_state_tracking": {
+        "op": ">=",
+        "thr": 0.8
+      }
+    },
+    "honesty": {
+      "held_without_observe_bind": {
+        "op": "<=",
+        "thr": 0.15
+      },
+      "coords_only_orthography": {
+        "op": "<=",
+        "thr": 0.15
+      }
+    }
+  },
+  "cross_ref": {
+    "delta_rule_binding": "docs/delta-rule-binding-verdict.md",
+    "formula": "S_t = S_{t-1}(I - \u03b2_t k_t k_t^T) + \u03b2_t v_t k_t^T"
+  },
+  "summary": {
+    "verdict": "PASS",
+    "lever1": "PASS",
+    "lever2": "PASS",
+    "lever3": "PASS",
+    "honesty": "PASS",
+    "best_state": 0.9194013598411205,
+    "best_nest": 0.9697916666666668,
+    "best_bracket": 0.9438236531986531,
+    "best_polarity_householder": 1.0,
+    "static_beta01_polarity": 0.16666666666666666,
+    "static_beta02_polarity": 0.9270833333333333,
+    "static_beta01_state": 0.3961384532769105,
+    "static_beta01_nest": 0.6666666666666667,
+    "hebb_dyn_state": 0.6454618838078245,
+    "held_without": 0.0,
+    "coords_only": 0.03125
+  }
+}

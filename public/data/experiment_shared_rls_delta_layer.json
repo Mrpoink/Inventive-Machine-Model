@@ -1,0 +1,379 @@
+{
+  "title": "Shared RLS-Delta recurrent fast-weight layer (IMM-51)",
+  "elapsed_sec": 2.9297034740448,
+  "args": {
+    "n_seeds": 2,
+    "n_vocab": 20000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_walks": 8,
+    "n_train": 10000,
+    "n_test": 2500,
+    "k_icl": 32,
+    "n_icl_eps": 64,
+    "n_seq": 24,
+    "n_known": 20,
+    "n_held": 16,
+    "words": "/tmp/words_alpha.txt",
+    "naming_words": "/tmp/words_alpha.txt",
+    "out": "/agent/repos/Inventive-Machine-Model/public/data/experiment_shared_rls_delta_layer.json"
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "assignment_rt": 1.0,
+      "half_icl": {
+        "procrustes": {
+          "acc_cos80": 0.59375,
+          "acc_cos50": 0.9375,
+          "addr_acc": 0.21875,
+          "emb_cos": 0.7906025052070618,
+          "n": 64
+        },
+        "ridge": {
+          "acc_cos80": 0.734375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.328125,
+          "emb_cos": 0.8793043494224548,
+          "n": 64
+        },
+        "delta_lms_4pass": {
+          "acc_cos80": 0.625,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.3125,
+          "emb_cos": 0.8507727384567261,
+          "n": 64
+        },
+        "sm_rls_1pass": {
+          "acc_cos80": 0.734375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.328125,
+          "emb_cos": 0.8793044090270996,
+          "n": 64
+        },
+        "fused_sm_delta": {
+          "acc_cos80": 0.734375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.359375,
+          "emb_cos": 0.8822901844978333,
+          "n": 64
+        },
+        "fused_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": -0.00010656658560037613,
+          "n": 64
+        },
+        "fused_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.033750131726264954,
+          "n": 64
+        }
+      },
+      "coding": {
+        "fused_sm_delta_dyn_beta01": {
+          "nest_depth": 0.9666666666666667,
+          "state_tracking": 0.9246244902563049,
+          "bracket_valid": 0.9377185314685313,
+          "polarity": 0.125,
+          "max_beta": 1.0,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "fused_sm_delta",
+          "one_layer": true
+        },
+        "seq_delta_dyn_beta01": {
+          "nest_depth": 0.9666666666666667,
+          "state_tracking": 0.9246244902563049,
+          "bracket_valid": 0.9377185314685313,
+          "polarity": 0.125,
+          "max_beta": 1.0,
+          "mean_beta": 0.9080912429202525,
+          "mean_updates_per_seq": 52.916666666666664,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "delta"
+        }
+      },
+      "honesty": {
+        "held_with_observe_bind": 1.0,
+        "held_without_observe_bind": 0.0,
+        "coords_only_orthography": 0.0625,
+        "hebbian_held_with": 1.0,
+        "mu_sigma_frozen": true,
+        "prior_hebbian_without": 0.0,
+        "prior_hebbian_coords": 0.0625
+      },
+      "algebraic_fused_rls_cos": 1.0000001192092896
+    },
+    {
+      "seed": 1,
+      "assignment_rt": 1.0,
+      "half_icl": {
+        "procrustes": {
+          "acc_cos80": 0.515625,
+          "acc_cos50": 0.9375,
+          "addr_acc": 0.234375,
+          "emb_cos": 0.7889090776443481,
+          "n": 64
+        },
+        "ridge": {
+          "acc_cos80": 0.71875,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.34375,
+          "emb_cos": 0.8734058737754822,
+          "n": 64
+        },
+        "delta_lms_4pass": {
+          "acc_cos80": 0.640625,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.296875,
+          "emb_cos": 0.8467031717300415,
+          "n": 64
+        },
+        "sm_rls_1pass": {
+          "acc_cos80": 0.71875,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.34375,
+          "emb_cos": 0.8734058737754822,
+          "n": 64
+        },
+        "fused_sm_delta": {
+          "acc_cos80": 0.734375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.375,
+          "emb_cos": 0.8764002323150635,
+          "n": 64
+        },
+        "fused_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.012695953249931335,
+          "n": 64
+        },
+        "fused_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.015625,
+          "emb_cos": 0.03203481435775757,
+          "n": 64
+        }
+      },
+      "coding": {
+        "fused_sm_delta_dyn_beta01": {
+          "nest_depth": 0.9562499999999999,
+          "state_tracking": 0.8852973706833094,
+          "bracket_valid": 0.9611742424242425,
+          "polarity": 0.041666666666666664,
+          "max_beta": 1.0,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "fused_sm_delta",
+          "one_layer": true
+        },
+        "seq_delta_dyn_beta01": {
+          "nest_depth": 0.9562499999999999,
+          "state_tracking": 0.8852973706833094,
+          "bracket_valid": 0.9611742424242425,
+          "polarity": 0.041666666666666664,
+          "max_beta": 1.0,
+          "mean_beta": 0.9071118141990784,
+          "mean_updates_per_seq": 52.833333333333336,
+          "uses_sixteen_pass": false,
+          "key_mode": "dynamic_depth",
+          "beta_regime": "beta01",
+          "update": "delta"
+        }
+      },
+      "honesty": {
+        "held_with_observe_bind": 1.0,
+        "held_without_observe_bind": 0.0,
+        "coords_only_orthography": 0.0,
+        "hebbian_held_with": 1.0,
+        "mu_sigma_frozen": true,
+        "prior_hebbian_without": 0.0,
+        "prior_hebbian_coords": 0.0625
+      },
+      "algebraic_fused_rls_cos": 1.0
+    }
+  ],
+  "aggregate": {
+    "overall": "PASS",
+    "plausible_for_follow_on": true,
+    "half_icl": {
+      "mean": {
+        "procrustes": {
+          "acc_cos80": 0.5546875,
+          "emb_cos": 0.789755791425705
+        },
+        "ridge": {
+          "acc_cos80": 0.7265625,
+          "emb_cos": 0.8763551115989685
+        },
+        "delta_lms_4pass": {
+          "acc_cos80": 0.6328125,
+          "emb_cos": 0.8487379550933838
+        },
+        "sm_rls_1pass": {
+          "acc_cos80": 0.7265625,
+          "emb_cos": 0.8763551414012909
+        },
+        "fused_sm_delta": {
+          "acc_cos80": 0.734375,
+          "emb_cos": 0.8793452084064484
+        },
+        "fused_noise": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.00629469333216548
+        },
+        "fused_wrong_walk": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.03289247304201126
+        }
+      },
+      "judge": {
+        "verdict": "PASS",
+        "fused_acc80": 0.734375,
+        "ridge_acc80": 0.7265625,
+        "sm_rls_1pass_acc80": 0.7265625,
+        "delta_lms_4pass_acc80": 0.6328125,
+        "abs_gap_to_ridge": 0.0078125,
+        "abs_gap_to_rls": 0.0078125,
+        "match_ridge": true,
+        "peers_sm_rls": true,
+        "closes_ridge_delta_gap": true,
+        "gates": {
+          "ridge_match_eps": 0.03,
+          "close_frac": 0.7
+        }
+      }
+    },
+    "coding": {
+      "fused": {
+        "nest_depth": 0.9614583333333333,
+        "state_tracking": 0.9049609304698072,
+        "bracket_valid": 0.9494463869463869,
+        "polarity": 0.08333333333333333,
+        "uses_sixteen_pass": false
+      },
+      "separate_seq_delta": {
+        "nest_depth": 0.9614583333333333,
+        "state_tracking": 0.9049609304698072,
+        "bracket_valid": 0.9494463869463869
+      },
+      "judge": {
+        "verdict": "PASS",
+        "fused_nest": 0.9614583333333333,
+        "fused_state": 0.9049609304698072,
+        "fused_bracket": 0.9494463869463869,
+        "separate_seq_nest": 0.9614583333333333,
+        "separate_seq_state": 0.9049609304698072,
+        "nest_gap": 0.0,
+        "state_gap": 0.0,
+        "gates": {
+          "nest_min": {
+            "value": 0.9614583333333333,
+            "thr": 0.85,
+            "pass": true
+          },
+          "state_min": {
+            "value": 0.9049609304698072,
+            "thr": 0.8,
+            "pass": true
+          },
+          "peer_nest_gap": {
+            "value": 0.0,
+            "thr": 0.08,
+            "pass": true
+          },
+          "peer_state_gap": {
+            "value": 0.0,
+            "thr": 0.1,
+            "pass": true
+          },
+          "no_sixteen_pass": {
+            "pass": true
+          }
+        }
+      },
+      "prior_proxies": {
+        "rails_off_bracket_valid": 0.8125,
+        "tf_bracket_valid": 1.0,
+        "structure_mix_bracket_valid": 0.59,
+        "structure_mix_nest_depth": 0.873,
+        "best_stack_bracket_valid": 0.56,
+        "source": "docs/rails-off-open-tasks-verdict.md; structure-general-train; best-stack-suite"
+      }
+    },
+    "honesty": {
+      "mean": {
+        "held_with_observe_bind": 1.0,
+        "held_without_observe_bind": 0.0,
+        "coords_only_orthography": 0.03125,
+        "mu_sigma_frozen": true
+      },
+      "judge": {
+        "verdict": "PASS",
+        "gates": {
+          "held_without_observe_bind": {
+            "value": 0.0,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "coords_only_orthography": {
+            "value": 0.03125,
+            "op": "<=",
+            "thr": 0.15,
+            "pass": true
+          },
+          "held_with_observe_bind": {
+            "value": 1.0,
+            "op": ">=",
+            "thr": 0.4,
+            "pass": true
+          }
+        }
+      },
+      "gates": {
+        "held_without_observe_bind": [
+          "<=",
+          0.15
+        ],
+        "coords_only_orthography": [
+          "<=",
+          0.15
+        ]
+      }
+    },
+    "algebraic_fused_rls_cos": 1.0000000596046448,
+    "one_layer_claim": true,
+    "anchors": {
+      "ridge_half_icl": 0.7265625,
+      "delta_lms_half_icl": 0.6328125,
+      "procrustes_half_icl": 0.5546875
+    },
+    "public_beat_claim": false,
+    "is_general_model": false,
+    "mode_bits_banned": true
+  },
+  "formula": {
+    "adaptive": "S\u2190S+err(Pk)\u1d40/(1+k\u1d40Pk); P\u2190P\u2212(Pk)(Pk)\u1d40/(1+k\u1d40Pk)",
+    "explicit_beta": "S\u2190S(I\u2212\u03b2kk\u1d40)+\u03b2vk\u1d40; same P update",
+    "retrieve": "\u0177 = S @ q"
+  },
+  "cross_ref": {
+    "rls_ces_walk_bridge": "docs/rls-ces-walk-bridge-verdict.md",
+    "sequence_delta": "docs/sequence-delta-dynamics-verdict.md",
+    "public_best_method": "docs/public-best-method-benchmark-verdict.md",
+    "delta_rule_binding": "docs/delta-rule-binding-verdict.md"
+  }
+}
