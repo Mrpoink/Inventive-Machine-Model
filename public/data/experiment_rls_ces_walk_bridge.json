@@ -1,0 +1,444 @@
+{
+  "title": "RLS / CES walk-bridge two-lever gate (IMM-50)",
+  "elapsed_sec": 35.48382925987244,
+  "args": {
+    "n_seeds": 2,
+    "n_vocab": 20000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_walks": 8,
+    "n_train": 10000,
+    "n_test": 2500,
+    "epochs": 20,
+    "k_icl": 32,
+    "n_icl_eps": 64,
+    "n_icl_train_eps": 64,
+    "hidden": 256,
+    "words": "/tmp/words_alpha.txt",
+    "out": "/agent/repos/Inventive-Machine-Model/public/data/experiment_rls_ces_walk_bridge.json"
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "assignment_rt": 1.0,
+      "lever1_half_icl": {
+        "procrustes": {
+          "acc_cos80": 0.59375,
+          "acc_cos50": 0.890625,
+          "addr_acc": 0.234375,
+          "emb_cos": 0.7861045598983765,
+          "n": 64
+        },
+        "ridge": {
+          "acc_cos80": 0.734375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.328125,
+          "emb_cos": 0.8793044090270996,
+          "n": 64
+        },
+        "delta_lms_4pass": {
+          "acc_cos80": 0.625,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.3125,
+          "emb_cos": 0.8507726192474365,
+          "n": 64
+        },
+        "delta_lms_1pass": {
+          "acc_cos80": 0.578125,
+          "acc_cos50": 0.984375,
+          "addr_acc": 0.171875,
+          "emb_cos": 0.7773823142051697,
+          "n": 64
+        },
+        "whitened_lms_1pass": {
+          "acc_cos80": 0.59375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.265625,
+          "emb_cos": 0.8382638692855835,
+          "n": 64
+        },
+        "sm_rls_1pass": {
+          "acc_cos80": 0.734375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.328125,
+          "emb_cos": 0.8793044090270996,
+          "n": 64
+        },
+        "best_online_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": -0.002348054200410843,
+          "n": 64
+        },
+        "best_online_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.03917798027396202,
+          "n": 64
+        },
+        "best_online_who": "sm_rls_1pass"
+      },
+      "lever2": {
+        "all_sup": {
+          "emb_middle": {
+            "acc_cos80": 0.9331184528605962,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.24979854955680902,
+            "emb_cos": 0.8667004108428955,
+            "n": 1241
+          },
+          "ces_e2e_ctx": {
+            "acc_cos80": 0.934730056406124,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.25382755842062854,
+            "emb_cos": 0.8783750534057617,
+            "n": 1241
+          },
+          "ces_seq_delta_ctx": {
+            "acc_cos80": 0.8509266720386784,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.20789685737308622,
+            "emb_cos": 0.8528324961662292,
+            "n": 1241
+          },
+          "ces_zero_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.11281224818694602,
+            "addr_acc": 0.014504431909750202,
+            "emb_cos": 0.36146998405456543,
+            "n": 1241
+          }
+        },
+        "half_icl": {
+          "procrustes": {
+            "acc_cos80": 0.578125,
+            "acc_cos50": 0.84375,
+            "addr_acc": 0.1875,
+            "emb_cos": 0.773580014705658,
+            "n": 64
+          },
+          "ridge": {
+            "acc_cos80": 0.625,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.359375,
+            "emb_cos": 0.8670807480812073,
+            "n": 64
+          },
+          "ces_e2e_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.015625,
+            "emb_cos": 0.0683438777923584,
+            "n": 64
+          },
+          "ces_seq_delta_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.015625,
+            "addr_acc": 0.015625,
+            "emb_cos": 0.25678306818008423,
+            "n": 64
+          },
+          "ces_zero_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.015625,
+            "emb_cos": 0.05752106010913849,
+            "n": 64
+          }
+        },
+        "walks_fair": {
+          "emb_held_cos": 0.8667004108428955,
+          "ces_held_cos": 0.8783750534057617,
+          "ces_seq_delta_held_cos": 0.8528324961662292,
+          "ces_zero_held_cos": 0.36146998405456543,
+          "note": "fair-budget held emb_cos; same split as all_sup (protocol-aligned proxy)"
+        },
+        "mode_bits_banned": true,
+        "gold_k_used": false
+      }
+    },
+    {
+      "seed": 1,
+      "assignment_rt": 1.0,
+      "lever1_half_icl": {
+        "procrustes": {
+          "acc_cos80": 0.515625,
+          "acc_cos50": 0.953125,
+          "addr_acc": 0.203125,
+          "emb_cos": 0.7893456220626831,
+          "n": 64
+        },
+        "ridge": {
+          "acc_cos80": 0.71875,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.34375,
+          "emb_cos": 0.8734058141708374,
+          "n": 64
+        },
+        "delta_lms_4pass": {
+          "acc_cos80": 0.640625,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.296875,
+          "emb_cos": 0.8467031717300415,
+          "n": 64
+        },
+        "delta_lms_1pass": {
+          "acc_cos80": 0.515625,
+          "acc_cos50": 0.984375,
+          "addr_acc": 0.1875,
+          "emb_cos": 0.7691715359687805,
+          "n": 64
+        },
+        "whitened_lms_1pass": {
+          "acc_cos80": 0.609375,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.265625,
+          "emb_cos": 0.8333865404129028,
+          "n": 64
+        },
+        "sm_rls_1pass": {
+          "acc_cos80": 0.71875,
+          "acc_cos50": 1.0,
+          "addr_acc": 0.34375,
+          "emb_cos": 0.8734058141708374,
+          "n": 64
+        },
+        "best_online_noise": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.0,
+          "emb_cos": 0.011060742661356926,
+          "n": 64
+        },
+        "best_online_wrong_walk": {
+          "acc_cos80": 0.0,
+          "acc_cos50": 0.0,
+          "addr_acc": 0.015625,
+          "emb_cos": 0.03167218342423439,
+          "n": 64
+        },
+        "best_online_who": "sm_rls_1pass"
+      },
+      "lever2": {
+        "all_sup": {
+          "emb_middle": {
+            "acc_cos80": 0.9493161705551086,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.2574416733708769,
+            "emb_cos": 0.8784639239311218,
+            "n": 1243
+          },
+          "ces_e2e_ctx": {
+            "acc_cos80": 0.9509251810136766,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.26870474658085275,
+            "emb_cos": 0.8923952579498291,
+            "n": 1243
+          },
+          "ces_seq_delta_ctx": {
+            "acc_cos80": 0.8857602574416734,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.22687047465808527,
+            "emb_cos": 0.8627649545669556,
+            "n": 1243
+          },
+          "ces_zero_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.10217216411906678,
+            "addr_acc": 0.008045052292839904,
+            "emb_cos": 0.3603692054748535,
+            "n": 1243
+          }
+        },
+        "half_icl": {
+          "procrustes": {
+            "acc_cos80": 0.625,
+            "acc_cos50": 0.921875,
+            "addr_acc": 0.3125,
+            "emb_cos": 0.8119025230407715,
+            "n": 64
+          },
+          "ridge": {
+            "acc_cos80": 0.734375,
+            "acc_cos50": 1.0,
+            "addr_acc": 0.453125,
+            "emb_cos": 0.8897987008094788,
+            "n": 64
+          },
+          "ces_e2e_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.0,
+            "emb_cos": 0.08300183713436127,
+            "n": 64
+          },
+          "ces_seq_delta_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.015625,
+            "addr_acc": 0.0,
+            "emb_cos": 0.27565646171569824,
+            "n": 64
+          },
+          "ces_zero_ctx": {
+            "acc_cos80": 0.0,
+            "acc_cos50": 0.0,
+            "addr_acc": 0.0,
+            "emb_cos": 0.06665066629648209,
+            "n": 64
+          }
+        },
+        "walks_fair": {
+          "emb_held_cos": 0.8784639239311218,
+          "ces_held_cos": 0.8923952579498291,
+          "ces_seq_delta_held_cos": 0.8627649545669556,
+          "ces_zero_held_cos": 0.3603692054748535,
+          "note": "fair-budget held emb_cos; same split as all_sup (protocol-aligned proxy)"
+        },
+        "mode_bits_banned": true,
+        "gold_k_used": false
+      }
+    }
+  ],
+  "aggregate": {
+    "overall": "FAIL",
+    "lever1": {
+      "mean": {
+        "procrustes": {
+          "acc_cos80": 0.5546875,
+          "emb_cos": 0.7877250909805298
+        },
+        "ridge": {
+          "acc_cos80": 0.7265625,
+          "emb_cos": 0.8763551115989685
+        },
+        "delta_lms_4pass": {
+          "acc_cos80": 0.6328125,
+          "emb_cos": 0.848737895488739
+        },
+        "delta_lms_1pass": {
+          "acc_cos80": 0.546875,
+          "emb_cos": 0.7732769250869751
+        },
+        "whitened_lms_1pass": {
+          "acc_cos80": 0.6015625,
+          "emb_cos": 0.8358252048492432
+        },
+        "sm_rls_1pass": {
+          "acc_cos80": 0.7265625,
+          "emb_cos": 0.8763551115989685
+        },
+        "best_online_noise": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.0043563442304730415
+        },
+        "best_online_wrong_walk": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.035425081849098206
+        }
+      },
+      "judge": {
+        "verdict": "PASS",
+        "best_online_who": "sm_rls_1pass",
+        "best_online_acc80": 0.7265625,
+        "ridge_acc80": 0.7265625,
+        "delta_lms_4pass_acc80": 0.6328125,
+        "delta_lms_1pass_acc80": 0.546875,
+        "sm_rls_1pass_acc80": 0.7265625,
+        "whitened_lms_1pass_acc80": 0.6015625,
+        "abs_gap_to_ridge": 0.0,
+        "match_ridge": true,
+        "closes_ridge_delta_gap": true,
+        "beats_plain_1pass": true,
+        "gates": {
+          "ridge_match_eps": 0.03,
+          "close_frac": 0.7
+        }
+      }
+    },
+    "lever2": {
+      "mean": {
+        "all_sup": {
+          "emb_middle": {
+            "acc_cos80": 0.9412173117078524,
+            "emb_cos": 0.8725821673870087
+          },
+          "ces_e2e_ctx": {
+            "acc_cos80": 0.9428276187099003,
+            "emb_cos": 0.8853851556777954
+          },
+          "ces_seq_delta_ctx": {
+            "acc_cos80": 0.868343464740176,
+            "emb_cos": 0.8577987253665924
+          },
+          "ces_zero_ctx": {
+            "acc_cos80": 0.0,
+            "emb_cos": 0.3609195947647095
+          }
+        },
+        "half_icl": {
+          "procrustes": {
+            "acc_cos80": 0.6015625,
+            "emb_cos": 0.7927412688732147
+          },
+          "ridge": {
+            "acc_cos80": 0.6796875,
+            "emb_cos": 0.878439724445343
+          },
+          "ces_e2e_ctx": {
+            "acc_cos80": 0.0,
+            "emb_cos": 0.07567285746335983
+          },
+          "ces_seq_delta_ctx": {
+            "acc_cos80": 0.0,
+            "emb_cos": 0.26621976494789124
+          },
+          "ces_zero_ctx": {
+            "acc_cos80": 0.0,
+            "emb_cos": 0.06208586320281029
+          }
+        },
+        "walks_fair": {
+          "ces_held_cos": 0.8853851556777954,
+          "emb_held_cos": 0.8725821673870087,
+          "ces_seq_delta_held_cos": 0.8577987253665924,
+          "ces_zero_held_cos": 0.3609195947647095
+        }
+      },
+      "judge": {
+        "verdict": "FAIL",
+        "composes_into_public_fair_walks": false,
+        "all_sup_ces_acc80": 0.9428276187099003,
+        "all_sup_emb_acc80": 0.9412173117078524,
+        "all_sup_ok": true,
+        "half_icl_ces_best_acc80": 0.0,
+        "half_icl_ces_seq_delta_acc80": 0.0,
+        "half_icl_ces_e2e_acc80": 0.0,
+        "half_icl_ok": false,
+        "walks_ces_held_cos": 0.8853851556777954,
+        "walks_emb_held_cos": 0.8725821673870087,
+        "walks_ok": true,
+        "cold_zero_ctx_icl_acc80": 0.0,
+        "cold_honesty_ok": true,
+        "uses_gold_k": false,
+        "reading": "Continuous conditioning did not put CES onto public fair walks."
+      }
+    },
+    "anchors_imm49": {
+      "ridge_half_icl": 0.7265625,
+      "delta_lms_half_icl": 0.6328125,
+      "procrustes_half_icl": 0.5546875
+    },
+    "public_beat_claim": false,
+    "is_general_model": false,
+    "mode_bits_banned": true
+  },
+  "cross_ref": {
+    "public_best_method": "docs/public-best-method-benchmark-verdict.md",
+    "contractive_es": "docs/contractive-es-emit-verdict.md",
+    "sequence_delta": "docs/sequence-delta-dynamics-verdict.md",
+    "composed_stack": "docs/composed-stack-pipe-verdict.md"
+  }
+}

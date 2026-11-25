@@ -1,0 +1,208 @@
+{
+  "title": "RLS / CES walk-bridge numbers (IMM-50)",
+  "overall_verdict": "FAIL",
+  "verify": "VERIFIED",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "mode_bits_banned": true,
+  "lever1": {
+    "verdict": "PASS",
+    "claim": "online ridge-equivalent in one sequential pass (SM-RLS or whitened LMS)",
+    "half_icl": {
+      "procrustes": {
+        "acc_cos80": 0.5546875,
+        "emb_cos": 0.7877250909805298
+      },
+      "ridge": {
+        "acc_cos80": 0.7265625,
+        "emb_cos": 0.8763551115989685
+      },
+      "delta_lms_4pass": {
+        "acc_cos80": 0.6328125,
+        "emb_cos": 0.848737895488739
+      },
+      "delta_lms_1pass": {
+        "acc_cos80": 0.546875,
+        "emb_cos": 0.7732769250869751
+      },
+      "whitened_lms_1pass": {
+        "acc_cos80": 0.6015625,
+        "emb_cos": 0.8358252048492432
+      },
+      "sm_rls_1pass": {
+        "acc_cos80": 0.7265625,
+        "emb_cos": 0.8763551115989685
+      },
+      "best_online_noise": {
+        "acc_cos80": 0.0,
+        "emb_cos": 0.0043563442304730415
+      },
+      "best_online_wrong_walk": {
+        "acc_cos80": 0.0,
+        "emb_cos": 0.035425081849098206
+      }
+    },
+    "judge": {
+      "verdict": "PASS",
+      "best_online_who": "sm_rls_1pass",
+      "best_online_acc80": 0.7265625,
+      "ridge_acc80": 0.7265625,
+      "delta_lms_4pass_acc80": 0.6328125,
+      "delta_lms_1pass_acc80": 0.546875,
+      "sm_rls_1pass_acc80": 0.7265625,
+      "whitened_lms_1pass_acc80": 0.6015625,
+      "abs_gap_to_ridge": 0.0,
+      "match_ridge": true,
+      "closes_ridge_delta_gap": true,
+      "beats_plain_1pass": true,
+      "gates": {
+        "ridge_match_eps": 0.03,
+        "close_frac": 0.7
+      }
+    },
+    "anchors_imm49": {
+      "ridge_half_icl": 0.7265625,
+      "delta_lms_half_icl": 0.6328125,
+      "procrustes_half_icl": 0.5546875
+    }
+  },
+  "lever2": {
+    "verdict": "FAIL",
+    "claim": "CES on continuous e2e/seq-Delta ctx puts CES onto public fair walks (not gold-k only)",
+    "mean": {
+      "all_sup": {
+        "emb_middle": {
+          "acc_cos80": 0.9412173117078524,
+          "emb_cos": 0.8725821673870087
+        },
+        "ces_e2e_ctx": {
+          "acc_cos80": 0.9428276187099003,
+          "emb_cos": 0.8853851556777954
+        },
+        "ces_seq_delta_ctx": {
+          "acc_cos80": 0.868343464740176,
+          "emb_cos": 0.8577987253665924
+        },
+        "ces_zero_ctx": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.3609195947647095
+        }
+      },
+      "half_icl": {
+        "procrustes": {
+          "acc_cos80": 0.6015625,
+          "emb_cos": 0.7927412688732147
+        },
+        "ridge": {
+          "acc_cos80": 0.6796875,
+          "emb_cos": 0.878439724445343
+        },
+        "ces_e2e_ctx": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.07567285746335983
+        },
+        "ces_seq_delta_ctx": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.26621976494789124
+        },
+        "ces_zero_ctx": {
+          "acc_cos80": 0.0,
+          "emb_cos": 0.06208586320281029
+        }
+      },
+      "walks_fair": {
+        "ces_held_cos": 0.8853851556777954,
+        "emb_held_cos": 0.8725821673870087,
+        "ces_seq_delta_held_cos": 0.8577987253665924,
+        "ces_zero_held_cos": 0.3609195947647095
+      }
+    },
+    "judge": {
+      "verdict": "FAIL",
+      "composes_into_public_fair_walks": false,
+      "all_sup_ces_acc80": 0.9428276187099003,
+      "all_sup_emb_acc80": 0.9412173117078524,
+      "all_sup_ok": true,
+      "half_icl_ces_best_acc80": 0.0,
+      "half_icl_ces_seq_delta_acc80": 0.0,
+      "half_icl_ces_e2e_acc80": 0.0,
+      "half_icl_ok": false,
+      "walks_ces_held_cos": 0.8853851556777954,
+      "walks_emb_held_cos": 0.8725821673870087,
+      "walks_ok": true,
+      "cold_zero_ctx_icl_acc80": 0.0,
+      "cold_honesty_ok": true,
+      "uses_gold_k": false,
+      "reading": "Continuous conditioning did not put CES onto public fair walks."
+    }
+  },
+  "fresh_seed_7": {
+    "lever1": {
+      "judge": {
+        "verdict": "PASS",
+        "best_online_who": "sm_rls_1pass",
+        "best_online_acc80": 0.671875,
+        "ridge_acc80": 0.671875,
+        "delta_lms_4pass_acc80": 0.609375,
+        "delta_lms_1pass_acc80": 0.578125,
+        "sm_rls_1pass_acc80": 0.671875,
+        "whitened_lms_1pass_acc80": 0.609375,
+        "abs_gap_to_ridge": 0.0,
+        "match_ridge": true,
+        "closes_ridge_delta_gap": true,
+        "beats_plain_1pass": true,
+        "gates": {
+          "ridge_match_eps": 0.03,
+          "close_frac": 0.7
+        }
+      },
+      "ridge_acc80": 0.671875,
+      "delta_lms_4pass_acc80": 0.609375,
+      "sm_rls_1pass_acc80": 0.671875,
+      "whitened_lms_1pass_acc80": 0.609375,
+      "delta_lms_1pass_acc80": 0.578125,
+      "noise_acc80": 0.0,
+      "wrong_walk_acc80": 0.0,
+      "algebraic_rls_ridge_cos": 1.0000001192092896
+    },
+    "lever2": {
+      "judge": {
+        "verdict": "FAIL",
+        "composes_into_public_fair_walks": false,
+        "all_sup_ces_acc80": 0.9633867276887872,
+        "all_sup_emb_acc80": 0.9595728451563692,
+        "all_sup_ok": true,
+        "half_icl_ces_best_acc80": 0.0,
+        "half_icl_ces_seq_delta_acc80": 0.0,
+        "half_icl_ces_e2e_acc80": 0.0,
+        "half_icl_ok": false,
+        "walks_ces_held_cos": 0.8917479515075684,
+        "walks_emb_held_cos": 0.8744706511497498,
+        "walks_ok": true,
+        "cold_zero_ctx_icl_acc80": 0.0,
+        "cold_honesty_ok": true,
+        "uses_gold_k": false,
+        "reading": "Continuous conditioning did not put CES onto public fair walks."
+      },
+      "all_sup_ces": 0.9633867276887872,
+      "all_sup_emb": 0.9595728451563692,
+      "half_icl_ces_sd": 0.0,
+      "half_icl_zero": 0.0,
+      "walks_ces_cos": 0.8917479515075684,
+      "walks_emb_cos": 0.8744706511497498
+    }
+  },
+  "cross_ref": {
+    "public_best_method": "docs/public-best-method-benchmark-verdict.md",
+    "contractive_es": "docs/contractive-es-emit-verdict.md",
+    "sequence_delta": "docs/sequence-delta-dynamics-verdict.md",
+    "composed_stack": "docs/composed-stack-pipe-verdict.md"
+  },
+  "repo": {
+    "branch": "cursor/rls-ces-walk-bridge-a3c9",
+    "experiment": "public/data/experiment_rls_ces_walk_bridge.json",
+    "verify": "public/data/verify_rls_ces_walk_bridge.json"
+  },
+  "elapsed_sec_experiment": 35.48382925987244,
+  "elapsed_sec_verify": 18.078247547149658
+}
