@@ -8,6 +8,8 @@ Run from `python/` unless noted. Prefer `verify_*.py` before citing numbers.
 |------------|------------------|---------------------|
 | `experiment_open_english_walks_compare.py` | `VERIFY_OPEN_ENGLISH_WALKS.md` | Open-English assignment + walks; ICL vs half-held |
 | `experiment_fair_tf_benchmark.py` | `VERIFY_FAIR_TF_BENCHMARK.md` | Param-matched vs ComposeTF |
+| `experiment_clean_public_benchmark.py` | `RESULTS_CLEAN_PUBLIC_BENCHMARK.md` | Fair-budget walks continuity; leak trap |
+| `experiment_public_best_method_benchmark.py` | `RESULTS_PUBLIC_BEST_METHOD_BENCHMARK.md` | Best IMM vs ComposeTF; scoped ICL beat |
 | `verify_harsh_fairness.py` | `VERIFY_HARSH_FAIRNESS.md` | Debunked speed illusion |
 | `experiment_public_fewshot_classify.py` | `VERIFY_PUBLIC_FEWSHOT_CLASSIFY.md` | SST-2 / AG News compose→clf |
 
