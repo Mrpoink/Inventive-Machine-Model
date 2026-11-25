@@ -1,0 +1,222 @@
+{
+  "title": "Public/fair law-bank + n+1 birth suite",
+  "verdict": "PARTIAL",
+  "note": "suite=PARTIAL; birth=VERIFIED; continuity=True. Unexpected improvement(s) vs published (flag leakage): ['walks_all_held_cos']",
+  "continuity_with_published": true,
+  "continuity_reason": "Same n_seeds=2, words_alpha, n_vocab=20000 / 256 / 16 / 64 as published fair+walks",
+  "public_beat_claim": false,
+  "suite_verdict": "PARTIAL",
+  "suite_note": "Unexpected improvement(s) vs published (flag leakage): ['walks_all_held_cos']",
+  "birth_verdict": "VERIFIED",
+  "surprising_improvements": [
+    "walks_all_held_cos"
+  ],
+  "comparisons": [
+    {
+      "metric": "fair_all_sup_geom_acc80",
+      "published": 0.9412173117078524,
+      "now": 0.9412173117078524,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_all_sup_tf_acc80",
+      "published": 0.9182649266188804,
+      "now": 0.9182649266188804,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_half_sup_geom_acc80",
+      "published": 0.0,
+      "now": 0.0,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_half_icl_geom_acc80",
+      "published": 0.5546875,
+      "now": 0.5546875,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "fair_half_icl_tf_acc80",
+      "published": 0.0,
+      "now": 0.0,
+      "delta": 0.0,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "walks_all_held_cos",
+      "published": 0.8725821673870087,
+      "now": 0.8897734582424164,
+      "delta": 0.0172,
+      "status": "IMPROVED_LEAK?"
+    },
+    {
+      "metric": "walks_half_held_cos",
+      "published": 0.06415608711540699,
+      "now": 0.06275369599461555,
+      "delta": -0.0014,
+      "status": "SIMILAR"
+    },
+    {
+      "metric": "walks_half_icl_held_cos",
+      "published": 0.7965584993362427,
+      "now": 0.7956781387329102,
+      "delta": -0.0009,
+      "status": "SIMILAR"
+    }
+  ],
+  "fair_now": {
+    "all_sup_geom_acc80": 0.9412173117078524,
+    "all_sup_tf_acc80": 0.9182649266188804,
+    "half_sup_geom_acc80": 0.0,
+    "half_sup_tf_acc80": 0.0,
+    "half_icl_geom_acc80": 0.5546875,
+    "half_icl_tf_acc80": 0.0
+  },
+  "walks_now": {
+    "all_held_cos": 0.8897734582424164,
+    "half_held_cos": 0.06275369599461555,
+    "half_icl_held_cos": 0.7956781387329102
+  },
+  "published": {
+    "fair_tf": {
+      "all_sup_geom_acc80": 0.9412173117078524,
+      "all_sup_tf_acc80": 0.9182649266188804,
+      "half_sup_geom_acc80": 0.0,
+      "half_sup_tf_acc80": 0.0,
+      "half_icl_geom_acc80": 0.5546875,
+      "half_icl_tf_acc80": 0.0,
+      "budget": {
+        "n_vocab": 20000,
+        "n_cabinets": 256,
+        "n_slots": 16,
+        "d": 64,
+        "n_walks": 8,
+        "n_train": 10000,
+        "n_test": 2500,
+        "epochs": 20,
+        "n_seeds": 2,
+        "words": "/tmp/words_alpha.txt"
+      }
+    },
+    "open_walks": {
+      "all_held_cos": 0.8725821673870087,
+      "half_held_cos": 0.06415608711540699,
+      "half_icl_held_cos": 0.7965584993362427,
+      "budget": {
+        "n_vocab": 20000,
+        "n_cabinets": 256,
+        "n_slots": 16,
+        "d": 64,
+        "n_walks": 8,
+        "n_train": 12000,
+        "n_test": 3000,
+        "epochs": 25,
+        "n_seeds": 2,
+        "words": "/tmp/words_alpha.txt"
+      }
+    }
+  },
+  "birth_judgment": {
+    "verdict": "VERIFIED",
+    "gates": {
+      "legal_birth_rate": {
+        "value": 0.0078125,
+        "op": "<=",
+        "thr": 0.05,
+        "pass": true
+      },
+      "far_birth_rate": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "far_second_birth_rate": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.05,
+        "pass": true
+      },
+      "spawned_cab_used": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "spawned_plus1_addr": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.9,
+        "pass": true
+      },
+      "spawned_plus1_cab": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.95,
+        "pass": true
+      },
+      "register_word_hit": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.7,
+        "pass": true
+      },
+      "free_spawned_plus1": {
+        "value": 0.0,
+        "op": "<=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "birth_beats_free": {
+        "value": 1.0,
+        "op": ">=",
+        "thr": 0.4,
+        "pass": true
+      },
+      "mu_sigma_frozen": {
+        "value": 1.0,
+        "op": "==",
+        "thr": 1.0,
+        "pass": true
+      }
+    },
+    "per_seed_all_pass": [
+      true,
+      true
+    ],
+    "mean": {
+      "birth": {
+        "legal_birth_rate": 0.0078125,
+        "far_birth_rate": 1.0,
+        "far_second_birth_rate": 0.0,
+        "known_nearest_kept": 1.0,
+        "spawned_cab_used": 1.0,
+        "spawned_plus1_addr": 1.0,
+        "spawned_plus1_cab": 1.0,
+        "register_word_hit": 1.0,
+        "register_word_n": 64.0,
+        "threshold": 0.14528290182352066,
+        "n_mu_start": 192.0,
+        "n_mu_after_far": 256.0,
+        "n_births": 64.0,
+        "assignment_rt": 1.0,
+        "mu_sigma_frozen": 1.0
+      },
+      "free": {
+        "spawned_plus1_addr": 0.0
+      },
+      "birth_beats_free_gap": 1.0
+    }
+  },
+  "artifacts": {
+    "fair": "/agent/repos/CPA/public/data/experiment_public_fair_tf_rerun.json",
+    "walks": "/agent/repos/CPA/public/data/experiment_public_open_walks_rerun.json",
+    "birth": "/agent/repos/CPA/public/data/experiment_public_law_bank_nplus1_birth.json"
+  },
+  "elapsed_seconds": 193.26
+}
