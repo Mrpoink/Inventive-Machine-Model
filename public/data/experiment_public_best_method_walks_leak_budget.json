@@ -1,0 +1,196 @@
+{
+  "title": "Open English walks vs transformer",
+  "verdict": {
+    "overall": "OPEN_ENGLISH_WALKS_PASS",
+    "table": {
+      "assignment_rt": 1.0,
+      "all_overall": 0.8908794820308685,
+      "all_held": 0.8897734582424164,
+      "half_overall": 0.5007709264755249,
+      "half_held": 0.06275369226932526,
+      "half_icl_overall": 0.8642001412808895,
+      "half_icl_held": 0.79400435090065,
+      "half_icl_noise": -0.11363111436367035,
+      "tf_all_emb": 0.12509185075759888,
+      "tf_all_tok": 0.32116666666666666,
+      "tf_half_held_emb": 0.002919916616519913,
+      "tf_half_held_tok": 0.00033400133600534405,
+      "shuffle_dead": 0.06671662256121635
+    },
+    "checks": {
+      "assignment_ok": true,
+      "all_beats_half_held": true,
+      "icl_beats_half_held": true,
+      "icl_near_all": true,
+      "icl_noise_dead": true,
+      "shuffle_dead": true,
+      "expected_order": true
+    },
+    "deltas": {
+      "all_minus_half_held": 0.8270197659730911,
+      "icl_minus_half_held": 0.7312506586313248,
+      "all_minus_icl_held": 0.09576910734176636
+    },
+    "reading": "Open-English structured assignment + multi-walk world. Expect all \u2265 half+ICL \u226b half on held walks; transformer reported for parity."
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "n_train_half": 6115,
+      "n_te_seen": 1515,
+      "n_te_held": 1485,
+      "results": {
+        "assignment": {
+          "build_s": 0.03838018800001919,
+          "rss_delta_mb": 0.0,
+          "rss_after_mb": 459.3984375,
+          "n_vocab": 20000,
+          "n_addr": 4096,
+          "occupied_addrs": 4062,
+          "occupancy": 0.976318359375,
+          "max_drawer": 35,
+          "mean_drawer": 4.923682914820286,
+          "empty_addrs": 34,
+          "catalog_materialized": true,
+          "mu_sigma_mb": 0.069632,
+          "catalog_mb": 1.048576,
+          "assignment": "structured_prefix_length",
+          "roundtrip_factorized": 1.0,
+          "n_realish": 20000
+        },
+        "all_walks": {
+          "seen_cos": 0.8897333741188049,
+          "held_cos": 0.883933424949646,
+          "overall_cos": 0.8868623971939087
+        },
+        "half_walks": {
+          "seen_cos": 0.9304665923118591,
+          "held_cos": 0.06176979839801788,
+          "overall_cos": 0.5004616975784302
+        },
+        "half_icl": {
+          "seen_cos": 0.9304665923118591,
+          "held_cos": 0.7941914200782776,
+          "overall_cos": 0.8630103820562363,
+          "noise_demo_cos": -0.12503992021083832
+        },
+        "transformer_all": {
+          "overall": {
+            "token_acc": 0.31866666666666665,
+            "emb_cos": 0.12642419338226318
+          },
+          "seen": {
+            "token_acc": 0.31485148514851485,
+            "emb_cos": 0.1351071000099182
+          },
+          "held": {
+            "token_acc": 0.32255892255892255,
+            "emb_cos": 0.11756587773561478
+          }
+        },
+        "transformer_half": {
+          "overall": {
+            "token_acc": 0.16033333333333333,
+            "emb_cos": 0.08633245527744293
+          },
+          "seen": {
+            "token_acc": 0.3174917491749175,
+            "emb_cos": 0.16431188583374023
+          },
+          "held": {
+            "token_acc": 0.0,
+            "emb_cos": 0.006777697242796421
+          }
+        },
+        "shuffle_dead": 0.0685950517654419
+      }
+    },
+    {
+      "seed": 1,
+      "n_train_half": 6083,
+      "n_te_seen": 1503,
+      "n_te_held": 1497,
+      "results": {
+        "assignment": {
+          "build_s": 0.0385373930000128,
+          "rss_delta_mb": 0.0,
+          "rss_after_mb": 665.53515625,
+          "n_vocab": 20000,
+          "n_addr": 4096,
+          "occupied_addrs": 4062,
+          "occupancy": 0.976318359375,
+          "max_drawer": 35,
+          "mean_drawer": 4.923682914820286,
+          "empty_addrs": 34,
+          "catalog_materialized": true,
+          "mu_sigma_mb": 0.069632,
+          "catalog_mb": 1.048576,
+          "assignment": "structured_prefix_length",
+          "roundtrip_factorized": 1.0,
+          "n_realish": 20000
+        },
+        "all_walks": {
+          "seen_cos": 0.8941824436187744,
+          "held_cos": 0.8956134915351868,
+          "overall_cos": 0.8948965668678284
+        },
+        "half_walks": {
+          "seen_cos": 0.9366768002510071,
+          "held_cos": 0.06373758614063263,
+          "overall_cos": 0.5010801553726196
+        },
+        "half_icl": {
+          "seen_cos": 0.9366768002510071,
+          "held_cos": 0.7938172817230225,
+          "overall_cos": 0.8653899005055428,
+          "noise_demo_cos": -0.10222230851650238
+        },
+        "transformer_all": {
+          "overall": {
+            "token_acc": 0.32366666666666666,
+            "emb_cos": 0.12375950813293457
+          },
+          "seen": {
+            "token_acc": 0.32934131736526945,
+            "emb_cos": 0.13698899745941162
+          },
+          "held": {
+            "token_acc": 0.3179692718770875,
+            "emb_cos": 0.110477015376091
+          }
+        },
+        "transformer_half": {
+          "overall": {
+            "token_acc": 0.16633333333333333,
+            "emb_cos": 0.0864582508802414
+          },
+          "seen": {
+            "token_acc": 0.3313373253493014,
+            "emb_cos": 0.1735054850578308
+          },
+          "held": {
+            "token_acc": 0.0006680026720106881,
+            "emb_cos": -0.0009378640097565949
+          }
+        },
+        "shuffle_dead": 0.06483819335699081
+      }
+    }
+  ],
+  "config": {
+    "words": "/tmp/words_alpha.txt",
+    "n_vocab": 20000,
+    "n_cabinets": 256,
+    "n_slots": 16,
+    "d": 64,
+    "n_walks": 8,
+    "n_train": 12000,
+    "n_test": 3000,
+    "epochs": 25,
+    "k_icl": 32,
+    "n_seeds": 2,
+    "out": "/agent/repos/Inventive-Machine-Model/public/data/experiment_public_best_method_walks_leak_budget.json"
+  },
+  "elapsed": 123.19107675552368,
+  "rss_mb": 691.58984375
+}
