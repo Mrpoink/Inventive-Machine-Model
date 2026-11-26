@@ -12,6 +12,7 @@ repeated on starts outside the training cabinets / slots.
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 
 import numpy as np
@@ -46,6 +47,10 @@ N_CAB, N_SLOT, D, T, HIDDEN = 32, 16, 64, 4, 256
 TRAIN_CABS = np.arange(24)
 TRAIN_SLOTS = np.arange(14)
 N_LAWS = len(LAWS)
+
+
+def uses_law_id(model: torch.nn.Module) -> bool:
+    return "law_id" in inspect.signature(type(model).forward).parameters
 
 
 def gold_next(c: np.ndarray, s: np.ndarray, law: np.ndarray, parent) -> tuple[np.ndarray, np.ndarray]:
@@ -177,7 +182,7 @@ def run_seed(seed: int) -> dict:
     seqs, laws_u = make_unroll_batch(lat, TRAIN_CABS, TRAIN_SLOTS, parent, 2048, T, rng, law_force=None)
     x_tr, law_tr, yaddr_tr, y_tr = make_law_batch(lat, TRAIN_CABS, TRAIN_SLOTS, 300, parent, rng)
 
-    models: dict[str, tuple[EnergyScoreHead, bool, bool]] = {}
+    models: dict[str, tuple[torch.nn.Module, bool]] = {}
 
     def fresh(torch_seed: int) -> EnergyScoreHead:
         torch.manual_seed(torch_seed)
@@ -185,35 +190,35 @@ def run_seed(seed: int) -> dict:
 
     es = fresh(seed)
     train_contractive_es_bptt(es, seqs, laws_u, tau, 40, seed, DEV, M=8, T=T)
-    models["ces_candidate"] = (es, False, True)
+    models["ces_candidate"] = (es, False)
     point = fresh(seed + 1)
     train_point(point, x_tr, law_tr, y_tr, epochs=20, seed=seed + 1)
-    models["point_mse_lawid_free"] = (point, False, True)
-    models["point_mse_lawid_snap"] = (point, True, True)
+    models["point_mse_lawid_free"] = (point, False)
+    models["point_mse_lawid_snap"] = (point, True)
     no_noise = fresh(seed)
     train_contractive_es_bptt(no_noise, seqs, laws_u, 0.0, 40, seed, DEV, M=8, T=T)
-    models["ces_no_noise"] = (no_noise, False, True)
+    models["ces_no_noise"] = (no_noise, False)
     mse_bptt = fresh(seed)
     train_bptt_mse(mse_bptt, seqs, laws_u, tau, 40, seed)
-    models["ces_mse_bptt"] = (mse_bptt, False, True)
+    models["ces_mse_bptt"] = (mse_bptt, False)
     one_step = fresh(seed)
     train_contractive_es_bptt(one_step, seqs[:2], laws_u, tau, 40, seed, DEV, M=8, T=1)
-    models["ces_one_step"] = (one_step, False, True)
+    models["ces_one_step"] = (one_step, False)
     seq_x = np.concatenate(seqs[:-1])
     seq_y = np.concatenate(seqs[1:])
     seq_law = np.tile(laws_u, T)
     seqdata = fresh(seed + 1)
     train_point(seqdata, seq_x, seq_law, seq_y, epochs=40, seed=seed + 1)
-    models["point_mse_lawid_seqdata_free"] = (seqdata, False, True)
+    models["point_mse_lawid_seqdata_free"] = (seqdata, False)
 
     sets = eval_sets(seed)
     rng_wrong = np.random.default_rng(seed + 303)
-    res: dict = {"arms": {}, "uses_law_id": {a: bool(u) for a, (_m, _s, u) in models.items()}}
+    res: dict = {"arms": {}, "uses_law_id": {a: uses_law_id(m) for a, (m, _s) in models.items()}}
     for set_name, (c0, s0, law) in sets.items():
         x0 = lat.pack(c0, s0)
         gold = gold_addrs(lat, parent, c0, s0, law)
         wrong = (law + 1 + rng_wrong.integers(0, N_LAWS - 1, size=len(law))) % N_LAWS
-        for arm, (model, snap, _u) in models.items():
+        for arm, (model, snap) in models.items():
             pred = rollout_addrs(model, lat, x0, law, snap)
             ok = pred == gold
             entry = res["arms"].setdefault(arm, {})
