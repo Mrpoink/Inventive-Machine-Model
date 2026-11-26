@@ -1,0 +1,459 @@
+{
+ "title": "Adversarial re-verification of the mechanism-claim fixes",
+ "mutation_tests": [
+  {
+   "experiment": "half_icl",
+   "mutation": "IMM-49 labelling: ridge reported as best_imm",
+   "gates": [
+    "HI-F1"
+   ],
+   "baseline_pass": {
+    "HI-F1": true
+   },
+   "mutated": {
+    "HI-F1": {
+     "pass": false,
+     "values": {
+      "pooled": 1,
+      "blind": 1
+     }
+    }
+   },
+   "informative_gates": [
+    "HI-F1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "half_icl",
+   "mutation": "IMM-49 episodes: demos may share the query's address",
+   "gates": [
+    "HI-P2"
+   ],
+   "baseline_pass": {
+    "HI-P2": true
+   },
+   "mutated": {
+    "HI-P2": {
+     "pass": false,
+     "values": {
+      "pooled": 210,
+      "blind": 114
+     }
+    }
+   },
+   "informative_gates": [
+    "HI-P2"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "tf_icl",
+   "mutation": "IMM-49 recipe (8 ICL steps on 4 maps) as the primary peer",
+   "gates": [
+    "TF-F1"
+   ],
+   "baseline_pass": {
+    "TF-F1": true
+   },
+   "mutated": {
+    "TF-F1": {
+     "pass": false,
+     "values": {
+      "pooled": -0.2236328125,
+      "blind": -0.208984375
+     }
+    }
+   },
+   "informative_gates": [
+    "TF-F1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "fused",
+   "mutation": "IMM-51 step: if beta is None RLS else DeltaNet with P carried along",
+   "gates": [
+    "FU-F1",
+    "FU-F3"
+   ],
+   "baseline_pass": {
+    "FU-F1": true,
+    "FU-F3": true
+   },
+   "mutated": {
+    "FU-F1": {
+     "pass": false,
+     "values": {
+      "pooled": 2,
+      "blind": 2
+     }
+    },
+    "FU-F3": {
+     "pass": false,
+     "values": {
+      "pooled": 1,
+      "blind": 1
+     }
+    }
+   },
+   "informative_gates": [
+    "FU-F1",
+    "FU-F3"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "fused",
+   "mutation": "IMM-51 polarity decode: y >= 0 reads as +1",
+   "gates": [
+    "FU-F5"
+   ],
+   "baseline_pass": {
+    "FU-F5": true
+   },
+   "mutated": {
+    "FU-F5": {
+     "pass": false,
+     "values": {
+      "pooled": 0.7083333333333334,
+      "blind": 0.7291666666666666
+     }
+    }
+   },
+   "informative_gates": [
+    "FU-F5"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "spectral",
+   "mutation": "IMM-51 'stable' arm: adaptive SM-RLS (beta=None)",
+   "gates": [
+    "SP-F3"
+   ],
+   "baseline_pass": {
+    "SP-F3": true
+   },
+   "mutated": {
+    "SP-F3": {
+     "pass": false,
+     "values": {
+      "pooled": 132096,
+      "blind": 66048
+     }
+    }
+   },
+   "informative_gates": [
+    "SP-F3"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "ces",
+   "mutation": "IMM-44 baseline: point middle trained without the law-id",
+   "gates": [
+    "CE-P1"
+   ],
+   "baseline_pass": {
+    "CE-P1": true
+   },
+   "mutated": {
+    "CE-P1": {
+     "pass": false,
+     "values": {
+      "pooled": 4,
+      "blind": 2
+     }
+    }
+   },
+   "informative_gates": [
+    "CE-P1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "gorilla",
+   "mutation": "IMM-41/44 scorer: gold cabinet id inserted into the scored address",
+   "gates": [
+    "GO-F1"
+   ],
+   "baseline_pass": {
+    "GO-F1": true
+   },
+   "mutated": {
+    "GO-F1": {
+     "pass": false,
+     "values": {
+      "pooled": 1.0,
+      "blind": 1.0
+     }
+    }
+   },
+   "informative_gates": [
+    "GO-F1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "gorilla",
+   "mutation": "IMM-44/anneal arm 4: sigma_p outside the task graph",
+   "gates": [
+    "GO-F2",
+    "GO-F4"
+   ],
+   "baseline_pass": {
+    "GO-F2": true,
+    "GO-F4": false
+   },
+   "mutated": {
+    "GO-F2": {
+     "pass": false,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     }
+    },
+    "GO-F4": {
+     "pass": false,
+     "values": {
+      "pooled": 0.00028461217880249023,
+      "blind": 0.00028461217880249023
+     }
+    }
+   },
+   "informative_gates": [
+    "GO-F2"
+   ],
+   "informative": true,
+   "detected": true
+  }
+ ],
+ "rechecks": {
+  "half_icl_ridge_lstsq": [
+   {
+    "seed": 2,
+    "lstsq_acc80": 0.65234375,
+    "saved_acc80": 0.65234375,
+    "item_agreement_vs_saved": 1.0,
+    "normal_eq_matches_saved": true
+   },
+   {
+    "seed": 3,
+    "lstsq_acc80": 0.66796875,
+    "saved_acc80": 0.66796875,
+    "item_agreement_vs_saved": 1.0,
+    "normal_eq_matches_saved": true
+   }
+  ],
+  "half_icl_procrustes_ill_posed": [
+   {
+    "seed": 0,
+    "k_demos": 32,
+    "d": 64,
+    "max_rank_of_procrustes_fit": 32,
+    "procrustes": {
+     "numpy_svd": {
+      "acc_cos80": 0.59375,
+      "acc_cos50": 0.890625,
+      "addr_acc": 0.234375,
+      "emb_cos": 0.7861045598983765,
+      "n": 64
+     },
+     "scipy_gesvd": {
+      "acc_cos80": 0.578125,
+      "acc_cos50": 0.9375,
+      "addr_acc": 0.21875,
+      "emb_cos": 0.7896941900253296,
+      "n": 64
+     },
+     "scipy_gesdd": {
+      "acc_cos80": 0.578125,
+      "acc_cos50": 0.90625,
+      "addr_acc": 0.21875,
+      "emb_cos": 0.7867211699485779,
+      "n": 64
+     },
+     "numpy_svd_demos_plus_1e-12": {
+      "acc_cos80": 0.59375,
+      "acc_cos50": 0.875,
+      "addr_acc": 0.21875,
+      "emb_cos": 0.7939413785934448,
+      "n": 64
+     }
+    },
+    "procrustes_spread": {
+     "acc_cos80": 0.015625,
+     "addr_acc": 0.015625,
+     "emb_cos": 0.00783681869506836
+    },
+    "ridge_spread_plus_1e-12": {
+     "acc_cos80": 0.0,
+     "addr_acc": 0.0,
+     "emb_cos": 0.0
+    }
+   },
+   {
+    "seed": 1,
+    "k_demos": 32,
+    "d": 64,
+    "max_rank_of_procrustes_fit": 32,
+    "procrustes": {
+     "numpy_svd": {
+      "acc_cos80": 0.515625,
+      "acc_cos50": 0.953125,
+      "addr_acc": 0.203125,
+      "emb_cos": 0.7893456220626831,
+      "n": 64
+     },
+     "scipy_gesvd": {
+      "acc_cos80": 0.5625,
+      "acc_cos50": 0.9375,
+      "addr_acc": 0.125,
+      "emb_cos": 0.7972428798675537,
+      "n": 64
+     },
+     "scipy_gesdd": {
+      "acc_cos80": 0.5625,
+      "acc_cos50": 0.90625,
+      "addr_acc": 0.15625,
+      "emb_cos": 0.7928282022476196,
+      "n": 64
+     },
+     "numpy_svd_demos_plus_1e-12": {
+      "acc_cos80": 0.5625,
+      "acc_cos50": 0.9375,
+      "addr_acc": 0.234375,
+      "emb_cos": 0.7880586385726929,
+      "n": 64
+     }
+    },
+    "procrustes_spread": {
+     "acc_cos80": 0.046875,
+     "addr_acc": 0.109375,
+     "emb_cos": 0.00918424129486084
+    },
+    "ridge_spread_plus_1e-12": {
+     "acc_cos80": 0.0,
+     "addr_acc": 0.0,
+     "emb_cos": 0.0
+    }
+   }
+  ],
+  "tf_icl": {
+   "best_fair_tf": "lsa3_fresh",
+   "best_fair_tf_acc80_recomputed": 0.572265625,
+   "best_fair_tf_acc80_saved": 0.572265625,
+   "primary_vs_gd_T1_mcnemar_scipy": {
+    "only_a": 359,
+    "only_b": 2,
+    "p": 2.7822361186581258e-104
+   },
+   "primary_noise_acc80": 0.0,
+   "primary_wrong_walk_acc80": 0.0
+  },
+  "spectral_opnorm_closed_form": {
+   "householder_beta0.5": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.0000000000000009
+   },
+   "householder_beta1.0": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.000000000000001
+   },
+   "householder_beta1.5": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.000000000000001
+   },
+   "householder_beta2.0": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.000000000000001
+   },
+   "beta3_unit": {
+    "closed_form_opnorm": 2.0,
+    "logged_min": 1.9999999999957552,
+    "logged_max": 1.9999999999957585
+   }
+  },
+  "ces_margin": {
+   "best_point": "point_mse_lawid_snap",
+   "margin_recomputed": -0.19947916666666665,
+   "margin_saved": -0.19947916666666665,
+   "mcnemar_scipy": {
+    "only_a": 24,
+    "only_b": 1556,
+    "p": 0.0
+   },
+   "candidate_vs_free_point_arms": {
+    "point_mse_lawid_free_pooled": {
+     "margin": -0.029427083333333326,
+     "mcnemar": {
+      "only_a": 924,
+      "only_b": 1150,
+      "p": 7.604649183547853e-07
+     }
+    },
+    "point_mse_lawid_free_blind": {
+     "margin": -0.00026041666666665186,
+     "mcnemar": {
+      "only_a": 508,
+      "only_b": 509,
+      "p": 1.0
+     }
+    },
+    "point_mse_lawid_seqdata_free_pooled": {
+     "margin": -0.203125,
+     "mcnemar": {
+      "only_a": 0,
+      "only_b": 1560,
+      "p": 0.0
+     }
+    },
+    "point_mse_lawid_seqdata_free_blind": {
+     "margin": -0.20442708333333337,
+     "mcnemar": {
+      "only_a": 0,
+      "only_b": 785,
+      "p": 9.828413039546407e-237
+     }
+    }
+   }
+  },
+  "fused_p_live": {
+   "metric": "state_tracking",
+   "mean_delta": 0.08537526641973248,
+   "scipy_ttest_rel_p": 3.98898478441723e-14,
+   "saved_p": 3.9968028886505635e-14
+  },
+  "gorilla_joint_decode": [
+   {
+    "seed": 2,
+    "joint_decode_acc": 1.0,
+    "saved_factorized_acc": 1.0,
+    "item_agreement": 1.0,
+    "d_mu": 56
+   },
+   {
+    "seed": 3,
+    "joint_decode_acc": 0.9921875,
+    "saved_factorized_acc": 0.9921875,
+    "item_agreement": 1.0,
+    "d_mu": 56
+   }
+  ]
+ },
+ "all_mutations_detected": true,
+ "uninformative_mutations": []
+}

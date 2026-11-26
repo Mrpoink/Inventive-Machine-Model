@@ -36,6 +36,17 @@ Run from `python/` unless noted. Prefer `verify_*.py` before citing numbers.
 | `experiment_slot_spine.py` | `RESULTS_SLOT_SPINE.md` / `verify_slot_spine.py` | Rebuild \(x'=\mu_c+\sigma_{s'}\). `SLOT_SPINE_PARTIAL`. Not a rescore of the published English numbers |
 | `experiment_amend_suite.py` | `RESULTS_AMEND_SUITE.md` / `verify_amend_suite.py` | Six ideas, then combinations. `AMEND_SUITE_VERIFIED`. Readout is required. Not a rescore of the published English numbers |
 
+## Mechanism-claim fixes (IMM-54 review, Section 8)
+
+| Experiment | Verify / results | What it established |
+|------------|------------------|---------------------|
+| `mechanism_claim_fixes/half_icl_honest.py` | `RESULTS_MECHANISM_CLAIM_FIXES.md` §1 / `mechanism_claim_fixes/verify.py` | Ridge is textbook, not IMM. HALF-ICL-IMM-BEAT `VOID`: the winner is textbook NRLS and IMM arms score 0 |
+| `mechanism_claim_fixes/tf_icl_peers.py` | §2 | Fair TF peer scores 0.572, not 0. TF-SCORES-ZERO `FALSIFIED` |
+| `mechanism_claim_fixes/fused_nrls.py` | §3 | One NRLS rule serves half_icl and coding, and P carries the coding gain. `SURVIVES` |
+| `mechanism_claim_fixes/spectral_householder.py` | §4 | Householder β = 1 is stable on the linear covered law. The bound is not sufficient, and nonlinear or uncovered rollouts fail. 1 `SURVIVES`, 3 `FALSIFIED` |
+| `mechanism_claim_fixes/ces_lawid_fair.py` | §5 | A law-id point MLP beats the CES recipe by 0.20, and held cabinets score 0. `FALSIFIED` |
+| `mechanism_claim_fixes/gorilla_full_x.py` | §6 | Full-address scorer reads μ; the wired anneal moves σ < 1e-3. `VOID` |
+
 ## Data deps (local)
 
 | Path | Use |
@@ -47,4 +58,4 @@ Run from `python/` unless noted. Prefer `verify_*.py` before citing numbers.
 
 ## JSON artifacts
 
-Machine outputs live under `public/data/experiment_*.json` and `public/data/verify_*.json`.
+Machine outputs live under `public/data/experiment_*.json` and `public/data/verify_*.json`. The mechanism-claim fixes write to `public/data/mechanism_claim_fixes/`, where `summary.json` collects every gate, verdict and mutation test.

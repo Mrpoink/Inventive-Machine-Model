@@ -1,0 +1,1425 @@
+{
+ "experiments": {
+  "half_icl": {
+   "void_because": [
+    "HI-P1"
+   ],
+   "gates": [
+    {
+     "gid": "HI-P1",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "repro_max_abs_diff",
+     "op": "<=",
+     "thr": 1e-06,
+     "values": {
+      "published": 0.046875
+     },
+     "pass": false
+    },
+    {
+     "gid": "HI-P2",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "honest_same_address_demos",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "HI-P3",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "held_rows_used_for_selection",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "HI-F1",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "n_textbook_arms_labeled_imm",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "HI-F2",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "max_closed_form_acc80_noise_demos",
+     "op": "<=",
+     "thr": 0.05,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "HI-F3",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "max_closed_form_acc80_wrong_walk",
+     "op": "<=",
+     "thr": 0.05,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "HI-C1",
+     "kind": "claim",
+     "claim_id": "HALF-ICL-IMM-BEAT",
+     "metric": "imm_margin_acc80_over_best_tf",
+     "op": ">=",
+     "thr": 0.05,
+     "values": {
+      "pooled": null,
+      "blind": null
+     },
+     "pass": false
+    },
+    {
+     "gid": "HI-C2",
+     "kind": "claim",
+     "claim_id": "HALF-ICL-IMM-BEAT",
+     "metric": "imm_vs_best_tf_mcnemar_p",
+     "op": "<",
+     "thr": 0.05,
+     "values": {
+      "pooled": null,
+      "blind": null
+     },
+     "pass": false
+    }
+   ]
+  },
+  "tf_icl": {
+   "void_because": [],
+   "gates": [
+    {
+     "gid": "TF-P1",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "tf_held_rows_in_training",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "TF-P2",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "tf_primary_param_ratio_abs_dev",
+     "op": "<=",
+     "thr": 0.05,
+     "values": {
+      "pooled": 0.024683122081387676,
+      "blind": 0.024683122081387676
+     },
+     "pass": true
+    },
+    {
+     "gid": "TF-P3",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "repro_composetf_published_acc80",
+     "op": "==",
+     "thr": 0.0,
+     "values": {
+      "published": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "TF-F1",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "tf_primary_minus_gd_t1_acc80",
+     "op": ">=",
+     "thr": 0.0,
+     "values": {
+      "pooled": 0.3486328125,
+      "blind": 0.345703125
+     },
+     "pass": true
+    },
+    {
+     "gid": "TF-F2",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "tf_primary_acc80_noise_demos",
+     "op": "<=",
+     "thr": 0.05,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "TF-C1",
+     "kind": "claim",
+     "claim_id": "TF-SCORES-ZERO",
+     "metric": "best_fair_tf_acc80",
+     "op": "<=",
+     "thr": 0.05,
+     "values": {
+      "pooled": 0.572265625,
+      "blind": 0.5546875
+     },
+     "pass": false
+    }
+   ]
+  },
+  "fused": {
+   "void_because": [],
+   "gates": [
+    {
+     "gid": "FU-P1",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "repro_coding_max_abs_diff",
+     "op": "<=",
+     "thr": 1e-12,
+     "values": {
+      "published": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-P2",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "repro_half_icl_max_abs_diff",
+     "op": "<=",
+     "thr": 1e-06,
+     "values": {
+      "published": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-P3",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "p_frozen_vs_delta_max_abs_state_diff",
+     "op": "<=",
+     "thr": 1e-09,
+     "values": {
+      "pooled": 4.630518191106603e-12,
+      "blind": 4.46886971872118e-12
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-F1",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "nrls_step_branch_nodes",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-F2",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "same_step_fn_both_tasks",
+     "op": "==",
+     "thr": 1,
+     "values": {
+      "pooled": 1,
+      "blind": 1
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-F3",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "nan_p_leaves_coding_unchanged",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-F4",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "nan_p_leaves_half_icl_unchanged",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-F5",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "polarity_strict_beta01",
+     "op": "<=",
+     "thr": 0.1,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-C1",
+     "kind": "claim",
+     "claim_id": "FUSED-PEERS-RIDGE",
+     "metric": "abs_nrls_minus_ridge_acc80",
+     "op": "<=",
+     "thr": 0.03,
+     "values": {
+      "pooled": 0.017578125,
+      "blind": 0.015625
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-C2",
+     "kind": "claim",
+     "claim_id": "FUSED-CODING",
+     "metric": "nest_beta01",
+     "op": ">=",
+     "thr": 0.85,
+     "values": {
+      "pooled": 1.0,
+      "blind": 1.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-C3",
+     "kind": "claim",
+     "claim_id": "FUSED-CODING",
+     "metric": "state_beta01",
+     "op": ">=",
+     "thr": 0.8,
+     "values": {
+      "pooled": 1.0,
+      "blind": 1.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-C4",
+     "kind": "claim",
+     "claim_id": "FUSED-CODING",
+     "metric": "polarity_strict_beta02",
+     "op": ">=",
+     "thr": 0.9,
+     "values": {
+      "pooled": 1.0,
+      "blind": 1.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-C5",
+     "kind": "claim",
+     "claim_id": "FUSED-P-SERVES-CODING",
+     "metric": "p_live_min_metric_delta",
+     "op": ">=",
+     "thr": -0.02,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-C6",
+     "kind": "claim",
+     "claim_id": "FUSED-P-SERVES-CODING",
+     "metric": "p_live_max_metric_delta",
+     "op": ">=",
+     "thr": 0.02,
+     "values": {
+      "pooled": 0.08537526641973248,
+      "blind": 0.07571146330927225
+     },
+     "pass": true
+    },
+    {
+     "gid": "FU-C7",
+     "kind": "claim",
+     "claim_id": "FUSED-P-SERVES-CODING",
+     "metric": "p_live_max_metric_paired_p",
+     "op": "<",
+     "thr": 0.0125,
+     "values": {
+      "pooled": 3.9968028886505635e-14,
+      "blind": 5.399025129193546e-07
+     },
+     "pass": true
+    }
+   ]
+  },
+  "spectral": {
+   "void_because": [],
+   "gates": [
+    {
+     "gid": "SP-P1",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "repro_review_spectral_max_abs_diff",
+     "op": "<=",
+     "thr": 1e-09,
+     "values": {
+      "published": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-P2",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "parity_gait_ls_rel_residual",
+     "op": ">=",
+     "thr": 0.05,
+     "values": {
+      "pooled": 0.14551017323404083,
+      "blind": 0.14551017323404083
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-P3",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "hypernym_ls_rel_residual",
+     "op": "<=",
+     "thr": 1e-06,
+     "values": {
+      "pooled": 2.5437592492481267e-15,
+      "blind": 2.4206024058098236e-15
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-P4",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "withheld_demo_chain_overlap",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-F1",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "stable_arm_max_key_norm_dev",
+     "op": "<=",
+     "thr": 1e-09,
+     "values": {
+      "pooled": 7.074341112911497e-13,
+      "blind": 7.074341112911497e-13
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-F2",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "stable_arm_max_write_opnorm",
+     "op": "<=",
+     "thr": 1.000001,
+     "values": {
+      "pooled": 1.000000000000001,
+      "blind": 1.000000000000001
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-F3",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "stable_arm_non_householder_writes",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-F4",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "beta3_min_write_opnorm",
+     "op": ">=",
+     "thr": 1.5,
+     "values": {
+      "pooled": 1.9999999999957552,
+      "blind": 1.9999999999957552
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-C1",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-HOUSEHOLDER-STABLE",
+     "metric": "A_hh1_t4_path_cos",
+     "op": ">=",
+     "thr": 0.85,
+     "values": {
+      "pooled": 0.903923799790276,
+      "blind": 0.9109833230798294
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-C2",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-HOUSEHOLDER-STABLE",
+     "metric": "A_hh1_t4_addr",
+     "op": ">=",
+     "thr": 0.75,
+     "values": {
+      "pooled": 0.9765625,
+      "blind": 1.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-C3",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-HOUSEHOLDER-STABLE",
+     "metric": "A_hh1_margin_vs_beta3",
+     "op": ">=",
+     "thr": 0.15,
+     "values": {
+      "pooled": 0.8406545798143563,
+      "blind": 0.857556171322793
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-C4",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-HOUSEHOLDER-STABLE",
+     "metric": "A_hh1_margin_vs_nonunit",
+     "op": ">=",
+     "thr": 0.15,
+     "values": {
+      "pooled": 0.7916490757797096,
+      "blind": 0.8338176741118697
+     },
+     "pass": true
+    },
+    {
+     "gid": "SP-C5",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-BOUND-SUFFICIENT",
+     "metric": "A_min_inbound_t4_addr",
+     "op": ">=",
+     "thr": 0.75,
+     "values": {
+      "pooled": 0.015625,
+      "blind": 0.01953125
+     },
+     "pass": false
+    },
+    {
+     "gid": "SP-C6",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-BOUND-SUFFICIENT",
+     "metric": "A_min_inbound_t4_path_cos",
+     "op": ">=",
+     "thr": 0.85,
+     "values": {
+      "pooled": 0.2404236626244004,
+      "blind": 0.23620435994047814
+     },
+     "pass": false
+    },
+    {
+     "gid": "SP-C7",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-NONLINEAR-LAW",
+     "metric": "B_hh1_t4_addr",
+     "op": ">=",
+     "thr": 0.75,
+     "values": {
+      "pooled": 0.115234375,
+      "blind": 0.1484375
+     },
+     "pass": false
+    },
+    {
+     "gid": "SP-C8",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-NONLINEAR-LAW",
+     "metric": "B_hh1_t4_path_cos",
+     "op": ">=",
+     "thr": 0.85,
+     "values": {
+      "pooled": 0.676598774010606,
+      "blind": 0.6622568394367964
+     },
+     "pass": false
+    },
+    {
+     "gid": "SP-C9",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-UNCOVERED",
+     "metric": "C_hh1_t4_addr",
+     "op": ">=",
+     "thr": 0.75,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     },
+     "pass": false
+    },
+    {
+     "gid": "SP-C10",
+     "kind": "claim",
+     "claim_id": "SPECTRAL-UNCOVERED",
+     "metric": "C_hh1_t4_path_cos",
+     "op": ">=",
+     "thr": 0.85,
+     "values": {
+      "pooled": 0.6694962865933489,
+      "blind": 0.6682388734202052
+     },
+     "pass": false
+    }
+   ]
+  },
+  "ces": {
+   "void_because": [],
+   "gates": [
+    {
+     "gid": "CE-P1",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "learned_arms_without_lawid",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "CE-P2",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "ood_start_overlap_with_train",
+     "op": "==",
+     "thr": 0,
+     "values": {
+      "pooled": 0,
+      "blind": 0
+     },
+     "pass": true
+    },
+    {
+     "gid": "CE-P3",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "repro_review_lawid_point_max_abs_diff",
+     "op": "<=",
+     "thr": 1e-09,
+     "values": {
+      "published": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "CE-F1",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "max_wrong_lawid_t1_addr",
+     "op": "<=",
+     "thr": 0.35,
+     "values": {
+      "pooled": 0.07395833333333333,
+      "blind": 0.07395833333333333
+     },
+     "pass": true
+    },
+    {
+     "gid": "CE-C1",
+     "kind": "claim",
+     "claim_id": "CES-RECIPE-ATTRIBUTION",
+     "metric": "candidate_minus_best_point_t4_id",
+     "op": ">=",
+     "thr": 0.05,
+     "values": {
+      "pooled": -0.19947916666666665,
+      "blind": -0.19973958333333341
+     },
+     "pass": false
+    },
+    {
+     "gid": "CE-C2",
+     "kind": "claim",
+     "claim_id": "CES-RECIPE-ATTRIBUTION",
+     "metric": "candidate_vs_best_point_mcnemar_p_id",
+     "op": "<",
+     "thr": 0.05,
+     "values": {
+      "pooled": 0.0,
+      "blind": 4.0248943164103274e-210
+     },
+     "pass": true
+    },
+    {
+     "gid": "CE-C3",
+     "kind": "claim",
+     "claim_id": "CES-REPLACES-HARD-LAW",
+     "metric": "candidate_t4_ood_cab",
+     "op": ">=",
+     "thr": 0.75,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     },
+     "pass": false
+    },
+    {
+     "gid": "CE-C4",
+     "kind": "claim",
+     "claim_id": "CES-REPLACES-HARD-LAW",
+     "metric": "candidate_t4_ood_slot",
+     "op": ">=",
+     "thr": 0.75,
+     "values": {
+      "pooled": 0.8135416666666667,
+      "blind": 0.80625
+     },
+     "pass": true
+    }
+   ]
+  },
+  "gorilla": {
+   "void_because": [
+    "GO-F4"
+   ],
+   "gates": [
+    {
+     "gid": "GO-P1",
+     "kind": "protocol",
+     "claim_id": "",
+     "metric": "repro_review_gorilla_max_abs_diff",
+     "op": "<=",
+     "thr": 1e-09,
+     "values": {
+      "published": 0.0
+     },
+     "pass": true
+    },
+    {
+     "gid": "GO-F1",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "max_mu_override_full_address",
+     "op": "<=",
+     "thr": 0.1,
+     "values": {
+      "pooled": 0.0625,
+      "blind": 0.0546875
+     },
+     "pass": true
+    },
+    {
+     "gid": "GO-F2",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "anneal_min_task_grad_sigma",
+     "op": ">=",
+     "thr": 1e-08,
+     "values": {
+      "pooled": 1.3436644621833693e-05,
+      "blind": 1.3665428014064673e-05
+     },
+     "pass": true
+    },
+    {
+     "gid": "GO-F3",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "anneal_min_task_grad_prior_mu",
+     "op": ">=",
+     "thr": 1e-08,
+     "values": {
+      "pooled": 3.20415165333543e-05,
+      "blind": 3.20415165333543e-05
+     },
+     "pass": true
+    },
+    {
+     "gid": "GO-F4",
+     "kind": "fix",
+     "claim_id": "",
+     "metric": "anneal_max_sigma_move",
+     "op": ">=",
+     "thr": 0.001,
+     "values": {
+      "pooled": 0.00046875455882400274,
+      "blind": 0.00046875455882400274
+     },
+     "pass": false
+    },
+    {
+     "gid": "GO-C1",
+     "kind": "claim",
+     "claim_id": "GORILLA-TRANSFER",
+     "metric": "fullx_residual_held_full_address",
+     "op": ">=",
+     "thr": 0.95,
+     "values": {
+      "pooled": 0.998046875,
+      "blind": 0.99609375
+     },
+     "pass": true
+    },
+    {
+     "gid": "GO-C2",
+     "kind": "claim",
+     "claim_id": "GORILLA-ANNEAL",
+     "metric": "anneal_fullx_residual_held_full_address",
+     "op": ">=",
+     "thr": 0.95,
+     "values": {
+      "pooled": 0.998046875,
+      "blind": 0.99609375
+     },
+     "pass": true
+    }
+   ]
+  }
+ },
+ "claims": {
+  "HALF-ICL-IMM-BEAT": {
+   "experiment": "half_icl",
+   "claim": "IMM beats the fair Transformer on half_icl",
+   "verdict": "VOID",
+   "gates": [
+    "HI-C1",
+    "HI-C2"
+   ],
+   "claim_gates_pass": false
+  },
+  "TF-SCORES-ZERO": {
+   "experiment": "tf_icl",
+   "claim": "a fair Transformer scores ~0 on half_icl (IMM-49 TF 0.0)",
+   "verdict": "FALSIFIED",
+   "gates": [
+    "TF-C1"
+   ],
+   "claim_gates_pass": false
+  },
+  "FUSED-PEERS-RIDGE": {
+   "experiment": "fused",
+   "claim": "the fused layer peers ridge on half_icl",
+   "verdict": "SURVIVES",
+   "gates": [
+    "FU-C1"
+   ],
+   "claim_gates_pass": true
+  },
+  "FUSED-CODING": {
+   "experiment": "fused",
+   "claim": "the same layer clears the coding gates",
+   "verdict": "SURVIVES",
+   "gates": [
+    "FU-C2",
+    "FU-C3",
+    "FU-C4"
+   ],
+   "claim_gates_pass": true
+  },
+  "FUSED-P-SERVES-CODING": {
+   "experiment": "fused",
+   "claim": "P changes and helps the coding writes",
+   "verdict": "SURVIVES",
+   "gates": [
+    "FU-C5",
+    "FU-C6",
+    "FU-C7"
+   ],
+   "claim_gates_pass": true
+  },
+  "SPECTRAL-HOUSEHOLDER-STABLE": {
+   "experiment": "spectral",
+   "claim": "unit-key Householder rollouts are stable (published judge)",
+   "verdict": "SURVIVES",
+   "gates": [
+    "SP-C1",
+    "SP-C2",
+    "SP-C3",
+    "SP-C4"
+   ],
+   "claim_gates_pass": true
+  },
+  "SPECTRAL-BOUND-SUFFICIENT": {
+   "experiment": "spectral",
+   "claim": "the spectral bound is what stabilises rollouts",
+   "verdict": "FALSIFIED",
+   "gates": [
+    "SP-C5",
+    "SP-C6"
+   ],
+   "claim_gates_pass": false
+  },
+  "SPECTRAL-NONLINEAR-LAW": {
+   "experiment": "spectral",
+   "claim": "stable on an unseen nonlinear law",
+   "verdict": "FALSIFIED",
+   "gates": [
+    "SP-C7",
+    "SP-C8"
+   ],
+   "claim_gates_pass": false
+  },
+  "SPECTRAL-UNCOVERED": {
+   "experiment": "spectral",
+   "claim": "stable when demos never touch the chain",
+   "verdict": "FALSIFIED",
+   "gates": [
+    "SP-C9",
+    "SP-C10"
+   ],
+   "claim_gates_pass": false
+  },
+  "CES-RECIPE-ATTRIBUTION": {
+   "experiment": "ces",
+   "claim": "ES + noise + BPTT beats a law-id point MLP",
+   "verdict": "FALSIFIED",
+   "gates": [
+    "CE-C1",
+    "CE-C2"
+   ],
+   "claim_gates_pass": false
+  },
+  "CES-REPLACES-HARD-LAW": {
+   "experiment": "ces",
+   "claim": "free emit stands in for hard law + rebuild off-distribution",
+   "verdict": "FALSIFIED",
+   "gates": [
+    "CE-C3",
+    "CE-C4"
+   ],
+   "claim_gates_pass": false
+  },
+  "GORILLA-TRANSFER": {
+   "experiment": "gorilla",
+   "claim": "shared sigma transfers plus1 to held cabinets",
+   "verdict": "VOID",
+   "gates": [
+    "GO-C1"
+   ],
+   "claim_gates_pass": true
+  },
+  "GORILLA-ANNEAL": {
+   "experiment": "gorilla",
+   "claim": "annealing sigma keeps the held-cabinet transfer",
+   "verdict": "VOID",
+   "gates": [
+    "GO-C2"
+   ],
+   "claim_gates_pass": true
+  }
+ },
+ "mutation_tests": [
+  {
+   "experiment": "half_icl",
+   "mutation": "IMM-49 labelling: ridge reported as best_imm",
+   "gates": [
+    "HI-F1"
+   ],
+   "baseline_pass": {
+    "HI-F1": true
+   },
+   "mutated": {
+    "HI-F1": {
+     "pass": false,
+     "values": {
+      "pooled": 1,
+      "blind": 1
+     }
+    }
+   },
+   "informative_gates": [
+    "HI-F1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "half_icl",
+   "mutation": "IMM-49 episodes: demos may share the query's address",
+   "gates": [
+    "HI-P2"
+   ],
+   "baseline_pass": {
+    "HI-P2": true
+   },
+   "mutated": {
+    "HI-P2": {
+     "pass": false,
+     "values": {
+      "pooled": 210,
+      "blind": 114
+     }
+    }
+   },
+   "informative_gates": [
+    "HI-P2"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "tf_icl",
+   "mutation": "IMM-49 recipe (8 ICL steps on 4 maps) as the primary peer",
+   "gates": [
+    "TF-F1"
+   ],
+   "baseline_pass": {
+    "TF-F1": true
+   },
+   "mutated": {
+    "TF-F1": {
+     "pass": false,
+     "values": {
+      "pooled": -0.2236328125,
+      "blind": -0.208984375
+     }
+    }
+   },
+   "informative_gates": [
+    "TF-F1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "fused",
+   "mutation": "IMM-51 step: if beta is None RLS else DeltaNet with P carried along",
+   "gates": [
+    "FU-F1",
+    "FU-F3"
+   ],
+   "baseline_pass": {
+    "FU-F1": true,
+    "FU-F3": true
+   },
+   "mutated": {
+    "FU-F1": {
+     "pass": false,
+     "values": {
+      "pooled": 2,
+      "blind": 2
+     }
+    },
+    "FU-F3": {
+     "pass": false,
+     "values": {
+      "pooled": 1,
+      "blind": 1
+     }
+    }
+   },
+   "informative_gates": [
+    "FU-F1",
+    "FU-F3"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "fused",
+   "mutation": "IMM-51 polarity decode: y >= 0 reads as +1",
+   "gates": [
+    "FU-F5"
+   ],
+   "baseline_pass": {
+    "FU-F5": true
+   },
+   "mutated": {
+    "FU-F5": {
+     "pass": false,
+     "values": {
+      "pooled": 0.7083333333333334,
+      "blind": 0.7291666666666666
+     }
+    }
+   },
+   "informative_gates": [
+    "FU-F5"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "spectral",
+   "mutation": "IMM-51 'stable' arm: adaptive SM-RLS (beta=None)",
+   "gates": [
+    "SP-F3"
+   ],
+   "baseline_pass": {
+    "SP-F3": true
+   },
+   "mutated": {
+    "SP-F3": {
+     "pass": false,
+     "values": {
+      "pooled": 132096,
+      "blind": 66048
+     }
+    }
+   },
+   "informative_gates": [
+    "SP-F3"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "ces",
+   "mutation": "IMM-44 baseline: point middle trained without the law-id",
+   "gates": [
+    "CE-P1"
+   ],
+   "baseline_pass": {
+    "CE-P1": true
+   },
+   "mutated": {
+    "CE-P1": {
+     "pass": false,
+     "values": {
+      "pooled": 4,
+      "blind": 2
+     }
+    }
+   },
+   "informative_gates": [
+    "CE-P1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "gorilla",
+   "mutation": "IMM-41/44 scorer: gold cabinet id inserted into the scored address",
+   "gates": [
+    "GO-F1"
+   ],
+   "baseline_pass": {
+    "GO-F1": true
+   },
+   "mutated": {
+    "GO-F1": {
+     "pass": false,
+     "values": {
+      "pooled": 1.0,
+      "blind": 1.0
+     }
+    }
+   },
+   "informative_gates": [
+    "GO-F1"
+   ],
+   "informative": true,
+   "detected": true
+  },
+  {
+   "experiment": "gorilla",
+   "mutation": "IMM-44/anneal arm 4: sigma_p outside the task graph",
+   "gates": [
+    "GO-F2",
+    "GO-F4"
+   ],
+   "baseline_pass": {
+    "GO-F2": true,
+    "GO-F4": false
+   },
+   "mutated": {
+    "GO-F2": {
+     "pass": false,
+     "values": {
+      "pooled": 0.0,
+      "blind": 0.0
+     }
+    },
+    "GO-F4": {
+     "pass": false,
+     "values": {
+      "pooled": 0.00028461217880249023,
+      "blind": 0.00028461217880249023
+     }
+    }
+   },
+   "informative_gates": [
+    "GO-F2"
+   ],
+   "informative": true,
+   "detected": true
+  }
+ ],
+ "all_mutations_detected": true,
+ "uninformative_mutations": [],
+ "rechecks": {
+  "half_icl_ridge_lstsq": [
+   {
+    "seed": 2,
+    "lstsq_acc80": 0.65234375,
+    "saved_acc80": 0.65234375,
+    "item_agreement_vs_saved": 1.0,
+    "normal_eq_matches_saved": true
+   },
+   {
+    "seed": 3,
+    "lstsq_acc80": 0.66796875,
+    "saved_acc80": 0.66796875,
+    "item_agreement_vs_saved": 1.0,
+    "normal_eq_matches_saved": true
+   }
+  ],
+  "half_icl_procrustes_ill_posed": [
+   {
+    "seed": 0,
+    "k_demos": 32,
+    "d": 64,
+    "max_rank_of_procrustes_fit": 32,
+    "procrustes": {
+     "numpy_svd": {
+      "acc_cos80": 0.59375,
+      "acc_cos50": 0.890625,
+      "addr_acc": 0.234375,
+      "emb_cos": 0.7861045598983765,
+      "n": 64
+     },
+     "scipy_gesvd": {
+      "acc_cos80": 0.578125,
+      "acc_cos50": 0.9375,
+      "addr_acc": 0.21875,
+      "emb_cos": 0.7896941900253296,
+      "n": 64
+     },
+     "scipy_gesdd": {
+      "acc_cos80": 0.578125,
+      "acc_cos50": 0.90625,
+      "addr_acc": 0.21875,
+      "emb_cos": 0.7867211699485779,
+      "n": 64
+     },
+     "numpy_svd_demos_plus_1e-12": {
+      "acc_cos80": 0.59375,
+      "acc_cos50": 0.875,
+      "addr_acc": 0.21875,
+      "emb_cos": 0.7939413785934448,
+      "n": 64
+     }
+    },
+    "procrustes_spread": {
+     "acc_cos80": 0.015625,
+     "addr_acc": 0.015625,
+     "emb_cos": 0.00783681869506836
+    },
+    "ridge_spread_plus_1e-12": {
+     "acc_cos80": 0.0,
+     "addr_acc": 0.0,
+     "emb_cos": 0.0
+    }
+   },
+   {
+    "seed": 1,
+    "k_demos": 32,
+    "d": 64,
+    "max_rank_of_procrustes_fit": 32,
+    "procrustes": {
+     "numpy_svd": {
+      "acc_cos80": 0.515625,
+      "acc_cos50": 0.953125,
+      "addr_acc": 0.203125,
+      "emb_cos": 0.7893456220626831,
+      "n": 64
+     },
+     "scipy_gesvd": {
+      "acc_cos80": 0.5625,
+      "acc_cos50": 0.9375,
+      "addr_acc": 0.125,
+      "emb_cos": 0.7972428798675537,
+      "n": 64
+     },
+     "scipy_gesdd": {
+      "acc_cos80": 0.5625,
+      "acc_cos50": 0.90625,
+      "addr_acc": 0.15625,
+      "emb_cos": 0.7928282022476196,
+      "n": 64
+     },
+     "numpy_svd_demos_plus_1e-12": {
+      "acc_cos80": 0.5625,
+      "acc_cos50": 0.9375,
+      "addr_acc": 0.234375,
+      "emb_cos": 0.7880586385726929,
+      "n": 64
+     }
+    },
+    "procrustes_spread": {
+     "acc_cos80": 0.046875,
+     "addr_acc": 0.109375,
+     "emb_cos": 0.00918424129486084
+    },
+    "ridge_spread_plus_1e-12": {
+     "acc_cos80": 0.0,
+     "addr_acc": 0.0,
+     "emb_cos": 0.0
+    }
+   }
+  ],
+  "tf_icl": {
+   "best_fair_tf": "lsa3_fresh",
+   "best_fair_tf_acc80_recomputed": 0.572265625,
+   "best_fair_tf_acc80_saved": 0.572265625,
+   "primary_vs_gd_T1_mcnemar_scipy": {
+    "only_a": 359,
+    "only_b": 2,
+    "p": 2.7822361186581258e-104
+   },
+   "primary_noise_acc80": 0.0,
+   "primary_wrong_walk_acc80": 0.0
+  },
+  "spectral_opnorm_closed_form": {
+   "householder_beta0.5": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.0000000000000009
+   },
+   "householder_beta1.0": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.000000000000001
+   },
+   "householder_beta1.5": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.000000000000001
+   },
+   "householder_beta2.0": {
+    "closed_form_opnorm": 1.0,
+    "logged_min": 1.0000000000000002,
+    "logged_max": 1.000000000000001
+   },
+   "beta3_unit": {
+    "closed_form_opnorm": 2.0,
+    "logged_min": 1.9999999999957552,
+    "logged_max": 1.9999999999957585
+   }
+  },
+  "ces_margin": {
+   "best_point": "point_mse_lawid_snap",
+   "margin_recomputed": -0.19947916666666665,
+   "margin_saved": -0.19947916666666665,
+   "mcnemar_scipy": {
+    "only_a": 24,
+    "only_b": 1556,
+    "p": 0.0
+   },
+   "candidate_vs_free_point_arms": {
+    "point_mse_lawid_free_pooled": {
+     "margin": -0.029427083333333326,
+     "mcnemar": {
+      "only_a": 924,
+      "only_b": 1150,
+      "p": 7.604649183547853e-07
+     }
+    },
+    "point_mse_lawid_free_blind": {
+     "margin": -0.00026041666666665186,
+     "mcnemar": {
+      "only_a": 508,
+      "only_b": 509,
+      "p": 1.0
+     }
+    },
+    "point_mse_lawid_seqdata_free_pooled": {
+     "margin": -0.203125,
+     "mcnemar": {
+      "only_a": 0,
+      "only_b": 1560,
+      "p": 0.0
+     }
+    },
+    "point_mse_lawid_seqdata_free_blind": {
+     "margin": -0.20442708333333337,
+     "mcnemar": {
+      "only_a": 0,
+      "only_b": 785,
+      "p": 9.828413039546407e-237
+     }
+    }
+   }
+  },
+  "fused_p_live": {
+   "metric": "state_tracking",
+   "mean_delta": 0.08537526641973248,
+   "scipy_ttest_rel_p": 3.98898478441723e-14,
+   "saved_p": 3.9968028886505635e-14
+  },
+  "gorilla_joint_decode": [
+   {
+    "seed": 2,
+    "joint_decode_acc": 1.0,
+    "saved_factorized_acc": 1.0,
+    "item_agreement": 1.0,
+    "d_mu": 56
+   },
+   {
+    "seed": 3,
+    "joint_decode_acc": 0.9921875,
+    "saved_factorized_acc": 0.9921875,
+    "item_agreement": 1.0,
+    "d_mu": 56
+   }
+  ]
+ }
+}
