@@ -48,9 +48,14 @@ PROTOCOL = {
             "n_per_seed": 256,
             "rng": "seed+80",
             "maps": "fresh W = 0.75Q + 0.25I per episode",
-            "rows": "train-split rows of train walks",
+            "rows": "train-split rows of one train walk per episode",
             "exclude_demos_sharing_query_address": "x-address",
             "use": "the only data used to pick a 'best' arm; held episodes are never used for selection",
+            "amended_after_dev_seed_100": (
+                "first draft pooled rows of all four train walks; a walk owns 32 cabinets (cabinet mod 8), so pooled "
+                "episodes span more dimensions than any held episode (GD-1024: 0.32 pooled vs 0.72 held on seed 100). "
+                "Fixed before any evaluation seed ran; no gate changed."
+            ),
         },
         "headline_metrics": ["acc_cos80", "addr_acc"],
         "families": {
@@ -75,7 +80,7 @@ PROTOCOL = {
             "composetf_fresh": {"arch": "IMM-49 ComposeTF (d=64, 2 layers, 4 heads, ff=192)", "params": 95936, "tasks": "fresh maps", "steps": 12000},
             "softmax_deep_fresh": {
                 "arch": "ComposeTF(d=128, 4 layers, 4 heads, ff=512) on [x;y] tokens",
-                "params": 834432,
+                "params": 830336,
                 "tasks": "fresh maps",
                 "steps": 4000,
                 "note": "8.7x the params of ComposeTF and budget-limited on CPU; not param-matched",
