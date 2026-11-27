@@ -35,6 +35,7 @@ Run from `python/` unless noted. Prefer `verify_*.py` before citing numbers.
 | `experiment_general_model_push.py` | `RESULTS_GENERAL_MODEL_PUSH.md` / `verify_general_model_push.py` | Gaps 1–4 PASS/PARTIAL + holes left |
 | `experiment_slot_spine.py` | `RESULTS_SLOT_SPINE.md` / `verify_slot_spine.py` | Rebuild \(x'=\mu_c+\sigma_{s'}\). `SLOT_SPINE_PARTIAL`. Not a rescore of the published English numbers |
 | `experiment_amend_suite.py` | `RESULTS_AMEND_SUITE.md` / `verify_amend_suite.py` | Six ideas, then combinations. `AMEND_SUITE_VERIFIED`. Readout is required. Not a rescore of the published English numbers |
+| `experiment_query_only_k_repair.py` | `RESULTS_QUERY_ONLY_K_REPAIR.md` / `verify_query_only_k_repair.py` | Query-only k, including μ/σ invariants. Winner NONE. Not a general model |
 
 ## Data deps (local)
 
