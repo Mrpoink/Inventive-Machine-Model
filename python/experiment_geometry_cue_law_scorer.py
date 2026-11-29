@@ -499,17 +499,33 @@ def results_markdown(payload: dict[str, object]) -> str:
                 shuf=_fmt(float(pooled["within_iso_shuffle"])),
             )
         )
+    same_step = all(
+        record["arms"]["law_scorer"]["pred_sha256"] == record["arms"]["unlabeled_traj_stubs"]["pred_sha256"]
+        and record["arms"]["law_scorer"]["pred_sha256"] == record["arms"]["multi_view_orbit"]["pred_sha256"]
+        for record in payload["seeds"]  # type: ignore[index]
+    )
+    step_sentence = (
+        "On every scored seed the three-frame scorer, the multi-view arm, and the one-step stub make the same picks. "
+        if same_step
+        else "The three-frame scorer and the one-step stub do not match on every seed. "
+    )
     lines.extend(
         [
             "",
+            step_sentence
+            + "That pick is the unlabeled address step. The prior repair measured the same step at 0.977 and did not count it as query-only. "
+            "A third frame does not add a new decision for these five laws.",
+            "",
             "Prototype softmax and argmax share one score array. "
-            "A margin under 0.50 falsifies both, including when the argmax ranking is above chance.",
+            "A margin under 0.50 falsifies both, including when the argmax ranking is above chance. "
+            "Stay sits on the zero displacement, which is also a mirror exemplar, and a held-out hypernym chord is farther from the hypernym bank than from that zero.",
             "",
-            "Figures: `public/data/geometry_cue_media/law-score-matrix.png`, "
-            "`public/data/geometry_cue_media/law-score-vs-slot.png`, "
-            "`public/data/geometry_cue_media/prototype-score-matrix.png`.",
+            "Figures: `public/data/geometry_cue_media/geometry-cue-law-score-matrix.png`, "
+            "`public/data/geometry_cue_media/geometry-cue-law-score-vs-slot.png`, "
+            "`public/data/geometry_cue_media/geometry-cue-prototype-score-matrix.png`.",
             "",
-            "This does not close query-only open-k. The point-invariant control is the prior failure mode.",
+            "This does not close query-only open-k. The point-invariant control is the prior failure mode. "
+            "The public slot camera does not use the hidden law and stays at chance.",
         ]
     )
     return "\n".join(lines) + "\n"
@@ -524,7 +540,7 @@ def _write_plots(payload: dict[str, object], media_dir: Path) -> None:
     prototypes = np.asarray(_mean_matrix(records, "prototypes"), dtype=np.float64)
     labels = list(LAW_NAMES)
 
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.4))
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.6), constrained_layout=True)
     for ax, grid, title in (
         (axes[0], sequence, "s(law | 3-frame orbit)"),
         (axes[1], point, "s(law | one frame)"),
@@ -540,7 +556,7 @@ def _write_plots(payload: dict[str, object], media_dir: Path) -> None:
                 ax.text(j, i, f"{grid[i, j]:.2f}", ha="center", va="center", color="white" if grid[i, j] > 0.55 else "black", fontsize=8)
     fig.colorbar(image, ax=axes, fraction=0.046, pad=0.04, label="mean s")
     fig.suptitle("Law score on seeds 0–3. One frame has no step.", fontsize=12)
-    fig.savefig(media_dir / "law-score-matrix.png", dpi=140, bbox_inches="tight")
+    fig.savefig(media_dir / "geometry-cue-law-score-matrix.png", dpi=140, bbox_inches="tight")
     plt.close(fig)
 
     curve = None
@@ -549,7 +565,7 @@ def _write_plots(payload: dict[str, object], media_dir: Path) -> None:
             curve = record["slot_curve"]
     if curve is None:
         raise RuntimeError("slot curve missing")
-    fig, axes = plt.subplots(1, N_LAWS, figsize=(12.5, 3.2), sharey=True)
+    fig, axes = plt.subplots(1, N_LAWS, figsize=(12.8, 3.4), sharey=True, constrained_layout=True)
     slots = curve["slots"]
     colors = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#D55E00"]
     for ax, name in zip(axes, labels):
@@ -566,7 +582,7 @@ def _write_plots(payload: dict[str, object], media_dir: Path) -> None:
         f"Seed {curve['seed']}, cabinet {curve['cabinet']}. Mirror and stay tie on slots 0 and 8.",
         fontsize=11,
     )
-    fig.savefig(media_dir / "law-score-vs-slot.png", dpi=140, bbox_inches="tight")
+    fig.savefig(media_dir / "geometry-cue-law-score-vs-slot.png", dpi=140, bbox_inches="tight")
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(5.6, 4.6))
@@ -581,7 +597,7 @@ def _write_plots(payload: dict[str, object], media_dir: Path) -> None:
         for j in range(N_LAWS):
             ax.text(j, i, f"{prototypes[i, j]:.2f}", ha="center", va="center", fontsize=8)
     fig.colorbar(image, ax=ax, fraction=0.046, pad=0.04, label="mean score")
-    fig.savefig(media_dir / "prototype-score-matrix.png", dpi=140, bbox_inches="tight")
+    fig.savefig(media_dir / "geometry-cue-prototype-score-matrix.png", dpi=140, bbox_inches="tight")
     plt.close(fig)
 
 

@@ -177,7 +177,11 @@ def main() -> None:
     elif stored.get("scorer_separates") and float(np.mean(np.diag(sequence))) < 0.90:
         hard_fails.append("sequence_diagonal")
     media = Path(args.media_dir)
-    for name in ("law-score-matrix.png", "law-score-vs-slot.png", "prototype-score-matrix.png"):
+    for name in (
+        "geometry-cue-law-score-matrix.png",
+        "geometry-cue-law-score-vs-slot.png",
+        "geometry-cue-prototype-score-matrix.png",
+    ):
         path = media / name
         if not path.is_file() or path.stat().st_size < 1000:
             hard_fails.append("plot:" + name)
