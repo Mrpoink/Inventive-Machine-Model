@@ -664,6 +664,49 @@
           ]
         },
         {
+          "name": "CE step sidecar",
+          "verdict": "PARTIAL",
+          "works": "The MLP on concat(before, after) clears its own gates at k 0.594 and margin 0.596. Rebuild-fit s on the same world stays at k 0.977 and margin 0.955. The recompute matched.",
+          "does_not": "No new win over rebuild-fit s. Linear CE on the step is 0.237. Known-step memory attention stays near chance (argmax 0.224, margin 0.006). One frame is about 0.20. Query-only open-k fails.",
+          "numbers": "ce_mlp k/margin = 0.594 / 0.596; law_scorer 0.977 / 0.955; beats_rebuild_fit false",
+          "code": [
+            {
+              "path": "python/imm/ce_sidecar.py",
+              "lines": "158-218",
+              "symbol": "fit_sidecar",
+              "note": "branch cursor/ce-step-sidecar-4814"
+            },
+            {
+              "path": "python/imm/ce_sidecar.py",
+              "lines": "242-272",
+              "symbol": "memory_class_scores",
+              "note": "branch cursor/ce-step-sidecar-4814"
+            },
+            {
+              "path": "python/experiment_ce_step_sidecar.py",
+              "lines": "172-223",
+              "symbol": "_score_sidecar",
+              "note": "branch cursor/ce-step-sidecar-4814"
+            },
+            {
+              "path": "python/verify_ce_step_sidecar.py",
+              "lines": "123-268",
+              "symbol": "main",
+              "note": "branch cursor/ce-step-sidecar-4814"
+            }
+          ],
+          "docs": [
+            {
+              "label": "CE step sidecar",
+              "href": "ce-step-sidecar-verdict.md"
+            },
+            {
+              "label": "Pull request 51",
+              "href": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/51"
+            }
+          ]
+        },
+        {
           "name": "Continuous motion degree",
           "verdict": "FAIL",
           "works": "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",

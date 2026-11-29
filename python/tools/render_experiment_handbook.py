@@ -105,7 +105,7 @@ def numbers_text(value: object) -> str:
     if isinstance(value, dict):
         parts = []
         for key, item in value.items():
-            if isinstance(item, (dict, list)):
+            if isinstance(item, (dict, list, bool)) or item is None:
                 item = json.dumps(item, ensure_ascii=False)
             parts.append(f"{key}={item}")
         return "; ".join(parts)

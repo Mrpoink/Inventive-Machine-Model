@@ -384,6 +384,23 @@ LEDGER = {
                     [doc("Attention over motion", "attention-motion-k-verdict.md")],
                 ),
                 entry(
+                    "CE step sidecar",
+                    "PARTIAL",
+                    "The MLP on concat(before, after) clears its own gates at k 0.594 and margin 0.596. Rebuild-fit s on the same world stays at k 0.977 and margin 0.955. The recompute matched.",
+                    "No new win over rebuild-fit s. Linear CE on the step is 0.237. Known-step memory attention stays near chance (argmax 0.224, margin 0.006). One frame is about 0.20. Query-only open-k fails.",
+                    "ce_mlp k/margin = 0.594 / 0.596; law_scorer 0.977 / 0.955; beats_rebuild_fit false",
+                    [
+                        code("python/imm/ce_sidecar.py", "158-218", "fit_sidecar", "branch cursor/ce-step-sidecar-4814"),
+                        code("python/imm/ce_sidecar.py", "242-272", "memory_class_scores", "branch cursor/ce-step-sidecar-4814"),
+                        code("python/experiment_ce_step_sidecar.py", "172-223", "_score_sidecar", "branch cursor/ce-step-sidecar-4814"),
+                        code("python/verify_ce_step_sidecar.py", "123-268", "main", "branch cursor/ce-step-sidecar-4814"),
+                    ],
+                    [
+                        doc("CE step sidecar", "ce-step-sidecar-verdict.md"),
+                        doc("Pull request 51", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/51"),
+                    ],
+                ),
+                entry(
                     "Continuous motion degree",
                     "FAIL",
                     "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
