@@ -418,6 +418,23 @@ LEDGER = {
                     ],
                 ),
                 entry(
+                    "Focal CE on the large EmbMiddle",
+                    "PARTIAL",
+                    "Plain CE on the same large trunk survives at 2250/4096 pooled (k 0.549) and 624/1024 fresh. Rebuild-fit s stays at 4003/4096 and 994/1024. The recompute matched.",
+                    "Focal CE is 2018/4096 pooled (k 0.493) and 673/1024 fresh. It misses the pooled accuracy gate and within-isometry 0.581. The fresh count does not rescue the pool. It does not beat plain CE or rebuild-fit s. One frame stays at chance. Mode bits stay banned.",
+                    "focal 2018/4096 k=0.493 margin=0.503; plain 2250/4096 k=0.549; s 4003/4096; beats_rebuild_fit false; beats_plain_ce false",
+                    [
+                        code("python/imm/focal_large.py", "64-81", "focal_grad", "branch cursor/focal-large-model-2534"),
+                        code("python/imm/focal_large.py", "221-262", "fit_classifier", "branch cursor/focal-large-model-2534"),
+                        code("python/experiment_focal_large_model.py", "292-334", "_score_readout", "branch cursor/focal-large-model-2534"),
+                        code("python/verify_focal_large_model.py", "177-258", "main", "branch cursor/focal-large-model-2534"),
+                    ],
+                    [
+                        doc("Focal large model", "focal-large-model-verdict.md"),
+                        doc("Pull request 54", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/54"),
+                    ],
+                ),
+                entry(
                     "Continuous motion degree",
                     "FAIL",
                     "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
