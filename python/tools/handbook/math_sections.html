@@ -1,0 +1,100 @@
+<section id="glossary" class="box">
+  <h2 id="glossary-heading">Quick glossary</h2>
+  <p>These symbols are the whole geometry. Everything later is a rule on them, or a test of that rule.</p>
+  <table>
+    <tr><th>Symbol</th><th>Meaning</th></tr>
+    <tr><td>$s$</td><td><strong>Slot index</strong> for one idea: an integer from $0$ to $S-1$. Which drawer on the circle.</td></tr>
+    <tr><td>$S$</td><td><strong>Number of slots</strong> (ring size). Here $S=16$.</td></tr>
+    <tr><td>$c$</td><td><strong>Cabinet index</strong>: which idea-cluster. $0\ldots C-1$.</td></tr>
+    <tr><td>$C$</td><td><strong>Number of cabinets</strong>. Starts at 256. Birth can add one.</td></tr>
+    <tr><td>$a = c\cdot S + s$</td><td><strong>Address</strong> of one legal cell.</td></tr>
+    <tr><td>$\mu_c$</td><td>Unit vector for cabinet $c$. The cabinet’s home.</td></tr>
+    <tr><td>$\sigma_s$</td><td>Small offset for slot $s$, shared across cabinets, sitting on a circle.</td></tr>
+    <tr><td>$x = \mu_c + \sigma_s$</td><td><strong>Idea vector</strong> in $\mathbb{R}^d$, $d=64$.</td></tr>
+    <tr><td>$k$</td><td>Index of the law the chooser picked. Not a free matrix.</td></tr>
+    <tr><td>$L_k$</td><td><strong>A motion law</strong>: $L:\{0,\ldots,S-1\}\to\{0,\ldots,S-1\}$, sometimes also a cabinet move.</td></tr>
+    <tr><td>$s' = L_k(s)$</td><td>Next slot after that law.</td></tr>
+  </table>
+</section>
+
+<h2 id="token-position">1. Token position</h2>
+<p>A legal idea is a cabinet times a slot, not a free row in a word table:</p>
+$$a = c\cdot S + s,\qquad c\in\{0,\ldots,C-1\},\; s\in\{0,\ldots,S-1\}$$
+<p>The vector is that address, written in geometry:</p>
+$$x = \mu_c + \sigma_s + \varepsilon \in \mathbb{R}^d$$
+<ul>
+  <li>$\mu_c$ is a unit cabinet vector. The bank is built to be roughly orthonormal (Gram–Schmidt or SVD).</li>
+  <li>$\sigma_s$ is a small slot offset on a circle in a short subspace (about 8 dimensions). $\|\sigma\|\ll 1$, standard deviation about $0.08$.</li>
+  <li>$\varepsilon$ is tiny isotropic noise. Evaluation often sets it to $0$.</li>
+</ul>
+<p><strong>Encode</strong> is factorized: nearest $\mu$, then nearest $\sigma$ on the residual. That is $O(C+S)$ distances, not a scan of all $C\cdot S$ cells. <strong>Decode</strong> is the same split:</p>
+$$\hat c = \arg\max_c \langle x, \mu_c\rangle,\qquad
+\hat s = \arg\min_s \|x - \mu_{\hat c} - \sigma_s\|$$
+<p>A lexicon, when one exists, is only a table from address $a$ to a surface word. The geometry does not store the spelling.</p>
+<p class="codepath">On this branch: <code>python/geometry_tokenizer/tokenizer.py</code> <code>addr</code> lines 77–81, <code>compose</code> 83–94, <code>encode_vec</code> 96–119. Same split in <code>python/ideas/codebook.py</code> <code>encode_cabinet_then_slot</code> lines 194–210 and <code>python/slotform/lattice.py</code> <code>encode_features</code> lines 127–145. Modular package (branch <code>cursor/modular-imm-directory-b0e1</code>, pull request 43, not merged here): <code>python/imm/lattice.py</code> <code>FactorLattice</code> lines 23–103.</p>
+
+<h2 id="idea-motion">2. Idea motion — what $L$ is</h2>
+<p>$L$ is not one formula for every change. It is a <strong>named rule from a bank</strong>. Motion means: apply the rule to the slot, then rebuild the vector. A free map $x\mapsto Wx$ is a different object. It is not the definition of idea motion.</p>
+$$s' = L(s),\qquad x' = \mu_c + \sigma_{s'}$$
+<table>
+  <tr><th>Law</th><th>Equation</th></tr>
+  <tr><td>$+1$</td><td>$L_{+1}(s) = (s + 1)\bmod S$</td></tr>
+  <tr><td>$+3$</td><td>$L_{+3}(s) = (s + 3)\bmod S$</td></tr>
+  <tr><td>mirror</td><td>$L_{\mathrm{mir}}(s) = (-s)\bmod S$</td></tr>
+  <tr><td>synonym_stay</td><td>$L_{\mathrm{syn}}(s) = s$. The slot stays. A cabinet change, if any, is a separate rule.</td></tr>
+  <tr><td>hypernym_move</td><td>A parent-cabinet move. The slot contracts toward the parent. This is not a pure $s\mapsto s+k$.</td></tr>
+</table>
+<p>A chooser reads context and picks an index $k$. Then the next vector is the rebuilt address, not the chooser’s raw output:</p>
+$$\hat x_{t+1} = \mathrm{rebuild}\bigl(\mu_{\hat c},\; \sigma_{L_k(\hat s)}\bigr)$$
+<p>Duck to gorilla means the same $L$ on a held-out cabinet. That is law reuse. It is not evidence the model knows the word gorilla.</p>
+<p class="codepath">Laws: <code>python/imm/law_bank.py</code> on the modular branch — <code>_plus1</code> line 39, <code>_plus3</code> 44, <code>_mirror</code> 49, <code>_stay</code> 54, <code>_hypernym</code> 59, <code>apply_law</code> 73–85, <code>vote_discrete_law</code> 104–136. Rebuild: <code>python/imm/rebuild_emit.py</code> <code>rebuild_emit</code> lines 27–38.</p>
+
+<h2 id="cabinet-invent">3. Cabinet invent (n+1)</h2>
+<p>Known cabinets stay on the nearest $\mu$. A cabinet change inside a law (hypernym) is not the same event as inventing a cabinet. Invent happens when a query, after projection into the cabinet subspace, is far from every home:</p>
+$$\delta = \min_c \|P_\mu(q) - \mu_c\|$$
+$$\text{if }\delta &gt; \tau:\quad
+\mu_{\mathrm{new}} = \mathrm{GS}\bigl(P_\mu(q);\{\mu_c\}\bigr),\quad C \leftarrow C+1$$
+<ul>
+  <li>$P_\mu$ projects into the cabinet subspace.</li>
+  <li>$\mathrm{GS}$ is Gram–Schmidt against the existing $\mu$ bank, then a unit-length normalize.</li>
+  <li>The new cabinet reuses the same slot ring $\{\sigma_s\}$. Rebuild is $x'=\mu_{\mathrm{new}}+\sigma_s$.</li>
+  <li>$\tau$ is the 0.99-quantile of legal distances on the training bank. On the public budget that is about $0.145$.</li>
+</ul>
+<p>Two checks keep birth honest. Legal points almost never birth. A point that is truly far births once, so churn stays near $0$. A one-token spike is not a new cabinet. The pooled gate (several steps, agree) is what rejects the spike. Hypernym motion must not be counted as invent.</p>
+
+<h2 id="multi-step">4. Multi-step</h2>
+$$x_{t+1} = \mathrm{rebuild}\bigl(\mathrm{law}_k(x_t)\bigr)$$
+<p>The measured hole: a free map can still look good on duck walks past step 2. With rebuild and a real law, address quality on the open surface still dies near step 4 unless something else (demos, a curriculum, or the hard rebuild itself) is holding the trajectory. Hard rebuild under a known law is exact at $t=1..4$ on the constrained spine. That exactness is the law plus the snap, not a free rollout.</p>
+
+<h2 id="emit-ideas">5. Emit ideas (ranked)</h2>
+<p>Emit from the <strong>next idea</strong> $y$ or $\hat y$. Do not treat the current $x$ as “the next token.” Training mixes gold $y$ and the middle’s $\hat y$. Zero and shuffle controls have to die. A free softmax over the whole vocabulary is not the main emit.</p>
+<h3 id="emit-a">A. Constrained address head (try first)</h3>
+$$p(a\mid \hat y)=\mathrm{softmax}(W_{\mathrm{addr}}\hat y),\qquad
+\mathrm{word}=\mathrm{lex}(a)\text{ if that address is registered}$$
+<p>Teacher-force the address for a prefix, then roll out. This is aimed at the old failure where a free rollout at $T=3$ sat near $0.30$.</p>
+<h3 id="emit-b">B. Two-factor emit</h3>
+$$p(c\mid\hat y)\,p(s\mid\hat y,c)$$
+<p>Same split as encode. It matters when the slot law is right and the cabinet half is smeared.</p>
+<h3 id="emit-c">C. Emit only after rebuild</h3>
+<p>Pipeline lock: the middle outputs a law index or a next slot $s'$, the lattice rebuilds $x'$, and only then does emit read $x'$. That forbids speaking from a free vector. It is the path the verified law-bank runs actually use. Catalog emit from rebuilt $x'$ recovers address and registered word at $T=1..4$. A law id alone cannot skip the geometry.</p>
+<h3 id="emit-d">D. Longer free-rollout mix</h3>
+<p>Train the emit head on $\hat y_t$ for $t=1..T$, with the free length growing. Gold mix early, $\hat y$ mix late. This is the horizon lever. It does not replace rebuild.</p>
+<h3 id="emit-e">E. Register-gated surface words</h3>
+<p>An open word is allowed only after birth-time registration or an existing lexicon entry. Otherwise the model may only name an address. That stops an unconstrained language-model head over the whole vocabulary.</p>
+<h3 id="emit-f">F. Later: a semantic prior on addresses</h3>
+<p>WordNet or PMI may be a soft prior over addresses. It is never a substitute for $x$. Only after A–D still pass the traps.</p>
+<p><strong>Order to try:</strong> A together with C, then B if cabinets smear, then D for horizon. The experiments below say which of these already survived a gate and which only survived when a crutch was still in the loop.</p>
+
+<h2 id="how-to-read">How to read a verdict</h2>
+<p>A label is the campaign’s own gate, not a compliment.</p>
+<table>
+  <tr><th>Label</th><th>What it means here</th></tr>
+  <tr><td><span class="badge pass">PASS</span> <span class="badge pass">SURVIVE</span></td><td>The pre-registered gate held on the published seeds and the blind seeds.</td></tr>
+  <tr><td><span class="badge pass">VERIFIED</span></td><td>An adversarial re-check recomputed the saved numbers and the traps still died. It does not mean “true of English.”</td></tr>
+  <tr><td><span class="badge fail">FAIL</span> <span class="badge fail">FALSIFIED</span></td><td>The gate did not hold. The method does not do the thing that was claimed.</td></tr>
+  <tr><td><span class="badge partial">VOID</span></td><td>The claim does not count. Usually the protocol broke, or the winner was not the method being sold.</td></tr>
+  <tr><td><span class="badge fail">LEAK</span></td><td>A headline gap was an artifact of the harness, not a real improvement.</td></tr>
+  <tr><td><span class="badge partial">PARTIAL</span></td><td>Some numbers moved. The claim you would actually want is still open.</td></tr>
+  <tr><td><span class="badge partial">STICK</span></td><td>Test-time information a fair peer does not get. The headline dies without it. Selling that as “open” or “learned” is the failure.</td></tr>
+</table>
+<p>Where a later campaign walked a claim back, the row keeps the original label and adds a “Later” note. The later note is the one to trust when they disagree.</p>

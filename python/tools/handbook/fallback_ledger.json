@@ -1,0 +1,1536 @@
+{
+  "schema": "imm-handbook-v1",
+  "title": "IMM experiment ledger (handbook fallback)",
+  "source": "Built from Project-store verdict write-ups while experiment-ledger.json was not yet on disk. Re-render with --ledger once that file exists; the store ledger replaces this fallback.",
+  "modules": [
+    {
+      "id": "what-holds",
+      "title": "What holds, in one page",
+      "blurb": "Read this before the module tables. A row here is a conclusion across campaigns, not a new experiment. The later notes are the ones that survived the hostile re-reads.",
+      "entries": [
+        {
+          "name": "Lattice plus hard rebuild, known law",
+          "verdict": "SURVIVE",
+          "works": "Address x = μ_c + σ_s, then rebuild after a named law, is exact on the constrained spine (t1–t4 address and registered word at 1.0).",
+          "does_not": "It is not free motion. Drop the rebuild and the address falls apart. Selling the exact rollout as an open generator is a stick.",
+          "numbers": "hard law+rebuild t1/t4 = 1.0; free/soft/Procrustes t1 ≈ 0.07 / 0.01 / 0.07",
+          "code": [
+            {
+              "path": "python/imm/rebuild_emit.py",
+              "lines": "27-38",
+              "symbol": "rebuild_emit",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Rails sticks audit",
+              "href": "rails-sticks-audit-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Law index from trajectory demos",
+          "verdict": "SURVIVE",
+          "works": "In-context demos that show the lattice step recover k near 0.85 and keep the path. Text trajectories work. Fine-tuning on the same demos also works.",
+          "does_not": "Query-only k stays at chance (~0.20). A word glossary is not a demo of the law. Mode bits are an oracle channel, not an open claim.",
+          "numbers": "icl_demos k ≈ 0.85; query-only k ≈ 0.20; word-only k ≈ 0.19–0.21",
+          "code": [
+            {
+              "path": "python/imm/icl_chooser.py",
+              "lines": "47-95",
+              "symbol": "fit_linear_map",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Context-conditioned k",
+              "href": "context-conditioned-k-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Naming by invent-time bind",
+          "verdict": "SURVIVE",
+          "works": "If the string is observed when the cabinet is born and written into clothing (β-bind or a thin register), held soft/register hits 1.0 and shuffle dies.",
+          "does_not": "μ and σ alone do not carry spelling. A pre-filled lexicon scores 0 on held-out names. This is not unsupervised open naming.",
+          "numbers": "birth_beta_bind held = 1.0; beta_from_mu_sigma held = 0; lexicon held = 0",
+          "code": [
+            {
+              "path": "python/imm/delta_hebbian.py",
+              "lines": "65-91",
+              "symbol": "delta_rule_bind",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Invent+bind suite",
+              "href": "naming-invent-bind-suite-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "One shared frozen σ ring",
+          "verdict": "SURVIVE",
+          "works": "Duck→gorilla under +1 holds when every cabinet shares one frozen slot ring.",
+          "does_not": "A per-cabinet σ, or a thawed σ, kills transfer. Pooled μ-birth does not rescue a thawed ring.",
+          "numbers": "shared gorilla = 1.0; per-cab ≈ 0.05; thaw ≈ 0.06",
+          "code": [
+            {
+              "path": "python/geometry_tokenizer/tokenizer.py",
+              "lines": "83-94",
+              "symbol": "compose"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Slot-drift ring",
+              "href": "slot-drift-ring-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Birth of a new cabinet",
+          "verdict": "SURVIVE",
+          "works": "A far query births once, the new cabinet is actually used, legal points almost never birth, and a pooled gate rejects a one-token spike.",
+          "does_not": "Birth is not open naming, not emit, and not a public-benchmark win. Hypernym motion is not invent.",
+          "numbers": "far birth = 1.0; legal birth ≤ 0.023; churn = 0; spike under pool = 0",
+          "code": [
+            {
+              "path": "python/experiment_pooled_mu_birth.py",
+              "lines": "624",
+              "symbol": "main",
+              "note": "branch cursor/pooled-mu-birth-91a2"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Pooled μ-birth",
+              "href": "pooled-birth-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Textbook least squares on half-ICL",
+          "verdict": "SURVIVE",
+          "works": "Normalized RLS and ridge match on held walks (about 0.73 published, about 0.88 on the repair’s acc@0.8). One RLS rule also serves the coding proxy when P is real.",
+          "does_not": "That win is least squares. Both arms that actually use the lattice score 0 on the repaired half-ICL protocol. A fair linear-attention peer scores about 0.57, not zero.",
+          "numbers": "ridge/NRLS ≈ 0.727 published; repair NRLS 0.884 vs lattice 0.000; TF peer 0.572",
+          "code": [
+            {
+              "path": "python/imm/nrls.py",
+              "lines": "42-70",
+              "symbol": "nrls_step",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Mechanism-claim fixes",
+              "href": "mechanism-claim-fixes-verdict.md"
+            }
+          ],
+          "later": "The IMM-49 headline PUBLIC_BEAT is VOID as an IMM result. The winner was textbook regression, picked on episodes that could share the query address."
+        },
+        {
+          "name": "Free emit replacing rebuild",
+          "verdict": "FALSIFIED",
+          "works": "Nothing in the free-emit family has taken the hard rebuild’s job on address. Energy score, Hopfield descent, and unconditioned contractive emit miss.",
+          "does_not": "A PASS that still feeds the law id into a point network, then snaps, is not free emit. The mechanism review scores that recipe 0.20 behind a plain law-id point MLP, and 0 on unseen cabinets.",
+          "numbers": "ES t1 ≈ 0.025; Hopfield t1 ≈ 0.13; law-id point beats the CES recipe by ~0.20",
+          "code": [
+            {
+              "path": "python/imm/ces.py",
+              "lines": "41-59",
+              "symbol": "energy_score_beta1",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Hopfield emit descent",
+              "href": "hopfield-emit-descent-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "General English model / public beat",
+          "verdict": "FAIL",
+          "works": "Fair-budget continuity with a matched ComposeTF holds. Geometry is quality-competitive and often cheaper on the profiled runs. Traps (shuffle, zero, wrong map) die.",
+          "does_not": "No clean public beat. The old walks +0.017 is a leak. Open naming without bind and query-only k are still open holes. Coding and CoT rows are lattice proxies, not HumanEval or GSM8K.",
+          "numbers": "public_beat_claim = false on the continuity runs; hole gauge 2/4 closed",
+          "code": [
+            {
+              "path": "python/experiment_clean_public_benchmark.py",
+              "lines": "120",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Clean public benchmark",
+              "href": "clean-public-benchmark-verdict.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lattice-laws",
+      "title": "Lattice, laws, and birth",
+      "blurb": "The spine: a factorized address, a small named law bank, rebuild, and a birth rule that refuses spikes. These rows are about that geometry, not about choosing k from a bare query.",
+      "entries": [
+        {
+          "name": "Fixed law bank (+1, +3, mirror, stay, hypernym)",
+          "verdict": "VERIFIED",
+          "works": "With μ and σ frozen, the named laws transfer across cabinets, including duck→gorilla. Shuffle, random, and the wrong map die.",
+          "does_not": "The bank is not a free vector field. English harness continuity with the published number is a separate claim and has failed.",
+          "numbers": "theory status: bank VERIFIED; continuity_with_published false on the early English harness",
+          "code": [
+            {
+              "path": "python/imm/law_bank.py",
+              "lines": "39-85",
+              "symbol": "apply_law",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/harness.py",
+              "lines": "70-107",
+              "symbol": "check_laws",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Theory status",
+              "href": "theory-status.md"
+            }
+          ]
+        },
+        {
+          "name": "Pooled-context μ-birth",
+          "verdict": "VERIFIED",
+          "works": "Single-step birth still fires on a true gap. Pooling K = 3 or 5 drops spike births to 0 without losing far-point birth, plus1 on the spawned cabinet, or duck→gorilla.",
+          "does_not": "Does not buy emit, horizon, naming, or a public beat. Hypernym stays off the invent counter.",
+          "numbers": "legal birth 0.023 / 0 / 0; far birth 1; churn 0; gorilla after birth 1",
+          "code": [
+            {
+              "path": "python/experiment_pooled_mu_birth.py",
+              "lines": "624",
+              "symbol": "main",
+              "note": "branch cursor/pooled-mu-birth-91a2"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Pooled μ-birth",
+              "href": "pooled-birth-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Frozen shared σ vs slot drift",
+          "verdict": "VERIFIED",
+          "works": "One shared frozen σ ring is the slot-stability lever. Spawned plus1 and gorilla plus1 hold, and σ stays at its initial cosine.",
+          "does_not": "Per-cabinet σ and thawed σ plus pooling both kill transfer. Pooling does not rescue thaw.",
+          "numbers": "A gorilla 1.0; B 0.049; C 0.063; pool-rescue gap 0.938",
+          "code": [
+            {
+              "path": "python/experiment_slot_drift_ring.py",
+              "lines": "550",
+              "symbol": "main",
+              "note": "branch cursor/slot-drift-ring-32ff"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Slot-drift ring",
+              "href": "slot-drift-ring-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Public law-bank + n+1",
+          "verdict": "PARTIAL",
+          "works": "Birth on the public tokenizer budget is verified, and continuity with the published budget holds as a protocol.",
+          "does_not": "Not a public beat. The walks bump that looked like an improvement was later classified as a leak.",
+          "numbers": "public beat claim false",
+          "code": [
+            {
+              "path": "python/geometry_tokenizer/tokenizer.py",
+              "lines": "121-124",
+              "symbol": "invent"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Public law-bank results",
+              "href": "public-law-bank-nplus1-results.md"
+            },
+            {
+              "label": "Walks leak",
+              "href": "adversarial-walks-leak-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Adversarial walks leak",
+          "verdict": "LEAK",
+          "works": "Birth invent itself recomputes as verified. The leak call is only about the walks headline.",
+          "does_not": "Published walks all_held bit-matches fair-budget geometry cosine. The 12k/25-epoch rerun sits stably about +0.017 above that, which is a harness mismatch, not a better model.",
+          "numbers": "+0.0172 under the documented walks budget; fair budget recovers the published number",
+          "code": [
+            {
+              "path": "python/adversarial_verify_walks_all_held_leak.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Adversarial walks leak",
+              "href": "adversarial-walks-leak-verdict.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "emit",
+      "title": "Emit",
+      "blurb": "How a next address becomes a surface. The lock that survives is encode, apply the law, rebuild, then catalog-emit. Free heads that skip rebuild do not.",
+      "entries": [
+        {
+          "name": "Constrained multi-step emit",
+          "verdict": "VERIFIED",
+          "works": "Law, then rebuild, then catalog emit, under frozen σ, hits address and word 1.0 at t1 through t4. Zero, shuffle, and wrong-rebuild die.",
+          "does_not": "Raw, nearest-neighbor snap, and free rollout sit near 0.05. This does not buy fluent open emit, a public beat, or naming.",
+          "numbers": "law t1–t4 addr/word = 1.0; free raw/snap/rollout-t3 ≈ 0.055 / 0.049 / 0.062",
+          "code": [
+            {
+              "path": "python/experiment_constrained_emit_multistep.py",
+              "lines": "378",
+              "symbol": "main",
+              "note": "branch cursor/constrained-emit-multistep-32ff"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Constrained multi-step emit",
+              "href": "constrained-emit-multistep-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Emit from rebuilt x′ vs law id alone",
+          "verdict": "PARTIAL",
+          "works": "After the law-bank rebuild, catalog emit from x′ alone recovers address and registered word at t1–t4 (both arms 1.00). A law id with a zeroed x′ cannot.",
+          "does_not": "Mix-at-ŷ address fails the gate (0.019 and 0.154, bar 0.45). No public beat.",
+          "numbers": "t1–t4 addr = 1.00; mix@ŷ = 0.019 / 0.154",
+          "code": [
+            {
+              "path": "python/experiment_emit_xprime_vs_lawid.py",
+              "lines": "629",
+              "symbol": "main",
+              "note": "branch cursor/emit-xprime-vs-lawid-a6ae"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Emit x′ vs law-id",
+              "href": "emit-xprime-vs-lawid-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Energy-score emit (foundational arm A)",
+          "verdict": "FAIL",
+          "works": "The hard law+rebuild baseline on the same card is exact (t1 and t4 address 1.0).",
+          "does_not": "Distributional energy score does not kill the need for law plus rebuild. Address stays near 0.02. It does not replace the rail.",
+          "numbers": "energy_score t1/t4 addr ≈ 0.025 / 0.021; hard rebuild 1.0 / 1.0",
+          "code": [
+            {
+              "path": "python/imm/ces.py",
+              "lines": "33-59",
+              "symbol": "emit_mode",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Foundational-form bakeoff",
+              "href": "foundational-form-bakeoff-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Contractive energy-score free emit",
+          "verdict": "PASS",
+          "works": "On its own falsification card, a law-conditioned free path with a nearest-neighbor snap reached t4 address 0.871, with ρ about 0.37. Hard rebuild stayed at 1.0. Soft snap failed.",
+          "does_not": "The campaign’s replaces_hard_law_rebuild flag is not the claim to keep. Free t4 still trails hard t4. Cold query-only k stayed near 0.23.",
+          "numbers": "free t1/t4 = 1.000 / 0.871; hard 1 / 1; soft t1 ≈ 0.62; ρ ≈ 0.37",
+          "code": [
+            {
+              "path": "python/experiment_contractive_es_emit.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Contractive ES emit",
+              "href": "contractive-es-emit-verdict.md"
+            }
+          ],
+          "later": "Mechanism review falsifies the attribution. A plain MSE point MLP given the law id beats this recipe by about 0.20, and the CES recipe scores 0 on held cabinets once that crutch is removed. CES-REPLACES-HARD-LAW is FALSIFIED."
+        },
+        {
+          "name": "Hopfield emit descent",
+          "verdict": "FAIL",
+          "works": "Hard rebuild on the same card is still exact. The adversarial recompute matched the failure.",
+          "does_not": "Iterative Hopfield descent stays near chance (t1 ≈ 0.13, t4 ≈ 0.09) even though the map is contractive (ρ ≈ 0.10). Contraction does not buy an address lock. One-step energy score fails the same way.",
+          "numbers": "hopfield t1/t4 ≈ 0.127 / 0.092; ρ ≈ 0.096; hard t1 = 1",
+          "code": [
+            {
+              "path": "python/experiment_hopfield_emit_descent.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Hopfield emit descent",
+              "href": "hopfield-emit-descent-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Character bit codec",
+          "verdict": "PARTIAL_SURFACE",
+          "works": "Closed-form bit codecs (dim sign, slot phase) round-trip the held surface at 1.0, and shuffle dies.",
+          "does_not": "Law plus rebuild destroys the bit channel (survive 0). This clothes x.bits as a string. It does not solve word → (c, s).",
+          "numbers": "held round-trip 1.0; law_rebuild_bits_survive 0; shuffle ≈ 0.001",
+          "code": [
+            {
+              "path": "python/experiment_character_bit_codec.py",
+              "lines": "546",
+              "symbol": "main",
+              "note": "branch cursor/character-bit-codec-b836"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Character bit codec",
+              "href": "character-bit-codec-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Codec β with mode-bit laws",
+          "verdict": "PASS",
+          "works": "Carry, or rebuild-aware packing, lifts bit survival through law+rebuild from 0 to 1.0. Shuffle dies. Fresh seed 7 matches.",
+          "does_not": "prior_zero spine rebuild is not bit-preserving. Mode bits remain an oracle for k, not an open-k method. This is clothing that survives compose, not open naming.",
+          "numbers": "survive 0 → 1.0; k_acc 1.0; shuffle ≈ 0.002; zero_k ≈ 0.21",
+          "code": [
+            {
+              "path": "python/experiment_codec_mode_bits.py",
+              "lines": "402",
+              "symbol": "main",
+              "note": "branch cursor/codec-mode-bits-43cc"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Codec mode bits",
+              "href": "codec-mode-bits-verdict.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "choosing-k",
+      "title": "Choosing the law (k)",
+      "blurb": "k is which law fires. The split is sharp: demos of the motion work; a single frame, an unlabeled window, or the query alone does not.",
+      "entries": [
+        {
+          "name": "Chooser cue ablations",
+          "verdict": "PASS",
+          "works": "ICL demos and a mix chooser with an honest zero cue both recover k near 0.85. Mismatch tracks the demo law, and cross-law targets die.",
+          "does_not": "Mode bits also score 1.0, including when the geometry is noise. That arm is an oracle channel. Do not report it as open k.",
+          "numbers": "mode_bits k = 1.0 (oracle); icl_demos k = 0.856; mix k = 0.846; cue 0 ≈ chance",
+          "code": [
+            {
+              "path": "python/experiment_chooser_cue_ablations.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Chooser cue ablations",
+              "href": "chooser-cue-ablations.md"
+            }
+          ]
+        },
+        {
+          "name": "Context-conditioned k",
+          "verdict": "PASS",
+          "works": "Clean ICL demos alone, with no mode bits and no unlabeled context, reach k 0.849 and path cosine about 0.89 / 0.90. The hole is closed for demo-conditioned k.",
+          "does_not": "Unlabeled context fails (~0.34). Query-only stays at chance. Mode bits remain a side channel.",
+          "numbers": "icl_demos k/t1/t4 = 0.849 / 0.889 / 0.902; unlabeled 0.344; query-only ~0.20",
+          "code": [
+            {
+              "path": "python/experiment_context_conditioned_k.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Context-conditioned k",
+              "href": "context-conditioned-k-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "ICL semantic motion",
+          "verdict": "PASS",
+          "works": "Trajectory demos recover k 0.849 and lift path and address. The chooser is reading the lattice step under L_k.",
+          "does_not": "Word-only glossaries fall to chance k (~0.21). Mode bits stay banned as an open test.",
+          "numbers": "traj_demos k = 0.849; word_only k = 0.206",
+          "code": [
+            {
+              "path": "python/experiment_icl_semantic_motion.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "ICL semantic motion",
+              "href": "icl-semantic-motion-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "FT vs ICL on text trajectories",
+          "verdict": "PASS",
+          "works": "Both a neural ICL reader and an offline fine-tune plus demo-vote clear the gates on text of the form surface(c, s) → surface(rebuild under L_k). Word-only and query-only stay near 0.19.",
+          "does_not": "Not a glossary result and not a mode-bit result. Fresh seed 7 still passes. The malicious tear’s ABSENT note is stale: this write-up now exists.",
+          "numbers": "icl k/t4 = 0.893 / 0.933; ft k/t4 = 0.992 / 0.996; word-only k = 0.188",
+          "code": [
+            {
+              "path": "python/experiment_ft_vs_icl_text.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "FT vs ICL text",
+              "href": "ft-vs-icl-text-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "K-collapse gauge",
+          "verdict": "PASS",
+          "works": "A mean-pool chooser has no architectural maximum K: width does not grow with the demo window. The first healthy window on the main budget is K = 8 (k 0.850). K = 128 is still healthy.",
+          "does_not": "K = 0 is chance (~0.22). This does not create query-only k. Mode bits were off.",
+          "numbers": "healthy from K = 8; no drop through K = 128; K = 0 → k ≈ 0.22",
+          "code": [
+            {
+              "path": "python/experiment_k_collapse_gauge.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "K-collapse gauge",
+              "href": "k-collapse-gauge-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Query-k method bake-off",
+          "verdict": "PASS",
+          "works": "With demos, task_mode_prefix (honest cue 0) and text-trajectory ICL both pass, a near tie around k 0.86. Fresh seed 7 flips the raw winner back to text ICL, so neither displaces the other.",
+          "does_not": "No-demo arms fail: unlabeled window k 0.356, soft mix-then-snap at chance. Mode bits are not open k.",
+          "numbers": "task_mode_prefix k = 0.859; text_traj_icl k = 0.857; unlabeled_window k = 0.356",
+          "code": [
+            {
+              "path": "python/experiment_query_k_method_bakeoff.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Query-k bake-off",
+              "href": "query-k-method-bakeoff-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Law-theory bake-off",
+          "verdict": "PASS",
+          "works": "A typed discrete bank plus text-trajectory ICL holds. Cutting to stay / ±1 / mirror / hypernym still passes and can win raw k, because the choice is 4-way.",
+          "does_not": "Soft mix-then-snap and ring-delta-then-snap fail. Lift over chance, and fresh seed 7, favor the full bank. Not a method replacement.",
+          "numbers": "fewer_typed k = 0.892; full bank k = 0.886; soft arms ~ chance",
+          "code": [
+            {
+              "path": "python/imm/law_bank.py",
+              "lines": "104-136",
+              "symbol": "vote_discrete_law",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Law-theory bake-off",
+              "href": "law-theory-bakeoff-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Query-only k levers",
+          "verdict": "FAIL",
+          "works": "The honesty checks behaved: the gauge recompute is verified, and the controls sit where a chance chooser should.",
+          "does_not": "Unlabeled context, mix residual, and the other open levers do not infer k without demos. The hole stays open.",
+          "numbers": "unlabeled k = 0.356; mix_residual k = 0.186; no winner",
+          "code": [
+            {
+              "path": "python/experiment_query_only_k_levers.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Query-only levers",
+              "href": "query-only-k-levers-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Query-only k repair",
+          "verdict": "FAIL",
+          "works": "Verify matched. The scorer is allowed to rank laws when it can see a step. That part is real and is scored under attention and the geometry cue, not here.",
+          "does_not": "Open k, isometry separation (bar 0.60), and the residual-class claim (bar 0.70) all fail. A step that rebuild-fits s is not query-only k.",
+          "numbers": "no winner; hole closed = false",
+          "code": [
+            {
+              "path": "python/experiment_query_only_k_repair.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Query-only k repair",
+              "href": "query-only-k-repair-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Attention over motion",
+          "verdict": "PARTIAL",
+          "works": "Attention over an unlabeled step ranks the five laws in the same order as rebuild-fit s. Argmax matches on seeds 0, 1, 2, 3, and 7, including the mirror/stay tie on slots 0 and 8.",
+          "does_not": "No new win over rebuild-fit s. Softmax attention is falsified (pooled k 0.337). Query-only open k fails. Not a general model.",
+          "numbers": "step argmax k = 0.977 but margin 0.471 under the 0.50 floor; softmax k = 0.337; one frame k = 0.211; law_scorer margin 0.955",
+          "code": [
+            {
+              "path": "python/imm/attention_motion.py",
+              "lines": "70-102",
+              "symbol": "attended_step_scores",
+              "note": "branch cursor/attention-motion-k-dccf"
+            },
+            {
+              "path": "python/experiment_attention_motion_k.py",
+              "lines": "152-180",
+              "symbol": "_score_attention",
+              "note": "branch cursor/attention-motion-k-dccf"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Attention over motion",
+              "href": "attention-motion-k-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Continuous motion degree",
+          "verdict": "FAIL",
+          "works": "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
+          "does_not": "Scalar and signed degree, argmax and softmax, all miss the margin floor of 0.50. Mirror's chord crosses plus1 and plus3, and the signed mean of mirror cancels to stay. One frame is 0.188. Query-only open-k fails. Not a general model.",
+          "numbers": "scalar argmax k/margin = 0.927 / 0.210; signed argmax 0.824 / 0.237; softmax ≈ 0.28; query-only 0.188",
+          "code": [
+            {
+              "path": "python/imm/motion_degree.py",
+              "lines": "68-107",
+              "symbol": "degrees_from_frames",
+              "note": "branch cursor/motion-degree-k-c83e"
+            },
+            {
+              "path": "python/imm/motion_degree.py",
+              "lines": "126-139",
+              "symbol": "neg_sq_scores",
+              "note": "branch cursor/motion-degree-k-c83e"
+            },
+            {
+              "path": "python/experiment_motion_degree_k.py",
+              "lines": "167-338",
+              "symbol": "run_seed",
+              "note": "branch cursor/motion-degree-k-c83e"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Motion degree",
+              "href": "motion-degree-k-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Alternate orthogonal law geometries",
+          "verdict": "PARTIAL",
+          "works": "An unlabeled step separates the new banks where the maps differ. Arithmetic rebuild (plus1–plus7, mirror, stay, hypernym) survives at k 0.950, and the extra translations are not confused with plus1 or plus3. Vector compare of rotations, two radii, and an axis swap survives at k 0.938.",
+          "does_not": "Address compare is falsified: radius_half recall is 0 because both scales share a next address. Axis-swap still ties rotations on a few slots. One frame and a query ridge stay at chance (0.166 and 0.104). Query-only open-k fails.",
+          "numbers": "arith k = 0.950; vector k = 0.938; address k = 0.749 with min recall 0; single frame 0.166 / 0.104",
+          "code": [
+            {
+              "path": "python/imm/geometry_cue.py",
+              "lines": "47-76",
+              "symbol": "explained_step_scores",
+              "note": "branch cursor/geometry-cue-law-scorer-c136; new-bank script was not on origin, so this is the existing rebuild-fit scorer"
+            },
+            {
+              "path": "python/imm/geometry_world.py",
+              "lines": "81-104",
+              "symbol": "apply_law",
+              "note": "branch cursor/geometry-cue-law-scorer-c136"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Alternate geometries",
+              "href": "alt-geometry-laws-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Geometry cue + law scorer",
+          "verdict": "PARTIAL",
+          "works": "On a multi-frame orbit the scorer (fraction of steps a law rebuilds) separates laws: pooled k 0.977, t1 and t4 at 1.0, margin 0.955. Shuffle, zero, and noise fall to about 0.20.",
+          "does_not": "One frame has no step, so every law scores 0 and argmax is the constant prior. Mirror and stay still tie on slots 0 and 8 (186 items on seeds 0–3). Query-only k fails. Mutual information gap is 0.",
+          "numbers": "orbit k = 0.977; one frame does not carry k; chance = 0.20",
+          "code": [
+            {
+              "path": "python/experiment_geometry_cue_law_scorer.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Geometry cue law scorer",
+              "href": "geometry-cue-law-scorer-verdict.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "naming",
+      "title": "Naming and invent-bind",
+      "blurb": "Naming means a held-out string lands on a new (c, s) without a pre-filled lexicon. The only arms that pass watched the string at invent time and wrote it down.",
+      "entries": [
+        {
+          "name": "Invent+bind naming suite",
+          "verdict": "PASS",
+          "works": "birth_beta_bind and birth_thin_register hit held soft and register at 1.0. Known-cabinet controls stay at 1.0. Shuffle dies. Scrambling β dies under the adversarial check.",
+          "does_not": "beta_from_mu_sigma scores 0 on held names. lexicon_register scores 0 on held and only works for names already stored. Gates were held ≥ 0.40, known ≥ 0.70, shuffle ≤ 0.15.",
+          "numbers": "bind held = 1.0; thin register held = 1.0 (shuffle 0.094); μ+σ held = 0; lexicon held = 0",
+          "code": [
+            {
+              "path": "python/experiment_naming_invent_bind_suite.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Invent+bind suite",
+              "href": "naming-invent-bind-suite-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Open-naming levers",
+          "verdict": "PASS",
+          "works": "Same winners as the suite: birth plus β, or a thin register, when the string is observed at invent. The adversarial verify is clean.",
+          "does_not": "The PASS is conditional. It is not a win for unsupervised word → (c, s). μ+σ cannot carry spelling. A pre-filled lexicon still scores held = 0.",
+          "numbers": "same card as the naming suite",
+          "code": [
+            {
+              "path": "python/experiment_open_naming_levers.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Open-naming levers",
+              "href": "open-naming-levers-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Hole campaign",
+          "verdict": "FAIL",
+          "works": "The public-continuity protocol has a winner: fair_budget_walks. Stack verify recomputed.",
+          "does_not": "Open naming: no mechanism of the five passed. Query-only k: none passed, k at chance. Overall stack fails. Not a general model.",
+          "numbers": "naming NONE; query-only k NONE; public protocol PASS; public_beat_claim false",
+          "code": [
+            {
+              "path": "python/experiment_hole_campaign.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Hole campaign final",
+              "href": "hole-campaign-final.md"
+            }
+          ]
+        },
+        {
+          "name": "General-model hole gauge",
+          "verdict": "FAIL",
+          "works": "Two of four holes closed. Open k from ICL demos passes (k 0.822, open t1/t4 address 0.868 / 0.873). Free rollout to T = 6 stays above 0.87 and does not collapse by the 0.50 bar until t = 7.",
+          "does_not": "Query-only k fails (0.195). Open naming fails (held soft/register 0). Public continuity is real but the walks +0.017 is an IMPROVED_LEAK, so that hole stays open. Not a general model.",
+          "numbers": "2/4 closed; query-only k = 0.195; held naming = 0",
+          "code": [
+            {
+              "path": "python/experiment_general_model_hole_gauge.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Hole gauge",
+              "href": "general-model-hole-gauge.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rails",
+      "title": "Rails, stacks, and audits",
+      "blurb": "A rail is test-time structure a matched peer does not get: a hard snap, a frozen ring, a bind table, a demo of the answer’s law. Load-bearing is an engineering fact. Calling it open learning is the mistake. The compendium write-up is the long index; it is not a separate score.",
+      "entries": [
+        {
+          "name": "Crutch options campaign",
+          "verdict": "VERIFIED",
+          "works": "Five mechanisms, five crutches, adversarial verify clean. Winners: hard_law_rebuild for emit, shared_frozen for σ, birth_beta_bind for naming, ft_text_demo_vote for k (text ICL and task_mode_prefix also pass).",
+          "does_not": "No crutch has a drop-in replacement. Free, soft, and Procrustes emit fail. Per-cab, thaw, μ-only, and VQ fail the slot ring. char_cs without invent/bind fails naming. Unlabeled and soft k fail.",
+          "numbers": "drop replacement = NONE on all five",
+          "code": [
+            {
+              "path": "python/experiment_crutch_options_campaign.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Crutch campaign final",
+              "href": "crutch-options-campaign-final.md"
+            },
+            {
+              "label": "Compendium",
+              "href": "scaffold-rails-compendium.md"
+            }
+          ]
+        },
+        {
+          "name": "Rails sticks audit",
+          "verdict": "VERIFIED",
+          "works": "The taxonomy is usable: load-bearing design, honest crutch, stick, failed/harmful rail. Law+rebuild, frozen shared σ, and invent+bind are load-bearing for the claims that use them.",
+          "does_not": "Rebuild snap on a continuous W·x is a failed rail (rebuild address 0 against free ≈ 0.94). Selling law+rebuild as free motion, frozen σ as discovered geometry, or invent+bind as open naming, is a stick.",
+          "numbers": "fair all_sup 0.941 with rebuild snap 0; gorilla 1.0 vs per-cab ~0.05; held register 1.0 vs char_cs 0",
+          "code": [
+            {
+              "path": "python/verify_rails_sticks_audit.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Rails sticks audit",
+              "href": "rails-sticks-audit-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Rails-off vs matched ComposeTF",
+          "verdict": "VERIFIED",
+          "works": "Free EmbMiddle, rails off, matches published geometry on fair compose (all_sup 0.941 vs TF 0.895) and competes on 4 of 5 shared open-task meters.",
+          "does_not": "The crutches are real: Procrustes ICL and the mode oracle. Rails-on rebuild snap scores 0 on that continuous compose. Free EmbMiddle loses the coding-bracket proxy to TF. No public beat.",
+          "numbers": "rails_off all_sup 0.941; rails_on rebuild 0; half_icl Procrustes 0.648 vs TF meta 0",
+          "code": [
+            {
+              "path": "python/experiment_rails_off_open_tasks.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Rails-off open tasks",
+              "href": "rails-off-open-tasks-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Anneal scaffold campaign",
+          "verdict": "PARTIAL",
+          "works": "Scaffolds stabilize. Anneal clears 2 of 5 targets. An L2 ring prior keeps gorilla and σ cosine while a naked thaw fails. Adversarial verify passed.",
+          "does_not": "That prior is stickiness, not a free thawed σ. Structure mix stabilizes nested motion. Curriculum into a free snap does not buy open address (the ≥ 0.50 gate fails).",
+          "numbers": "anneal clears 2/5; public_beat_claim false",
+          "code": [
+            {
+              "path": "python/experiment_anneal_scaffold_campaign.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Anneal scaffold final",
+              "href": "anneal-scaffold-campaign-final.md"
+            }
+          ]
+        },
+        {
+          "name": "Lattice stability fixes",
+          "verdict": "VERIFIED",
+          "works": "Keeping the load-bearing rails and adding a stronger middle, longer demos (M = 12), structure-in-train, residual damping, and an emit mix beats the baseline rails on t4 address, residual fraction, nested middle cosine, and emit-at-ŷ.",
+          "does_not": "This is not a drop-rails result and not a public beat. Coding nest depth got slightly worse (0.966 → 0.904).",
+          "numbers": "k 0.858 → 0.963; t4 0.912 → 0.983; residual 2.37 → 0.28; nested cos 0.29 → 0.76",
+          "code": [
+            {
+              "path": "python/experiment_lattice_stability_fixes.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Lattice stability fixes",
+              "href": "lattice-stability-fixes-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Structure in general training",
+          "verdict": "VERIFIED",
+          "works": "Mixing nested slot/cabinet walks into general training teaches nested middle cosine (0.235 → 0.796) and helps the coding nest-depth proxy a little (+0.063). Zero and shuffle nest probes die.",
+          "does_not": "Trajectory t4 stays flat at ~0. Bracket validity does not move. Not a public beat, and not an FT-vs-ICL result. The budget is not the fair 20k continuity run.",
+          "numbers": "nested cos +0.561; nest_depth +0.063; t4 addr stays ~0",
+          "code": [
+            {
+              "path": "python/experiment_structure_general_train.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Structure in general train",
+              "href": "structure-general-train-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Best-stack suite",
+          "verdict": "VERIFIED",
+          "works": "The stacked winners hold together: frozen shared σ, pooled birth, invent+bind, text-trajectory ICL with mode bits off, cheap structure-in-train, constrained emit. Naming, demo-conditioned k, free-rollout meter, t4, and fair-budget continuity all pass their own gates.",
+          "does_not": "Open naming without invent-time clothing is still open. Query-only k stays ~0.20. ICL closing context-k is not query-only k.",
+          "numbers": "naming held 1.0; ICL k 0.849 vs query-only 0.197; text ICL t4 0.933; emit t4 1.0",
+          "code": [
+            {
+              "path": "python/experiment_best_stack_suite.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Best-stack suite",
+              "href": "best-stack-suite-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Best-stack bake-off (anneal folded in)",
+          "verdict": "PASS",
+          "works": "The composed stack keeps the rails (text ICL k 0.960, t4 0.971) and folds the anneal wins without new crutches or mode bits: unlabeled k +0.154, residual down to 2.33, nested +0.513. Invent+bind honesty holds. Fresh seed 7 matches.",
+          "does_not": "Not a public beat. Under this budget both geometry and ComposeTF fail half-supervised held walks at cosine 0.8 (embedding cosine ~0.06).",
+          "numbers": "6/6 meters vs prior rails; geom all_sup 0.466 vs TF 0.286 at this budget",
+          "code": [
+            {
+              "path": "python/experiment_best_stack_bakeoff.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Best-stack bakeoff",
+              "href": "best-stack-bakeoff-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Composed stack pipe",
+          "verdict": "PASS",
+          "works": "End-to-end law index plus CES plus block-orthogonal σ plus Delta clears its card against prior rails and against the best stack. Hard rebuild baseline stays 1.0 / 1.0. Fresh seed 7 matches (e2e k 0.734, free t4 0.930).",
+          "does_not": "Soft snap fails (~0.70 at t1). Free t4 stays below best-stack hard t4. The emit win is on the CES gate, not an address race against rebuild. No public beat.",
+          "numbers": "composed_pass_vs_prior and vs best-stack true; soft_snap t1 ≈ 0.70",
+          "code": [
+            {
+              "path": "python/experiment_composed_stack_pipe.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Composed stack pipe",
+              "href": "composed-stack-pipe-verdict.md"
+            }
+          ],
+          "later": "Read this next to the contractive-ES row. The mechanism review does not let a law-conditioned snap count as free emit replacing rebuild."
+        },
+        {
+          "name": "Malicious method tear",
+          "verdict": "HOLDS",
+          "works": "Scale speedups recompute (~2–2.8×). General probes are honest and claim no beat. Invent+bind, trajectory ICL, and public continuity recompute. The walks +0.017 is refused as a leak.",
+          "does_not": "Soft wounds only. FT vs ICL was ABSENT at tear time because that worker had not finished. It has since passed; do not inherit this ABSENT.",
+          "numbers": "no hard BROKEN on the attacked claims",
+          "code": [
+            {
+              "path": "python/verify_malicious_method_tear.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Malicious method tear",
+              "href": "malicious-method-tear-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Hostile overall method audit",
+          "verdict": "HOLDS_SCOPED",
+          "works": "Disclosed, scoped, re-verified arithmetic has no hard break. Shared RLS, spectral, public-best, and rails-stick verifiers rerun.",
+          "does_not": "IMM-49’s public beat is real only inside its own protocol and is a bad community headline. Continuous CES as a walk bridge failed (half_icl 0). General-LM and open-English claims stay false. invalidate_general_open_claims is true on the rails audit.",
+          "numbers": "stance was fraud-until-proven; broken hard claims: none in scope",
+          "code": [
+            {
+              "path": "python/verify_hostile_overall_method_audit.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Hostile overall audit",
+              "href": "hostile-overall-method-audit.md"
+            }
+          ]
+        },
+        {
+          "name": "Large-model hostile review",
+          "verdict": "PARTIAL",
+          "works": "The arithmetic that was re-run holds as arithmetic. Ridge beating Procrustes on held-walk half-ICL (0.727 vs 0.555) survives near-duplicate exclusion and an orthogonal ground truth. McNemar 22 vs 0.",
+          "does_not": "Mechanism attributions are invalidated. The fused layer is an if-beta branch, not one write. The spectral lemma does not explain the stable rollout. The contractive-ES artifact is not reproducible as the claimed free emit. A Transformer-family computation does not fail on the same episodes.",
+          "numbers": "overall: arithmetic holds, mechanism attributions invalidated",
+          "code": [
+            {
+              "path": "python/large_model_hostile_review/",
+              "lines": "",
+              "symbol": "",
+              "note": "branch cursor/large-model-hostile-review-2d9d"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Large-model hostile review",
+              "href": "large-model-hostile-review.md"
+            }
+          ]
+        },
+        {
+          "name": "Mechanism-claim fixes",
+          "verdict": "PARTIAL",
+          "works": "Four claims survive, and they are textbook: NRLS peers ridge, coding nest/state/polarity hit 1.0 with P doing real work, and a unit-key Householder at β = 1 is stable on a linear law whose transitions are in the demos. Nine of nine re-injected defects were caught.",
+          "does_not": "Six claims are falsified: a fair Transformer does not score zero (0.572), the spectral bound is neither sufficient nor necessary, and CES loses to a law-id point MLP by 0.20 and scores 0 on held cabinets. Three claims are VOID, including the half-ICL IMM beat and both gorilla claims. Gorilla transfer falls to 0.23 with per-cabinet σ.",
+          "numbers": "4 SURVIVE, 6 FALSIFIED, 3 VOID; NRLS − ridge ≤ 0.03; TF peer 0.572 / 0.555",
+          "code": [
+            {
+              "path": "python/mechanism_claim_fixes/",
+              "lines": "",
+              "symbol": "",
+              "note": "branch cursor/mechanism-claim-fixes-7dd3, PR 42"
+            },
+            {
+              "path": "python/imm/nrls.py",
+              "lines": "35-93",
+              "symbol": "nrls_step",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Mechanism-claim fixes",
+              "href": "mechanism-claim-fixes-verdict.md"
+            },
+            {
+              "label": "Pull request 42",
+              "href": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/42"
+            }
+          ]
+        },
+        {
+          "name": "Verified repair campaign",
+          "verdict": "PARTIAL",
+          "works": "Three narrow claims survive. Noise and wrong-walk demos stay ≤ 0.05 for ridge, NRLS, and the selected arm. One labeled orientation bit makes the frame arm exact, and a μ-swap of those predictions goes to 0. An anneal that sits on the task graph moves σ and fixes ducks.",
+          "does_not": "A lattice arm does not beat NRLS (held acc@0.8 is 0 against NRLS ≈ 0.88). Unconditioned and structured energy-score emit fail their bars. Zero-shot gorilla on a per-cabinet frame is ~0.25. Duck anneal does not transfer to gorillas (~0.25 / 0.19).",
+          "numbers": "3 SURVIVE, 6 FALSIFIED, 0 VOID; NRLS 0.884 / 0.885; lattice selected arm 0",
+          "code": [
+            {
+              "path": "python/verified_repair/",
+              "lines": "",
+              "symbol": "",
+              "note": "branch cursor/verified-repair-campaign-92bb"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Verified repair",
+              "href": "verified-repair-campaign-verdict.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fast-weights",
+      "title": "Fast weights: Delta, RLS, sequence",
+      "blurb": "Online updates that bind a key to a value, or fit a map from demos. Where these pass, read the audit module before calling the pass an IMM result.",
+      "entries": [
+        {
+          "name": "Block-orthogonal cyclic law + Hebbian bind (foundational arm B)",
+          "verdict": "PASS",
+          "works": "A block-orthogonal cyclic action on σ replaces the frozen-ring freeze with an algebraic group operation and still scores 1.0 / 1.0. Hebbian or KV invent+bind replaces an external table and still needs the string observed at bind time. Shared frozen and the cabinet prior also pass.",
+          "does_not": "This does not remove the observe-bind requirement. Arm A (energy score) on the same card failed. Adversarial verify passed.",
+          "numbers": "block_orth_cyclic 1.0 / 1.0; hebbian held with bind 1, without bind 0",
+          "code": [
+            {
+              "path": "python/imm/law_bank.py",
+              "lines": "73-85",
+              "symbol": "apply_law",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/delta_hebbian.py",
+              "lines": "42-50",
+              "symbol": "hebbian_bind",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Foundational-form bakeoff",
+              "href": "foundational-form-bakeoff-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Normalized delta-rule binding",
+          "verdict": "PASS",
+          "works": "Normalized delta matches live Hebbian and softmax KV on the naming card: held with bind 1, without bind 0, coords-only ~0.03, shuffle ~0.03. Extra passes stay near a no-op (growth ≈ 1.05) while Hebbian growth hits 8.",
+          "does_not": "Still an observe-bind method. It does not name a cabinet from μ and σ. No public beat. Gorilla under the shared ring stays 1; thaw stays 0.",
+          "numbers": "delta with/without = 1/0; growth ≈ 1.05 vs Hebb 8 on seed 7",
+          "code": [
+            {
+              "path": "python/imm/delta_hebbian.py",
+              "lines": "65-95",
+              "symbol": "delta_rule_bind",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Delta-rule binding",
+              "href": "delta-rule-binding-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Sequence Delta dynamics",
+          "verdict": "PASS",
+          "works": "Per-token S_t beats online Hebbian on nested parent-state (0.919 vs 0.645) without a 16-pass invent loop. Allowing β in [0, 2] lifts static flip polarity from 0.167 to 0.927. Dynamic stack-depth keys beat static character keys (state 0.919 vs 0.396).",
+          "does_not": "Honesty without bind is 0. This is a sequence proxy (nest, bracket, polarity), not HumanEval. Fresh seed 7 matches.",
+          "numbers": "state 0.919; nest 0.970; bracket 0.944; polarity Δ +0.760",
+          "code": [
+            {
+              "path": "python/imm/delta_hebbian.py",
+              "lines": "57-64",
+              "symbol": "seq_delta_step",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/sequence_state.py",
+              "lines": "99-188",
+              "symbol": "SequenceMemory",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Sequence Delta dynamics",
+              "href": "sequence-delta-dynamics-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "RLS / CES walk bridge",
+          "verdict": "FAIL",
+          "works": "Lever 1 passes. Sherman–Morrison RLS in one sequential pass bit-matches ridge on half-ICL (0.727). Whitening alone does not. Delta-LMS needs 4 passes to reach only 0.633.",
+          "does_not": "Lever 2 fails. Conditioning CES on continuous context, instead of a gold law id, does not put CES on the public half-ICL fold (those arms score 0). Supervised CES can peer EmbMiddle on all_sup walks with a state seed. That is not the claimed bridge.",
+          "numbers": "SM-RLS = ridge = 0.727; half_icl CES = 0; all_sup CES 0.943 ≈ EmbMiddle 0.941",
+          "code": [
+            {
+              "path": "python/imm/nrls.py",
+              "lines": "42-93",
+              "symbol": "nrls_step",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "RLS / CES walk bridge",
+              "href": "rls-ces-walk-bridge-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Shared RLS–Delta layer",
+          "verdict": "PASS",
+          "works": "On the campaign card the fused path peers ridge and SM-RLS on half-ICL (0.734 vs 0.727) and peers separate sequence-Delta on nest (0.961) and state (0.905). Cold k without bind is 0. Fresh seed 7 matches.",
+          "does_not": "The PASS does not establish a single write. See the later note. No public beat is claimed on this card.",
+          "numbers": "fused half_icl 0.734; ridge 0.727; nest 0.961; cold-k 0",
+          "code": [
+            {
+              "path": "python/experiment_shared_rls_delta_layer.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Shared RLS-Delta layer",
+              "href": "shared-rls-delta-layer-verdict.md"
+            }
+          ],
+          "later": "Large-model review: the implementation branches on beta is None (RLS versus DeltaNet). A NaN-poisoned P leaves the coding path bit-identical. Do not describe this as one fused layer."
+        },
+        {
+          "name": "Spectral stability and CES-optional readout",
+          "verdict": "PASS",
+          "works": "The matrix lemma holds as a matrix fact: unit keys and β in [0, 2] keep the Householder factor’s norm ≤ 1, and violations exceed it (β > 2 → 1.5, non-unit → about 7.2). Known discrete laws with a law id still read out at t1 = 1.",
+          "does_not": "CES without a law id does not rescue an unseen law (address 0). That matches the walk-bridge failure. The campaign PASS is not a mechanism for unseen rollout.",
+          "numbers": "unit β≤2 norm 1.000; stable t4 addr 0.958; unseen CES without law id 0",
+          "code": [
+            {
+              "path": "python/imm/delta_hebbian.py",
+              "lines": "92-95",
+              "symbol": "householder_matrix",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Spectral stability",
+              "href": "spectral-stability-ces-optional-verdict.md"
+            }
+          ],
+          "later": "Mechanism review: SPECTRAL-BOUND-SUFFICIENT is FALSIFIED (in-bound β = 2, t4 ≈ 0.02). A nonlinear law and a withheld chain also fail. Unit-key β = 1 on a demo-covered linear law still survives. The hostile review adds that the stable arm never forms I − βkkᵀ."
+        }
+      ]
+    },
+    {
+      "id": "public-scale",
+      "title": "Public benchmarks, time, and scale",
+      "blurb": "Matched ComposeTF, same budget, same words. A beat has to survive the leak trap. Continuity is not a beat.",
+      "entries": [
+        {
+          "name": "Clean public benchmark",
+          "verdict": "CLEAN_CONTINUITY",
+          "works": "Pre-registered gates pass. Shuffle, zero, and wrong-map die. Adversarial verify matches. Fair-budget quality is continuous with the published geometry-versus-TF comparison.",
+          "does_not": "The 12k/25-epoch walks bump of +0.017 is refused as IMPROVED_LEAK. public_beat_claim is false.",
+          "numbers": "no soft or hard fails; walks leak refused",
+          "code": [
+            {
+              "path": "python/experiment_clean_public_benchmark.py",
+              "lines": "120",
+              "symbol": "main"
+            },
+            {
+              "path": "python/verify_clean_public_benchmark.py",
+              "lines": "93",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Clean public benchmark",
+              "href": "clean-public-benchmark-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Time/space bake-off",
+          "verdict": "CLEAN_CONTINUITY",
+          "works": "At the fair budget, geometry is quality-competitive with the matched Transformer and about 2.4× faster on the profiled CPU run. Peak RSS is process-dominated, so prefer parameter count and wall time.",
+          "does_not": "Same leak trap as the clean benchmark. Not a public beat. time_space_recorded passed.",
+          "numbers": "public_beat_claim false; CPU train about 2.4×",
+          "code": [
+            {
+              "path": "python/benchmark_time_space.py",
+              "lines": "119",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Time/space benchmark",
+              "href": "time-space-benchmark-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Scale bake-off",
+          "verdict": "VERIFIED",
+          "works": "Dual-GPU ladder recomputes. Both models solve a shared-recipe 2-hop once the direct fit works. Within-GPU geometry-versus-TF ratios are the ones to cite, not a cross-GPU ratio.",
+          "does_not": "The walks +0.017 leak is not a beat. Multi-recipe and free (a, b) pairings stay hard for both at cosine ≥ 0.8. Probes are not HumanEval or GSM8K. TF can win the coding-bracket proxy.",
+          "numbers": "leak refused; both fail multi-recipe at cos ≥ 0.8",
+          "code": [
+            {
+              "path": "python/experiment_scale_bakeoff.py",
+              "lines": "370",
+              "symbol": "main"
+            },
+            {
+              "path": "python/experiment_scale_general_tasks.py",
+              "lines": "577",
+              "symbol": "main"
+            },
+            {
+              "path": "python/verify_scale_bakeoff.py",
+              "lines": "29",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Scale bake-off",
+              "href": "scale-bakeoff-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Arm time/space and train-budget tie",
+          "verdict": "VERIFIED",
+          "works": "Arms are profiled. The smallest meaningful same-budget tie is 2500 examples × 20 epochs. Reaching the fair TF baseline still takes 10000 × 20. Proxies stay honest: TF can win the coding bracket.",
+          "does_not": "Early ties at very small budgets are a floor, not competitive quality. TF is briefly ahead at a few mid cells (5k×10, 10k×5). That is not “geometry is always cheaper.” No public beat.",
+          "numbers": "meaningful tie 2500×20; fair baseline still 10000×20",
+          "code": [
+            {
+              "path": "python/experiment_arm_budget_tie.py",
+              "lines": "1131",
+              "symbol": "main"
+            },
+            {
+              "path": "python/verify_arm_budget_tie.py",
+              "lines": "46",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Arm budget tie",
+              "href": "arm-budget-tie-verdict.md"
+            }
+          ]
+        },
+        {
+          "name": "Public best-method benchmark",
+          "verdict": "PUBLIC_BEAT",
+          "works": "Inside its protocol, ridge half-ICL at 0.727 beats the prior Procrustes line at 0.555, and a meta-trained TF ICL scored 0. The fair-budget walks leak is still refused. The adversarial verify matched the saved file.",
+          "does_not": "The scope is half-ICL only. It is not a general-model win, and the comparison is easy to over-read as “we beat Transformers.”",
+          "numbers": "half_icl ridge 0.727 vs Procrustes 0.555; walks +0.017 still a leak",
+          "code": [
+            {
+              "path": "python/experiment_public_best_method_benchmark.py",
+              "lines": "",
+              "symbol": "main"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Public best-method benchmark",
+              "href": "public-best-method-benchmark-verdict.md"
+            }
+          ],
+          "later": "Mechanism-claim fixes mark HALF-ICL-IMM-BEAT VOID. The 0.727 winner is textbook least squares. Both arms that use the lattice score 0 on the repaired protocol. A fair linear-attention peer scores 0.572, not 0. Procrustes itself moves by up to 0.047 across equivalent SVDs."
+        }
+      ]
+    },
+    {
+      "id": "code-map",
+      "title": "Where the code lives",
+      "blurb": "Two trees. The handbook branch has the geometry tokenizer, the slot lattice, and the public-benchmark drivers. The modular package python/imm/ is the factored spine (pull request 43). It is not merged into this branch. Smoke there is an algebraic readback, eight checks, not a re-score of a published suite.",
+      "entries": [
+        {
+          "name": "Factorized lattice",
+          "verdict": "SURVIVE",
+          "works": "Address, compose, and nearest-μ-then-nearest-σ encode are on this branch. The modular class is the same split, packaged.",
+          "does_not": "The modular file is not in the handbook checkout. Open the named branch for those line numbers.",
+          "numbers": "C = 256, S = 16, d = 64",
+          "code": [
+            {
+              "path": "python/geometry_tokenizer/tokenizer.py",
+              "lines": "77-119",
+              "symbol": "addr / compose / encode_vec"
+            },
+            {
+              "path": "python/ideas/codebook.py",
+              "lines": "175-210",
+              "symbol": "encode / encode_cabinet_then_slot"
+            },
+            {
+              "path": "python/slotform/lattice.py",
+              "lines": "108-145",
+              "symbol": "compose / encode_features"
+            },
+            {
+              "path": "python/imm/lattice.py",
+              "lines": "23-103",
+              "symbol": "FactorLattice",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Modular directory",
+              "href": "modular-imm-directory.md"
+            }
+          ]
+        },
+        {
+          "name": "Law bank, rebuild, ICL chooser",
+          "verdict": "SURVIVE",
+          "works": "Named laws, rebuild-then-emit, and the ridge / closed-form chooser live in the modular package. Harness smoke covers them.",
+          "does_not": "Campaign drivers that are not on this branch are cited from their verdict with a main() line only when a local worktree still has the file.",
+          "numbers": "smoke is algebraic, not a published suite",
+          "code": [
+            {
+              "path": "python/imm/law_bank.py",
+              "lines": "31-168",
+              "symbol": "apply_law / vote_discrete_law",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/rebuild_emit.py",
+              "lines": "27-38",
+              "symbol": "rebuild_emit",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/icl_chooser.py",
+              "lines": "34-95",
+              "symbol": "fit_linear_map",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/harness.py",
+              "lines": "236-263",
+              "symbol": "run_smoke",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Pull request 43",
+              "href": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/43"
+            }
+          ]
+        },
+        {
+          "name": "Delta, RLS, CES, sequence state",
+          "verdict": "SURVIVE",
+          "works": "The update rules the fast-weight module talks about are these functions. CES defaults off.",
+          "does_not": "A PASS of a campaign script is not the same as these functions being the cause. The audit module is the check.",
+          "numbers": "CES off unless asked",
+          "code": [
+            {
+              "path": "python/imm/delta_hebbian.py",
+              "lines": "42-95",
+              "symbol": "hebbian_bind / seq_delta_step / delta_rule_bind",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/nrls.py",
+              "lines": "35-93",
+              "symbol": "nrls_step",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/ces.py",
+              "lines": "33-59",
+              "symbol": "energy_score_beta1",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            },
+            {
+              "path": "python/imm/sequence_state.py",
+              "lines": "45-188",
+              "symbol": "SequenceMemory",
+              "note": "branch cursor/modular-imm-directory-b0e1 (PR 43); not on the handbook branch"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Modular directory",
+              "href": "modular-imm-directory.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
