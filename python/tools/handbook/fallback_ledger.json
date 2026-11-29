@@ -707,6 +707,49 @@
           ]
         },
         {
+          "name": "Harder step losses",
+          "verdict": "PARTIAL",
+          "works": "Distillation and plain CE survive on an unlabeled step. Distillation margin is 0.642 at k 0.551. Plain CE is the prior MLP at k 0.594. The recompute matched.",
+          "does_not": "None of them beat rebuild-fit s at k 0.977 and margin 0.955. Focal reaches k 0.650 and misses the probability floor at margin 0.454. The residual matches s and misses the squared-distance floor at margin 0.471. Hinge misses its floor. InfoNCE and one frame stay near chance. No new win, and none beat plain CE.",
+          "numbers": "hinge 0.592/0.389; focal 0.650/0.454; infonce 0.225; residual 0.977/0.471; distill 0.551/0.642; plain CE 0.594/0.596; beats_rebuild_fit false",
+          "code": [
+            {
+              "path": "python/imm/step_losses.py",
+              "lines": "30-48",
+              "symbol": "residual_scores",
+              "note": "branch cursor/harder-step-losses-43b6"
+            },
+            {
+              "path": "python/imm/step_losses.py",
+              "lines": "290-315",
+              "symbol": "fit_mlp",
+              "note": "branch cursor/harder-step-losses-43b6"
+            },
+            {
+              "path": "python/experiment_harder_step_losses.py",
+              "lines": "271-314",
+              "symbol": "_score_mlp_loss",
+              "note": "branch cursor/harder-step-losses-43b6"
+            },
+            {
+              "path": "python/verify_harder_step_losses.py",
+              "lines": "141-297",
+              "symbol": "main",
+              "note": "branch cursor/harder-step-losses-43b6"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Harder step losses",
+              "href": "harder-step-losses-verdict.md"
+            },
+            {
+              "label": "Pull request 52",
+              "href": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/52"
+            }
+          ]
+        },
+        {
           "name": "Continuous motion degree",
           "verdict": "FAIL",
           "works": "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
