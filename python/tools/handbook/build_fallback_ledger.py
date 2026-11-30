@@ -470,6 +470,26 @@ LEDGER = {
                     ],
                 ),
                 entry(
+                    "Residual and energy bakeoff",
+                    "PARTIAL",
+                    "A five-scalar unrolled residual head matches rebuild-fit s at 4003/4096 and margin 0.954. The anchored energy head is 4002/4096. Soft-s distillation into the same unroll is 4004/4096. All three survive and beat plain CE at 2432/4096. Fresh is 994/1024 for each attempt, the same count as s. Nontie accuracy is 1.000. The recompute matched.",
+                    "The one-row gaps sit in the mirror/stay tie. No new win over s. One frame is 802/4096. Query-only open-k stays FAIL.",
+                    "residual 4003/4096 margin=0.954; energy 4002/4096; distill 4004/4096; s 4003/4096; beats_rebuild_fit false; beats_plain_ce true; gap_closed true",
+                    [
+                        code("python/imm/unrolled_residual.py", "136-159", "unrolled_energies", "branch cursor/residual-energy-bakeoff-228c"),
+                        code("python/imm/unrolled_residual.py", "305-339", "fit_unrolled", "branch cursor/residual-energy-bakeoff-228c"),
+                        code("python/imm/energy_head.py", "67-123", "energy_energies", "branch cursor/residual-energy-bakeoff-228c"),
+                        code("python/imm/energy_head.py", "185-210", "fit_energy", "branch cursor/residual-energy-bakeoff-228c"),
+                        code("python/experiment_residual_energy.py", "279-519", "run_seed", "branch cursor/residual-energy-bakeoff-228c"),
+                        code("python/verify_residual_energy.py", "49-113", "main", "branch cursor/residual-energy-bakeoff-228c"),
+                    ],
+                    [
+                        doc("Residual energy bakeoff", "residual-energy-bakeoff-verdict.md"),
+                        doc("Pull request 57", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/57"),
+                    ],
+                    later="The architecture claim is CLOSED. Same picks and the mirror/stay tie-row do not outrank rebuild-fit s.",
+                ),
+                entry(
                     "Continuous motion degree",
                     "FAIL",
                     "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",

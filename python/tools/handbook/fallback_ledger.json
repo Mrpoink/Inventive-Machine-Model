@@ -885,6 +885,62 @@
           ]
         },
         {
+          "name": "Residual and energy bakeoff",
+          "verdict": "PARTIAL",
+          "works": "A five-scalar unrolled residual head matches rebuild-fit s at 4003/4096 and margin 0.954. The anchored energy head is 4002/4096. Soft-s distillation into the same unroll is 4004/4096. All three survive and beat plain CE at 2432/4096. Fresh is 994/1024 for each attempt, the same count as s. Nontie accuracy is 1.000. The recompute matched.",
+          "does_not": "The one-row gaps sit in the mirror/stay tie. No new win over s. One frame is 802/4096. Query-only open-k stays FAIL.",
+          "numbers": "residual 4003/4096 margin=0.954; energy 4002/4096; distill 4004/4096; s 4003/4096; beats_rebuild_fit false; beats_plain_ce true; gap_closed true",
+          "code": [
+            {
+              "path": "python/imm/unrolled_residual.py",
+              "lines": "136-159",
+              "symbol": "unrolled_energies",
+              "note": "branch cursor/residual-energy-bakeoff-228c"
+            },
+            {
+              "path": "python/imm/unrolled_residual.py",
+              "lines": "305-339",
+              "symbol": "fit_unrolled",
+              "note": "branch cursor/residual-energy-bakeoff-228c"
+            },
+            {
+              "path": "python/imm/energy_head.py",
+              "lines": "67-123",
+              "symbol": "energy_energies",
+              "note": "branch cursor/residual-energy-bakeoff-228c"
+            },
+            {
+              "path": "python/imm/energy_head.py",
+              "lines": "185-210",
+              "symbol": "fit_energy",
+              "note": "branch cursor/residual-energy-bakeoff-228c"
+            },
+            {
+              "path": "python/experiment_residual_energy.py",
+              "lines": "279-519",
+              "symbol": "run_seed",
+              "note": "branch cursor/residual-energy-bakeoff-228c"
+            },
+            {
+              "path": "python/verify_residual_energy.py",
+              "lines": "49-113",
+              "symbol": "main",
+              "note": "branch cursor/residual-energy-bakeoff-228c"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Residual energy bakeoff",
+              "href": "residual-energy-bakeoff-verdict.md"
+            },
+            {
+              "label": "Pull request 57",
+              "href": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/57"
+            }
+          ],
+          "later": "The architecture claim is CLOSED. Same picks and the mirror/stay tie-row do not outrank rebuild-fit s."
+        },
+        {
           "name": "Continuous motion degree",
           "verdict": "FAIL",
           "works": "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
