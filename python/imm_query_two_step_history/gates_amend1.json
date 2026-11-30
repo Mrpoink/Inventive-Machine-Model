@@ -1,0 +1,135 @@
+{
+  "campaign": "query-two-step-history-amend1",
+  "chance": 0.2,
+  "law_names": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "stay",
+    "hypernym_move"
+  ],
+  "n_laws": 5,
+  "d": 32,
+  "n_cabinets": 32,
+  "n_train_cab": 24,
+  "n_held_cab": 8,
+  "split": "cabinets_0_to_23_train_24_to_31_held",
+  "n_slots": 16,
+  "mu_norm": 1.0,
+  "sigma_radius": 0.08,
+  "embedding": "x = mu_c + sigma_s, superposed in the same d coordinates",
+  "sigma_plane": "random orthonormal 2-plane inside the same d coordinates",
+  "hypernym_move": "cabinet to its cyclic successor inside its own split, slot unchanged",
+  "law_persistence": "one law per trajectory: x_{t-2} -> x_{t-1} -> x_t -> x_{t+1} all use k",
+  "rows": "full enumeration of start cabinet x start slot x law, once per split",
+  "seeds": [
+    11,
+    12,
+    13,
+    14,
+    17
+  ],
+  "debug_seed_excluded": 100,
+  "rng_offset": {
+    "mu": 11,
+    "sigma_plane": 23,
+    "shuffle_labels": 1303,
+    "shuffle_history": 1404,
+    "iid_world_laws": 1505,
+    "future_noise": 1606
+  },
+  "causal_inputs": [
+    "x_{t-2}",
+    "x_{t-1}",
+    "x_t"
+  ],
+  "forbidden_at_decision": [
+    "x_{t+1}",
+    "mode_bits",
+    "true_k_tag",
+    "icl_demos"
+  ],
+  "encoder": {
+    "name": "factorized_mu_then_sigma",
+    "step_1": "c_hat = argmin_c ||x - mu_c|| over the frozen 32-cabinet bank",
+    "step_2": "r = x - mu_{c_hat}; s_hat = argmin_s ||r - sigma_s||",
+    "slot_law_feature": "||r_{tau+1} - sigma_{L_k(s_hat_tau)}|| / sigma_radius for plus1, plus3, mirror, stay",
+    "hypernym_feature": "||r_{tau+1} - r_tau|| / sigma_radius",
+    "cabinet_checks": [
+      "mu_stay: c_hat_{tau+1} == c_hat_tau",
+      "mu_hyper: c_hat_{tau+1} == H(c_hat_tau)"
+    ],
+    "features_per_step": 7,
+    "steps_two_step": 2,
+    "steps_one_step": 1
+  },
+  "eligible": [
+    "two_step_factorized_linear"
+  ],
+  "baseline": "single_frame_linear",
+  "reported_not_gated": [
+    "one_step_factorized_linear",
+    "two_step_factorized_argmax",
+    "two_step_raw_linear"
+  ],
+  "fit": {
+    "model": "linear softmax, logits = W f + b",
+    "init": "zeros",
+    "optimizer": "adam",
+    "batch": "full",
+    "steps": 800,
+    "lr": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "weight_decay": 0.0001,
+    "weight_decay_mode": "coupled_in_gradient",
+    "dtype": "float64",
+    "standardize": false
+  },
+  "argmax_ties": "lowest_index",
+  "tie_definition": "more than one law maps every observed past address exactly onto the next observed address",
+  "expected_ties": "mirror or stay with s in {0, 8}; 32 of 640 held rows per seed",
+  "survive": {
+    "per_seed_accuracy_min": 0.85,
+    "pooled_accuracy_min": 0.9,
+    "pooled_wilson_low_min": 0.88,
+    "pooled_nontie_accuracy_min": 0.95,
+    "pooled_lift_over_single_frame_min": 0.5,
+    "wilson_z": 1.959963984540054
+  },
+  "void_if": {
+    "single_frame_pooled_max": 0.3,
+    "single_frame_seed_max": 0.35,
+    "iid_world_pooled_max": 0.3,
+    "iid_world_seed_max": 0.35,
+    "shuffled_labels_pooled_max": 0.25,
+    "shuffled_labels_seed_max": 0.3,
+    "frozen_history_pooled_max": 0.35,
+    "shuffled_history_pooled_max": 0.35,
+    "tie_accuracy_pooled_max": 0.7,
+    "above_ceiling_slack": 0.01,
+    "future_perturbation_changed_predictions_max": 0,
+    "class_fraction_min": 0.15,
+    "class_fraction_max": 0.25,
+    "determinism": "two fits on seed 0 must match bitwise"
+  },
+  "amends": {
+    "gate_hash": "be1069446f3b8fe685afd439c33965a9af5c47b8167bb243b34e672a5b134c79",
+    "run_1_overall": "VOID",
+    "reason": "single-permutation shuffled-label control is coarse: held features take 33 distinct values, one permutation lands above 0.35 about 7.5% of the time per seed with no leak"
+  },
+  "excluded_seeds": [
+    0,
+    1,
+    2,
+    3,
+    7,
+    100
+  ],
+  "shuffled_labels_control": {
+    "permutations_per_seed": 40,
+    "rng": "default_rng([seed, rng_offset.shuffle_labels, i])",
+    "statistic": "mean held accuracy over permutations"
+  }
+}

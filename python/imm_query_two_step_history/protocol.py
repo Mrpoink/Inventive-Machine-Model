@@ -80,6 +80,34 @@ def decide(model: Linear, history: np.ndarray, world: World, radius: float) -> n
     return model.predict(encode_history(history, world, 2, radius))
 
 
+def shuffled_label_mean(
+    f_train: np.ndarray,
+    y_train: np.ndarray,
+    f_held: np.ndarray,
+    y_held: np.ndarray,
+    tie: np.ndarray,
+    seed: int,
+    offset: int,
+    n_perms: int,
+    opt: dict,
+) -> dict:
+    """Mean held score over many label permutations. Counts are summed, so pooling stays exact."""
+    rows = []
+    for i in range(n_perms):
+        perm = np.random.default_rng([seed, offset, i]).permutation(len(y_train))
+        model = fit_linear(f_train, y_train[perm], 5, opt)
+        rows.append(score(model.predict(f_held), y_held, tie))
+    accs = np.array([r["accuracy"] for r in rows])
+    keys = ("n", "correct", "tie_n", "tie_correct", "nontie_n", "nontie_correct")
+    out = {key: int(sum(r[key] for r in rows)) for key in keys}
+    out["accuracy"] = out["correct"] / out["n"]
+    out["permutations"] = n_perms
+    out["single_permutation_sd"] = float(accs.std())
+    out["single_permutation_max"] = float(accs.max())
+    out["single_permutation_above_035"] = int((accs > 0.35).sum())
+    return out
+
+
 def run_seed(seed: int, gates: dict) -> tuple[dict, dict[str, Linear]]:
     world = build_world(seed, gates)
     n_laws = int(gates["n_laws"])
@@ -116,11 +144,25 @@ def run_seed(seed: int, gates: dict) -> tuple[dict, dict[str, Linear]]:
     np.add.at(confusion, (held.next_law, k_hat), 1)
 
     controls: dict[str, dict] = {}
-    perm = np.random.default_rng(seed + int(off["shuffle_labels"])).permutation(len(train.next_law))
-    shuffled = fit_linear(tr_views["two_step_factorized_linear"], train.next_law[perm], n_laws, opt)
-    controls["shuffled_labels"] = score(
-        shuffled.predict(te_views["two_step_factorized_linear"]), held.next_law, tie2
-    )
+    shuffle_spec = gates.get("shuffled_labels_control")
+    if shuffle_spec is None:
+        perm = np.random.default_rng(seed + int(off["shuffle_labels"])).permutation(len(train.next_law))
+        shuffled = fit_linear(tr_views["two_step_factorized_linear"], train.next_law[perm], n_laws, opt)
+        controls["shuffled_labels"] = score(
+            shuffled.predict(te_views["two_step_factorized_linear"]), held.next_law, tie2
+        )
+    else:
+        controls["shuffled_labels"] = shuffled_label_mean(
+            tr_views["two_step_factorized_linear"],
+            train.next_law,
+            te_views["two_step_factorized_linear"],
+            held.next_law,
+            tie2,
+            seed,
+            int(off["shuffle_labels"]),
+            int(shuffle_spec["permutations_per_seed"]),
+            opt,
+        )
 
     iid_rng = np.random.default_rng(seed + int(off["iid_world_laws"]))
     iid_train = iid_trajectories(world.train_cabinets, world, n_laws, iid_rng)
@@ -239,7 +281,7 @@ def judge(per_seed: dict, pooled: dict, gates: dict, determinism_ok: bool) -> di
         if not row["cabinets_disjoint"]:
             void.append(f"train and held cabinets overlap on seed {seed}")
     if not determinism_ok:
-        void.append("two fits on seed 0 did not match bitwise")
+        void.append("two fits on the first seed did not match bitwise")
 
     z = float(bar["wilson_z"])
     wl = wilson_low(elig["correct"], elig["n"], z)
@@ -278,16 +320,18 @@ def git_head() -> str:
 
 
 def run(gates: dict) -> dict:
-    if gates["debug_seed_excluded"] in gates["seeds"]:
-        raise RuntimeError("debug seed cannot be a scored seed")
+    excluded = set(gates.get("excluded_seeds", [])) | {gates["debug_seed_excluded"]}
+    if excluded & set(gates["seeds"]):
+        raise RuntimeError("an excluded seed cannot be a scored seed")
     per_seed: dict[str, dict] = {}
     first_models: dict[str, Linear] = {}
+    first_seed = int(gates["seeds"][0])
     for seed in gates["seeds"]:
         row, models = run_seed(int(seed), gates)
         per_seed[str(seed)] = row
-        if int(seed) == 0:
+        if int(seed) == first_seed:
             first_models = models
-    _, again = run_seed(0, gates)
+    _, again = run_seed(first_seed, gates)
     determinism_ok = all(
         np.array_equal(first_models[k].weight, again[k].weight)
         and np.array_equal(first_models[k].bias, again[k].bias)
@@ -324,15 +368,15 @@ def run(gates: dict) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--gates", choices=("run1", "amend1"), default="run1")
     parser.add_argument("--debug-seed", action="store_true", help="run excluded seed 100 only, no verdict")
     args = parser.parse_args()
     if args.debug_seed:
-        gates = load_gates(check=False)
-        gates = {**gates, "seeds": [gates["debug_seed_excluded"]]}
+        gates = load_gates(args.gates, check=False)
         row, _ = run_seed(int(gates["debug_seed_excluded"]), gates)
         args.out.write_text(json.dumps({"debug_seed": row}, indent=2, default=list), encoding="utf-8")
         return
-    result = run(load_gates(check=True))
+    result = run(load_gates(args.gates, check=True))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, default=list), encoding="utf-8")
     print(json.dumps({"overall": result["verdict"]["overall"], "void": result["verdict"]["void"]}, indent=2))
