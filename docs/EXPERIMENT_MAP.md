@@ -35,6 +35,7 @@ Run from `python/` unless noted. Prefer `verify_*.py` before citing numbers.
 | `experiment_general_model_push.py` | `RESULTS_GENERAL_MODEL_PUSH.md` / `verify_general_model_push.py` | Gaps 1–4 PASS/PARTIAL + holes left |
 | `experiment_slot_spine.py` | `RESULTS_SLOT_SPINE.md` / `verify_slot_spine.py` | Rebuild \(x'=\mu_c+\sigma_{s'}\). `SLOT_SPINE_PARTIAL`. Not a rescore of the published English numbers |
 | `experiment_amend_suite.py` | `RESULTS_AMEND_SUITE.md` / `verify_amend_suite.py` | Six ideas, then combinations. `AMEND_SUITE_VERIFIED`. Readout is required. Not a rescore of the published English numbers |
+| `python -m imm_query_cue_decompose.run` | `RESULTS_QUERY_CUE_DECOMPOSE.md` / `python -m imm_query_cue_decompose.verify` | Query-only k from law-axis and cabinet-neighbor features. Canonical FAIL, winner NONE. Neighbor features reach the Bayes ceiling only in a world where k really depends on x. Not a general model |
 
 ## Data deps (local)
 
