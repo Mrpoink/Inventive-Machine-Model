@@ -793,6 +793,49 @@
           ]
         },
         {
+          "name": "Focal plus distill and train noise",
+          "verdict": "PARTIAL",
+          "works": "Focal plus distill on the width-64 sidecar survives at 2281/4096 (k 0.557, margin 0.621) and 756/1024 fresh. Plain CE, focal, and distillation reproduce the published sidecar counts. Rebuild-fit s stays at 4003/4096 and margin 0.955. The recompute matched.",
+          "does_not": "No new win over rebuild-fit s. The sum does not beat plain CE (2432/4096; blind 1118/2048 against 1131/2048), focal (2661/4096, which misses the probability floor), or distillation (the pool is 24 rows ahead and the blind split ties at 1118/2048). Train noise is 2038/4096 and misses the margin floor. Noise plus the sum is 1839/4096 and misses the floor. One frame is 802/4096. Query-only open-k fails.",
+          "numbers": "focal+distill 2281/4096 k=0.557 margin=0.621; noise 2038/4096; noise+sum 1839/4096; s 4003/4096; beats_rebuild_fit false; beats_plain_ce false; beats_focal false; beats_distill false",
+          "code": [
+            {
+              "path": "python/imm/focal_distill.py",
+              "lines": "56-65",
+              "symbol": "focal_distill_grad",
+              "note": "branch cursor/focal-distill-noise-e09d"
+            },
+            {
+              "path": "python/imm/focal_distill.py",
+              "lines": "95-147",
+              "symbol": "fit_hardened",
+              "note": "branch cursor/focal-distill-noise-e09d"
+            },
+            {
+              "path": "python/experiment_focal_distill_noise.py",
+              "lines": "308-354",
+              "symbol": "_score_hardened",
+              "note": "branch cursor/focal-distill-noise-e09d"
+            },
+            {
+              "path": "python/verify_focal_distill_noise.py",
+              "lines": "141-314",
+              "symbol": "main",
+              "note": "branch cursor/focal-distill-noise-e09d"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Focal plus distill",
+              "href": "focal-distill-noise-verdict.md"
+            },
+            {
+              "label": "Pull request 55",
+              "href": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/55"
+            }
+          ]
+        },
+        {
           "name": "Continuous motion degree",
           "verdict": "FAIL",
           "works": "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",

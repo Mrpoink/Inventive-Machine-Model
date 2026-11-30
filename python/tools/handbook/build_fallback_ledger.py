@@ -435,6 +435,23 @@ LEDGER = {
                     ],
                 ),
                 entry(
+                    "Focal plus distill and train noise",
+                    "PARTIAL",
+                    "Focal plus distill on the width-64 sidecar survives at 2281/4096 (k 0.557, margin 0.621) and 756/1024 fresh. Plain CE, focal, and distillation reproduce the published sidecar counts. Rebuild-fit s stays at 4003/4096 and margin 0.955. The recompute matched.",
+                    "No new win over rebuild-fit s. The sum does not beat plain CE (2432/4096; blind 1118/2048 against 1131/2048), focal (2661/4096, which misses the probability floor), or distillation (the pool is 24 rows ahead and the blind split ties at 1118/2048). Train noise is 2038/4096 and misses the margin floor. Noise plus the sum is 1839/4096 and misses the floor. One frame is 802/4096. Query-only open-k fails.",
+                    "focal+distill 2281/4096 k=0.557 margin=0.621; noise 2038/4096; noise+sum 1839/4096; s 4003/4096; beats_rebuild_fit false; beats_plain_ce false; beats_focal false; beats_distill false",
+                    [
+                        code("python/imm/focal_distill.py", "56-65", "focal_distill_grad", "branch cursor/focal-distill-noise-e09d"),
+                        code("python/imm/focal_distill.py", "95-147", "fit_hardened", "branch cursor/focal-distill-noise-e09d"),
+                        code("python/experiment_focal_distill_noise.py", "308-354", "_score_hardened", "branch cursor/focal-distill-noise-e09d"),
+                        code("python/verify_focal_distill_noise.py", "141-314", "main", "branch cursor/focal-distill-noise-e09d"),
+                    ],
+                    [
+                        doc("Focal plus distill", "focal-distill-noise-verdict.md"),
+                        doc("Pull request 55", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/55"),
+                    ],
+                ),
+                entry(
                     "Continuous motion degree",
                     "FAIL",
                     "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
