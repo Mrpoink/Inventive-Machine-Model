@@ -452,6 +452,24 @@ LEDGER = {
                     ],
                 ),
                 entry(
+                    "Hardness without dirtying the step",
+                    "PARTIAL",
+                    "Label smoothing plus soft-s is 2739/4096 (k 0.669, margin 0.593) and the gamma/temperature curriculum is 2575/4096 (k 0.629, margin 0.553). Both survive and beat plain CE at 2432/4096. Hard mining survives at 2512/4096 with margin 0.680. Rebuild-fit s stays at 4003/4096 and margin 0.955. The recompute matched.",
+                    "Neither beats focal at 2661/4096 on every split or rebuild-fit s. The gain is plus1; hypernym falls to 2/861 and 7/861. Hard mining misses the blind split, 1127/2048 against plain CE 1131/2048. The tie penalty is 2718/4096 with margin 0.241. One frame is 802/4096. No new win over s. Mode bits and train input noise stay banned.",
+                    "smooth+soft-s 2739/4096 k=0.669 margin=0.593; curriculum 2575/4096; hard mine 2512/4096 blind 1127/2048; tie penalty 2718/4096 margin=0.241; beats_rebuild_fit false; beats_plain_ce true; beats_focal false",
+                    [
+                        code("python/imm/hard_clean.py", "107-112", "smooth_soft_grad", "branch cursor/hard-clean-data-a459"),
+                        code("python/imm/hard_clean.py", "73-85", "curriculum_grad", "branch cursor/hard-clean-data-a459"),
+                        code("python/imm/hard_clean.py", "224-286", "fit_clean", "branch cursor/hard-clean-data-a459"),
+                        code("python/experiment_hard_clean.py", "300-340", "_score_clean", "branch cursor/hard-clean-data-a459"),
+                        code("python/verify_hard_clean.py", "144-316", "main", "branch cursor/hard-clean-data-a459"),
+                    ],
+                    [
+                        doc("Hard clean data", "hard-clean-verdict.md"),
+                        doc("Pull request 56", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/56"),
+                    ],
+                ),
+                entry(
                     "Continuous motion degree",
                     "FAIL",
                     "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",

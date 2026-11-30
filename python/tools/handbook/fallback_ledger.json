@@ -836,6 +836,55 @@
           ]
         },
         {
+          "name": "Hardness without dirtying the step",
+          "verdict": "PARTIAL",
+          "works": "Label smoothing plus soft-s is 2739/4096 (k 0.669, margin 0.593) and the gamma/temperature curriculum is 2575/4096 (k 0.629, margin 0.553). Both survive and beat plain CE at 2432/4096. Hard mining survives at 2512/4096 with margin 0.680. Rebuild-fit s stays at 4003/4096 and margin 0.955. The recompute matched.",
+          "does_not": "Neither beats focal at 2661/4096 on every split or rebuild-fit s. The gain is plus1; hypernym falls to 2/861 and 7/861. Hard mining misses the blind split, 1127/2048 against plain CE 1131/2048. The tie penalty is 2718/4096 with margin 0.241. One frame is 802/4096. No new win over s. Mode bits and train input noise stay banned.",
+          "numbers": "smooth+soft-s 2739/4096 k=0.669 margin=0.593; curriculum 2575/4096; hard mine 2512/4096 blind 1127/2048; tie penalty 2718/4096 margin=0.241; beats_rebuild_fit false; beats_plain_ce true; beats_focal false",
+          "code": [
+            {
+              "path": "python/imm/hard_clean.py",
+              "lines": "107-112",
+              "symbol": "smooth_soft_grad",
+              "note": "branch cursor/hard-clean-data-a459"
+            },
+            {
+              "path": "python/imm/hard_clean.py",
+              "lines": "73-85",
+              "symbol": "curriculum_grad",
+              "note": "branch cursor/hard-clean-data-a459"
+            },
+            {
+              "path": "python/imm/hard_clean.py",
+              "lines": "224-286",
+              "symbol": "fit_clean",
+              "note": "branch cursor/hard-clean-data-a459"
+            },
+            {
+              "path": "python/experiment_hard_clean.py",
+              "lines": "300-340",
+              "symbol": "_score_clean",
+              "note": "branch cursor/hard-clean-data-a459"
+            },
+            {
+              "path": "python/verify_hard_clean.py",
+              "lines": "144-316",
+              "symbol": "main",
+              "note": "branch cursor/hard-clean-data-a459"
+            }
+          ],
+          "docs": [
+            {
+              "label": "Hard clean data",
+              "href": "hard-clean-verdict.md"
+            },
+            {
+              "label": "Pull request 56",
+              "href": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/56"
+            }
+          ]
+        },
+        {
           "name": "Continuous motion degree",
           "verdict": "FAIL",
           "works": "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
