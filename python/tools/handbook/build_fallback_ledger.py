@@ -490,6 +490,40 @@ LEDGER = {
                     later="The architecture claim is CLOSED. Same picks and the mirror/stay tie-row do not outrank rebuild-fit s.",
                 ),
                 entry(
+                    "Learned query cue",
+                    "FAIL",
+                    "The demo encoder names the training law at about 0.995. The coupled slot-residue world, which does contain a cue, scores 2560/2560.",
+                    "A writer trained on step-pair labels and two demo steps scores 507/2560 (k 0.198) on held-out cabinets. The Wilson lower bound is 0.183. Chance is 0.20. No-writer and alpha 0 are 513/2560. Shuffled labels are 496/2560. No planted true-k direction. Not a general model.",
+                    "learned writer 507/2560 k=0.198; no-writer 513/2560; shuffle 496/2560; chance 0.20; winner NONE",
+                    [
+                        code("python/imm_learned_query_cue/model.py", "55-57", "writer_mark", "branch cursor/learned-query-cue-e4d0"),
+                        code("python/imm_learned_query_cue/model.py", "180-212", "adam_fit", "branch cursor/learned-query-cue-e4d0"),
+                        code("python/imm_learned_query_cue/protocol.py", "359-456", "judge_campaign", "branch cursor/learned-query-cue-e4d0"),
+                    ],
+                    [
+                        doc("Learned query cue", "learned-query-cue-verdict.md"),
+                        doc("Pull request 62", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/62"),
+                    ],
+                    later="The writer was not given true k at eval. Held-out query-only k stays at chance. The coupled slot-residue control scores 1.0 and is not a canonical win.",
+                ),
+                entry(
+                    "Query cue injected into geometry",
+                    "SURVIVE",
+                    "A planted direction inside the query is readable on held-out cabinets: 2415/2560, k 0.943, Wilson lower bound 0.934.",
+                    "Untagged queries stay at 0.202. Removing the tag at test drops k to 0.209. A linear step displacement, which is not eligible, scores 0.284. This is not unmarked open-k and not a general model.",
+                    "planted cue 2415/2560 k=0.943; untagged 0.202; tag removed 0.209; step displacement 0.284",
+                    [
+                        code("python/imm_query_cue_inject/chooser.py", "8-54", "fit_linear", "branch cursor/query-cue-inject-2ccb"),
+                        code("python/imm_query_cue_inject/world.py", "86-98", "queries", "branch cursor/query-cue-inject-2ccb"),
+                        code("python/imm_query_cue_inject/protocol.py", "86-187", "judge", "branch cursor/query-cue-inject-2ccb"),
+                    ],
+                    [
+                        doc("Query cue inject", "query-cue-inject-verdict.md"),
+                        doc("Pull request 60", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/60"),
+                    ],
+                    later="Scoped to the planted tag. No hostile re-score yet. Unmarked queries remain at 0.202.",
+                ),
+                entry(
                     "Continuous motion degree",
                     "FAIL",
                     "The discrete rebuild control on the same seeds still scores k 0.977 with margin 0.955. Plus1, plus3, stay, and hypernym each land on one degree.",
@@ -582,6 +616,24 @@ LEDGER = {
                 "The compendium write-up is the long index; it is not a separate score."
             ),
             "entries": [
+                entry(
+                    "Best methods with the two-step history chooser",
+                    "SURVIVE",
+                    "Persistent-law history, rebuild-fit, known-law emit, and demo vote hold together on the two-step lattice. The composed chooser is 3120/3200 (k 0.975). Non-tie is 3040/3040. Known-law emit is 3200/3200. Four demos score 3200/3200 and break the mirror/stay tie.",
+                    "Single-frame k is 640/3200. Bind without the register is 0/160. Free ridge address is 237/3200. Query-only open-k stays open. Not a public beat and not a general model.",
+                    "composed 3120/3200 k=0.975; single frame 640/3200; free ridge 237/3200; bind without 0/160; query_only_open_k_fixed false; public_beat_claim false",
+                    [
+                        code("python/imm_best_methods_suite/encoder.py", "54-65", "encode_history", "branch cursor/best-methods-two-step-suite-32fa"),
+                        code("python/imm_best_methods_suite/chooser.py", "28-51", "fit_linear", "branch cursor/best-methods-two-step-suite-32fa"),
+                        code("python/imm_best_methods_suite/score.py", "14-22", "law_energies", "branch cursor/best-methods-two-step-suite-32fa"),
+                        code("python/imm_best_methods_suite/protocol.py", "419-565", "judge_campaign", "branch cursor/best-methods-two-step-suite-32fa"),
+                    ],
+                    [
+                        doc("Two-step suite", "best-methods-two-step-suite-verdict.md"),
+                        doc("Pull request 63", "https://github.com/Mrpoink/Inventive-Machine-Model/pull/63"),
+                    ],
+                    later="The rails held and the pre-registered holes stayed inside their open bands. Hole arms fail on purpose. Query-only open-k is 640/3200. Not a general model.",
+                ),
                 entry(
                     "Crutch options campaign",
                     "VERIFIED",
