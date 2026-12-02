@@ -166,10 +166,12 @@ def score_unfactored(episodes: list[dict], roll: dict, codes: np.ndarray, coef: 
             per_step_hard[step].append(float(pred == nxt))
             per_step_nll[step].append(float(-np.log(max(probs[nxt], 1e-12))))
             per_step_role[step].append(role_hit)
-            if _clause_has_mod(episode, step):
-                role_mod.append(role_hit)
-            else:
-                role_no_mod.append(role_hit)
+            # Role|MOD splits match the primary surface (steps 1–3), not step 0.
+            if step in PRIMARY:
+                if _clause_has_mod(episode, step):
+                    role_mod.append(role_hit)
+                else:
+                    role_no_mod.append(role_hit)
             if step == 0 and law in LAWS:
                 step0.append(float(implied_law(decoded, pred, law)))
                 step0_oracle.append(float(implied_law(now, pred, law)))
