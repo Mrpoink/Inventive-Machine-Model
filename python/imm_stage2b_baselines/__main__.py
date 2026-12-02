@@ -12,7 +12,6 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing import get_context
-from pathlib import Path
 
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "1")
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
@@ -54,11 +53,9 @@ from imm_stage2b_baselines.model import (
     SlotDelta,
     UnfactoredEncoder,
     assert_param_band,
-    configure_cuda_determinism,
     param_count,
     resolve_device,
     runtime_gpu_meta,
-    seed_torch,
 )
 
 
