@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-02T08:18:21-05:00 (America/Indianapolis).
+Generated 2026-12-02T11:00:34-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **78** (78 finished, 0 pending).
+Store campaigns: **81** (81 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 15 |
-| FAIL | 13 |
-| PARTIAL | 28 |
+| FAIL | 14 |
+| PARTIAL | 30 |
 | SURVIVE | 7 |
 | FALSIFIED | 1 |
 | VOID | 2 |
@@ -1553,6 +1553,63 @@ Key numbers: unfactored_hard_next=0.357, unfactored_nll=1.908, unfactored_primar
 Code: `python/imm_stage2b_baselines/model.py` 205-221 `UnfactoredEncoder` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/model.py` 272-302 `CausalTransformer` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/model.py` 309-311 `assert_param_band` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/model.py` 460-521 `train_unfactored` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/campaign.py` 746-780 `judge` (cursor/stage2b-baselines-random).
 
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/81. branch `cursor/stage2b-baselines-random`. store `docs/stage2b-baselines-preregister.md`, `docs/stage2b-baselines-verdict.md`, `docs/stage2b-baselines-numbers.json`, `docs/stage2b-head-to-head.md`.
+
+
+
+#### Stage 2c Knockouts A — K1/K2/K5 crutch ablations
+
+**PARTIAL**. Verify: none yet.
+
+Worker A K1/K2/K5 on PR #74 world from Coupled (PR #82). Winner K1 PARTIAL. K1/K2 clear Gate 0+Binding then miss Gate C (K1 spike 0.704; K2 birth 0 / inter 0.453). K5 FAIL Gate 0+Binding (role 0.050, hard-next 0.063, NLL 18.04). Corrected vs Causal TF 10-seed pool (not blind seed 8): K1/K2 hard-next Δ +0.111/+0.116 (p≈0.020/0.010); K5 Δ −0.390 / NLL +14.93 (p=0.002). K5 audit VALID_ARCHITECTURAL_COLLAPSE (NextRoleHead train vs frozen-ring eval). Crutch verdicts: K1 LOAD-BEARING, K2 LOAD-BEARING, K5 LOAD-BEARING. Soft talk: do not merge. Pool wall-clock 3317 s on RTX 5070, peak VRAM 123.4 MiB. This is not a public beat and not a general model.
+
+Key numbers: winner=k1_no_curated_neg, k1_hard_next=0.564, k1_nll=1.354, k1_spike=0.704, k2_hard_next=0.569, k2_birth=0.0, k2_inter=0.453, k5_hard_next=0.063, k5_nll=18.04, k5_role=0.05, k5_role_from_sigma=0.258, causal_tf_hard_next_corrected=0.453, causal_tf_nll_corrected=3.113, k1_vs_tf_hard_next_mean=0.111, k1_vs_tf_hard_next_p=0.02, k5_vs_tf_hard_next_mean=-0.39, k5_vs_tf_hard_next_p=0.002, k5_audit=VALID_ARCHITECTURAL_COLLAPSE, pool_wall_seconds=3317, peak_vram_mib=123.4.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| K1-NoCuratedNeg | PARTIAL | LOAD-BEARING null rejection; spike 0.704; Binding SURVIVE; Gate C FAIL |
+| K2-NoOracleOOV | PARTIAL | LOAD-BEARING birth/geometry; birth 0 inter 0.453; Binding SURVIVE |
+| K5-NoCrutches | FAIL | LOAD-BEARING; Gate0 FAIL; NLL 18.04; audit VALID_ARCHITECTURAL_COLLAPSE |
+
+Code: `python/imm_stage2c_knockouts_a/model.py` 235-263 `SplitTrunkEncoder` (cursor/stage2c-knockouts-k1-k2-k5-e173); `python/imm_stage2c_knockouts_a/model.py` 325-340 `NextRoleHead` (cursor/stage2c-knockouts-k1-k2-k5-e173); `python/imm_stage2c_knockouts_a/model.py` 780-875 `factored_parts` (cursor/stage2c-knockouts-k1-k2-k5-e173); `python/imm_stage2c_knockouts_a/campaign.py` 263-320 `fit_arm` (cursor/stage2c-knockouts-k1-k2-k5-e173); `python/imm_stage2c_knockouts_a/campaign.py` 1393-1430 `judge` (cursor/stage2c-knockouts-k1-k2-k5-e173).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/86. branch `cursor/stage2c-knockouts-k1-k2-k5-e173`. store `docs/stage2c-knockouts-a-preregister.md`, `docs/stage2c-knockouts-a-verdict.md`, `docs/stage2c-knockouts-a-numbers.json`, `docs/stage2c-k3-k5-audit.md`, `docs/stage2c-3a-synthesis.md`.
+
+
+#### Stage 2c Knockouts B — K3/K4 crutch ablations
+
+**FAIL**. Verify: none yet.
+
+Worker B K3/K4 on PR #74 world. Winner K4 PARTIAL; campaign FAIL (K3). K3 Gate0 FAIL role 0.086 hard-next 0.072 NLL 13.75; future_peek hard-fail from seed 58 only (audit: not a step-0 leak). K4 role/hard/NLL Coupled-like; Binding SURVIVE; Gate C FAIL birth 0.813; M_learned Gram off-diag mean 0.093 max 0.994 effective rank 24. Corrected vs Causal TF pool: K3 hard Δ −0.380 / NLL +10.64 (p=0.002); K4 hard Δ +0.114 (p=0.010). Crutch verdicts: K3 LOAD-BEARING, K4 REDUNDANT. Soft talk: do not merge. Wall-clock 15093 s on RTX 3060, peak VRAM 123.4 MiB. This is not a public beat and not a general model.
+
+Key numbers: winner=k4_no_fixed_ortho_m, k3_hard_next=0.072, k3_nll=13.75, k3_role=0.086, k3_role_from_sigma=0.137, k3_future_peek_seeds=1, k4_hard_next=0.567, k4_nll=1.317, k4_role=0.841, k4_birth=0.813, k4_gram_offdiag_mean=0.093, k4_gram_offdiag_max=0.994, k4_effective_rank=24.0, causal_tf_hard_next_corrected=0.453, k3_vs_tf_hard_next_mean=-0.38, k3_vs_tf_hard_next_p=0.002, k4_vs_tf_hard_next_mean=0.114, k4_vs_tf_hard_next_p=0.01, k3_audit=VALID_ARCHITECTURAL_COLLAPSE, wall_clock_seconds=15093, peak_vram_mib=123.4.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| K3-NoDirectRoleSup | FAIL | LOAD-BEARING; Gate0 FAIL; NLL 13.75; future_peek seed58 flake; audit VALID_ARCHITECTURAL_COLLAPSE |
+| K4-NoFixedOrthoM | PARTIAL | REDUNDANT for role/hard-next; Gate C FAIL birth 0.813; Gram rank 24 |
+
+Code: `python/imm_stage2c_knockouts_b/model.py` 357-365 `NextRoleHead` (cursor/stage2c-knockouts-k3-k4-6977); `python/imm_stage2c_knockouts_b/model.py` 844-955 `factored_parts` (cursor/stage2c-knockouts-k3-k4-6977); `python/imm_stage2c_knockouts_b/campaign.py` 698-706 `future_ok` (cursor/stage2c-knockouts-k3-k4-6977); `python/imm_stage2c_knockouts_b/campaign.py` 253-310 `fit_arm` (cursor/stage2c-knockouts-k3-k4-6977); `python/imm_stage2c_knockouts_b/campaign.py` 1372-1420 `judge` (cursor/stage2c-knockouts-k3-k4-6977).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/87. branch `cursor/stage2c-knockouts-k3-k4-6977`. store `docs/stage2c-knockouts-b-preregister.md`, `docs/stage2c-knockouts-b-verdict.md`, `docs/stage2c-knockouts-b-numbers.json`, `docs/stage2c-k3-k5-audit.md`, `docs/stage2c-3a-synthesis.md`.
+
+
+#### Stage 3a Real-World ProPara — IMM vs Unfactored vs CausalTF
+
+**PARTIAL**. Verify: none yet.
+
+ProPara next-state tracking. Winner Unfactored SURVIVE (overall Acc 0.448 / F1 0.249 / NLL 1.834). CausalTF SURVIVE Acc 0.404. IMM-AllCrutches PARTIAL Acc 0.366 held 0.219; Gate C birth 0.0 / FP 0.0. Paired Wilcoxon IMM−Unf Acc Δ −0.082 p≈0.006; Unf−TF Acc Δ +0.045 p≈0.014. IMM r⊥ AUROC held-vs-absent 0.537; nearest-cabinet AUROC 0.559. `dataset_fallback=false`. Soft talk: do not merge. Pool wall-clock 3409 s on RTX 3060, peak VRAM 1.03 GB. This is not a public beat and not a general model.
+
+Key numbers: winner=unfactored, imm_overall_acc=0.366, imm_held_acc=0.219, imm_multi_acc=0.371, imm_birth=0.0, unfactored_overall_acc=0.448, unfactored_held_acc=0.407, causal_tf_overall_acc=0.404, imm_vs_unf_acc_mean=-0.082, imm_vs_unf_acc_p=0.006, unf_vs_tf_acc_mean=0.045, unf_vs_tf_acc_p=0.014, rperp_auroc_held_vs_absent=0.537, nearest_cabinet_auroc=0.559, pool_wall_seconds=3409, peak_vram_gb=1.03.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 3a-IMM-AllCrutches | PARTIAL | Gate0 SURVIVE; GateC FAIL birth 0.0; overall Acc 0.366 held 0.219 |
+| 3a-Unfactored | SURVIVE | winner; overall Acc 0.448 F1 0.249 NLL 1.834 |
+| 3a-CausalTF | SURVIVE | overall Acc 0.404 F1 0.218 NLL 3.058 |
+
+Code: `python/imm_stage3a_realworld/model.py` 355-370 `UnfactoredEncoder` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/model.py` 411-450 `CausalTransformer` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/model.py` 658-720 `train_imm` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/model.py` 873-920 `fit_arm` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/campaign.py` 253-310 `judge` (cursor/stage3a-realworld-propara-31ae).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/85. branch `cursor/stage3a-realworld-propara-31ae`. store `docs/stage3a-realworld-preregister.md`, `docs/stage3a-realworld-verdict.md`, `docs/stage3a-realworld-numbers.json`, `docs/stage2c-3a-synthesis.md`.
 
 
 ## Repo RESULTS on main

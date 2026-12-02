@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-02T08:18:21-05:00",
+  "generated_at": "2026-12-02T11:00:34-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,23 +17,23 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 78,
+    "campaigns": 81,
     "campaigns_by_verdict": {
       "PASS": 15,
-      "FAIL": 13,
-      "PARTIAL": 28,
+      "FAIL": 14,
+      "PARTIAL": 30,
       "SURVIVE": 7,
       "FALSIFIED": 1,
       "VOID": 2,
       "PENDING": 0,
       "VERIFIED": 12
     },
-    "campaigns_excluding_pending": 78,
+    "campaigns_excluding_pending": 81,
     "arms_by_verdict": {
       "PASS": 51,
-      "FAIL": 81,
-      "PARTIAL": 14,
-      "SURVIVE": 56,
+      "FAIL": 83,
+      "PARTIAL": 18,
+      "SURVIVE": 58,
       "FALSIFIED": 52,
       "VOID": 6,
       "VERIFIED": 1
@@ -6540,6 +6540,283 @@
           "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/81",
           "branch": "cursor/stage2b-baselines-random",
           "standing_note": "REPORT is the campaign word; ledger standing is PARTIAL because REPORT is not a ledger label. Baseline table on random_distractor train \u2014 neither trained arm reaches locked OutlierRepel role/step2. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. Branch was not on main when this row was written. Independent verify: none yet. Local machine Torch 2.15.0+cu132 RTX 3060 max_workers=4."
+        },
+        {
+          "id": "stage2c-knockouts-a",
+          "title": "Stage 2c Knockouts A \u2014 K1/K2/K5 crutch ablations",
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": null,
+          "summary": "Worker A K1/K2/K5 on PR #74 world from Coupled (PR #82). Winner K1 PARTIAL. K1/K2 clear Gate 0+Binding then miss Gate C (K1 spike 0.704; K2 birth 0 / inter 0.453). K5 FAIL Gate 0+Binding (role 0.050, hard-next 0.063, NLL 18.04). Corrected vs Causal TF 10-seed pool (not blind seed 8): K1/K2 hard-next \u0394 +0.111/+0.116 (p\u22480.020/0.010); K5 \u0394 \u22120.390 / NLL +14.93 (p=0.002). K5 audit VALID_ARCHITECTURAL_COLLAPSE (NextRoleHead train vs frozen-ring eval; train+held NLL both catastrophic). Crutch verdicts: K1 LOAD-BEARING, K2 LOAD-BEARING, K5 LOAD-BEARING. Soft talk. Pool wall 3317 s RTX 5070 peak VRAM 123.4 MiB. public_beat_claim=false.",
+          "key_numbers": {
+            "winner": "k1_no_curated_neg",
+            "k1_hard_next": 0.564,
+            "k1_nll": 1.354,
+            "k1_spike": 0.704,
+            "k2_hard_next": 0.569,
+            "k2_birth": 0.0,
+            "k2_inter": 0.453,
+            "k5_hard_next": 0.063,
+            "k5_nll": 18.04,
+            "k5_role": 0.05,
+            "k5_role_from_sigma": 0.258,
+            "coupled_hard_next": 0.583,
+            "causal_tf_hard_next_corrected": 0.453,
+            "causal_tf_nll_corrected": 3.113,
+            "k1_vs_tf_hard_next_mean": 0.111,
+            "k1_vs_tf_hard_next_p": 0.02,
+            "k5_vs_tf_hard_next_mean": -0.39,
+            "k5_vs_tf_hard_next_p": 0.002,
+            "k5_audit": "VALID_ARCHITECTURAL_COLLAPSE",
+            "pool_wall_seconds": 3317,
+            "peak_vram_mib": 123.4
+          },
+          "arms": [
+            {
+              "name": "K1-NoCuratedNeg",
+              "verdict": "PARTIAL",
+              "note": "LOAD-BEARING null rejection; spike 0.704; Binding SURVIVE; Gate C FAIL"
+            },
+            {
+              "name": "K2-NoOracleOOV",
+              "verdict": "PARTIAL",
+              "note": "LOAD-BEARING birth/geometry; birth 0 inter 0.453; Binding SURVIVE"
+            },
+            {
+              "name": "K5-NoCrutches",
+              "verdict": "FAIL",
+              "note": "LOAD-BEARING; Gate0 FAIL; NLL 18.04; audit VALID_ARCHITECTURAL_COLLAPSE"
+            }
+          ],
+          "store_docs": [
+            "docs/stage2c-knockouts-a-preregister.md",
+            "docs/stage2c-knockouts-a-verdict.md",
+            "docs/stage2c-knockouts-a-numbers.json",
+            "docs/stage2c-k3-k5-audit.md",
+            "docs/stage2c-3a-synthesis.md"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage2c_knockouts_a/model.py",
+              "lines": "235-263",
+              "symbol": "SplitTrunkEncoder",
+              "ref": "cursor/stage2c-knockouts-k1-k2-k5-e173",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_a/model.py",
+              "lines": "325-340",
+              "symbol": "NextRoleHead",
+              "ref": "cursor/stage2c-knockouts-k1-k2-k5-e173",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_a/model.py",
+              "lines": "780-875",
+              "symbol": "factored_parts",
+              "ref": "cursor/stage2c-knockouts-k1-k2-k5-e173",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_a/campaign.py",
+              "lines": "263-320",
+              "symbol": "fit_arm",
+              "ref": "cursor/stage2c-knockouts-k1-k2-k5-e173",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_a/campaign.py",
+              "lines": "1393-1430",
+              "symbol": "judge",
+              "ref": "cursor/stage2c-knockouts-k1-k2-k5-e173",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/86",
+          "branch": "cursor/stage2c-knockouts-k1-k2-k5-e173",
+          "standing_note": "PARTIAL winner K1. Corrected Causal TF deltas use regimes.random_distractor 10-seed pool (0.4529/3.113), not blind seed 8 (0.576/1.991) that Worker A locked. K5 audit VALID_ARCHITECTURAL_COLLAPSE. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. Branch not on main when written."
+        },
+        {
+          "id": "stage2c-knockouts-b",
+          "title": "Stage 2c Knockouts B \u2014 K3/K4 crutch ablations",
+          "verdict": "FAIL",
+          "original_verdict": "FAIL",
+          "verify": null,
+          "summary": "Worker B K3/K4 on PR #74 world. Winner K4 PARTIAL; campaign FAIL (K3). K3 Gate0 FAIL role 0.086 hard-next 0.072 NLL 13.75; future_peek hard-fail from seed 58 only (audit: not a step-0 leak). K4 role/hard/NLL Coupled-like; Binding SURVIVE; Gate C FAIL birth 0.813; M_learned Gram off-diag mean 0.093 max 0.994 effective rank 24. Corrected vs Causal TF pool: K3 hard \u0394 \u22120.380 / NLL +10.64 (p=0.002); K4 hard \u0394 +0.114 (p=0.010). Crutch verdicts: K3 LOAD-BEARING, K4 REDUNDANT. Soft talk. Wall 15093 s RTX 3060 peak 123.4 MiB.",
+          "key_numbers": {
+            "winner": "k4_no_fixed_ortho_m",
+            "k3_hard_next": 0.072,
+            "k3_nll": 13.75,
+            "k3_role": 0.086,
+            "k3_role_from_sigma": 0.137,
+            "k3_future_peek_seeds": 1,
+            "k4_hard_next": 0.567,
+            "k4_nll": 1.317,
+            "k4_role": 0.841,
+            "k4_birth": 0.813,
+            "k4_gram_offdiag_mean": 0.093,
+            "k4_gram_offdiag_max": 0.994,
+            "k4_effective_rank": 24.0,
+            "causal_tf_hard_next_corrected": 0.453,
+            "k3_vs_tf_hard_next_mean": -0.38,
+            "k3_vs_tf_hard_next_p": 0.002,
+            "k4_vs_tf_hard_next_mean": 0.114,
+            "k4_vs_tf_hard_next_p": 0.01,
+            "k3_audit": "VALID_ARCHITECTURAL_COLLAPSE",
+            "wall_clock_seconds": 15093,
+            "peak_vram_mib": 123.4
+          },
+          "arms": [
+            {
+              "name": "K3-NoDirectRoleSup",
+              "verdict": "FAIL",
+              "note": "LOAD-BEARING; Gate0 FAIL; NLL 13.75; future_peek seed58 flake; audit VALID_ARCHITECTURAL_COLLAPSE"
+            },
+            {
+              "name": "K4-NoFixedOrthoM",
+              "verdict": "PARTIAL",
+              "note": "REDUNDANT for role/hard-next; Gate C FAIL birth 0.813; Gram rank 24"
+            }
+          ],
+          "store_docs": [
+            "docs/stage2c-knockouts-b-preregister.md",
+            "docs/stage2c-knockouts-b-verdict.md",
+            "docs/stage2c-knockouts-b-numbers.json",
+            "docs/stage2c-k3-k5-audit.md",
+            "docs/stage2c-3a-synthesis.md"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage2c_knockouts_b/model.py",
+              "lines": "357-365",
+              "symbol": "NextRoleHead",
+              "ref": "cursor/stage2c-knockouts-k3-k4-6977",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_b/model.py",
+              "lines": "844-955",
+              "symbol": "factored_parts",
+              "ref": "cursor/stage2c-knockouts-k3-k4-6977",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_b/campaign.py",
+              "lines": "698-706",
+              "symbol": "future_ok",
+              "ref": "cursor/stage2c-knockouts-k3-k4-6977",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_b/campaign.py",
+              "lines": "253-310",
+              "symbol": "fit_arm",
+              "ref": "cursor/stage2c-knockouts-k3-k4-6977",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2c_knockouts_b/campaign.py",
+              "lines": "1372-1420",
+              "symbol": "judge",
+              "ref": "cursor/stage2c-knockouts-k3-k4-6977",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/87",
+          "branch": "cursor/stage2c-knockouts-k3-k4-6977",
+          "standing_note": "FAIL overall (K3). Corrected Causal TF deltas use 10-seed random pool not blind seed 8. K3 audit VALID_ARCHITECTURAL_COLLAPSE; future_peek is one-seed flake not step-0 leak. Soft talk: do not merge. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "stage3a-realworld-propara",
+          "title": "Stage 3a Real-World ProPara \u2014 IMM vs Unfactored vs CausalTF",
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": null,
+          "summary": "ProPara next-state tracking. Winner Unfactored SURVIVE (overall Acc 0.448 / F1 0.249 / NLL 1.834). CausalTF SURVIVE Acc 0.404. IMM-AllCrutches PARTIAL Acc 0.366 held 0.219; Gate C birth 0.0 / FP 0.0. Paired Wilcoxon IMM\u2212Unf Acc \u0394 \u22120.082 p\u22480.006; Unf\u2212TF Acc \u0394 +0.045 p\u22480.014. IMM r\u22a5 AUROC held-vs-absent 0.537; nearest-cabinet AUROC 0.559. dataset_fallback=false. Soft talk. Pool wall 3409 s RTX 3060 peak VRAM 1.03 GB.",
+          "key_numbers": {
+            "winner": "unfactored",
+            "imm_overall_acc": 0.366,
+            "imm_held_acc": 0.219,
+            "imm_multi_acc": 0.371,
+            "imm_birth": 0.0,
+            "unfactored_overall_acc": 0.448,
+            "unfactored_held_acc": 0.407,
+            "causal_tf_overall_acc": 0.404,
+            "imm_vs_unf_acc_mean": -0.082,
+            "imm_vs_unf_acc_p": 0.006,
+            "unf_vs_tf_acc_mean": 0.045,
+            "unf_vs_tf_acc_p": 0.014,
+            "rperp_auroc_held_vs_absent": 0.537,
+            "nearest_cabinet_auroc": 0.559,
+            "pool_wall_seconds": 3409,
+            "peak_vram_gb": 1.03
+          },
+          "arms": [
+            {
+              "name": "3a-IMM-AllCrutches",
+              "verdict": "PARTIAL",
+              "note": "Gate0 SURVIVE; GateC FAIL birth 0.0; overall Acc 0.366 held 0.219"
+            },
+            {
+              "name": "3a-Unfactored",
+              "verdict": "SURVIVE",
+              "note": "winner; overall Acc 0.448 F1 0.249 NLL 1.834"
+            },
+            {
+              "name": "3a-CausalTF",
+              "verdict": "SURVIVE",
+              "note": "overall Acc 0.404 F1 0.218 NLL 3.058"
+            }
+          ],
+          "store_docs": [
+            "docs/stage3a-realworld-preregister.md",
+            "docs/stage3a-realworld-verdict.md",
+            "docs/stage3a-realworld-numbers.json",
+            "docs/stage2c-3a-synthesis.md"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage3a_realworld/model.py",
+              "lines": "355-370",
+              "symbol": "UnfactoredEncoder",
+              "ref": "cursor/stage3a-realworld-propara-31ae",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage3a_realworld/model.py",
+              "lines": "411-450",
+              "symbol": "CausalTransformer",
+              "ref": "cursor/stage3a-realworld-propara-31ae",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage3a_realworld/model.py",
+              "lines": "658-720",
+              "symbol": "train_imm",
+              "ref": "cursor/stage3a-realworld-propara-31ae",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage3a_realworld/model.py",
+              "lines": "873-920",
+              "symbol": "fit_arm",
+              "ref": "cursor/stage3a-realworld-propara-31ae",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage3a_realworld/campaign.py",
+              "lines": "253-310",
+              "symbol": "judge",
+              "ref": "cursor/stage3a-realworld-propara-31ae",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/85",
+          "branch": "cursor/stage3a-realworld-propara-31ae",
+          "standing_note": "PARTIAL (IMM Gate C miss). Unfactored wins overall/held/multi. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. dataset_fallback=false. Branch not on main."
         }
       ]
     }
