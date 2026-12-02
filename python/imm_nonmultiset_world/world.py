@@ -272,13 +272,13 @@ def render(
     tokens[frame_pos] = FRAME0 + int(template)
     tokens[subject] = noun_id(noun)
 
-    # Optional adversarial tightening: seen distractor in a pre-subject fronted
-    # modifier, marked with MOD so oracle_role ignores it. Leave the last
-    # pre-subject slot free for passive/fronted markers (b … N a / a N b).
+    # MOD-marked pre-subject distractor. Must appear in the *training* stream
+    # (not only adversarial eval) so a model can learn "skip the noun after MOD"
+    # and transfer it to held nouns/templates. Leave the last pre-subject slot
+    # free for passive/fronted markers (b … N a / a N b).
     if pre_subject_distractor is None:
-        pre_subject_distractor = bool(
-            regime == "adversarial_distractor" and prefix_len >= 3 and int(rng.integers(0, 2)) == 1
-        )
+        # ~1/2 of clauses with prefix>=3, across every regime including fixed train.
+        pre_subject_distractor = bool(prefix_len >= 3 and int(rng.integers(0, 2)) == 1)
     used_pre = set()
     if pre_subject_distractor and prefix_len >= 3:
         mod_at = 0

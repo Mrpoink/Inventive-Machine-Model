@@ -363,13 +363,11 @@ def position_syntax_purity_audit(seed: int = PLUMBING_SEED) -> dict[str, Any]:
     return report
 
 
-def adversarial_presubject_oracle_audit(seed: int = PLUMBING_SEED) -> dict[str, Any]:
-    """Optional tightening: MOD-marked pre-subject distractor; oracle still perfect."""
-    episodes = held_eval(seed, regime="adversarial_distractor")
+def _mod_clause_stats(episodes: list[dict]) -> dict[str, float | int]:
     n_mod = 0
     n_ok = 0
     n_total = 0
-    leftmost_cheat = 0
+    mod_failures = 0
     for episode in episodes:
         for step, tokens in enumerate(episode["tokens"]):
             tokens = np.asarray(tokens, dtype=np.int64)
@@ -380,16 +378,52 @@ def adversarial_presubject_oracle_audit(seed: int = PLUMBING_SEED) -> dict[str, 
                 n_ok += 1
             if MOD in set(int(t) for t in tokens):
                 n_mod += 1
-                # Leftmost noun is the distractor; oracle must still recover gold.
                 if pred != gold:
-                    leftmost_cheat += 1
+                    mod_failures += 1
     return {
-        "name": "adversarial_presubject_oracle",
         "n_clauses": n_total,
         "n_with_mod": n_mod,
-        "oracle_accuracy": n_ok / float(n_total) if n_total else 0.0,
-        "mod_oracle_failures": leftmost_cheat,
-        "pass": bool(n_mod > 0 and n_ok == n_total and leftmost_cheat == 0),
+        "mod_rate": (n_mod / float(n_total)) if n_total else 0.0,
+        "oracle_accuracy": (n_ok / float(n_total)) if n_total else 0.0,
+        "mod_oracle_failures": mod_failures,
+    }
+
+
+def mod_train_exposure_audit(seed: int = PLUMBING_SEED) -> dict[str, Any]:
+    """MOD+noun must appear in the default training stream, not only at eval."""
+    gates = load_gates()
+    min_rate = float(gates.get("mod_train_min_rate", 0.15))
+    train = train_epoch(seed, epoch=0, regime="fixed_distractor")
+    held = held_eval(seed, regime="fixed_distractor")
+    adv = held_eval(seed, regime="adversarial_distractor")
+    train_stats = _mod_clause_stats(train)
+    held_stats = _mod_clause_stats(held)
+    adv_stats = _mod_clause_stats(adv)
+    return {
+        "name": "mod_train_exposure",
+        "min_train_rate": min_rate,
+        "train_fixed": train_stats,
+        "held_fixed": held_stats,
+        "held_adversarial": adv_stats,
+        "pass": bool(
+            train_stats["mod_rate"] >= min_rate
+            and train_stats["oracle_accuracy"] == 1.0
+            and held_stats["oracle_accuracy"] == 1.0
+            and adv_stats["oracle_accuracy"] == 1.0
+            and train_stats["mod_oracle_failures"] == 0
+            and held_stats["mod_oracle_failures"] == 0
+            and adv_stats["mod_oracle_failures"] == 0
+        ),
+    }
+
+
+def adversarial_presubject_oracle_audit(seed: int = PLUMBING_SEED) -> dict[str, Any]:
+    """MOD-marked pre-subject distractor; oracle still perfect on adversarial held."""
+    stats = _mod_clause_stats(held_eval(seed, regime="adversarial_distractor"))
+    return {
+        "name": "adversarial_presubject_oracle",
+        **stats,
+        "pass": bool(stats["n_with_mod"] > 0 and stats["oracle_accuracy"] == 1.0 and stats["mod_oracle_failures"] == 0),
     }
 
 
@@ -407,6 +441,7 @@ def run_all_audits(seed: int = PLUMBING_SEED) -> dict[str, Any]:
         "leakage_determinism": leakage_and_determinism_audit(seed),
         "probes": probes_audit(seed),
         "subject_histograms": subject_histograms(seed),
+        "mod_train_exposure": mod_train_exposure_audit(seed),
         "adversarial_presubject_oracle": adversarial_presubject_oracle_audit(seed),
     }
     flags = []
@@ -419,6 +454,7 @@ def run_all_audits(seed: int = PLUMBING_SEED) -> dict[str, Any]:
         "leakage_determinism",
         "probes",
         "subject_histograms",
+        "mod_train_exposure",
         "adversarial_presubject_oracle",
     ):
         if not results[key]["pass"]:
