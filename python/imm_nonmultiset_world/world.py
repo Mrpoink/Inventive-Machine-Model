@@ -21,8 +21,10 @@ D_SIGMA = 16
 D_MODEL = 64
 N_CLAUSES = 4
 N_TARGETS = 5
-MIN_LEN = 10
+MIN_LEN = 12
 MAX_LEN = 22
+PREFIX_MIN = 1
+PREFIX_MAX = 6
 N_LEX_FAMILIES = 4
 N_SYNTAX = 4
 
@@ -40,17 +42,13 @@ IT = 79
 THERE = 80
 WAS = 81
 BEEN = 82
-VOCAB = 83
+MOD = 83  # marks a pre-subject distractor noun; oracle skips MOD+noun
+VOCAB = 84
 
 LAWS = ("plus1", "plus3", "mirror", "stay")
 TRAIN_TEMPLATES = (0, 1, 2, 3)
 HELD_TEMPLATES = (4, 5)
 DISTRACTOR_REGIMES = ("fixed_distractor", "random_distractor", "adversarial_distractor")
-
-# Train subject positions: kill the Index-8 crutch.
-TRAIN_SUBJECT_POSITIONS = (1, 2, 3, 4, 5, 6, 7, 8)
-# Held templates use positions that pair with held frames.
-HELD_SUBJECT_POSITIONS = (2, 5, 9, 11)
 
 SYNTAX_ACTIVE = 0
 SYNTAX_PASSIVE = 1
@@ -130,24 +128,18 @@ def cabinet_codes(seed: int) -> np.ndarray:
     return np.ascontiguousarray(q[:, :N_TRAIN_NOUNS].T, dtype=np.float64)
 
 
-def _clause_length(template: int, syntax: int) -> int:
-    # Deterministic lengths in [10, 22] from template and syntax.
-    length = MIN_LEN + ((int(template) * 3 + int(syntax) * 2) % (MAX_LEN - MIN_LEN + 1))
-    # Need room for subject, frame, two markers, and at least one free slot.
-    return int(max(length, 12))
+def draw_clause_length(rng: np.random.Generator) -> int:
+    """Syntax-independent length. All syntaxes share this exact distribution."""
+    return int(rng.integers(MIN_LEN, MAX_LEN + 1))
 
 
-def _subject_index(template: int, syntax: int, length: int) -> int:
-    if int(template) in HELD_TEMPLATES:
-        pool = HELD_SUBJECT_POSITIONS
-    else:
-        pool = TRAIN_SUBJECT_POSITIONS
-    # Keep >=1 open slot before (for passive/fronted) and >=2 open slots after
-    # before the final frame token, so both markers always fit.
-    candidates = [p for p in pool if 1 <= int(p) <= length - 4]
-    if not candidates:
-        candidates = [max(1, min(2, length - 4))]
-    return int(candidates[(int(template) * N_SYNTAX + int(syntax)) % len(candidates)])
+def draw_prefix_len(rng: np.random.Generator, length: int) -> int:
+    """Syntax-independent prefix filler count before the clause core / subject."""
+    # Leave room for subject + two markers + frame.
+    max_prefix = min(PREFIX_MAX, int(length) - 4)
+    low = min(PREFIX_MIN, max_prefix)
+    high = max(low, max_prefix)
+    return int(rng.integers(low, high + 1))
 
 
 def _fill_function_words(tokens: np.ndarray, template: int, open_slots: list[int]) -> None:
@@ -162,76 +154,55 @@ def _place_markers(
     syntax: int,
     open_slots: list[int],
 ) -> tuple[int, int]:
-    """Place the two lexical markers. Relative order vs subject encodes syntax."""
+    """Place the two lexical markers. Relative order vs subject encodes syntax.
+
+    Clean 4-way algebra:
+      active   N a b
+      passive  a N b
+      fronted  b … N a
+      relative N b a
+    """
     mark_a, mark_b = lex_markers(family)
     before = [i for i in open_slots if i < subject]
     after = [i for i in open_slots if i > subject]
-    # Guarantee at least two distinct open slots overall.
-    if len(open_slots) < 2:
-        raise ValueError("clause too short for two markers")
-    if not after:
-        # Steal the latest open slot after subject if possible by shifting subject earlier.
-        after = [open_slots[-1]] if open_slots[-1] > subject else []
-    if not before:
-        before = [open_slots[0]] if open_slots[0] < subject else []
-
-    def two_after() -> tuple[int, int]:
-        if len(after) >= 2:
-            return after[0], after[1]
-        # Borrow one before-slot as a trailing marker only if needed for ACTIVE/RELATIVE.
-        if len(after) == 1 and before:
-            return after[0], before[-1]
-        return open_slots[-2], open_slots[-1]
+    if len(after) < 1 or (syntax in (SYNTAX_ACTIVE, SYNTAX_RELATIVE) and len(after) < 2):
+        raise ValueError("not enough post-subject slots for markers")
+    if syntax in (SYNTAX_PASSIVE, SYNTAX_FRONTED) and not before:
+        raise ValueError("not enough pre-subject slots for markers")
 
     if syntax == SYNTAX_ACTIVE:
-        # subject ... mark_a ... mark_b  (prefer both after; fall back keeps a before b by index sort)
-        ia, ib = two_after()
-        if ia > ib:
-            ia, ib = ib, ia
-        # If a borrowed before-slot ended up before subject, force both after via open_slots after subject
-        # or the last two open slots sorted.
-        if ia < subject or ib < subject:
-            candidates = [i for i in open_slots if i > subject]
-            if len(candidates) >= 2:
-                ia, ib = candidates[0], candidates[1]
-            else:
-                pair = sorted(open_slots)[-2:]
-                ia, ib = pair[0], pair[1]
+        ia, ib = after[0], after[1]
         tokens[ia] = mark_a
         tokens[ib] = mark_b
         return ia, ib
     if syntax == SYNTAX_PASSIVE:
-        # mark_a ... subject ... mark_b
-        if before and after:
-            ia, ib = before[-1], after[0]
-        else:
-            pair = sorted(open_slots)
-            ia, ib = pair[0], pair[-1]
-            if not (ia < subject < ib):
-                # Keep straddling as best-effort on short clauses.
-                ia, ib = pair[0], pair[-1]
+        ia, ib = before[-1], after[0]
         tokens[ia] = mark_a
         tokens[ib] = mark_b
         return ia, ib
     if syntax == SYNTAX_FRONTED:
-        # mark_b ... subject ... mark_a
-        if before and after:
-            ib, ia = before[0], after[0]
-        else:
-            pair = sorted(open_slots)
-            ib, ia = pair[0], pair[-1]
+        ib, ia = before[-1], after[0]
         tokens[ib] = mark_b
         tokens[ia] = mark_a
         return ia, ib
     if syntax == SYNTAX_RELATIVE:
-        # subject ... mark_b ... mark_a
-        ia, ib = two_after()
-        # Want mark_b then mark_a after subject: ib < ia, both after when possible.
-        first, second = (ia, ib) if ia < ib else (ib, ia)
-        tokens[first] = mark_b
-        tokens[second] = mark_a
-        return second, first
+        ib, ia = after[0], after[1]
+        tokens[ib] = mark_b
+        tokens[ia] = mark_a
+        return ia, ib
     raise ValueError(syntax)
+
+
+def _subject_noun_indices(tokens: np.ndarray) -> list[int]:
+    """Noun indices that are not a MOD-marked pre-subject distractor."""
+    tokens = np.asarray(tokens, dtype=np.int64).reshape(-1)
+    out = []
+    for i, tok in enumerate(tokens):
+        if NOUN0 <= int(tok) < NOUN0 + N_NOUNS:
+            if i > 0 and int(tokens[i - 1]) == MOD:
+                continue
+            out.append(i)
+    return out
 
 
 def _distractor_choice(
@@ -271,38 +242,76 @@ def render(
     adj_b: int,
     distractor: int,
     regime: str = "fixed_distractor",
+    rng: np.random.Generator | None = None,
+    length: int | None = None,
+    prefix_len: int | None = None,
+    pre_subject_distractor: bool | None = None,
 ) -> dict:
+    """Build one clause.
+
+    Length and prefix are drawn independent of syntax so subject_idx / clause_len
+    cannot name the 4-way voice. The role lives only in the marker algebra
+    around the subject: N a b / a N b / b … N a / N b a.
+    """
     family, syntax = role_parts(role)
-    length = _clause_length(template, syntax)
-    subject = _subject_index(template, syntax, length)
+    if rng is None:
+        rng = np.random.default_rng(0)
+    if length is None:
+        length = draw_clause_length(rng)
+    length = int(length)
+    if prefix_len is None:
+        prefix_len = draw_prefix_len(rng, length)
+    prefix_len = int(prefix_len)
+    subject = prefix_len
+    if subject < 1 or subject > length - 4:
+        subject = max(1, min(length - 4, subject))
+        prefix_len = subject
+
     tokens = np.full(length, PAD, dtype=np.int64)
-    tokens[subject] = noun_id(noun)
     frame_pos = length - 1
     tokens[frame_pos] = FRAME0 + int(template)
+    tokens[subject] = noun_id(noun)
 
-    open_slots = [i for i in range(length) if i not in (subject, frame_pos)]
+    # Optional adversarial tightening: seen distractor in a pre-subject fronted
+    # modifier, marked with MOD so oracle_role ignores it. Leave the last
+    # pre-subject slot free for passive/fronted markers (b … N a / a N b).
+    if pre_subject_distractor is None:
+        pre_subject_distractor = bool(
+            regime == "adversarial_distractor" and prefix_len >= 3 and int(rng.integers(0, 2)) == 1
+        )
+    used_pre = set()
+    if pre_subject_distractor and prefix_len >= 3:
+        mod_at = 0
+        dist_at = 1
+        tokens[mod_at] = MOD
+        tokens[dist_at] = noun_id(distractor)
+        used_pre = {mod_at, dist_at}
+
+    open_slots = [
+        i
+        for i in range(length)
+        if i not in (subject, frame_pos) and i not in used_pre
+    ]
     mark_a_pos, mark_b_pos = _place_markers(tokens, subject, family, syntax, open_slots)
-    used = {subject, frame_pos, mark_a_pos, mark_b_pos}
+    used = {subject, frame_pos, mark_a_pos, mark_b_pos} | used_pre
     free = [i for i in open_slots if i not in used]
     _fill_function_words(tokens, template, free)
 
-    # Adjectives and distractor noun on free slots (non-subject).
     if free:
         tokens[free[0]] = ADJ0 + int(adj_a)
     if len(free) > 1:
         tokens[free[1]] = ADJ0 + int(adj_b)
-    # Distractor always after the subject so the leftmost noun is the subject.
-    after_free = [i for i in free[2:] if i > subject]
-    if after_free:
-        tokens[after_free[0]] = noun_id(distractor)
-    elif len(free) > 2:
-        # Fall back only if the clause has no post-subject free slot; skip distractor.
-        pass
+    # Default distractor sits after the subject unless already placed pre-subject.
+    if not used_pre:
+        after_free = [i for i in free[2:] if i > subject]
+        if after_free:
+            tokens[after_free[0]] = noun_id(distractor)
 
     return {
         "tokens": tokens,
         "length": int(length),
         "subject_index": int(subject),
+        "prefix_len": int(prefix_len),
         "mark_a_index": int(mark_a_pos),
         "mark_b_index": int(mark_b_pos),
         "family": int(family),
@@ -314,6 +323,7 @@ def render(
         "distractor": int(distractor),
         "adj_a": int(adj_a),
         "adj_b": int(adj_b),
+        "pre_subject_distractor": bool(used_pre),
     }
 
 
@@ -325,17 +335,21 @@ def render_clause(
     adj_b: int,
     distractor: int,
     regime: str = "fixed_distractor",
+    rng: np.random.Generator | None = None,
 ) -> np.ndarray:
-    return render(noun, role, template, adj_a, adj_b, distractor, regime)["tokens"]
+    return render(noun, role, template, adj_a, adj_b, distractor, regime, rng=rng)["tokens"]
 
 
 def oracle_role(tokens: np.ndarray) -> int:
-    """Exact rule: lexical family from markers, syntax from marker/subject order."""
+    """Exact rule on raw tokens only: family from markers, syntax from order.
+
+    Subject is the leftmost noun that is not immediately preceded by MOD, so a
+    pre-subject adversarial distractor cannot steal the parse via leftmost-noun.
+    """
     tokens = np.asarray(tokens, dtype=np.int64).reshape(-1)
-    noun_positions = [i for i, t in enumerate(tokens) if NOUN0 <= int(t) < NOUN0 + N_NOUNS]
+    noun_positions = _subject_noun_indices(tokens)
     if not noun_positions:
-        raise ValueError("no noun")
-    # Subject is the leftmost noun; distractors are generated after it.
+        raise ValueError("no subject noun")
     subject = noun_positions[0]
 
     family = None
@@ -390,12 +404,42 @@ def cue_swap_pair(
     adj_a: int = 0,
     adj_b: int = 1,
     distractor: int = 1,
+    rng: np.random.Generator | None = None,
 ) -> tuple[dict, dict]:
-    """Same lexical cues, inverted syntax/voice. Multiset of cue tokens identical."""
+    """Same lexical cues, inverted syntax/voice. Multiset of cue tokens identical.
+
+    Length and prefix are shared so only marker order / voice changes.
+    """
     family, syntax = role_parts(role)
     other = compose_role(family, invert_syntax(syntax))
-    left = render(noun, role, template, adj_a, adj_b, distractor, "fixed_distractor")
-    right = render(noun, other, template, adj_a, adj_b, distractor, "fixed_distractor")
+    if rng is None:
+        rng = np.random.default_rng([int(noun), int(role), int(template), 17])
+    length = draw_clause_length(rng)
+    prefix = draw_prefix_len(rng, length)
+    left = render(
+        noun,
+        role,
+        template,
+        adj_a,
+        adj_b,
+        distractor,
+        "fixed_distractor",
+        length=length,
+        prefix_len=prefix,
+        pre_subject_distractor=False,
+    )
+    right = render(
+        noun,
+        other,
+        template,
+        adj_a,
+        adj_b,
+        distractor,
+        "fixed_distractor",
+        length=length,
+        prefix_len=prefix,
+        pre_subject_distractor=False,
+    )
     return left, right
 
 
@@ -475,7 +519,16 @@ def make_episode(
         if regime == "adversarial_distractor" and int(noun) >= HELD_START and (step % 2 == 1):
             other = HELD_START + ((int(noun) - HELD_START + 1) % (N_NOUNS - HELD_START))
             distractor = other
-        clause = render(noun, int(roles[step]), template, adj_a, adj_b, distractor, regime)
+        clause = render(
+            noun,
+            int(roles[step]),
+            template,
+            adj_a,
+            adj_b,
+            distractor,
+            regime,
+            rng=rng,
+        )
         clauses.append(clause["tokens"])
         subject_indices.append(clause["subject_index"])
         lengths.append(clause["length"])
@@ -544,7 +597,16 @@ def iid_eval(seed: int, regime: str = "fixed_distractor") -> list[dict]:
                 if step < N_CLAUSES:
                     template = int(rng.choice(HELD_TEMPLATES))
                     distractor, adj_a, adj_b = _distractor_choice(rng, noun, regime)
-                    clause = render(noun, slot, template, adj_a, adj_b, distractor, regime)
+                    clause = render(
+                        noun,
+                        slot,
+                        template,
+                        adj_a,
+                        adj_b,
+                        distractor,
+                        regime,
+                        rng=rng,
+                    )
                     clauses.append(clause["tokens"])
                     subject_indices.append(clause["subject_index"])
                     lengths.append(clause["length"])

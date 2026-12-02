@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +15,7 @@ from imm_nonmultiset_world.world import (
     DISTRACTOR_REGIMES,
     HELD_START,
     LEX0,
+    MOD,
     N_LEX_MARKERS,
     N_SLOTS,
     N_SYNTAX,
@@ -40,6 +41,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 PLUMBING_SEED = 209
 BOW_MAX = 0.50
 POSITION_MAX = 0.50
+PURITY_MAX = 0.32
 
 
 def load_gates() -> dict:
@@ -307,6 +309,90 @@ def subject_histograms(seed: int = PLUMBING_SEED) -> dict[str, Any]:
     }
 
 
+def _majority_purity(keys: list[Any], labels: list[int]) -> float:
+    groups: dict[Any, Counter] = defaultdict(Counter)
+    for key, label in zip(keys, labels):
+        groups[key][int(label)] += 1
+    if not labels:
+        return 0.0
+    correct = sum(max(counter.values()) for counter in groups.values())
+    return float(correct) / float(len(labels))
+
+
+def _syntax_rows(episodes: list[dict]) -> tuple[list[int], list[int], list[int]]:
+    subjects: list[int] = []
+    lengths: list[int] = []
+    syntaxes: list[int] = []
+    for episode in episodes:
+        for step, _tokens in enumerate(episode["tokens"]):
+            _family, syntax = role_parts(int(episode["roles"][step]))
+            subjects.append(int(episode["subject_indices"][step]))
+            lengths.append(int(episode["lengths"][step]))
+            syntaxes.append(int(syntax))
+    return subjects, lengths, syntaxes
+
+
+def position_syntax_purity_audit(seed: int = PLUMBING_SEED) -> dict[str, Any]:
+    """Hard-fail Check 2: subject/length must not name syntax above chance+margin."""
+    gates = load_gates()
+    purity_max = float(gates.get("purity_max", PURITY_MAX))
+    train = train_epoch(seed, epoch=0, regime="fixed_distractor")
+    held = held_eval(seed, regime="fixed_distractor")
+    splits = {"train": train, "held": held}
+    report: dict[str, Any] = {"name": "position_syntax_purity", "purity_max": purity_max, "splits": {}}
+    failed = []
+    for split_name, episodes in splits.items():
+        subjects, lengths, syntaxes = _syntax_rows(episodes)
+        joint = list(zip(subjects, lengths))
+        block = {
+            "subject_idx_to_syntax": _majority_purity(subjects, syntaxes),
+            "clause_len_to_syntax": _majority_purity(lengths, syntaxes),
+            "subject_idx_clause_len_to_syntax": _majority_purity(joint, syntaxes),
+            "n": len(syntaxes),
+        }
+        block["pass"] = all(block[k] <= purity_max for k in (
+            "subject_idx_to_syntax",
+            "clause_len_to_syntax",
+            "subject_idx_clause_len_to_syntax",
+        ))
+        report["splits"][split_name] = block
+        if not block["pass"]:
+            failed.append(split_name)
+    report["failed_splits"] = failed
+    report["pass"] = len(failed) == 0
+    return report
+
+
+def adversarial_presubject_oracle_audit(seed: int = PLUMBING_SEED) -> dict[str, Any]:
+    """Optional tightening: MOD-marked pre-subject distractor; oracle still perfect."""
+    episodes = held_eval(seed, regime="adversarial_distractor")
+    n_mod = 0
+    n_ok = 0
+    n_total = 0
+    leftmost_cheat = 0
+    for episode in episodes:
+        for step, tokens in enumerate(episode["tokens"]):
+            tokens = np.asarray(tokens, dtype=np.int64)
+            n_total += 1
+            gold = int(episode["roles"][step])
+            pred = oracle_role(tokens)
+            if pred == gold:
+                n_ok += 1
+            if MOD in set(int(t) for t in tokens):
+                n_mod += 1
+                # Leftmost noun is the distractor; oracle must still recover gold.
+                if pred != gold:
+                    leftmost_cheat += 1
+    return {
+        "name": "adversarial_presubject_oracle",
+        "n_clauses": n_total,
+        "n_with_mod": n_mod,
+        "oracle_accuracy": n_ok / float(n_total) if n_total else 0.0,
+        "mod_oracle_failures": leftmost_cheat,
+        "pass": bool(n_mod > 0 and n_ok == n_total and leftmost_cheat == 0),
+    }
+
+
 def run_all_audits(seed: int = PLUMBING_SEED) -> dict[str, Any]:
     gates = load_gates()
     results = {
@@ -315,21 +401,25 @@ def run_all_audits(seed: int = PLUMBING_SEED) -> dict[str, Any]:
         "is_general_model": bool(gates.get("is_general_model", False)),
         "bow_ceiling": bow_ceiling_audit(seed),
         "position_only_ceiling": position_only_ceiling_audit(seed),
+        "position_syntax_purity": position_syntax_purity_audit(seed),
         "cue_swap": cue_swap_audit(seed),
         "moving_subject_scramble": moving_subject_scramble_audit(seed),
         "leakage_determinism": leakage_and_determinism_audit(seed),
         "probes": probes_audit(seed),
         "subject_histograms": subject_histograms(seed),
+        "adversarial_presubject_oracle": adversarial_presubject_oracle_audit(seed),
     }
     flags = []
     for key in (
         "bow_ceiling",
         "position_only_ceiling",
+        "position_syntax_purity",
         "cue_swap",
         "moving_subject_scramble",
         "leakage_determinism",
         "probes",
         "subject_histograms",
+        "adversarial_presubject_oracle",
     ):
         if not results[key]["pass"]:
             flags.append(key)
