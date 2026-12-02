@@ -214,10 +214,12 @@ def score_causal(episodes: list[dict], roll: dict) -> dict:
             per_step_mass[step].append(mass)
             per_step_hard[step].append(hard)
             per_step_nll[step].append(float(-np.log(max(mass, 1e-12))))
-            if _clause_has_mod(episode, step):
-                hard_mod.append(hard)
-            else:
-                hard_no_mod.append(hard)
+            # hard-next|MOD splits match the primary surface (steps 1–3), not step 0.
+            if step in PRIMARY:
+                if _clause_has_mod(episode, step):
+                    hard_mod.append(hard)
+                else:
+                    hard_no_mod.append(hard)
             if step == 0 and law in LAWS:
                 now = int(episode["roles"][step])
                 step0.append(float(implied_law(now, pred, law)))
