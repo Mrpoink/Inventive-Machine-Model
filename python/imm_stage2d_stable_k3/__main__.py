@@ -74,6 +74,8 @@ from imm_stage2d_stable_k3.stable_matrix import (
 )
 from imm_stage2d_stable_k3.stable_train import (
     future_peek_delta,
+    rollout_stable,
+    stable_loss,
     stable_parts,
     train_eval_logits_match,
 )
@@ -130,28 +132,56 @@ def selfcheck() -> None:
     print(json.dumps({"selfcheck": "ok", "gate_hash": digest, "compute": device_report()}, indent=2))
 
 
-def _plumbing_scramble_current_roles(arm: str) -> dict:
-    torch.manual_seed(10_000 * 209 + (11 if arm.endswith("k3") and "recon" not in arm else 12))
-    torch.cuda.manual_seed_all(10_000 * 209 + 11)
+def _plumbing_scramble_current_roles(arm: str, gates: dict) -> dict:
+    seed_val = 10_000 * 209 + (11 if arm == "s1_stable_matrix_k3" else 12)
+    torch.manual_seed(seed_val)
+    torch.cuda.manual_seed_all(seed_val)
     encoder = SplitTrunkEncoder(False).to(get_device())
     transition = StableTransition().to(get_device())
     recon = ReconHead().to(get_device()) if arm == "s2_stable_matrix_k3_recon" else None
     episodes = train_epoch(209, 0, regime="random_distractor")[:16]
+    # Build an explicit scrambled copy where roles[0] (strictly current-only) is scrambled,
+    # and pass scramble_current_roles=True to scramble roles[:, :4] while preserving roles[:, 1:].
+    episodes_scrambled = []
+    for ep in episodes:
+        clone = dict(ep)
+        r = np.asarray(ep["roles"], dtype=np.int64).copy()
+        r[0] = (int(r[0]) + 5) % N_SLOTS
+        clone["roles"] = r
+        episodes_scrambled.append(clone)
     mu_bank = torch.from_numpy(cabinets_with_null(209)).to(get_device(), dtype=torch.float32)
+    inv = gates["invariance"]
+    cw, uw, iw = float(inv["cross_weight"]), float(inv["uniformity_weight"]), float(inv["isometry_weight"])
+
+    torch.manual_seed(seed_val + 99)
+    torch.cuda.manual_seed_all(seed_val + 99)
     parts_off = stable_parts(
         encoder, transition, episodes, mu_bank, True, arm=arm, recon=recon, scramble_current_roles=False
     )
+    total_off = float(stable_loss(parts_off, cw, uw, iw).item())
+
+    torch.manual_seed(seed_val + 99)
+    torch.cuda.manual_seed_all(seed_val + 99)
     parts_on = stable_parts(
-        encoder, transition, episodes, mu_bank, True, arm=arm, recon=recon, scramble_current_roles=True
+        encoder, transition, episodes_scrambled, mu_bank, True, arm=arm, recon=recon, scramble_current_roles=True
     )
-    gap = float((parts_off["next_role_ce"] - parts_on["next_role_ce"]).abs())
-    if gap > 1e-6:
-        raise SystemExit(f"scramble current roles changes loss arm={arm} gap={gap}")
-    loss_off = float(parts_off["infonce_sigma"] + parts_off["commit_sigma"] + parts_off["next_role_ce"] + parts_off["recon"])
-    loss_on = float(parts_on["infonce_sigma"] + parts_on["commit_sigma"] + parts_on["next_role_ce"] + parts_on["recon"])
-    if abs(loss_off - loss_on) > 1e-6:
-        raise SystemExit(f"scramble loss mismatch arm={arm} {loss_off} vs {loss_on}")
-    return {"arm": arm, "scramble_gap": gap, "loss_off": loss_off, "loss_on": loss_on, "pass": True}
+    total_on = float(stable_loss(parts_on, cw, uw, iw).item())
+
+    gap = float(abs(total_off - total_on))
+    ce_gap = float((parts_off["next_role_ce"] - parts_on["next_role_ce"]).abs().item())
+    if gap > 0.0 or ce_gap > 0.0:
+        raise SystemExit(
+            f"scramble current roles changed total training loss arm={arm} total_gap={gap} ce_gap={ce_gap}"
+        )
+    return {
+        "arm": arm,
+        "total_loss_gap": gap,
+        "next_role_ce_gap": ce_gap,
+        "total_loss_off": total_off,
+        "total_loss_on": total_on,
+        "cross_role_off": float(parts_off["cross_role"].item()),
+        "pass": True,
+    }
 
 
 def plumbing() -> None:
@@ -172,16 +202,20 @@ def plumbing() -> None:
     )
     if not precache["pass"]:
         raise SystemExit(f"pre-cache != streaming: {precache}")
-    s1_scr = _plumbing_scramble_current_roles("s1_stable_matrix_k3")
-    s2_scr = _plumbing_scramble_current_roles("s2_stable_matrix_k3_recon")
+    s1_scr = _plumbing_scramble_current_roles("s1_stable_matrix_k3", gates)
+    s2_scr = _plumbing_scramble_current_roles("s2_stable_matrix_k3_recon", gates)
+    torch.manual_seed(10_000 * 209 + 3)
+    torch.cuda.manual_seed_all(10_000 * 209 + 3)
     encoder = SplitTrunkEncoder(False).to(get_device())
     transition = StableTransition().to(get_device())
-    spec_pre = spectral_autopsy(transition)
-    transition.bank.assert_stable(tol=1e-5)
-    peek_init = future_peek_delta(encoder, transition, train_epoch(209, 0, regime="random_distractor")[0])
+    episodes = train_epoch(209, 0, regime="random_distractor")[:8]
+    roll_pre = rollout_stable(encoder, transition, episodes)
+    mixed_pre = torch.from_numpy(roll_pre["mixed"]).to(get_device(), dtype=torch.float32)
+    spec_pre = spectral_autopsy(transition, mixed_sample=mixed_pre)
+    transition.bank.assert_stable(mixed=mixed_pre, tol=1e-5)
+    peek_init = future_peek_delta(encoder, transition, episodes[0])
     if float(peek_init) > 1e-5:
         raise SystemExit(f"future_peek init {peek_init}")
-    episodes = train_epoch(209, 0, regime="random_distractor")[:8]
     mu_bank = torch.from_numpy(cabinets_with_null(209)).to(get_device(), dtype=torch.float32)
     match = train_eval_logits_match(encoder, transition, episodes, mu_bank)
     if match != 0.0:
@@ -192,9 +226,16 @@ def plumbing() -> None:
     sig = role_codes()
     b1 = fit_arm("s1_stable_matrix_k3", 209, timed, mu, sig)
     b2 = fit_arm("s2_stable_matrix_k3_recon", 209, timed, mu, sig)
-    transition = b1["transition"]
-    spec_post = spectral_autopsy(transition)
-    transition.bank.assert_stable(tol=1e-5)
+    roll_post = rollout_stable(b1["encoder"], b1["transition"], episodes)
+    mixed_post = torch.from_numpy(roll_post["mixed"]).to(get_device(), dtype=torch.float32)
+    spec_post = spectral_autopsy(b1["transition"], mixed_sample=mixed_post)
+    b1["transition"].bank.assert_stable(mixed=mixed_post, tol=1e-5)
+    roll_post_s2 = rollout_stable(b2["encoder"], b2["transition"], episodes)
+    mixed_post_s2 = torch.from_numpy(roll_post_s2["mixed"]).to(get_device(), dtype=torch.float32)
+    b2["transition"].bank.assert_stable(mixed=mixed_post_s2, tol=1e-5)
+    match_post = train_eval_logits_match(b1["encoder"], b1["transition"], episodes, mu_bank)
+    if match_post != 0.0:
+        raise SystemExit(f"train_eval_logits_match post {match_post}")
     peek_post = float(b1["future_peek"])
     if peek_post > 1e-5:
         raise SystemExit(f"future_peek post {peek_post}")
@@ -214,7 +255,8 @@ def plumbing() -> None:
                 "precache": precache,
                 "s1_scramble_current_role": s1_scr,
                 "s2_scramble_current_role": s2_scr,
-                "train_eval_logits_match": match,
+                "train_eval_logits_match_init": match,
+                "train_eval_logits_match_post_1ep": match_post,
                 "spectral_pre": spec_pre,
                 "spectral_post_1ep": spec_post,
                 "future_peek_init": float(peek_init),
@@ -356,18 +398,22 @@ def run_pool() -> None:
                 err = {"seed": job[0], "repeat": job[1], "error": f"{type(exc).__name__}: {exc}"}
                 results.append(err)
                 print(json.dumps({"pool_error": err, "job": job}), flush=True)
+    errors = [r for r in results if isinstance(r, dict) and "error" in r]
     print(
         json.dumps(
             {
-                "pool_complete": True,
+                "pool_complete": len(errors) == 0,
                 "max_workers": workers,
                 "n_jobs": len(pending),
+                "n_errors": len(errors),
                 "wall_seconds": time.time() - started,
                 "results": results,
             },
             indent=2,
         )
     )
+    if errors:
+        raise SystemExit(1)
 
 
 def main() -> None:

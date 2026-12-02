@@ -12,7 +12,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from imm_nonmultiset_world.world import D_MU, D_SIGMA, N_SLOTS, PAD, VOCAB
+from imm_nonmultiset_world.world import D_MU, D_SIGMA, MAX_LEN, N_SLOTS, PAD, VOCAB
 
 R_OPS = 8
 H_DIM = 16  # keeps encoder+stable core inside 85k ± 5%
@@ -74,14 +74,16 @@ class StableOperatorBank(nn.Module):
             return report
 
     def assert_stable(self, mixed: torch.Tensor | None = None, tol: float = 1e-5) -> None:
-        ops = self.operators()
-        mags = torch.linalg.eigvals(ops).abs()
-        if float(mags.max()) > 1.0 + tol:
-            raise RuntimeError(f"A_r unstable: max|λ|={float(mags.max())}")
-        if mixed is not None:
-            mm = torch.linalg.eigvals(mixed).abs()
-            if float(mm.max()) > 1.0 + tol:
-                raise RuntimeError(f"A(h) unstable: max|λ|={float(mm.max())}")
+        with torch.no_grad():
+            ops = self.operators()
+            mags = torch.linalg.eigvals(ops).abs()
+            if float(mags.max()) > 1.0 + tol:
+                raise RuntimeError(f"A_r unstable: max|λ|={float(mags.max())}")
+            if mixed is not None:
+                flat = mixed.reshape(-1, mixed.shape[-2], mixed.shape[-1])
+                mm = torch.linalg.eigvals(flat).abs()
+                if float(mm.max()) > 1.0 + tol:
+                    raise RuntimeError(f"A(h) unstable: max|λ|={float(mm.max())}")
 
 
 class AlignedReadoutHead(nn.Module):
@@ -98,20 +100,34 @@ class AlignedReadoutHead(nn.Module):
 
 
 class ReconHead(nn.Module):
-    """Train-only bag reconstruction head: (μ, σ) → vocab logits."""
+    """Train-only position-conditioned clause reconstruction head: (μ, σ, pos) → vocab logits."""
 
-    def __init__(self, in_dim: int = D_MU + D_SIGMA, hidden: int = 64, n_vocab: int = VOCAB) -> None:
+    def __init__(
+        self,
+        in_dim: int = D_MU + D_SIGMA,
+        pos_dim: int = 16,
+        hidden: int = 64,
+        n_vocab: int = VOCAB,
+        max_len: int = MAX_LEN,
+    ) -> None:
         super().__init__()
+        self.max_len = int(max_len)
+        self.pos = nn.Embedding(self.max_len, int(pos_dim))
         self.net = nn.Sequential(
-            nn.Linear(int(in_dim), int(hidden)),
+            nn.Linear(int(in_dim) + int(pos_dim), int(hidden)),
             nn.GELU(),
             nn.Linear(int(hidden), int(n_vocab)),
         )
         for param in self.parameters():
             _init_matrix(param, OTHER_STD)
 
-    def forward(self, features: torch.Tensor) -> torch.Tensor:
-        return self.net(features)
+    def forward(self, features: torch.Tensor, length: int) -> torch.Tensor:
+        """features: (B, D_MU + D_SIGMA) -> (B, length, VOCAB)."""
+        bsz = features.shape[0]
+        positions = torch.arange(int(length), device=features.device).clamp(max=self.max_len - 1)
+        pos_emb = self.pos(positions).unsqueeze(0).expand(bsz, -1, -1)
+        feat_exp = features.unsqueeze(1).expand(bsz, int(length), -1)
+        return self.net(torch.cat([feat_exp, pos_emb], dim=-1))
 
 
 class StableTransition(nn.Module):
@@ -167,12 +183,12 @@ class StableTransition(nn.Module):
         sigma: torch.Tensor,
         n_predict: int | None = None,
     ) -> dict[str, torch.Tensor]:
-        """σ: (B, S, d). Predict next-role logits for steps 0..n_predict-1."""
+        """σ: (B, S, d). Predict next-role logits for steps 0..n_predict-1 (default S)."""
         batch, steps, dim = sigma.shape
         if dim != self.d_sigma:
             raise RuntimeError(f"sigma dim {dim} != {self.d_sigma}")
         if n_predict is None:
-            n_predict = steps - 1
+            n_predict = steps
         device = sigma.device
         h = torch.zeros(batch, self.h_dim, device=device, dtype=sigma.dtype)
         sigma_hat = torch.zeros(batch, self.d_sigma, device=device, dtype=sigma.dtype)
@@ -220,23 +236,22 @@ def clause_recon_loss(
     *,
     mask_subject: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Token-level CE from (μ,σ) bag features to clause tokens.
+    """Position-conditioned token-level CE from (μ, σ, pos) to clause tokens.
 
     tokens: (B, L). Optional mask_subject True marks positions to ignore
     (used for next-clause non-subject/syntax reconstruction).
     """
-    feats = torch.cat([mu, sigma_feat], dim=-1)
-    logits = recon(feats)  # (B, V)
-    # Broadcast bag logits across positions; CE ignores PAD (+ optional subject).
     bsz, length = tokens.shape
-    logits_exp = logits.unsqueeze(1).expand(bsz, length, -1).reshape(bsz * length, -1)
+    feats = torch.cat([mu, sigma_feat], dim=-1)
+    logits = recon(feats, length)  # (B, L, V)
+    logits_flat = logits.reshape(bsz * length, -1)
     targets = tokens.clone()
     if mask_subject is not None:
         targets = targets.masked_fill(mask_subject, PAD)
     flat_targets = targets.reshape(-1)
     if bool(flat_targets.eq(PAD).all()):
         return feats.sum() * 0.0
-    return nn.functional.cross_entropy(logits_exp, flat_targets, reduction="mean", ignore_index=PAD)
+    return nn.functional.cross_entropy(logits_flat, flat_targets, reduction="mean", ignore_index=PAD)
 
 
 def mixing_entropy_by_step(alphas: torch.Tensor) -> list[float]:
@@ -249,16 +264,16 @@ def mixing_entropy_by_step(alphas: torch.Tensor) -> list[float]:
 def spectral_autopsy(transition: StableTransition, mixed_sample: torch.Tensor | None = None) -> dict:
     report = transition.bank.spectral_report(mixed=None)
     if mixed_sample is not None:
-        # mixed_sample: (B, T, d, d) or (d, d)
-        if mixed_sample.dim() == 4:
-            flat = mixed_sample.reshape(-1, mixed_sample.shape[-2], mixed_sample.shape[-1])
-            mags = torch.linalg.eigvals(flat).abs()
-            svals = torch.linalg.svdvals(flat)
-            report["mixed_max_eig_mag"] = float(mags.max().item())
-            report["mixed_mean_eig_mag"] = float(mags.mean().item())
-            report["mixed_max_spectral_norm"] = float(svals[:, 0].max().item())
-            report["mixed_mean_spectral_norm"] = float(svals[:, 0].mean().item())
-        else:
-            extra = transition.bank.spectral_report(mixed=mixed_sample)
-            report.update({k: v for k, v in extra.items() if k.startswith("mixed_")})
+        with torch.no_grad():
+            if mixed_sample.dim() >= 3:
+                flat = mixed_sample.reshape(-1, mixed_sample.shape[-2], mixed_sample.shape[-1])
+                mags = torch.linalg.eigvals(flat).abs()
+                svals = torch.linalg.svdvals(flat)
+                report["mixed_max_eig_mag"] = float(mags.max().item())
+                report["mixed_mean_eig_mag"] = float(mags.mean().item())
+                report["mixed_max_spectral_norm"] = float(svals[:, 0].max().item())
+                report["mixed_mean_spectral_norm"] = float(svals[:, 0].mean().item())
+            else:
+                extra = transition.bank.spectral_report(mixed=mixed_sample)
+                report.update({k: v for k, v in extra.items() if k.startswith("mixed_")})
     return report

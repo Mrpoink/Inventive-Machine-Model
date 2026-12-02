@@ -20,7 +20,7 @@ from imm_stage2d_stable_k3.campaign import (
     world_identity,
 )
 
-OUT = PUBLIC_PATH.with_name("verify_stage2c_knockouts_b.json")
+OUT = PUBLIC_PATH.with_name("verify_stage2d_stable_k3.json")
 
 
 def main() -> None:

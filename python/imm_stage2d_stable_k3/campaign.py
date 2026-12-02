@@ -190,10 +190,13 @@ def load_locked_anchors() -> dict:
     baselines = json.loads(BASELINES_ANCHOR_PATH.read_text())
     knockouts = json.loads(KNOCKOUTS_ANCHOR_PATH.read_text())
     regimes = baselines["regimes"][ANCHOR_REGIME]
+    adv_regimes = baselines["regimes"].get("adversarial_distractor", {})
     c_pool = coupled["pooled"]["twoview_coupled"]
     k3_pool = knockouts["pooled"]["k3_no_direct_role_sup"]
     causal = regimes["causal_tf"]
     unfactored = regimes["unfactored"]
+    adv_causal = adv_regimes.get("causal_tf", {})
+    adv_unfactored = adv_regimes.get("unfactored", {})
     return {
         "causal_tf": {
             "source": "docs/stage2b-baselines-numbers.json",
@@ -205,6 +208,9 @@ def load_locked_anchors() -> dict:
             "nll_step2": float(causal["nll_step2"]),
             "primary": float(causal.get("primary", causal["hard_next"])),
             "step2": float(causal.get("step2", causal["hard_next_step2"])),
+            "adv_hard_next": float(adv_causal.get("hard_next", float("nan"))),
+            "adv_hard_next_mod": float(adv_causal.get("hard_next_mod", float("nan"))),
+            "adv_hard_next_no_mod": float(adv_causal.get("hard_next_no_mod", float("nan"))),
             "per_seed_hard_next": list(causal["per_seed_hard_next"]),
             "per_seed_hard_next_step2": list(causal["per_seed_hard_next_step2"]),
             "per_seed_nll": list(causal["per_seed_nll"]),
@@ -218,6 +224,7 @@ def load_locked_anchors() -> dict:
             "nll": float(unfactored["nll"]),
             "nll_step2": float(unfactored["nll_step2"]),
             "role_acc": float(unfactored.get("role_acc", unfactored.get("role", float("nan")))),
+            "adv_hard_next": float(adv_unfactored.get("hard_next", float("nan"))),
             "per_seed_hard_next": list(unfactored["per_seed_hard_next"]),
             "per_seed_hard_next_step2": list(unfactored["per_seed_hard_next_step2"]),
             "per_seed_nll": list(unfactored["per_seed_nll"]),
@@ -239,6 +246,7 @@ def load_locked_anchors() -> dict:
             "hard_next": float(k3_pool["hard_next"]),
             "hard_next_step2": float(k3_pool["hard_step2"]),
             "nll": float(k3_pool["nll"]),
+            "role_from_sigma": float(k3_pool.get("role_from_sigma", 0.13671875)),
             "per_seed_hard_next": list(k3_pool["per_seed_hard_next"]),
             "per_seed_nll": list(k3_pool["per_seed_nll"]),
         },
@@ -359,7 +367,7 @@ def score_latent(episodes: list[dict], roll: dict, codes: np.ndarray, coef: floa
         law = episode["law"]
         if law not in LAWS:
             continue
-        decoded = nearest_role(roll["sigma"][index, 0], codes)
+        decoded = nearest_role(roll["plane"][index, 0], codes)
         pred = int(np.argmax(roll["logits"][index, 0]))
         now = int(episode["roles"][0])
         step0.append(float(implied_law(decoded, pred, law)))
@@ -381,7 +389,7 @@ def hard_rail(episodes: list[dict], roll: dict, codes: np.ndarray, coef: float) 
         if episode["law"] not in LAWS:
             continue
         for step in range(N_CLAUSES):
-            decoded = nearest_role(roll["sigma"][index, step], codes)
+            decoded = nearest_role(roll["plane"][index, step], codes)
             nxt = apply_law(episode["law"], decoded)
             true = int(episode["roles"][step + 1])
             per_step[step].append(float(nxt == true))
@@ -752,15 +760,14 @@ def cue_swap_linear_probe(encoder, seed: int, gates: dict, n_pairs: int = 256) -
 
 
 def _spectral_rollout(encoder, transition, episodes: list[dict]) -> dict:
-    roll = rollout_stable(encoder, transition, episodes[: min(32, len(episodes))])
-    entropies = []
-    for index in range(roll["alphas"].shape[0]):
-        alphas = _t(roll["alphas"][index, : N_CLAUSES - 1], dtype=torch.float32)
-        entropies.extend(mixing_entropy_by_step(alphas[None, :, :]))
-    mixed = _t(roll["mixed"][0, 0], dtype=torch.float32)
+    roll = rollout_stable(encoder, transition, episodes[: min(64, len(episodes))])
+    alphas = _t(roll["alphas"], dtype=torch.float32)  # (B, N_CLAUSES, R)
+    ent_by_step = mixing_entropy_by_step(alphas)
+    mixed = _t(roll["mixed"], dtype=torch.float32)  # (B, N_CLAUSES, d, d)
+    transition.bank.assert_stable(mixed=mixed, tol=1e-5)
     report = spectral_autopsy(transition, mixed_sample=mixed)
-    report["mixing_entropy_mean"] = _mean(entropies) if entropies else float("nan")
-    report["mixing_entropy_by_step"] = entropies[:3] if entropies else []
+    report["mixing_entropy_mean"] = _mean(ent_by_step) if ent_by_step else float("nan")
+    report["mixing_entropy_by_step"] = ent_by_step
     return report
 
 
@@ -793,26 +800,29 @@ def eval_recon_held(bundle: dict, seed: int, gates: dict) -> dict:
                         rng=rng,
                     )
                 )
-    tokens = pad_rows(rows)
+    tokens = pad_rows(rows)  # (N, L) padded with PAD
     mu, sigma, _ = embed_factored(encoder, tokens)
     feats = np.concatenate([mu, sigma], axis=-1)
-    logits = recon(_t(feats, dtype=torch.float32)).detach().cpu().numpy()
-    tok = np.stack([row["tokens"] for row in rows])
+    logits = recon(_t(feats, dtype=torch.float32), int(tokens.shape[1])).detach().cpu().numpy()  # (N, L, V)
     hits = []
     nlls = []
-    for i in range(len(rows)):
-        for pos in range(tok.shape[1]):
-            if int(tok[i, pos]) == int(PAD):
+    for i in range(tokens.shape[0]):
+        for pos in range(tokens.shape[1]):
+            tgt = int(tokens[i, pos])
+            if tgt == int(PAD):
                 continue
-            pred = int(np.argmax(logits[i]))
-            hits.append(float(pred == int(tok[i, pos])))
-            shift = logits[i] - logits[i].max()
+            row_logits = logits[i, pos]
+            pred = int(np.argmax(row_logits))
+            hits.append(float(pred == tgt))
+            shift = row_logits - row_logits.max()
             p = np.exp(shift)
             p = p / p.sum()
-            nlls.append(float(-np.log(max(p[int(tok[i, pos])], 1e-12))))
+            nlls.append(float(-np.log(max(p[tgt], 1e-12))))
+    mean_nll = _mean(nlls)
     return {
         "token_acc": _mean(hits),
-        "token_nll": _mean(nlls),
+        "token_nll": mean_nll,
+        "token_ppl": float(np.exp(mean_nll)) if np.isfinite(mean_nll) else float("nan"),
         "n_tokens": len(hits),
     }
 
@@ -833,7 +843,7 @@ def regime_report(encoder, transition, seed: int, regime: str, gates: dict, mu_c
     for index, episode in enumerate(episodes):
         for step in range(N_CLAUSES):
             now = int(episode["roles"][step])
-            decoded = nearest_role(roll["sigma"][index, step], codes)
+            decoded = nearest_role(roll["plane"][index, step], codes)
             hits.append(float(decoded == now))
             tokens = np.asarray(episode["tokens"][step], dtype=np.int64)
             mod_flags.append(bool(MOD in set(int(t) for t in tokens)))
@@ -1086,15 +1096,17 @@ def _wilcoxon_paired(ours: list[float], ref: list[float]) -> float:
         return 1.0
 
 
-def _wilcoxon_versus_anchors(per_seed_hard: list[float]) -> dict:
+def _wilcoxon_versus_anchors(per_seed_vals: list[float], field: str = "per_seed_hard_next") -> dict:
     anchors = load_locked_anchors()
     out = {}
     for key in ("causal_tf", "unfactored", "coupled", "k3_no_direct_role_sup"):
-        ref = anchors[key]["per_seed_hard_next"]
+        if field not in anchors[key]:
+            continue
+        ref = anchors[key][field]
         out[key] = {
-            "p_value": _wilcoxon_paired(per_seed_hard, ref),
+            "p_value": _wilcoxon_paired(per_seed_vals, ref),
             "anchor_mean": float(np.mean(ref)),
-            "arm_mean": float(np.mean(per_seed_hard)),
+            "arm_mean": float(np.mean(per_seed_vals)),
         }
     return out
 
@@ -1240,13 +1252,73 @@ def pool_seeds(records: list[dict]) -> dict:
                 },
             },
             "wilcoxon_hard_next": _wilcoxon_versus_anchors(
-                [rec["arms"][name]["held"]["hard_next"] for rec in records]
+                [rec["arms"][name]["held"]["hard_next"] for rec in records],
+                field="per_seed_hard_next",
             ),
+            "wilcoxon_nll": _wilcoxon_versus_anchors(
+                [rec["arms"][name]["held"]["nll"] for rec in records],
+                field="per_seed_nll",
+            ),
+            "wilcoxon_step2": _wilcoxon_versus_anchors(
+                [row["hard_step2"] for row in random_rows],
+                field="per_seed_hard_next_step2",
+            ),
+            "fixed_hard_next": _mean([row["hard_next"] for row in fixed_rows]),
+            "fixed_hard_step2": _mean([row["hard_step2"] for row in fixed_rows]),
+            "fixed_nll": _mean([row["nll"] for row in fixed_rows]),
+            "adv_hard_next": _mean([row["hard_next"] for row in adv_rows]),
+            "adv_hard_step2": _mean([row["hard_step2"] for row in adv_rows]),
+            "adv_nll": _mean([row["nll"] for row in adv_rows]),
             "adv_hard_next_mod": _mean([row.get("hard_next_mod", float("nan")) for row in adv_rows]),
             "adv_hard_next_no_mod": _mean([row.get("hard_next_no_mod", float("nan")) for row in adv_rows]),
+            "adv_hard_next_mod_gap": _mean([row.get("hard_next_mod_gap", float("nan")) for row in adv_rows]),
+            "per_seed_future_peek": [float(rec["arms"][name].get("future_peek", float("nan"))) for rec in records],
+            "future_peek_max": max(float(rec["arms"][name].get("future_peek", 0.0)) for rec in records),
             "spectral_rollout_mean": _mean(
                 [rec["arms"][name].get("spectral_rollout", {}).get("max_eig_mag", float("nan")) for rec in records]
             ),
+            "spectral": {
+                "mean_spectral_norm": _mean(
+                    [rec["arms"][name].get("spectral_rollout", {}).get("mean_spectral_norm", float("nan")) for rec in records]
+                ),
+                "max_spectral_norm": max(
+                    float(rec["arms"][name].get("spectral_rollout", {}).get("max_spectral_norm", float("nan")))
+                    for rec in records
+                ),
+                "mean_eig_mag": _mean(
+                    [rec["arms"][name].get("spectral_rollout", {}).get("mean_eig_mag", float("nan")) for rec in records]
+                ),
+                "max_eig_mag": max(
+                    float(rec["arms"][name].get("spectral_rollout", {}).get("max_eig_mag", float("nan")))
+                    for rec in records
+                ),
+                "frac_near_unitary": _mean(
+                    [rec["arms"][name].get("spectral_rollout", {}).get("frac_near_unitary", float("nan")) for rec in records]
+                ),
+                "mixed_max_eig_mag": max(
+                    float(rec["arms"][name].get("spectral_rollout", {}).get("mixed_max_eig_mag", float("nan")))
+                    for rec in records
+                ),
+                "mixed_mean_eig_mag": _mean(
+                    [rec["arms"][name].get("spectral_rollout", {}).get("mixed_mean_eig_mag", float("nan")) for rec in records]
+                ),
+                "mixed_max_spectral_norm": max(
+                    float(rec["arms"][name].get("spectral_rollout", {}).get("mixed_max_spectral_norm", float("nan")))
+                    for rec in records
+                ),
+                "mixing_entropy_mean": _mean(
+                    [rec["arms"][name].get("spectral_rollout", {}).get("mixing_entropy_mean", float("nan")) for rec in records]
+                ),
+                "mixing_entropy_by_step": [
+                    _mean(
+                        [
+                            rec["arms"][name].get("spectral_rollout", {}).get("mixing_entropy_by_step", [float("nan")] * N_CLAUSES)[t]
+                            for rec in records
+                        ]
+                    )
+                    for t in range(N_CLAUSES)
+                ],
+            },
             "core_n_params_mean": _mean([rec["arms"][name].get("core_n_params", float("nan")) for rec in records]),
             "recon_n_params_mean": _mean([rec["arms"][name].get("recon_n_params", 0) for rec in records]),
         }
@@ -1256,6 +1328,9 @@ def pool_seeds(records: list[dict]) -> dict:
             )
             pooled[name]["recon_token_nll"] = _mean(
                 [rec["arms"][name].get("recon_held", {}).get("token_nll", float("nan")) for rec in records]
+            )
+            pooled[name]["recon_token_ppl"] = _mean(
+                [rec["arms"][name].get("recon_held", {}).get("token_ppl", float("nan")) for rec in records]
             )
     return pooled
 
