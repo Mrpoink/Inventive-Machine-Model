@@ -82,9 +82,16 @@ ROOT = Path(__file__).resolve().parents[2]
 GATES_PATH = Path(__file__).resolve().parent / "gates.json"
 THOUGHT_PATH = Path(__file__).resolve().parent / "thought.py"
 WORLD_PATH = Path(__file__).resolve().parents[1] / "imm_nonmultiset_world" / "world.py"
-PREREG_PATH = Path(
-    "/cursor/stores/bc-2f2b707f-b5e4-489f-9f8c-a4db0006b184/docs/stage2-birth-geometry-preregister.md"
+_PREREG_CANDIDATES = (
+    Path(
+        "/cursor/stores/bc-2f2b707f-b5e4-489f-9f8c-a4db0006b184/docs/stage2-birth-geometry-preregister.md"
+    ),
+    Path(
+        "/home/mrpoink/.local/state/cursor/agent-stores/cursor_agent_stores/"
+        "bc-2f2b707f-b5e4-489f-9f8c-a4db0006b184/files/docs/stage2-birth-geometry-preregister.md"
+    ),
 )
+PREREG_PATH = next((path for path in _PREREG_CANDIDATES if path.exists()), _PREREG_CANDIDATES[0])
 PUBLIC_PATH = ROOT / "public" / "data" / "experiment_stage2_birth_geometry.json"
 SEED_DIR = ROOT / "public" / "data" / "stage2_birth_geometry"
 
