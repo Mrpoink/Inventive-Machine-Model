@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-02T08:15:00-05:00",
+  "generated_at": "2026-12-02T08:18:21-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -6358,7 +6358,7 @@
           "verdict": "PARTIAL",
           "original_verdict": "PARTIAL",
           "verify": null,
-          "summary": "Winner arm is twoview_coupled. Both eligible arms clear Gate 0, Stage-2 guardrails, and Binding Gate, then miss Gate C (held far birth: Coupled 0.781, Detached 0.606). Coupled clears false-positive spikes; Detached does not (spike 0.192, single-token 0.500). Scramble PARTIAL. Soft talk: do not merge. Pool wall-clock 2815 s on RTX 5070. Branch cursor/stage2b-twoview-detached.",
+          "summary": "Winner arm is twoview_coupled. Both eligible arms clear Gate 0, Stage-2 guardrails, and Binding Gate, then miss Gate C (held far birth: Coupled 0.781, Detached 0.606). Coupled Gate C autopsy: coherence_scatter 35, cross_role_fail 0, null_sink_capture 1, null_sink_escape 3, span_collapse 0; spike/single-token clean. Detached spike 0.192 / single-token 0.500. Scramble PARTIAL. Paired Coupled\u2212Causal TF hard-next / Step-2 hard / NLL mean \u0394 +0.130 / +0.187 / \u22121.783 (descriptive Wilcoxon p\u22480.010 / 0.006 / 0.002). Soft talk: do not merge. Pool wall-clock 2815 s on RTX 5070. Branch cursor/stage2b-twoview-detached.",
           "key_numbers": {
             "winner": "twoview_coupled",
             "coupled_role": 0.858,
@@ -6375,18 +6375,33 @@
             "detached_nll": 1.495,
             "detached_birth": 0.606,
             "detached_spike": 0.192,
-            "pool_wall_seconds": 2815
+            "pool_wall_seconds": 2815,
+            "coupled_coherence_scatter": 35,
+            "coupled_cross_role_fail": 0,
+            "coupled_null_sink_capture": 1,
+            "coupled_null_sink_escape": 3,
+            "coupled_span_collapse": 0,
+            "coupled_spike": 0.013,
+            "coupled_single_token": 0.038,
+            "detached_coherence_scatter": 63,
+            "detached_null_sink_escape": 91,
+            "coupled_vs_causal_hard_next_mean": 0.13,
+            "coupled_vs_causal_hard_next_p": 0.01,
+            "coupled_vs_causal_step2_hard_mean": 0.187,
+            "coupled_vs_causal_step2_hard_p": 0.006,
+            "coupled_vs_causal_nll_mean": -1.783,
+            "coupled_vs_causal_nll_p": 0.002
           },
           "arms": [
             {
               "name": "2b-TwoViewCoupled",
               "verdict": "PARTIAL",
-              "note": "winner; Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.781; scramble PARTIAL"
+              "note": "winner; Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.781; autopsy coherence_scatter 35 cross_role 0 null_sink_capture 1 escape 3 span_collapse 0; scramble PARTIAL"
             },
             {
               "name": "2b-TwoViewDetached",
               "verdict": "PARTIAL",
-              "note": "Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.606; spike/single-token FAIL"
+              "note": "Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.606; spike/single-token FAIL; autopsy coherence_scatter 63 null_sink_escape 91"
             }
           ],
           "store_docs": [
@@ -6435,7 +6450,7 @@
           "method_ids": [],
           "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/82",
           "branch": "cursor/stage2b-twoview-detached",
-          "standing_note": "PARTIAL under random_distractor train. Binding SURVIVE repairs the PR #78 adversarial MOD sag, but Gate C held far birth misses on both arms. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. Branch was not on main when this row was written. Local machine Torch 2.15.0+cu132 RTX 5070 max_workers=4."
+          "standing_note": "PARTIAL under random_distractor train. Binding SURVIVE repairs the PR #78 adversarial MOD sag, but Gate C held far birth misses on both arms. Coupled Gate C autopsy counts (pooled): coherence_scatter=35, cross_role_fail=0, null_sink_capture=1, null_sink_escape=3, span_collapse=0. Winner paired vs Causal TF-85k on random is descriptively significant on hard-next / Step-2 hard-next / NLL; Detached vs Causal hard-next was not. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. Branch was not on main when this row was written. Local machine Torch 2.15.0+cu132 RTX 5070 max_workers=4."
         },
         {
           "id": "stage2b-baselines",

@@ -34,6 +34,17 @@ Gate hash TwoView `1c0193f3…c8adc5`. Gate hash baselines `aea408c6…dfce095`.
 | Scramble | PARTIAL | PARTIAL | PASS 3 / PARTIAL 7 | PASS 7 / PARTIAL 3 |
 | Independent prior FLAG | PR #78 fixed_distractor TwoView SURVIVE; verify FLAG on random/adv MOD | same lineage | — | — |
 
+### Gate C autopsy (pooled, from `stage2b-twoview-numbers.json`)
+
+Gate C is **FAIL** on both arms because held far birth < 0.95. Autopsy counts explain the miss side of the gate (coherence / null-sink / span), separate from the birth rate itself.
+
+| Arm | birth | spike | single-token | coherence_scatter | cross_role_fail | null_sink_capture | null_sink_escape | span_collapse |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **2b-TwoViewCoupled** | **0.781** | 0.013 | 0.038 | **35** | **0** | **1** | **3** | **0** |
+| 2b-TwoViewDetached | 0.606 | 0.192 | 0.500 | 63 | 0 | 0 | 91 | 0 |
+
+Coupled Gate C by regime (birth identical 0.781 on fixed / random / adversarial; spike 0.013 / single-token 0.038; subjectless / expletive / train_birth 0). Verdict: `gate_c` / `gate_c_fixed` / `gate_c_random` / `gate_c_adversarial_diagnostic` all **FAIL**.
+
 ## Hard-next (steps 1–3) and Step-2 hard-next
 
 Pooled means, seeds 51–60. Higher is better.
@@ -99,31 +110,41 @@ IMM law-softmax instruments. Causal TF soft mass is † only — do not subtract
 | Unfactored | 0.541 | — | Role\|MOD on adversarial held |
 | Causal TF | — | 0.452 | hard-next\|MOD only (no IMM role) |
 
-## Paired 10-seed diffs (51–60) — Detached vs baselines on random
+## Paired 10-seed diffs (51–60) — winner Coupled vs baselines on random
 
-Descriptive Wilcoxon signed-rank, two-sided, zeros dropped, exact sign-enumeration over absolute ranks (n≤10). Diff = Detached − baseline. Positive hard-next / role / primary favors Detached; negative NLL favors Detached.
+Descriptive Wilcoxon signed-rank, two-sided, zeros dropped, exact sign-enumeration over absolute ranks (n≤10). Diff = Coupled − baseline. Positive hard-next / role / primary favors Coupled; negative NLL favors Coupled. Pulled from the two existing JSONs with zero retraining.
 
-### Detached − Causal TF-85k
+Correction: an earlier draft hardcoded Detached (losing arm) for these paired tests; the primary paired read is the winner Coupled.
 
-| Metric | Mean Δ | Per-seed Δ (51…60) | W | p (descriptive) |
-|---|---:|---|---:|---:|
-| hard-next | +0.065 | +0.035, −0.092, +0.018, −0.152, +0.229, +0.273, −0.055, +0.204, +0.159, +0.036 | 15 | 0.232 |
-| Step-2 hard-next | +0.106 | +0.080, −0.104, +0.074, −0.144, +0.319, +0.395, −0.063, +0.265, +0.206, +0.028 | 13 | 0.160 |
-| 16-way NLL | **−1.618** | −1.233, −0.016, −0.989, +0.196, −1.981, −2.150, −1.166, −4.214, −1.949, −2.678 | 2 | **0.006** |
-
-### Detached − Unfactored-85k
+### Coupled − Causal TF-85k
 
 | Metric | Mean Δ | Per-seed Δ (51…60) | W | p (descriptive) |
 |---|---:|---|---:|---:|
-| role | **+0.225** | +0.301, +0.118, +0.166, +0.164, +0.249, +0.413, +0.323, +0.147, +0.371, −0.004 | 1 | **0.004** |
-| hard-next | **+0.161** | +0.221, +0.070, +0.106, +0.111, +0.229, +0.315, +0.265, +0.124, +0.189, −0.018 | 1 | **0.004** |
-| primary | **+0.175** | +0.240, +0.071, +0.130, +0.130, +0.235, +0.323, +0.277, +0.132, +0.238, −0.025 | 1 | **0.004** |
+| hard-next | **+0.130** | +0.035, +0.005, +0.068, −0.040, +0.215, +0.270, +0.092, +0.175, +0.177, +0.302 | 3 | **0.010** |
+| Step-2 hard-next | **+0.187** | +0.095, +0.017, +0.158, −0.021, +0.289, +0.385, +0.126, +0.221, +0.241, +0.354 | 2 | **0.006** |
+| 16-way NLL | **−1.783** | −1.289, −0.360, −1.081, −0.163, −1.938, −2.169, −1.355, −4.287, −1.977, −3.209 | 0 | **0.002** |
+
+### Coupled − Unfactored-85k
+
+| Metric | Mean Δ | Per-seed Δ (51…60) | W | p (descriptive) |
+|---|---:|---|---:|---:|
+| role | **+0.304** | +0.381, +0.255, +0.205, +0.343, +0.198, +0.448, +0.512, +0.041, +0.427, +0.229 | 0 | **0.002** |
+| hard-next | **+0.226** | +0.222, +0.166, +0.156, +0.223, +0.215, +0.312, +0.412, +0.095, +0.207, +0.248 | 0 | **0.002** |
+| primary | **+0.236** | +0.287, +0.182, +0.165, +0.258, +0.189, +0.337, +0.414, +0.053, +0.268, +0.204 | 0 | **0.002** |
+
+### Detached − Causal TF-85k (losing arm; not the primary paired read)
+
+| Metric | Mean Δ | W | p (descriptive) |
+|---|---:|---:|---:|
+| hard-next | +0.065 | 15 | 0.232 |
+| Step-2 hard-next | +0.106 | 13 | 0.160 |
+| 16-way NLL | −1.618 | 2 | 0.006 |
 
 ## Read
 
-- Winner arm remains **Coupled** (PARTIAL): Binding SURVIVE under adversarial MOD, cleaner Gate-C false-positives than Detached, but **Gate C FAIL** on held far birth (0.781 < 0.95).
-- On matched hard-next / Step-2 hard-next / 16-way NLL, both TwoView arms beat Causal TF-85k on the random surface; Coupled’s margins are larger (+0.130 / +0.187 hard; −1.783 NLL).
-- Detached vs Unfactored role / hard-next / primary paired edges are large and descriptively significant (p≈0.004); Detached vs Causal hard-next / Step-2 hard-next are not (p≈0.16–0.23), while NLL is (p≈0.006).
+- Winner arm remains **Coupled** (PARTIAL): Binding SURVIVE under adversarial MOD; Gate C autopsy is mostly clean (span_collapse 0, cross_role_fail 0, null_sink_capture 1 / escape 3) with coherence_scatter 35, but **Gate C FAIL** on held far birth (0.781 < 0.95).
+- On matched hard-next / Step-2 hard-next / 16-way NLL, **Coupled vs Causal TF** paired edges are descriptively significant (p≈0.010 / 0.006 / 0.002) at mean Δ +0.130 / +0.187 / −1.783. Detached vs Causal hard-next / Step-2 were not (p≈0.23 / 0.16).
+- Coupled vs Unfactored role / hard-next / primary paired edges are large and descriptively significant (all p≈0.002).
 - This is not a public beat and not a general model.
 
 ## Links

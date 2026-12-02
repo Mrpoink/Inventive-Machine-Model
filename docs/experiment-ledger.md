@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-02T08:15:00-05:00 (America/Indianapolis).
+Generated 2026-12-02T08:18:21-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -1522,14 +1522,14 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/79. branch `curso
 
 **PARTIAL**. Verify: none yet.
 
-Winner arm is `twoview_coupled`. Both eligible arms clear Gate 0, Stage-2 guardrails, and Binding Gate, then miss Gate C (held far birth: Coupled 0.781, Detached 0.606). Coupled clears false-positive spikes; Detached does not (spike 0.192, single-token 0.500). Scramble PARTIAL. Soft talk: do not merge. Pool wall-clock 2815 s on RTX 5070. This is not a public beat and not a general model.
+Winner arm is `twoview_coupled`. Both eligible arms clear Gate 0, Stage-2 guardrails, and Binding Gate, then miss Gate C (held far birth: Coupled 0.781, Detached 0.606). Coupled Gate C autopsy: coherence_scatter 35, cross_role_fail 0, null_sink_capture 1, null_sink_escape 3, span_collapse 0; spike/single-token clean. Detached spike 0.192 / single-token 0.500 with coherence_scatter 63 and null_sink_escape 91. Scramble PARTIAL. Paired Coupled−Causal TF hard-next / Step-2 hard / NLL mean Δ +0.130 / +0.187 / −1.783 (descriptive Wilcoxon p≈0.010 / 0.006 / 0.002). Soft talk: do not merge. Pool wall-clock 2815 s on RTX 5070. This is not a public beat and not a general model.
 
-Key numbers: winner=twoview_coupled, coupled_role=0.858, coupled_primary=0.616, coupled_step2=0.698, coupled_hard_next=0.583, coupled_nll=1.330, coupled_birth=0.781, coupled_adv_role_mod=0.801, detached_role=0.778, detached_primary=0.555, detached_step2=0.625, detached_hard_next=0.518, detached_nll=1.495, detached_birth=0.606, detached_spike=0.192, pool_wall_seconds=2815.
+Key numbers: winner=twoview_coupled, coupled_role=0.858, coupled_primary=0.616, coupled_step2=0.698, coupled_hard_next=0.583, coupled_nll=1.330, coupled_birth=0.781, coupled_adv_role_mod=0.801, coupled_coherence_scatter=35, coupled_cross_role_fail=0, coupled_null_sink_capture=1, coupled_null_sink_escape=3, coupled_span_collapse=0, coupled_spike=0.013, coupled_single_token=0.038, detached_role=0.778, detached_primary=0.555, detached_step2=0.625, detached_hard_next=0.518, detached_nll=1.495, detached_birth=0.606, detached_spike=0.192, detached_coherence_scatter=63, detached_null_sink_escape=91, coupled_vs_causal_hard_next_mean=0.130, coupled_vs_causal_hard_next_p=0.010, coupled_vs_causal_step2_hard_mean=0.187, coupled_vs_causal_step2_hard_p=0.006, coupled_vs_causal_nll_mean=-1.783, coupled_vs_causal_nll_p=0.002, pool_wall_seconds=2815.
 
 | Arm | Verdict | Note |
 |---|---|---|
-| 2b-TwoViewCoupled | PARTIAL | winner; Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.781; scramble PARTIAL |
-| 2b-TwoViewDetached | PARTIAL | Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.606; spike/single-token FAIL |
+| 2b-TwoViewCoupled | PARTIAL | winner; Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.781; autopsy coherence_scatter 35 cross_role 0 null_sink_capture 1 escape 3 span_collapse 0; scramble PARTIAL |
+| 2b-TwoViewDetached | PARTIAL | Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.606; spike/single-token FAIL; autopsy coherence_scatter 63 null_sink_escape 91 |
 
 Code: `python/imm_stage2b_twoview/model.py` 231-263 `SplitTrunkEncoder` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/model.py` 616-680 `_synthetic_oov_twoview_parts` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/model.py` 846-912 `train_factored` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/campaign.py` 170-238 `fit_arm` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/campaign.py` 1166-1218 `judge` (cursor/stage2b-twoview-detached).
 
