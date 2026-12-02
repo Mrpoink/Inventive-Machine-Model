@@ -11,7 +11,7 @@ Non-embedding param targets (bias-free Linear/FFN only; emb+pos excluded):
                                                               = **86592**
 ±5% band enforced by assert_non_emb_match / assert_param_band against
 NON_EMB_TARGET=86592 → [82262, 90922]. All three sit inside the Stage-3a
-85k–150k non-emb envelope. Fit budget lock: epochs=24, batch=32, lr=0.002 Adam.
+85k–150k non-emb envelope. Fit budget lock: epochs=12, batch=32, lr=0.002 Adam.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ EMB_STD = 0.2
 OTHER_STD = 0.02
 INFO_TEMP = 0.2
 COMMIT = 0.25
-EPOCHS = 24
+EPOCHS = 12
 BATCH = 32
 LR = 0.002
 NON_EMB_TARGET = 86592
@@ -461,13 +461,20 @@ def assert_disjoint_trunks(encoder: SplitTrunkEncoder) -> None:
 
 
 def cabinets_with_null(entity_names: list[str], seed: int) -> tuple[np.ndarray, dict[str, int]]:
-    """Frozen QR M for top-K train entities + μ∅ as last row."""
-    n = len(entity_names) + 1
+    """Frozen QR M for top-K train entities + μ∅ as last row.
+
+    Ambient μ is D_MU-dimensional, so at most D_MU orthonormal rows exist.
+    Truncate entity_names to D_MU-1 and append the null sink.
+    """
+    names = list(entity_names)[: max(0, D_MU - 1)]
+    n = len(names) + 1
+    if n > D_MU:
+        raise RuntimeError(f"cabinet rows {n} exceed D_MU={D_MU}")
     rng = np.random.default_rng(int(seed))
-    draw = rng.normal(size=(D_MU, max(n, D_MU)))
+    draw = rng.normal(size=(D_MU, D_MU))
     q, _ = np.linalg.qr(draw)
     bank = np.ascontiguousarray(q[:, :n].T, dtype=np.float64)
-    index = {name: i for i, name in enumerate(entity_names)}
+    index = {name: i for i, name in enumerate(names)}
     index["__NULL__"] = n - 1
     return bank, index
 

@@ -377,7 +377,7 @@ def load_propara(
     raw_dir: str | Path | None = None,
     *,
     vocab_cap: int = VOCAB_CAP,
-    top_k_cabinets: int = 128,
+    top_k_cabinets: int = 47,
     seed: int = 0,
     add_negatives: bool = True,
     strict_sha: bool = True,
