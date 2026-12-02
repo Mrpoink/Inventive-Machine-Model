@@ -35,15 +35,18 @@ from imm_stage2b_baselines.campaign import (
     PREREG_PATH,
     PUBLIC_PATH,
     SEED_DIR,
+    configure_pool_worker,
     gate_hash,
     judge,
     load_gates,
     oracle_ok,
     plumbing,
     pool_seeds,
+    pool_worker,
     require_preregistered,
     run_seed,
     world_identity,
+    write_seed_record,
 )
 from imm_stage2b_baselines.model import (
     BASIN_TAU,
@@ -57,22 +60,6 @@ from imm_stage2b_baselines.model import (
     runtime_gpu_meta,
     seed_torch,
 )
-
-
-def _configure_worker() -> None:
-    os.environ["OMP_NUM_THREADS"] = "1"
-    os.environ["MKL_NUM_THREADS"] = "1"
-    os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "1")
-    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
-    os.environ.setdefault("IMM_DEVICE", "cuda:0")
-    torch.set_num_threads(1)
-    try:
-        torch.set_num_interop_threads(1)
-    except RuntimeError:
-        pass
-    configure_cuda_determinism()
-    resolve_device("cuda:0")
 
 
 def selfcheck() -> None:
@@ -146,14 +133,6 @@ def selfcheck() -> None:
     )
 
 
-def _write_seed(record: dict, repeat: bool = False) -> Path:
-    SEED_DIR.mkdir(parents=True, exist_ok=True)
-    name = f"seed_{record['seed']}_repeat.json" if repeat else f"seed_{record['seed']}.json"
-    path = SEED_DIR / name
-    path.write_text(json.dumps(record, sort_keys=True, indent=2))
-    return path
-
-
 def cmd_plumbing() -> None:
     gates = load_gates()
     report = plumbing(gates)
@@ -161,10 +140,10 @@ def cmd_plumbing() -> None:
 
 
 def cmd_seed(seed: int, scored: bool = True, repeat: bool = False) -> None:
-    _configure_worker()
+    configure_pool_worker()
     gates = load_gates() if not scored else require_preregistered()
     record = run_seed(int(seed), gates, scored=scored, repeat=repeat)
-    path = _write_seed(record, repeat=repeat)
+    path = write_seed_record(record, repeat=repeat)
     print(
         json.dumps(
             {
@@ -179,25 +158,6 @@ def cmd_seed(seed: int, scored: bool = True, repeat: bool = False) -> None:
             sort_keys=True,
         )
     )
-
-
-def _pool_worker(job: dict) -> dict:
-    """Spawn worker: one scored seed (or repeat) on the pinned GPU."""
-    _configure_worker()
-    seed = int(job["seed"])
-    repeat = bool(job.get("repeat", False))
-    gates = require_preregistered()
-    record = run_seed(seed, gates, scored=True, repeat=repeat)
-    path = _write_seed(record, repeat=repeat)
-    return {
-        "wrote": str(path),
-        "seed": seed,
-        "repeat": repeat,
-        "seconds": record["seconds"],
-        "hard_fails": record["hard_fails"],
-        "gpu_name": record.get("gpu_name"),
-        "is_cuda": record.get("is_cuda"),
-    }
 
 
 def cmd_pool() -> None:
@@ -223,7 +183,7 @@ def cmd_pool() -> None:
     ctx = get_context("spawn")
     results = []
     with ProcessPoolExecutor(max_workers=max_workers, mp_context=ctx) as pool:
-        futures = {pool.submit(_pool_worker, job): job for job in pending}
+        futures = {pool.submit(pool_worker, job): job for job in pending}
         for fut in as_completed(futures):
             job = futures[fut]
             try:

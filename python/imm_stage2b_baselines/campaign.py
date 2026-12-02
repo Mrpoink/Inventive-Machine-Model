@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from pathlib import Path
 
@@ -46,6 +47,7 @@ from imm_stage2b_baselines.model import (
     UnfactoredEncoder,
     assert_param_band,
     cabinets,
+    configure_cuda_determinism,
     embed_unfactored,
     embedding_unchanged,
     future_stable_unfactored,
@@ -852,4 +854,48 @@ def plumbing(gates: dict) -> dict:
         "torch_wheel": gates.get("torch_wheel"),
         "max_workers": int(gates.get("max_workers", 4)),
         **meta,
+    }
+
+
+def configure_pool_worker() -> None:
+    """Per-subprocess thread + CUDA pins for the spawn pool."""
+    os.environ["OMP_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "1")
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    os.environ.setdefault("IMM_DEVICE", "cuda:0")
+    torch.set_num_threads(1)
+    try:
+        torch.set_num_interop_threads(1)
+    except RuntimeError:
+        pass
+    configure_cuda_determinism()
+    resolve_device("cuda:0")
+
+
+def write_seed_record(record: dict, repeat: bool = False) -> Path:
+    SEED_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"seed_{record['seed']}_repeat.json" if repeat else f"seed_{record['seed']}.json"
+    path = SEED_DIR / name
+    path.write_text(json.dumps(record, sort_keys=True, indent=2))
+    return path
+
+
+def pool_worker(job: dict) -> dict:
+    """Picklable spawn entrypoint: one scored seed (or repeat) on the pinned GPU."""
+    configure_pool_worker()
+    seed = int(job["seed"])
+    repeat = bool(job.get("repeat", False))
+    gates = require_preregistered()
+    record = run_seed(seed, gates, scored=True, repeat=repeat)
+    path = write_seed_record(record, repeat=repeat)
+    return {
+        "wrote": str(path),
+        "seed": seed,
+        "repeat": repeat,
+        "seconds": record["seconds"],
+        "hard_fails": record["hard_fails"],
+        "gpu_name": record.get("gpu_name"),
+        "is_cuda": record.get("is_cuda"),
     }
