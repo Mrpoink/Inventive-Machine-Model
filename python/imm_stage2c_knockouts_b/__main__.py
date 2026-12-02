@@ -440,9 +440,14 @@ def run_pool() -> None:
         futures = {pool.submit(score_seed_job, job): job for job in pending}
         for fut in as_completed(futures):
             job = futures[fut]
-            result = fut.result()
-            results.append(result)
-            print(json.dumps({"pool_done": result, "job": job}), flush=True)
+            try:
+                result = fut.result()
+                results.append(result)
+                print(json.dumps({"pool_done": result, "job": job}), flush=True)
+            except Exception as exc:
+                err = {"seed": job[0], "repeat": job[1], "error": f"{type(exc).__name__}: {exc}"}
+                results.append(err)
+                print(json.dumps({"pool_error": err, "job": job}), flush=True)
     print(
         json.dumps(
             {

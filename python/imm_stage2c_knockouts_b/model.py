@@ -43,6 +43,7 @@ from imm_nonmultiset_world.world import (
     draw_clause_length,
     draw_prefix_len,
     held_token_ids,
+    noun_id,
     pad_batch,
     render,
     render_expletive,
