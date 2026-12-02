@@ -147,20 +147,24 @@ def nearest_cabinet(mu: np.ndarray, m_all: np.ndarray) -> tuple[int, float]:
     return idx, float(sims[idx])
 
 
+def _is_gold(row: dict[str, Any]) -> bool:
+    return not bool(row.get("is_negative") or row.get("is_mod_frag"))
+
+
 def slice_mask(rows: list[dict[str, Any]], kind: str) -> np.ndarray:
-    n = len(rows)
+    gold = np.asarray([_is_gold(r) for r in rows], dtype=bool)
     if kind == "overall":
-        return np.ones(n, dtype=bool)
+        return gold
     if kind == "seen":
-        return np.asarray([r.get("entity_split") == "seen" for r in rows], dtype=bool)
+        return gold & np.asarray([r.get("entity_split") == "seen" for r in rows], dtype=bool)
     if kind == "held":
-        return np.asarray([r.get("entity_split") == "held" for r in rows], dtype=bool)
+        return gold & np.asarray([r.get("entity_split") == "held" for r in rows], dtype=bool)
     if kind == "single":
-        return np.asarray([r.get("entity_cardinality") == "single" for r in rows], dtype=bool)
+        return gold & np.asarray([r.get("entity_cardinality") == "single" for r in rows], dtype=bool)
     if kind == "multi":
-        return np.asarray([r.get("entity_cardinality") == "multi" for r in rows], dtype=bool)
+        return gold & np.asarray([r.get("entity_cardinality") == "multi" for r in rows], dtype=bool)
     if kind == "active":
-        return np.asarray([bool(r.get("active_transition")) for r in rows], dtype=bool)
+        return gold & np.asarray([bool(r.get("active_transition")) for r in rows], dtype=bool)
     raise KeyError(f"unknown slice {kind}")
 
 
@@ -171,10 +175,13 @@ def _slice_metrics(
     mask: np.ndarray,
 ) -> dict[str, float]:
     if not np.any(mask):
-        return {"next_state_acc": float("nan"), "macro_f1": float("nan"), "nll": float("nan"), "n": 0}
+        empty = {"next_state_acc": float("nan"), "acc": float("nan"), "macro_f1": float("nan"), "nll": float("nan"), "n": 0}
+        return empty
     # Next-state: use state head against next_state labels (matched target).
+    acc = accuracy(state_pred[mask], next_state[mask])
     return {
-        "next_state_acc": accuracy(state_pred[mask], next_state[mask]),
+        "next_state_acc": acc,
+        "acc": acc,
         "macro_f1": macro_f1(state_pred[mask], next_state[mask], N_STATE),
         "nll": nll_from_logits(state_logits[mask], next_state[mask]),
         "n": int(np.sum(mask)),

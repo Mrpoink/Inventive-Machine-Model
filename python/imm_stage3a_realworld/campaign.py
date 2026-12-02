@@ -119,7 +119,8 @@ def score_fitted_arm(
         mu_bank=mu_bank if name == "imm_allcrutches" else None,
         held_entities=bundle.held_entities if name == "imm_allcrutches" else None,
     )
-    primary = _metric_path({"metrics": scored["metrics"]}, gates["winner_metric"])
+    # winner_metric is relative to metrics dict (e.g. slices.overall.acc).
+    primary = _metric_path(scored["metrics"], gates["winner_metric"])
     return {
         "arm": name,
         "params_total": fitted["params_total"],
@@ -262,7 +263,10 @@ def judge(assembled: dict, gates: dict | None = None) -> dict[str, Any]:
         escapes = 0
         for rec in seed_records:
             try:
-                val = _metric_path(rec["arms"][arm], escape_metric if escape_metric.startswith("metrics") else f"metrics.{escape_metric}")
+                if escape_metric.startswith("metrics."):
+                    val = _metric_path(rec["arms"][arm], escape_metric)
+                else:
+                    val = _metric_path(rec["arms"][arm]["metrics"], escape_metric)
             except Exception:
                 val = float(rec["arms"][arm]["primary"])
             if val > escape_above:
