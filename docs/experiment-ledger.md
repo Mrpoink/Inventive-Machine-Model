@@ -1,0 +1,1643 @@
+# IMM experiment ledger
+
+Generated 2026-12-02T08:15:00-05:00 (America/Indianapolis).
+
+Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
+
+Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should read the JSON. This page is the same catalog, grouped by module.
+
+## Counts
+
+Store campaigns: **78** (78 finished, 0 pending).
+
+| Label | Campaigns |
+|---|---:|
+| PASS | 15 |
+| FAIL | 13 |
+| PARTIAL | 28 |
+| SURVIVE | 7 |
+| FALSIFIED | 1 |
+| VOID | 2 |
+| PENDING | 0 |
+| VERIFIED | 12 |
+
+Repo rows: **72** (71 `RESULTS*.md` files, plus the OOD JSON verdict).
+
+| Label | Repo rows |
+|---|---:|
+| PASS | 21 |
+| FAIL | 17 |
+| PARTIAL | 27 |
+| VOID | 1 |
+| SURVIVE | 1 |
+| VERIFIED | 5 |
+
+Source files indexed: 62 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
+
+Standing rules used while labeling:
+
+- `VERIFIED` means an adversarial recompute matched. It is not a capability win.
+- `SURVIVE` means the pre-registered claim still holds after a hostile re-score.
+- `FALSIFIED` means the claim's own gate missed.
+- `VOID` means the number is not evidence for the claim that was attached to it.
+- `PARTIAL` means some arms hold and some do not. It is not a soft pass.
+- `PENDING` means a brief exists and no verdict file does.
+- A later audit replaces the campaign headline. The campaign's own word is kept in `original_verdict`.
+
+`is_general_model` is false. `public_beat_as_imm` is false.
+
+## Lattice and rails
+
+The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
+
+### Methods
+
+- **Factorized lattice x = mu_c + sigma_s** — SURVIVE. Shared frozen sigma is load-bearing. Per-cabinet sigma, thaw, and mu-only kill duck-to-gorilla. Code: `python/slotform/lattice.py` 25-174 `SharedSlotLattice` (main); `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1).
+- **Typed law then hard rebuild emit** — SURVIVE. Address and word at T=1..4 hit 1.0 under the law. Free y-hat, soft snap, and Procrustes-free emit sit near chance. Code: `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 73-85 `apply_law` (cursor/modular-imm-directory-b0e1); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 81-104 `apply_law` (cursor/geometry-cue-law-scorer-c136).
+- **Two-step factorized history chooser** — SURVIVE. On a persistent law, one or two past frames reach the mirror/stay ceiling 3120/3200. Raw frames and the single frame stay near 0.20. Scoped to a law that persists. Code: `python/imm_best_methods_suite/encoder.py` 54-65 `encode_history` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/chooser.py` 28-51 `fit_linear` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/encoder.py` 85-89 `decode_rebuild_next` (cursor/best-methods-two-step-suite-32fa).
+- **Net displacement of two law steps** — SURVIVE. Endpoints only. Unique two-step maps are 1920/1920. Mirror and stay share a net; mean P(true) is 0.492. The path with the middle frame stays 3120/3200. Scoped to a persistent law. Not query-only open-k. Code: `python/imm_net_law_motion/features.py` 59-75 `net_features` (cursor/net-law-motion-11da); `python/imm_net_law_motion/chooser.py` 28-51 `fit_linear` (cursor/net-law-motion-11da); `python/imm_net_law_motion/features.py` 148-155 `path_features` (cursor/net-law-motion-11da).
+
+### Experiments
+
+#### Frozen shared sigma versus slot drift
+
+**VERIFIED**. Verify: VERIFIED.
+
+One shared frozen sigma ring keeps duck-to-gorilla at 1.0. Per-cabinet sigma falls to 0.049 and thawed sigma plus pooling falls to 0.063.
+
+Scoped stability fact. It is not transfer onto a new domain and not open emit.
+
+Key numbers: shared_frozen_gorilla=1.0, per_cab_gorilla=0.049, thaw_pool_gorilla=0.063.
+
+Code: `python/slotform/lattice.py` 25-174 `SharedSlotLattice` (main); `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1).
+
+Links: branch `cursor/slot-drift-ring-32ff`. store `docs/slot-drift-ring-verdict.md`.
+
+#### Constrained multi-step emit
+
+**VERIFIED**. Verify: VERIFIED.
+
+Encode, apply the law, rebuild, then catalog-emit locks T=1..4 at 1.0. Free raw, snap, and rollout sit at about 0.05.
+
+Key numbers: law_t1_t4=1.0, free_raw=0.055, free_snap=0.049, free_rollout_t3=0.062.
+
+Code: `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1); `python/imm/geometry_world.py` 81-104 `apply_law` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+
+Links: branch `cursor/constrained-emit-multistep-32ff`. store `docs/constrained-emit-multistep-verdict.md`.
+
+#### Emit from rebuilt x-prime versus law-id
+
+**PARTIAL**.
+
+Catalog emit from rebuilt x-prime recovers address and word at 1.0 through T=4. Law-id alone cannot skip the geometry, and mix-at-y-hat stays soft-fail (0.019 and 0.154).
+
+Key numbers: t1_t4_addr=1.0, mix_yhat_a=0.019, mix_yhat_b=0.154.
+
+Code: `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136); `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1).
+
+Links: branch `cursor/emit-xprime-vs-lawid-a6ae`. store `docs/emit-xprime-vs-lawid-verdict.md`.
+
+#### Pooled-context mu birth
+
+**VERIFIED**. Verify: VERIFIED.
+
+A K-step pooled tau gate rejects the single-token spike (birth 0 at K=3 and K=5) and still invents a real gap (far birth 1.0). It does not buy emit fluency or open naming.
+
+Key numbers: far_birth=1.0, spike_birth_k3=0.0, spawned_plus1=1.0, gorilla_after_birth=1.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| single_step | VERIFIED | spike birth 1.0, which the pool is there to reject |
+| pooled_k3_mean | PASS | spike 0, far birth 1.0 |
+
+Code: `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/1. branch `cursor/pooled-mu-birth-91a2`. store `docs/pooled-birth-verdict.md`.
+
+#### Crutch options campaign (IMM-37)
+
+**PARTIAL**. Verify: VERIFIED.
+
+Each crutch's own winner clears its gate, and no arm drops the crutch and still clears it. Query-only k and open naming without bind stay closed. Not a public beat.
+
+Key numbers: hard_rebuild_t1_t4=1.0, free_yhat_t1=0.0703, query_only_k=0.1865, ft_text_k=0.9922.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| hard_law_rebuild | PASS | emit lock; free and soft FAIL |
+| shared_frozen | PASS | per-cab, thaw, mu-only, VQ FAIL |
+| birth_beta_bind | PASS | char probe held 0 |
+| ft_text_demo_vote | PASS | needs demos; unlabeled FAIL |
+| pooled_k3_mean | PASS | single-step spike remains |
+
+Code: `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1); `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1).
+
+Links: branch `cursor/crutch-options-campaign-bce3`. store `docs/crutch-options-campaign-final.md`, `docs/crutch-options-campaign-final.json`, `docs/crutch-campaign/00-preregister.md`, `docs/crutch-campaign/01-emit-lock.md`, `docs/crutch-campaign/02-frozen-sigma.md`, `docs/crutch-campaign/03-invent-bind.md`, `docs/crutch-campaign/04-text-traj-k.md`, `docs/crutch-campaign/05-pooled-birth.md`.
+
+#### Anneal scaffold campaign (IMM-40)
+
+**PARTIAL**. Verify: VERIFIED.
+
+Two of five scaffolds anneal. Unlabeled end-to-end context reaches k=0.709, and a shared cabinet prior keeps gorilla at 1.0. Invent-without-bind, soft snap, and open emit stay at the floor. Cold query-only k is 0.217.
+
+Key numbers: anneal_cleared=2/5, e2e_k=0.709, cold_query_k=0.217, soft_t1=0.01, open_emit_t1=0.062, thaw_gorilla=0.148.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| e2e_middle_Lk | PASS | not query-only |
+| shared_cab_prior | PASS | soft freeze, not a thaw |
+| invent_without_bind | FAIL | held 0 |
+| soft_snap | FAIL | t1 0.010 |
+| open_emit | FAIL | t1 0.062 |
+
+Code: `python/imm/geometry_world.py` 81-104 `apply_law` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+
+Links: store `docs/anneal-scaffold-campaign-final.md`, `docs/anneal-scaffold-campaign-final.json`.
+
+#### Lattice stability fixes (IMM-39)
+
+**VERIFIED**. Verify: VERIFIED.
+
+With the rails kept, stability training lifts k from 0.858 to 0.963. It does not drop the rails and it is not a public beat.
+
+Key numbers: baseline_k=0.858, stability_k=0.963, delta_k=0.104.
+
+Code: `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1); `python/slotform/lattice.py` 25-174 `SharedSlotLattice` (main).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/28. store `docs/lattice-stability-fixes-verdict.md`, `docs/lattice-stability-fixes-verdict.json`.
+
+#### Rails-off versus matched ComposeTF (IMM-36)
+
+**VERIFIED**. Verify: VERIFIED.
+
+The crutches are real. Free EmbMiddle competes on 4 of 5 open-task meters and loses the coding bracket. Rebuild-snap on continuous W x scores 0 and is harmful there. No public beat.
+
+Key numbers: fair_compose_acc80=0.941, rebuild_snap_continuous=0.0, open_meters_compete=4/5.
+
+Code: `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: store `docs/rails-off-open-tasks-verdict.md`, `docs/rails-off-open-tasks-verdict.json`, `docs/rails-off-open-tasks-verify.json`.
+
+#### Rails sticks audit (IMM-38)
+
+**VERIFIED**. Verify: VERIFIED.
+
+Hard arithmetic on the disclosed rails holds. Soft readings that turn those rails into open-k, open naming, free emit, or a general model are invalidated.
+
+VERIFIED means the audit recomputed. It is not a new capability pass.
+
+Key numbers: invalidate_general_open_claims=True, invalidate_method_wholesale=False.
+
+Code: `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1); `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/rails-sticks-audit-verdict.md`, `docs/rails-sticks-audit-verdict.json`, `docs/scaffold-rails-compendium.md`, `docs/scaffold-rails-compendium.json`.
+
+#### Best-stack full suite (IMM-33)
+
+**VERIFIED**. Verify: VERIFIED.
+
+Frozen sigma, pooled birth, invent-bind, text-trajectory ICL, and constrained emit recompute together. Public continuity holds. No invented beat and not a general model.
+
+Key numbers: public_beat_claim=False, is_general_model=False.
+
+Code: `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1); `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/best-stack-suite-verdict.md`, `docs/best-stack-suite-verdict.json`.
+
+#### Best-stack bakeoff (IMM-41)
+
+**PASS**. Verify: VERIFIED.
+
+Folding the anneal wins into the rails spine keeps text-ICL k at 0.960 and t4 at 0.971 against the prior rails. Mode bits stay banned. Not a public beat.
+
+PASS against the prior rails stack only.
+
+Key numbers: text_icl_k=0.96, t4=0.971, unlabeled_k_lift=0.154.
+
+Code: `python/imm/geometry_world.py` 81-104 `apply_law` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+
+Links: store `docs/best-stack-bakeoff-verdict.md`, `docs/best-stack-bakeoff-numbers.json`.
+
+#### Best methods with the two-step history chooser
+
+**SURVIVE**. Verify: none yet.
+
+Persistent-law history, rebuild-fit, known-law emit, and demo vote hold together on the two-step lattice. Single-frame k is 640/3200. Bind without the register is 0/160. Free ridge address is 237/3200. Query-only open-k stays open. Not a public beat and not a general model.
+
+The campaign word is SURVIVE under its own gate: the rails held and the pre-registered holes stayed inside their open bands. Hole arms are FAIL on purpose. No separate later audit.
+
+Key numbers: composed_k=0.975, composed_correct=3120, composed_n=3200, nontie=3040/3040, emit_fit=1.0, wilson_low=0.9689944396337911, single_frame_k=0.2, iid_k=0.2, icl_k=1.0, free_emit=0.0740625, bind_with=1.0, bind_without=0.0, query_only_open_k_fixed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| composed_two_step | SURVIVE | 3120/3200. Non-tie 3040/3040. Emit 3200/3200. |
+| one_step_factorized | SURVIVE | 3120/3200. Same as two steps on these five laws. |
+| rebuild_fit_after | SURVIVE | 3120/3200. Reads the after frame. |
+| frozen_unrolled | SURVIVE | Same picks as rebuild-fit. |
+| known_law_emit | SURVIVE | Address 3200/3200 at T=1 and T=4. Law given. |
+| icl_demo_vote | SURVIVE | 3200/3200 with four demos. |
+| frozen_sigma_decode | SURVIVE | 9600/9600 exact frames. |
+| invent_bind | SURVIVE | 160/160. Invent-time register. |
+| pooled_birth_far | SURVIVE | 80/80. |
+| single_frame | FAIL | 640/3200. Query-only open-k stays open. |
+| two_step_raw | FAIL | 613/3200. |
+| iid_two_step | FAIL | 640/3200. |
+| free_ridge_emit | FAIL | Address 237/3200. |
+| copy_frame_emit | FAIL | Address 720/3200. |
+| icl_no_demo | FAIL | 640/3200. |
+| invent_no_bind | FAIL | 0/160. |
+| pooled_birth_spike | FAIL | 0/80. |
+| per_cabinet_sigma | FAIL | Slot 270/3200. |
+| history_frozen | FAIL | 640/3200. |
+| history_shuffled | FAIL | 662/3200. |
+| label_shuffle | FAIL | 27232/128000. |
+| two_step_argmax | SURVIVE | 3120/3200. Unfitted. Reported. |
+| icl_ridge_map | FAIL | Address 23/3200. Reported. |
+
+Code: `python/imm_best_methods_suite/encoder.py` 54-65 `encode_history` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/chooser.py` 28-51 `fit_linear` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/score.py` 14-22 `law_energies` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/score.py` 30-54 `factorized_unroll_decode` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/rails.py` 44-51 `vote_from_demos` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/rails.py` 109-128 `bind_hits` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/world.py` 78-98 `apply_law` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/protocol.py` 419-565 `judge_campaign` (cursor/best-methods-two-step-suite-32fa); `python/imm_best_methods_suite/protocol.py` 169-373 `run_seed` (cursor/best-methods-two-step-suite-32fa).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/63. branch `cursor/best-methods-two-step-suite-32fa`. store `docs/best-methods-two-step-suite-verdict.md`, `docs/best-methods-two-step-suite-numbers.json`, `docs/best-methods-two-step-suite-preregister.md`.
+
+#### Net displacement of a persistent law
+
+**SURVIVE**. Verify: none yet.
+
+Two-step endpoints name plus1, plus3, and hypernym on 1920/1920 held rows and leave mirror against stay at a coin, mean P(true) 0.492. Pooled k is 2560/3200, the pre-registered ceiling. The factorized path is 3120/3200. The single frame is 640/3200. At eight steps the held hypernym closes its cycle and k falls to 1280/3200. Not query-only open-k, not a public beat, and not a general model.
+
+The campaign word is SURVIVE under its own gate: the net names the three unique two-step maps and the soft scores leave mirror against stay unresolved. The path stays ahead by 560 rows. No separate later audit.
+
+Key numbers: net_correct=2560, net_n=3200, net_k=0.8, unique=1920/1920, collision_p_true=0.49175029622930355, wilson_low=0.7857848978999491, path_k=0.975, single_frame_k=0.2, iid_k=0.200625, sigma_only_k=0.4175, h8_k=0.4, emit_k=0.825, query_only_open_k_fixed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| net_h2_delta_linear | SURVIVE | 2560/3200. Unique maps 1920/1920. Collision P(true) 0.492. |
+| path_h2_factorized_linear | SURVIVE | 3120/3200. Comparison. Keeps the middle frame. |
+| net_h2_scalars_linear | SURVIVE | 2560/3200. Reported. Plane coordinates left out. |
+| net_h2_template_argmax | SURVIVE | 2560/3200. Reported. No fit. |
+| single_frame | FAIL | 640/3200. Query-only open-k stays open. |
+| iid_world | FAIL | 642/3200. |
+| label_shuffle | FAIL | Mean 0.189 over 40 permutations. |
+| frozen_net | FAIL | 640/3200. |
+| shuffled_start | FAIL | 661/3200. |
+| net_h2_sigma_only_linear | FAIL | 1336/3200. Reported. |
+| net_h2_template_softmax_draw | FAIL | 1377/3200. Reported. |
+
+Code: `python/imm_net_law_motion/features.py` 59-75 `net_features` (cursor/net-law-motion-11da); `python/imm_net_law_motion/chooser.py` 28-51 `fit_linear` (cursor/net-law-motion-11da); `python/imm_net_law_motion/features.py` 148-155 `path_features` (cursor/net-law-motion-11da); `python/imm_net_law_motion/protocol.py` 118-284 `run_seed` (cursor/net-law-motion-11da); `python/imm_net_law_motion/protocol.py` 303-548 `judge` (cursor/net-law-motion-11da).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/64. branch `cursor/net-law-motion-11da`. store `docs/net-law-motion-verdict.md`, `docs/net-law-motion-numbers.json`, `docs/net-law-motion-preregister.md`.
+
+#### Chooser cue ablations
+
+**PASS**. Verify: VERIFIED.
+
+Mode bits and ICL demos recover k under the pre-registered gates, and query-only x stays at chance. Mode bits are an oracle channel: noise on the geometry still leaves k at 1.0.
+
+Campaign overall is PASS. The mode-bit arm is VOID as an open-k claim.
+
+Key numbers: mode_bits_k=1.0, query_only_is_chance=True.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| mode_bits | VOID | oracle side channel, not open-k |
+| icl_demos | PASS | needs demos |
+| query_only | FAIL | chance |
+
+Code: `python/imm/law_bank.py` 104-136 `vote_discrete_law` (cursor/modular-imm-directory-b0e1); `python/imm/geometry_world.py` 81-104 `apply_law` (cursor/geometry-cue-law-scorer-c136).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/7. store `docs/chooser-cue-ablations.md`.
+
+## Query-k and open-k
+
+A single lattice point does not carry the law index. A direction planted in that point is readable on held-out cabinets; the untagged point is not. A writer trained on demos and step-pair labels also leaves held-out query-only k at 0.198. An unlabeled step, or in-context demos of that step, can. Mode bits are an oracle and do not count as open-k.
+
+### Methods
+
+- **Query-only law index from one frame** — FAIL. Pooled k stays near 0.20. Shared isometries on the sigma circle are not separable from x. Code: `python/experiment_query_only_k_repair.py` 831-856 `invariant_features` (cursor/query-only-k-repair-4f8f); `python/experiment_query_only_k_repair.py` 1339-1504 `judge_campaign` (cursor/query-only-k-repair-4f8f).
+- **Planted law direction inside the query** — SURVIVE. A linear chooser on q = μ + σ + 0.5 v_k scores held-out k=0.943. Untagged q is 0.202. Scoped to the planted tag. No hostile re-score yet. Code: `python/imm_query_cue_inject/chooser.py` 8-54 `fit_linear` (cursor/query-cue-inject-2ccb); `python/imm_query_cue_inject/world.py` 86-98 `queries` (cursor/query-cue-inject-2ccb); `python/imm_query_cue_inject/protocol.py` 86-187 `judge` (cursor/query-cue-inject-2ccb).
+- **Writer trained to mark the query** — FAIL. A writer trained on step-pair labels and two demo steps scores held-out k=0.198. Untagged and shuffled controls stay at chance. The coupled slot-residue world scores 1.0, so the trainer fits a cue when the query contains one. Code: `python/imm_learned_query_cue/model.py` 55-57 `writer_mark` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/model.py` 60-68 `eval_marked_query` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/protocol.py` 359-456 `judge_campaign` (cursor/learned-query-cue-e4d0).
+- **Unlabeled-step rebuild-fit scorer** — SURVIVE. s is the fraction of decoded steps a law rebuilds. It needs the step. One frame is blank. Code: `python/imm/geometry_cue.py` 47-76 `explained_step_scores` (cursor/geometry-cue-law-scorer-c136); `python/experiment_geometry_cue_law_scorer.py` 146-416 `run_seed` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+- **Attention over the unlabeled step** — FALSIFIED. Argmax matches the scorer, including the mirror/stay tie, and misses the pre-registered margin floor of 0.50. Softmax does not recover k. Code: `python/imm/attention_motion.py` 70-102 `attended_step_scores` (cursor/attention-motion-k-dccf); `python/experiment_attention_motion_k.py` 152-180 `_score_attention` (cursor/attention-motion-k-dccf).
+- **CE sidecar and known-step memory** — PARTIAL. The MLP clears its gates at k=0.594 and does not beat rebuild-fit s at 0.977. Linear CE on the step and attention over stored steps miss the margin and stay near chance. Code: `python/imm/ce_sidecar.py` 158-218 `fit_sidecar` (cursor/ce-step-sidecar-4814); `python/imm/ce_sidecar.py` 242-272 `memory_class_scores` (cursor/ce-step-sidecar-4814).
+- **Harder losses on the unlabeled step** — PARTIAL. Hinge, focal CE, InfoNCE, a rebuild residual, and distillation do not beat rebuild-fit s at k=0.977. Distillation and plain CE survive. Focal reaches k=0.650 and misses the probability floor. The residual matches s and misses the squared-distance floor. InfoNCE and one frame stay near chance. Code: `python/imm/step_losses.py` 30-48 `residual_scores` (cursor/harder-step-losses-43b6); `python/imm/step_losses.py` 290-315 `fit_mlp` (cursor/harder-step-losses-43b6).
+- **Focal CE on the large EmbMiddle** — PARTIAL. Focal on d=256, hidden=1024 is 2018/4096 pooled and 673/1024 fresh. Plain CE on the same trunk is 2250/4096 and 624/1024. Rebuild-fit s stays 4003/4096 and 994/1024. Code: `python/imm/focal_large.py` 64-81 `focal_grad` (cursor/focal-large-model-2534); `python/imm/focal_large.py` 221-262 `fit_classifier` (cursor/focal-large-model-2534).
+- **Focal plus distill and train noise** — PARTIAL. Focal plus distill on the width-64 sidecar survives at 2281/4096 and does not beat plain CE, focal, distillation, or rebuild-fit s. Train noise and the noisy combined loss miss the margin floor. One frame is 802/4096. Code: `python/imm/focal_distill.py` 56-65 `focal_distill_grad` (cursor/focal-distill-noise-e09d); `python/imm/focal_distill.py` 95-147 `fit_hardened` (cursor/focal-distill-noise-e09d).
+- **Clean-step algorithmic hardness** — PARTIAL. Label smoothing plus soft-s is 2739/4096 and a gamma/temperature curriculum is 2575/4096. Both survive and beat plain CE. The gain is plus1. Hypernym falls to 2/861 and 7/861. Neither beats focal on every split or rebuild-fit s. Hard mining survives at 2512/4096 and misses the blind split. The tie penalty is 2718/4096 with margin 0.241. Code: `python/imm/hard_clean.py` 107-112 `smooth_soft_grad` (cursor/hard-clean-data-a459); `python/imm/hard_clean.py` 73-85 `curriculum_grad` (cursor/hard-clean-data-a459); `python/imm/hard_clean.py` 224-286 `fit_clean` (cursor/hard-clean-data-a459).
+- **Unrolled residual and energy heads** — PARTIAL. A five-scalar unrolled residual head matches rebuild-fit s at 4003/4096. The energy head is 4002/4096. Soft-s on the same unroll is 4004/4096, one mirror/stay tie-row above s. All three beat plain CE at 2432/4096. None beat s. One frame is 802/4096. Code: `python/imm/unrolled_residual.py` 136-159 `unrolled_energies` (cursor/residual-energy-bakeoff-228c); `python/imm/unrolled_residual.py` 305-339 `fit_unrolled` (cursor/residual-energy-bakeoff-228c); `python/imm/energy_head.py` 67-123 `energy_energies` (cursor/residual-energy-bakeoff-228c); `python/imm/energy_head.py` 185-210 `fit_energy` (cursor/residual-energy-bakeoff-228c).
+- **In-context or fine-tuned trajectory demos** — SURVIVE. Demos of the lattice step condition k. That is not query-only open-k. Code: `python/imm/icl_chooser.py` 47-73 `fit_linear_map` (cursor/modular-imm-directory-b0e1); `python/imm/icl_chooser.py` 74-95 `predict_closedform` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 104-136 `vote_discrete_law` (cursor/modular-imm-directory-b0e1).
+
+### Experiments
+
+#### Query cue injected into geometry
+
+**SURVIVE**. Verify: none yet.
+
+A planted direction inside the query is readable on held-out cabinets (k=0.943, Wilson lower 0.934). Untagged queries stay at 0.202. Removing the tag at test drops k to 0.209. A linear step displacement, which is not eligible, scores 0.284. This is not unmarked open-k and not a general model.
+
+Key numbers: query_k=0.943359375, query_correct=2415, query_n=2560, query_wilson_low=0.9337228842213556, query_margin=0.8501365953864074, seed_min_k=0.861328125, alpha0_k=0.20234375, cue_removed_k=0.20859375, step_k=0.283984375, chance=0.2, winner=query_cue_linear.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| query_cue_linear | SURVIVE | 2415/2560. Planted tag. Not unmarked open-k. |
+| alpha0_linear | FAIL | untagged query 0.202, near chance |
+| step_delta_linear | FAIL | ineligible raw displacement 0.284. Above chance. Not a win. |
+
+Code: `python/imm_query_cue_inject/chooser.py` 8-54 `fit_linear` (cursor/query-cue-inject-2ccb); `python/imm_query_cue_inject/protocol.py` 86-187 `judge` (cursor/query-cue-inject-2ccb); `python/imm_query_cue_inject/protocol.py` 418-435 `main` (cursor/query-cue-inject-2ccb); `python/imm_query_cue_inject/world.py` 86-98 `queries` (cursor/query-cue-inject-2ccb); `python/imm_query_cue_inject/test_invariants.py` 126-152 `test_judge_survive_fail_and_void` (cursor/query-cue-inject-2ccb).
+
+Links: branch `cursor/query-cue-inject-2ccb`. PR https://github.com/Mrpoink/Inventive-Machine-Model/pull/60. store `docs/query-cue-inject-verdict.md`, `docs/query-cue-inject-numbers.json`, `docs/query-cue-inject-preregister.md`.
+
+The campaign word is SURVIVE. No hostile re-score has been run, so this is not the audit sense of that label.
+
+#### Learned query cue
+
+**FAIL**. Verify: none yet.
+
+A writer trained on step-pair labels and two demo steps scores 507/2560 (0.198) on held-out cabinets. Wilson lower bound 0.183. Chance is 0.20. No-writer and alpha 0 are 513/2560. Shuffled labels are 496/2560. The demo encoder names the training law at about 0.995, and the coupled slot-residue world scores 2560/2560. No planted true-k direction. Not a general model.
+
+Key numbers: query_k=0.198046875, query_correct=507, query_n=2560, query_wilson_low=0.18306639250568002, query_margin=0.34532631292076765, seed_min_k=0.173828125, seed_max_k=0.220703125, no_writer_k=0.200390625, alpha0_k=0.200390625, shuffle_k=0.19375, mark_dropped_k=0.198046875, demo_head_min=0.994140625, coupled_k=1.0, chance=0.2, winner=NONE.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| learned_writer | FAIL | 507/2560. Trained mark. Held-out cabinets stay at chance. |
+| no_writer | FAIL | 513/2560. Raw query. |
+| alpha0 | FAIL | 513/2560. Same predictions as no_writer. |
+| shuffled | FAIL | 496/2560. Permuted training labels. |
+| mark_dropped | FAIL | 507/2560. Eligible weights with the mark removed at test. |
+
+Code: `python/imm_learned_query_cue/model.py` 55-57 `writer_mark` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/model.py` 60-68 `eval_marked_query` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/model.py` 180-212 `adam_fit` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/protocol.py` 359-456 `judge_campaign` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/protocol.py` 483-510 `run_campaign` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/__main__.py` 46-87 `main` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/world.py` 66-85 `apply_law` (cursor/learned-query-cue-e4d0); `python/imm_learned_query_cue/test_invariants.py` 122-152 `test_judge_fail_survive_void` (cursor/learned-query-cue-e4d0).
+
+Links: branch `cursor/learned-query-cue-e4d0`. PR https://github.com/Mrpoink/Inventive-Machine-Model/pull/62. store `docs/learned-query-cue-verdict.md`, `docs/learned-query-cue-numbers.json`, `docs/learned-query-cue-preregister.md`.
+
+The campaign word is FAIL. The writer was not given true k at eval. Held-out query-only k stays at chance. The coupled slot-residue control scores 1.0 and is not a canonical win.
+
+#### Query-only law-k levers
+
+**FAIL**. Verify: VERIFIED.
+
+No eligible lever closes query-only open-k. The hole stays open.
+
+Key numbers: winner=NONE, hole_closed=False.
+
+Code: `python/experiment_query_only_k_repair.py` 831-856 `invariant_features` (cursor/query-only-k-repair-4f8f).
+
+Links: branch `cursor/query-only-k-levers-1b3f`. store `docs/query-only-k-levers-verdict.md`, `docs/query-only-k-levers-verdict.json`.
+
+#### Query-only k repair
+
+**FAIL**. Verify: VERIFIED.
+
+Invariant features of one lattice point score k=0.201. Within-isometry is 0.189, under the 0.45 indistinguishability line. One unlabeled step, which is not query-only, scores 0.977.
+
+Key numbers: invariant_k=0.201, within_iso=0.189, orbit_delta_k=0.977, bayes_address_k=0.208, chance=0.2.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| invariant_symmetry | FAIL | k 0.201 |
+| meta_selector | FAIL | k 0.198 |
+| deltanet_fast_weight | FAIL | k 0.198 |
+| energy_consistency | FAIL | k 0.200 |
+| enumerate_snap | FAIL | k 0.209 |
+| bayes_address | FAIL | k 0.208 |
+| orbit_delta | SURVIVE | not eligible as query-only |
+
+Code: `python/experiment_query_only_k_repair.py` 831-856 `invariant_features` (cursor/query-only-k-repair-4f8f); `python/experiment_query_only_k_repair.py` 399-405 `rebuild` (cursor/query-only-k-repair-4f8f); `python/experiment_query_only_k_repair.py` 1339-1504 `judge_campaign` (cursor/query-only-k-repair-4f8f); `python/experiment_query_only_k_repair.py` 1628-1685 `main` (cursor/query-only-k-repair-4f8f); `python/verify_query_only_k_repair.py` 77-179 `main` (cursor/query-only-k-repair-4f8f).
+
+Links: branch `cursor/query-only-k-repair-4f8f`. store `docs/query-only-k-repair-verdict.md`, `docs/query-only-k-repair-verdict.json`, `docs/query-only-k-repair-preregister.md`.
+
+#### Context-conditioned law-k
+
+**PASS**. Verify: VERIFIED.
+
+Clean ICL demos alone reach k=0.849 and path t1/t4 of 0.889/0.902. Query-only stays at 0.197. The closed hole is the demo hole, not the query-only hole.
+
+Key numbers: icl_k=0.849, icl_t1=0.889, icl_t4=0.902, query_only_k=0.197.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| icl_demos | PASS |  |
+| query_only | FAIL |  |
+
+Code: `python/imm/icl_chooser.py` 47-73 `fit_linear_map` (cursor/modular-imm-directory-b0e1); `python/imm/icl_chooser.py` 74-95 `predict_closedform` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/context-conditioned-k-verdict.md`, `docs/context-conditioned-k-verdict.json`.
+
+#### K-collapse context gauge
+
+**PASS**. Verify: VERIFIED.
+
+With mode bits off, the chooser is at chance at K=0 (k about 0.22) and first healthy at K=8 (k=0.850). No architectural collapse through K=128.
+
+Key numbers: k0=0.22, k8=0.85, k8_t1=0.879, k8_t4=0.887, collapse_through=128.
+
+Code: `python/imm/icl_chooser.py` 74-95 `predict_closedform` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/k-collapse-gauge-verdict.md`, `docs/k-collapse-gauge-verdict.json`.
+
+#### Query-k method bake-off (IMM-34)
+
+**PASS**. Verify: VERIFIED.
+
+Demo-coupled arms pass. task_mode_prefix leads at k=0.859 and text-trajectory ICL is a near tie. Unlabeled windows and soft snap fail. Fresh seed 7 flips the leader back to text-trajectory ICL.
+
+PASS is not a query-only win. Mode bits are not open-k.
+
+Key numbers: task_mode_prefix_k=0.859, unlabeled_window_k=0.356.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| task_mode_prefix | PASS | demos, not mode-bit open-k |
+| text_traj_icl | PASS |  |
+| unlabeled_window | FAIL | k 0.356 |
+| soft_mix_snap | FAIL |  |
+
+Code: `python/imm/law_bank.py` 104-136 `vote_discrete_law` (cursor/modular-imm-directory-b0e1); `python/imm/icl_chooser.py` 74-95 `predict_closedform` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/query-k-method-bakeoff-verdict.md`, `docs/query-k-method-bakeoff-verdict.json`.
+
+#### Law theory bake-off (IMM-35)
+
+**PASS**. Verify: VERIFIED.
+
+fewer_typed_laws with text ICL reaches k=0.892. Soft mix and ring-delta snap stay near chance (soft k=0.202). Fresh seed 7 flips the leader to the discrete bank. Not a displacement of text-trajectory ICL.
+
+Key numbers: fewer_typed_k=0.892, soft_mix_k=0.202.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| fewer_typed_laws | PASS |  |
+| discrete_bank_text_icl | PASS |  |
+| soft_mix_snap | FAIL |  |
+| ring_delta_snap | FAIL |  |
+
+Code: `python/imm/law_bank.py` 73-85 `apply_law` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 104-136 `vote_discrete_law` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/law-theory-bakeoff-verdict.md`, `docs/law-theory-bakeoff-verdict.json`.
+
+#### Fine-tune versus ICL on text lattice trajectories (IMM-29)
+
+**PASS**. Verify: VERIFIED.
+
+Both text-trajectory arms pass with mode bits banned. Offline fine-tune plus demo vote reaches k=0.992. Neural ICL reaches k=0.893. Both need the demos.
+
+Key numbers: ft_k=0.992, icl_k=0.893, ft_t4=0.996, icl_t4=0.933.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| ft_text | PASS |  |
+| icl_text | PASS |  |
+
+Code: `python/imm/icl_chooser.py` 47-73 `fit_linear_map` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 104-136 `vote_discrete_law` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/ft-vs-icl-text-verdict.md`, `docs/ft-vs-icl-text-verdict.json`.
+
+#### ICL semantic motion (IMM-26)
+
+**PASS**. Verify: VERIFIED.
+
+Lattice before-and-after demos under a fixed law reach k=0.849. A glossary of words alone falls to 0.206.
+
+Key numbers: traj_k=0.849, traj_t4=0.902, word_only_k=0.206.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| traj_demos | PASS |  |
+| word_only | FAIL |  |
+
+Code: `python/imm/icl_chooser.py` 74-95 `predict_closedform` (cursor/modular-imm-directory-b0e1); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+
+Links: store `docs/icl-semantic-motion-verdict.md`, `docs/icl-semantic-motion-verdict.json`.
+
+#### Codec beta plus mode-bit laws (IMM-18)
+
+**PASS**. Verify: VERIFIED.
+
+Carry and rebuild-aware packing lift bit survival under law-plus-rebuild from 0 to 1. Mode-bit k stays at 1.0 and remains an oracle. This does not open word-to-address naming.
+
+Key numbers: law_rebuild_bits=1.0, prior_zero_bits=0.0, k_acc=1.0, zero_k=0.212.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| bit_carry | PASS |  |
+| rebuild_aware | PASS |  |
+| mode_bits_as_open_k | VOID | oracle channel |
+
+Code: `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+
+Links: store `docs/codec-mode-bits-verdict.md`.
+
+#### Geometry cue plus law scorer
+
+**PARTIAL**. Verify: VERIFIED.
+
+The unlabeled-step scorer survives at k=0.977 with margin 0.955. One frame does not. Prototype distance is flat (margin 0.022) and falsified. Query-only open-k fails.
+
+Key numbers: law_scorer_k=0.977, law_scorer_margin=0.955, prototype_k=0.602, prototype_margin=0.022, point_invariant_k=0.202, mirror_stay_ties=186.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| law_scorer | SURVIVE |  |
+| multi_view_orbit | SURVIVE | same picks |
+| unlabeled_traj_stubs | SURVIVE | same picks |
+| invariant_features | SURVIVE | same step, opposite tie-break |
+| law_prototypes_argmax | FALSIFIED | margin 0.022 |
+| law_prototypes_softmax | FALSIFIED | k 0.201 |
+| one_frame | FAIL |  |
+
+Code: `python/imm/geometry_cue.py` 47-76 `explained_step_scores` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_cue.py` 147-159 `prototype_scores` (cursor/geometry-cue-law-scorer-c136); `python/experiment_geometry_cue_law_scorer.py` 146-416 `run_seed` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_gates.py` 565-606 `judge_campaign` (cursor/geometry-cue-law-scorer-c136); `python/verify_geometry_cue_law_scorer.py` 105-219 `main` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+
+Links: branch `cursor/geometry-cue-law-scorer-c136`. store `docs/geometry-cue-law-scorer-verdict.md`, `docs/geometry-cue-law-scorer-numbers.json`, `docs/geometry-cue-law-scorer-preregister.md`.
+
+#### Attention over motion
+
+**PARTIAL**. Verify: VERIFIED.
+
+Step attention argmax copies the law scorer (k=0.977) and misses the margin floor: 0.471 against 0.50. Softmax lands at 0.337. One frame matches the constant prior at 0.211. No new mechanism.
+
+Key numbers: attention_step_k=0.977, attention_step_margin=0.471, margin_floor=0.5, softmax_k=0.337, one_frame_k=0.211, law_scorer_margin=0.955.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| attention_step_argmax | FALSIFIED |  |
+| attention_step_softmax | FALSIFIED |  |
+| attention_orbit_argmax | FALSIFIED |  |
+| attention_orbit_softmax | FALSIFIED |  |
+| attention_point_argmax | FALSIFIED |  |
+| attention_point_softmax | FALSIFIED |  |
+| law_scorer | SURVIVE |  |
+
+Code: `python/imm/attention_motion.py` 70-102 `attended_step_scores` (cursor/attention-motion-k-dccf); `python/imm/attention_motion.py` 40-69 `explained_step_scores` (cursor/attention-motion-k-dccf); `python/experiment_attention_motion_k.py` 152-180 `_score_attention` (cursor/attention-motion-k-dccf); `python/imm/attention_gates.py` 621-669 `judge_campaign` (cursor/attention-motion-k-dccf); `python/verify_attention_motion_k.py` 103-230 `main` (cursor/attention-motion-k-dccf).
+
+Links: branch `cursor/attention-motion-k-dccf`. store `docs/attention-motion-k-verdict.md`, `docs/attention-motion-k-numbers.json`, `docs/attention-motion-k-preregister.md`.
+
+#### CE step sidecar
+
+**PARTIAL**. Verify: VERIFIED.
+
+The MLP sidecar clears its gates at k=0.594 and margin 0.596, and loses to rebuild-fit s at k=0.977 and margin 0.955. Linear CE and known-step memory attention stay near chance. One frame stays near chance. No new win.
+
+Key numbers: ce_mlp_k=0.594, ce_mlp_margin=0.596, ce_mlp_nontie_k=0.602, ce_linear_k=0.237, memory_argmax_k=0.224, memory_margin=0.006, one_frame_k=0.196, law_scorer_k=0.977, law_scorer_margin=0.955, beats_rebuild_fit=false.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| ce_mlp_concat | SURVIVE | k 0.594, does not beat s |
+| ce_linear_delta | FALSIFIED | margin 0.016 |
+| memory_attention_argmax | FALSIFIED | margin 0.006 |
+| memory_attention_softmax | FALSIFIED | k 0.203 |
+| ce_linear_point | FALSIFIED | one frame |
+| ce_mlp_point | FALSIFIED | one frame |
+| memory_point_argmax | FALSIFIED | one frame |
+| memory_point_softmax | FALSIFIED | one frame |
+| law_scorer | SURVIVE |  |
+
+Code: `python/imm/ce_sidecar.py` 158-218 `fit_sidecar` (cursor/ce-step-sidecar-4814); `python/imm/ce_sidecar.py` 242-272 `memory_class_scores` (cursor/ce-step-sidecar-4814); `python/imm/ce_sidecar.py` 43-70 `explained_step_scores` (cursor/ce-step-sidecar-4814); `python/experiment_ce_step_sidecar.py` 172-223 `_score_sidecar` (cursor/ce-step-sidecar-4814); `python/imm/ce_gates.py` 713-764 `judge_campaign` (cursor/ce-step-sidecar-4814); `python/verify_ce_step_sidecar.py` 123-268 `main` (cursor/ce-step-sidecar-4814).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/51. branch `cursor/ce-step-sidecar-4814`. store `docs/ce-step-sidecar-verdict.md`, `docs/ce-step-sidecar-numbers.json`, `docs/ce-step-sidecar-preregister.md`.
+
+#### Harder step losses
+
+**PARTIAL**. Verify: VERIFIED.
+
+Hinge, focal CE, InfoNCE, a rebuild residual, and distillation on an unlabeled step do not beat rebuild-fit s at k=0.977 and margin 0.955. Distillation and plain CE survive. Focal reaches k=0.650 and misses the probability floor at margin 0.454. The residual matches s and misses the squared-distance floor at margin 0.471. InfoNCE and one frame stay near chance. No new win.
+
+Key numbers: hinge_k=0.592, hinge_margin=0.389, focal_k=0.650, focal_margin=0.454, infonce_k=0.225, infonce_margin=0.106, residual_k=0.977, residual_margin=0.471, distill_k=0.551, distill_margin=0.642, plain_ce_k=0.594, plain_ce_margin=0.596, no_step_k=0.196, law_scorer_k=0.977, law_scorer_margin=0.955, beats_rebuild_fit=false, beats_plain_ce=false.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| hinge_mlp | FALSIFIED | margin 0.389 |
+| focal_mlp | FALSIFIED | k 0.650, margin 0.454 |
+| infonce_mlp | FALSIFIED | k 0.225 |
+| rebuild_residual | FALSIFIED | same picks as s, margin 0.471 |
+| distill_mlp | SURVIVE | k 0.551, does not beat s or plain CE |
+| plain_ce | SURVIVE | 2432/4096, the published prior |
+| no_step_ce | FALSIFIED | one frame |
+| law_scorer | SURVIVE |  |
+
+Code: `python/imm/step_losses.py` 30-48 `residual_scores` (cursor/harder-step-losses-43b6); `python/imm/step_losses.py` 290-315 `fit_mlp` (cursor/harder-step-losses-43b6); `python/imm/step_losses.py` 126-165 `infonce_loss_and_grad` (cursor/harder-step-losses-43b6); `python/experiment_harder_step_losses.py` 271-314 `_score_mlp_loss` (cursor/harder-step-losses-43b6); `python/imm/step_loss_gates.py` 756-819 `judge_campaign` (cursor/harder-step-losses-43b6); `python/verify_harder_step_losses.py` 141-297 `main` (cursor/harder-step-losses-43b6).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/52. branch `cursor/harder-step-losses-43b6`. store `docs/harder-step-losses-verdict.md`, `docs/harder-step-losses-numbers.json`, `docs/harder-step-losses-preregister.md`.
+
+#### Focal CE on the large EmbMiddle
+
+**PARTIAL**. Verify: VERIFIED.
+
+Focal CE on the large EmbMiddle (d=256, hidden=1024) is 2018/4096 pooled and 673/1024 fresh. Plain CE on the same trunk is 2250/4096 and 624/1024 and survives. Rebuild-fit s stays 4003/4096 and 994/1024. Focal misses pooled k 0.493 and within-isometry 0.581. No new win. Mode bits stay banned.
+
+Key numbers: focal_pooled=2018/4096, focal_fresh=673/1024, plain_pooled=2250/4096, plain_fresh=624/1024, law_scorer_pooled=4003/4096, law_scorer_fresh=994/1024, beats_rebuild_fit=false, beats_plain_ce=false.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| focal_emb | FALSIFIED | pooled 2018/4096, fresh 673/1024 |
+| plain_ce | SURVIVE | pooled 2250/4096, fresh 624/1024 |
+| no_step_ce | FALSIFIED | one frame, 828/4096 |
+| law_scorer | SURVIVE | 4003/4096, fresh 994/1024 |
+
+Code: `python/imm/focal_large.py` 64-81 `focal_grad` (cursor/focal-large-model-2534); `python/imm/focal_large.py` 221-262 `fit_classifier` (cursor/focal-large-model-2534); `python/experiment_focal_large_model.py` 98-122 `explained_step_scores` (cursor/focal-large-model-2534); `python/experiment_focal_large_model.py` 292-334 `_score_readout` (cursor/focal-large-model-2534); `python/imm/focal_large_gates.py` 647-710 `judge_campaign` (cursor/focal-large-model-2534); `python/verify_focal_large_model.py` 177-258 `main` (cursor/focal-large-model-2534).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/54. branch `cursor/focal-large-model-2534`. store `docs/focal-large-model-verdict.md`, `docs/focal-large-model-numbers.json`, `docs/focal-large-model-preregister.md`.
+
+#### Focal plus distill and train noise
+
+**PARTIAL**. Verify: VERIFIED.
+
+Focal plus distill on the width-64 sidecar is 2281/4096 pooled (k=0.557, margin 0.621) and 756/1024 fresh. It survives and does not beat plain CE at 2432/4096, focal at 2661/4096, distillation at 2257/4096, or rebuild-fit s at 4003/4096 and margin 0.955. Train noise is 2038/4096 and misses the margin floor. Noise plus focal+distill is 1839/4096 and misses the floor. One frame is 802/4096. No new win. Mode bits stay banned.
+
+Key numbers: focal_distill_pooled=2281/4096, focal_distill_k=0.557, focal_distill_margin=0.621, focal_distill_fresh=756/1024, plain_ce_pooled=2432/4096, focal_pooled=2661/4096, distill_pooled=2257/4096, noise_ce_pooled=2038/4096, noise_focal_distill_pooled=1839/4096, no_step_pooled=802/4096, law_scorer_pooled=4003/4096, law_scorer_fresh=994/1024, beats_rebuild_fit=false, beats_plain_ce=false, beats_focal=false, beats_distill=false.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| focal_distill | SURVIVE | 2281/4096, margin 0.621, does not beat CE, focal, or distill |
+| noise_ce | FALSIFIED | 2038/4096, margin 0.351 |
+| noise_focal_distill | FALSIFIED | 1839/4096, margin 0.395 |
+| focal_mlp | FALSIFIED | 2661/4096, margin 0.454 |
+| distill_mlp | SURVIVE | 2257/4096, margin 0.642 |
+| plain_ce | SURVIVE | 2432/4096, margin 0.596 |
+| no_step_ce | FALSIFIED | 802/4096, one frame |
+| law_scorer | SURVIVE | 4003/4096, margin 0.955 |
+
+Code: `python/imm/focal_distill.py` 56-65 `focal_distill_grad` (cursor/focal-distill-noise-e09d); `python/imm/focal_distill.py` 95-147 `fit_hardened` (cursor/focal-distill-noise-e09d); `python/imm/focal_distill.py` 36-42 `slot_chord` (cursor/focal-distill-noise-e09d); `python/experiment_focal_distill_noise.py` 308-354 `_score_hardened` (cursor/focal-distill-noise-e09d); `python/imm/focal_distill_gates.py` 804-883 `judge_campaign` (cursor/focal-distill-noise-e09d); `python/verify_focal_distill_noise.py` 141-314 `main` (cursor/focal-distill-noise-e09d).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/55. branch `cursor/focal-distill-noise-e09d`. store `docs/focal-distill-noise-verdict.md`, `docs/focal-distill-noise-numbers.json`, `docs/focal-distill-noise-preregister.md`.
+
+#### Hardness without dirtying the step
+
+**PARTIAL**. Verify: VERIFIED.
+
+Label smoothing plus soft-s is 2739/4096 (k=0.669, margin 0.593) and the gamma/temperature curriculum is 2575/4096 (k=0.629, margin 0.553). Both survive and beat plain CE at 2432/4096. The gain is plus1; hypernym falls to 2/861 and 7/861. Neither beats focal at 2661/4096 on every split or rebuild-fit s at 4003/4096 and margin 0.955. Hard mining survives at 2512/4096 with margin 0.680 and misses the blind split, 1127/2048 against plain CE 1131/2048. The tie penalty is 2718/4096 with margin 0.241. One frame is 802/4096. No new win over s. Mode bits and train input noise stay banned.
+
+Key numbers: smooth_soft_s_pooled=2739/4096, smooth_soft_s_k=0.669, curriculum_pooled=2575/4096, hard_mine_pooled=2512/4096, tie_penalty_pooled=2718/4096, tie_penalty_margin=0.241, plain_ce_pooled=2432/4096, focal_pooled=2661/4096, law_scorer_pooled=4003/4096, beats_rebuild_fit=false, beats_plain_ce=true, beats_focal=false.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| smooth_soft_s | SURVIVE | 2739/4096, margin 0.593, beats plain CE, plus1 719/866, hypernym 2/861 |
+| curriculum | SURVIVE | 2575/4096, margin 0.553, beats plain CE, hypernym 7/861 |
+| hard_mine | SURVIVE | 2512/4096, margin 0.680, blind 1127/2048 against CE 1131/2048 |
+| tie_penalty | FALSIFIED | 2718/4096, margin 0.241 |
+| focal_mlp | FALSIFIED | 2661/4096, margin 0.454 |
+| plain_ce | SURVIVE | 2432/4096, margin 0.596 |
+| no_step_ce | FALSIFIED | 802/4096, one frame |
+| law_scorer | SURVIVE | 4003/4096, margin 0.955 |
+
+Code: `python/imm/hard_clean.py` 107-112 `smooth_soft_grad` (cursor/hard-clean-data-a459); `python/imm/hard_clean.py` 73-85 `curriculum_grad` (cursor/hard-clean-data-a459); `python/imm/hard_clean.py` 148-166 `tie_penalty_grads` (cursor/hard-clean-data-a459); `python/imm/hard_clean.py` 224-286 `fit_clean` (cursor/hard-clean-data-a459); `python/experiment_hard_clean.py` 300-340 `_score_clean` (cursor/hard-clean-data-a459); `python/imm/hard_clean_gates.py` 802-872 `judge_campaign` (cursor/hard-clean-data-a459); `python/verify_hard_clean.py` 144-316 `main` (cursor/hard-clean-data-a459).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/56. branch `cursor/hard-clean-data-a459`. store `docs/hard-clean-verdict.md`, `docs/hard-clean-numbers.json`, `docs/hard-clean-preregister.md`.
+
+#### Residual and energy bakeoff
+
+**PARTIAL**. Verify: VERIFIED.
+
+A five-scalar unrolled residual head matches rebuild-fit s at 4003/4096 and margin 0.954. The anchored energy head is 4002/4096. Soft-s distillation into the same unroll is 4004/4096. All three survive and beat plain CE at 2432/4096. Fresh is 994/1024 for each attempt, the same count as s. Nontie accuracy is 1.000. The one-row gaps sit in the mirror/stay tie. No new win over s. One frame is 802/4096. Query-only open-k stays FAIL.
+
+Key numbers: unrolled_residual_pooled=4003/4096, energy_hopfield_pooled=4002/4096, unrolled_distill_pooled=4004/4096, plain_ce_pooled=2432/4096, no_step_pooled=802/4096, law_scorer_pooled=4003/4096, law_scorer_fresh=994/1024, beats_rebuild_fit=false, beats_plain_ce=true, gap_closed=true.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| unrolled_residual | SURVIVE | 4003/4096, margin 0.954, same picks as s, beats plain CE |
+| energy_hopfield | SURVIVE | 4002/4096, margin 0.954, one tie-row under s |
+| unrolled_distill | SURVIVE | 4004/4096, margin 0.954, one tie-row above s, fresh 994/1024 |
+| plain_ce | SURVIVE | 2432/4096, margin 0.596 |
+| no_step_ce | FALSIFIED | 802/4096, one frame |
+| law_scorer | SURVIVE | 4003/4096, margin 0.955 |
+
+Code: `python/imm/unrolled_residual.py` 136-159 `unrolled_energies` (cursor/residual-energy-bakeoff-228c); `python/imm/unrolled_residual.py` 305-339 `fit_unrolled` (cursor/residual-energy-bakeoff-228c); `python/imm/energy_head.py` 67-123 `energy_energies` (cursor/residual-energy-bakeoff-228c); `python/imm/energy_head.py` 185-210 `fit_energy` (cursor/residual-energy-bakeoff-228c); `python/experiment_residual_energy.py` 279-519 `run_seed` (cursor/residual-energy-bakeoff-228c); `python/imm/residual_energy_gates.py` 858-929 `judge_campaign` (cursor/residual-energy-bakeoff-228c); `python/verify_residual_energy.py` 49-113 `main` (cursor/residual-energy-bakeoff-228c).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/57. branch `cursor/residual-energy-bakeoff-228c`. store `docs/residual-energy-bakeoff-verdict.md`, `docs/residual-energy-bakeoff-numbers.json`, `docs/residual-energy-bakeoff-preregister.md`.
+
+#### Hole campaign
+
+**FAIL**. Verify: VERIFIED.
+
+Open naming fails all five mechanisms. Query-only open-k fails all five. The public-protocol arm passes as fair-budget discipline, not as a benchmark beat.
+
+Key numbers: open_naming=FAIL, query_only_open_k=FAIL, public_protocol=PASS, public_beat_claim=False.
+
+Code: `python/experiment_query_only_k_repair.py` 831-856 `invariant_features` (cursor/query-only-k-repair-4f8f).
+
+Links: branch `cursor/hole-campaign-97e5`. store `docs/hole-campaign-final.md`, `docs/hole-campaign/01-naming.md`, `docs/hole-campaign/02-query-k.md`, `docs/hole-campaign/03-public.md`.
+
+#### General-model hole gauge
+
+**FAIL**. Verify: VERIFIED.
+
+Two of four holes close, and only with ICL demos. Query-only k is 0.195. Open naming held register is 0. The walks headline is the +0.017 leak, not a beat.
+
+Key numbers: icl_k=0.822, query_only_k=0.195, open_naming_held=0.0, walks_leak=0.017, half_icl_geom=0.555.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| icl_open_k | PASS |  |
+| query_only_open_k | FAIL |  |
+| open_naming | FAIL |  |
+| public_continuity | FAIL | leak flagged, beat false |
+| free_rollout_on_icl | PASS | rides ICL, not a fluent surface |
+
+Code: `python/imm/icl_chooser.py` 74-95 `predict_closedform` (cursor/modular-imm-directory-b0e1); `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: branch `cursor/general-model-hole-gauge-97e5`. store `docs/general-model-hole-gauge.md`.
+
+## Invent, bind, and naming
+
+Naming gates clear when a string is observed at invent time and written into clothing. They fail without that bind. Character bits can round-trip spelling and still are not open word-to-address naming.
+
+### Methods
+
+- **Birth plus beta bind** — SURVIVE. Held register is 1.0 with bind and 0 without it. This is invent-time clothing, not unsupervised orthography. Code: `python/imm/delta_hebbian.py` 42-46 `hebbian_bind` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 65-91 `delta_rule_bind` (cursor/modular-imm-directory-b0e1).
+- **Pooled mu birth** — SURVIVE. See the pooled-birth experiment. Single-step spikes are rejected only by the pool. Code: `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1).
+
+### Experiments
+
+#### Character bit codec
+
+**PARTIAL**. Verify: VERIFIED.
+
+Closed-form bit codecs round-trip held-out spelling at 1.0 and then lose every bit under law-plus-rebuild (survival 0). Lexicon register held is 0. Open word-to-address naming stays shut.
+
+Key numbers: held_rt=1.0, law_survive=0.0, lexicon_held=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| dim_sign | PARTIAL |  |
+| slot_phase | PARTIAL |  |
+| learned_bij | FAIL | needs a branch; law survival 0 |
+| lexicon_register | FAIL |  |
+
+Code: `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136).
+
+Links: store `docs/character-bit-codec-verdict.md`.
+
+#### Open-naming levers
+
+**PASS**. Verify: VERIFIED.
+
+Birth plus beta, and the thin register, hit held 1.0 when the string is bound at invent. Beta from mu and sigma alone is 0. A pre-filled lexicon stays at held 0. This is not unsupervised naming.
+
+Conditional PASS. The stricter hole-campaign naming mechanisms remain FAIL.
+
+Key numbers: birth_beta_held=1.0, thin_held=1.0, mu_sigma_held=0.0, lexicon_held=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| birth_beta_bind | PASS |  |
+| birth_thin_register | PASS |  |
+| beta_from_mu_sigma | FAIL |  |
+| lexicon_register | FAIL |  |
+
+Code: `python/imm/delta_hebbian.py` 42-46 `hebbian_bind` (cursor/modular-imm-directory-b0e1).
+
+Links: branch `cursor/open-naming-levers-572f`. store `docs/open-naming-levers-verdict.md`, `docs/open-naming-levers-verdict.json`.
+
+#### Invent plus bind naming suite (IMM-21)
+
+**PASS**. Verify: VERIFIED.
+
+The same bind arms hold on the naming gates. Fair public numbers stay similar to published, and the naming stack does not move them. The 12k/25-epoch walks bump is a leak, not a beat.
+
+Key numbers: birth_beta_held=1.0, fair_geom_acc80=0.9412173117078524, fair_tf_acc80=0.9182649266188804, walks_leak=0.017.
+
+Code: `python/imm/delta_hebbian.py` 42-46 `hebbian_bind` (cursor/modular-imm-directory-b0e1); `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: branch `cursor/naming-invent-bind-suite-d2c7`. store `docs/naming-invent-bind-suite-verdict.md`, `docs/naming-invent-bind-suite-verdict.json`.
+
+#### Delta-rule binding versus Hebbian (IMM-46)
+
+**PASS**. Verify: VERIFIED.
+
+Normalized delta-rule binding matches the Hebbian invent-bind gates: held 1.0 with the observation and 0.0 without it. It does not remove the bind.
+
+PASS means it meets the Hebbian gate. It is not a win over Hebbian and not open naming.
+
+Key numbers: held_with_bind=1.0, held_without_bind=0.0, coords=0.031.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| normalized_delta_rule | PASS |  |
+| hebbian_outer | PASS |  |
+| softmax_dynamic_kv | PASS |  |
+
+Code: `python/imm/delta_hebbian.py` 65-91 `delta_rule_bind` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 42-46 `hebbian_bind` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/delta-rule-binding-verdict.md`, `docs/delta-rule-binding-numbers.json`.
+
+## CES, Hopfield, and Delta
+
+Hard rebuild still locks emit. Energy-score and Hopfield descent do not replace it. A later mechanism audit withdrew the contractive-ES recipe claim. Sequence Delta holds on its coding proxies.
+
+### Methods
+
+- **Contractive energy-score emit** — FALSIFIED. The published pass was law-id conditioned. Unconditioned t4 is about 0.04. The recipe does not replace hard rebuild. Code: `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1); `python/verified_repair/ces.py` 391-454 `run_ces_seed` (cursor/verified-repair-campaign-92bb).
+- **Hopfield emit descent** — FAIL. Iterative descent stays near t1 0.13. Hard rebuild stays at 1.0. Code: `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1).
+- **Sequence Delta dynamics** — SURVIVE. Depth-keyed state, beta up to 2, and dynamic keys clear the coding proxies. This is not a walks headline. Code: `python/imm/delta_hebbian.py` 57-64 `seq_delta_step` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 92-95 `householder_matrix` (cursor/modular-imm-directory-b0e1); `python/imm/sequence_state.py` 115-188 `SequenceMemory` (cursor/modular-imm-directory-b0e1).
+- **Block-orthogonal cyclic sigma** — SURVIVE. The cyclic law is hardcoded on the sigma plane. Thawing it scores 0. It is a design, not learned motion. Code: `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 73-85 `apply_law` (cursor/modular-imm-directory-b0e1).
+
+### Experiments
+
+#### Foundational-form bakeoff (IMM-43)
+
+**PARTIAL**. Verify: VERIFIED.
+
+Energy-score emit fails (t1 0.025) against hard rebuild at 1.0. Block-orthogonal cyclic sigma plus Hebbian bind passes, and the cyclic law is hardcoded. Naked thaw fails.
+
+Key numbers: energy_score_t1=0.025, hard_rebuild_t1=1.0, block_orth=1.0, naked_thaw=0.125.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| energy_score_emit | FAIL |  |
+| energy_score_flow | FAIL |  |
+| soft_mix_snap | FAIL |  |
+| hard_law_rebuild | PASS |  |
+| block_orth_cyclic | PASS |  |
+| hebbian_outer | PASS |  |
+| naked_thaw | FAIL |  |
+
+Code: `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 42-46 `hebbian_bind` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 73-85 `apply_law` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/foundational-form-bakeoff-verdict.md`, `docs/foundational-form-bakeoff-numbers.json`.
+
+#### Contractive energy-score emit (IMM-44)
+
+**FALSIFIED** (campaign said `PASS`). Verify: VERIFIED.
+
+The campaign called a law-conditioned free path a PASS (t4 0.871). The mechanism audit falsified the recipe: candidate minus law-id is about -0.20, and unconditioned t4 is about 0.04. The published t4 does not reproduce as a CES result.
+
+Original campaign verdict was PASS. Standing after IMM-54 mechanism fixes is FALSIFIED.
+
+Key numbers: campaign_free_t4=0.871, unconditioned_t4=0.04, candidate_minus_law_id=-0.199.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| law_conditioned_free_path | FALSIFIED | attribution withdrawn |
+| hard_law_rebuild | PASS |  |
+| soft_snap | FAIL |  |
+| ces_replaces_hard_law | FALSIFIED |  |
+
+Code: `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1); `python/verified_repair/ces.py` 391-454 `run_ces_seed` (cursor/verified-repair-campaign-92bb).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/32. store `docs/contractive-es-emit-verdict.md`, `docs/contractive-es-emit-numbers.json`, `docs/mechanism-claim-fixes-verdict.md`.
+
+#### Hopfield emit descent (IMM-45)
+
+**FAIL**. Verify: VERIFIED.
+
+Unconditioned Hopfield descent reaches t1 0.127. Hard rebuild stays at 1.0. Contraction without a law id does not close emit.
+
+Key numbers: hopfield_t1=0.127, hopfield_t4=0.092, hard_t1=1.0, energy_score_1step_t1=0.039.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| hard_law_rebuild | PASS |  |
+| hopfield_descent | FAIL |  |
+| hopfield_gd_descent | FAIL |  |
+| energy_score_1step | FAIL |  |
+| soft_mix_snap | FAIL |  |
+
+Code: `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/hopfield-emit-descent-verdict.md`, `docs/hopfield-emit-descent-numbers.json`.
+
+#### Sequence Delta dynamics (IMM-47)
+
+**PASS**. Verify: VERIFIED.
+
+Per-token sequence state reaches parent-state 0.919 and nest 0.970. Unlocking beta to 2 flips polarity from 0.167 to 0.927. Dynamic keys beat static character keys by 0.523 on state. Scoped to the coding proxy.
+
+Key numbers: state=0.919, nest=0.97, bracket=0.944, polarity_at_beta2=0.927, static_state=0.396.
+
+Code: `python/imm/delta_hebbian.py` 57-64 `seq_delta_step` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 92-95 `householder_matrix` (cursor/modular-imm-directory-b0e1); `python/imm/sequence_state.py` 115-188 `SequenceMemory` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/sequence-delta-dynamics-verdict.md`, `docs/sequence-delta-dynamics-numbers.json`.
+
+#### Composed stack pipe (IMM-48)
+
+**PARTIAL** (campaign said `PASS`). Verify: VERIFIED.
+
+The pipe's own gates passed against the prior rails, with hard rebuild still at 1.0 and soft snap failing. The contractive-ES piece of that pipe later lost its recipe claim, so the stack is not a free-emit pass.
+
+Original verdict PASS. Standing is PARTIAL because the CES attribution was later falsified.
+
+Key numbers: hard_rebuild=1.0, soft_snap_t1=0.7, public_beat_claim=False.
+
+Code: `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 57-64 `seq_delta_step` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 65-91 `delta_rule_bind` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 73-85 `apply_law` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/composed-stack-pipe-verdict.md`, `docs/composed-stack-pipe-numbers.json`.
+
+## RLS, fused layer, and the public half-ICL number
+
+Sherman-Morrison RLS matches ridge in one pass. That is textbook least squares. It is not an IMM method beating a fair Transformer, and it does not put energy-score emit onto the public walks.
+
+### Methods
+
+- **Normalized RLS and ridge least squares** — SURVIVE. One-pass SM-RLS matches ridge at 0.727 on the fair half-ICL fold. The IMM label on that win is void. Code: `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/nrls.py` 71-93 `nrls_predict` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 137-150 `fit_ridge_map` (cursor/modular-imm-directory-b0e1); `python/imm/icl_chooser.py` 47-73 `fit_linear_map` (cursor/modular-imm-directory-b0e1).
+- **Unit-key Householder bound** — PARTIAL. Unit keys and beta in [0, 2] keep the operator norm at most 1. The bound is not sufficient for multi-step rollout, and CES without a law id does not read unseen laws. Code: `python/imm/delta_hebbian.py` 92-95 `householder_matrix` (cursor/modular-imm-directory-b0e1); `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1).
+
+### Experiments
+
+#### RLS and CES walk bridge (IMM-50)
+
+**FAIL**. Verify: VERIFIED.
+
+Lever 1 passes: one-pass SM-RLS equals ridge at 0.727, while Delta-LMS is 0.633. Lever 2 fails: CES conditioned on continuous context scores 0 on half-ICL.
+
+Key numbers: sm_rls_half_icl=0.727, ridge_half_icl=0.727, delta_lms=0.633, ces_half_icl=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| sm_rls_one_pass | PASS |  |
+| ces_on_continuous_context | FAIL |  |
+
+Code: `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 137-150 `fit_ridge_map` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/rls-ces-walk-bridge-verdict.md`, `docs/rls-ces-walk-bridge-numbers.json`.
+
+#### Shared RLS-Delta layer (IMM-51)
+
+**SURVIVE** (campaign said `PASS`). Verify: VERIFIED.
+
+The fused layer matches ridge and SM-RLS on half-ICL (0.734 versus 0.727) and matches sequence Delta on the coding proxy. Cold-k without the bind is 0. The IMM credit for that arithmetic was withdrawn; the least-squares statement stands.
+
+Arithmetic SURVIVE. Selling it as an IMM-specific layer is VOID.
+
+Key numbers: fused_half_icl=0.734, ridge=0.727, nest=0.961, cold_without_bind=0.0.
+
+Code: `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/nrls.py` 71-93 `nrls_predict` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 57-64 `seq_delta_step` (cursor/modular-imm-directory-b0e1).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/39. store `docs/shared-rls-delta-layer-verdict.md`, `docs/shared-rls-delta-layer-numbers.json`.
+
+#### Spectral stability and optional CES (IMM-51)
+
+**PARTIAL** (campaign said `PASS`). Verify: VERIFIED.
+
+The unit-key beta<=2 lemma holds (max norm 1.000; beta>2 reaches 1.500). A beta<=2 bound does not carry rollout (in-bound t4 about 0.02). CES without a law id scores 0 on unseen laws. The follow-on that CES is optional should be withdrawn.
+
+Key numbers: unit_beta_le_2_norm=1.0, beta_gt_2_norm=1.5, in_bound_t4=0.016, unseen_ces_without_law_id=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| householder_stable | SURVIVE |  |
+| bound_sufficient | FALSIFIED |  |
+| ces_optional_unseen | FALSIFIED |  |
+
+Code: `python/imm/delta_hebbian.py` 92-95 `householder_matrix` (cursor/modular-imm-directory-b0e1); `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/39. store `docs/spectral-stability-ces-optional-verdict.md`, `docs/spectral-stability-ces-optional-numbers.json`.
+
+#### Public best-method benchmark (IMM-49)
+
+**VOID** (campaign said `PUBLIC_BEAT`). Verify: VERIFIED.
+
+The half-ICL number is real and it is not an IMM beat. Ridge at 0.727 beats the campaign's own Procrustes row at 0.555 and a meta-trained linear-attention peer at 0. The mechanism audit voided the IMM attribution: both IMM arms score 0, and the winner is textbook least squares. all_sup and walks do not move.
+
+Campaign label PUBLIC_BEAT. Standing as an IMM claim is VOID.
+
+Key numbers: ridge_half_icl=0.727, procrustes_half_icl=0.555, tf_half_icl=0.0, all_sup_geom=0.941, all_sup_tf=0.918, imm_arms=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| ridge_half_icl | SURVIVE | textbook least squares |
+| imm_half_icl_beat | VOID |  |
+| tf_scores_zero | FALSIFIED | a fair peer scores about 0.57 |
+| walks_beat | FAIL |  |
+
+Code: `python/imm/law_bank.py` 137-150 `fit_ridge_map` (cursor/modular-imm-directory-b0e1); `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/icl_chooser.py` 47-73 `fit_linear_map` (cursor/modular-imm-directory-b0e1); `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/37. store `docs/public-best-method-benchmark-verdict.md`, `docs/public-best-method-benchmark-numbers.json`, `docs/mechanism-claim-fixes-verdict.md`.
+
+## Public benchmarks and leaks
+
+Fair-budget continuity with the published suite holds. There is no public beat. The walks +0.017 headline is a harness leak.
+
+### Methods
+
+- **Fair-budget walks protocol** — VERIFIED. 10k examples, 20 epochs, words_20k. Geom acc@0.8 is 0.941 and the matched Transformer is 0.918. Half-supervised is 0. Code: `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main); `python/verify_fair_tf_benchmark.py` 1-86 `main` (main); `python/benchmark_time_space.py` 81-203 `run_bench` (main).
+
+### Experiments
+
+#### Adversarial walks leak
+
+**VOID** (campaign said `LEAK`).
+
+The published walks all-held number bit-matches fair geom embedding cosine. A 12k/25-epoch rerun sits about +0.017 higher and is a harness mismatch, not a beat. Fair 10k/20-epoch recovers the published 0.872582.
+
+The campaign word is LEAK. The ledger label is VOID: the bump is not evidence of a better method.
+
+Key numbers: fair_walks_all_held=0.8725821673870087, leak_budget_all_held=0.889773, delta=0.0172.
+
+Code: `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: branch `not-on-main`. store `docs/adversarial-walks-leak-verdict.md`.
+
+#### Public law bank plus n+1
+
+**PARTIAL**.
+
+Fair continuity with the published budget holds and the public-beat claim is false. Birth invent on that budget was recomputed later as verified, separate from the walks bump.
+
+Key numbers: geom_acc80=0.9412, tf_acc80=0.9183, public_beat_claim=False.
+
+Code: `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main); `python/geometry_tokenizer/tokenizer.py` 41-284 `GeometryTokenizer` (main).
+
+Links: store `docs/public-law-bank-nplus1-results.md`, `docs/public-law-bank-nplus1-numbers.json`.
+
+#### Clean public benchmark
+
+**VERIFIED**. Verify: VERIFIED.
+
+Fair-budget continuity matches the published geom and Transformer numbers. public_beat_claim is false. Half-ICL in this run is Procrustes at 0.555, later superseded on that one fold by ridge.
+
+VERIFIED continuity. Not a beat.
+
+Key numbers: geom_acc80=0.941217, tf_acc80=0.918265, half_icl_procrustes=0.555, public_beat_claim=False.
+
+Code: `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main); `python/verify_fair_tf_benchmark.py` 1-86 `main` (main).
+
+Links: store `docs/clean-public-benchmark-verdict.md`, `docs/clean-public-benchmark-numbers.json`, `docs/clean-public-benchmark-verify.json`.
+
+#### Time and space bake-off
+
+**VERIFIED**. Verify: VERIFIED.
+
+Same fair-budget quality continuity. On that CPU run the geometry arm is about 2.4 times faster to train than the matched Transformer. Peak RSS is process-dominated. Not a quality beat.
+
+Key numbers: train_speed_vs_tf=2.4, public_beat_claim=False.
+
+Code: `python/benchmark_time_space.py` 81-203 `run_bench` (main); `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: store `docs/time-space-benchmark-verdict.md`, `docs/time-space-benchmark-numbers.json`, `docs/time-space-benchmark-verify.json`.
+
+#### Scale bake-off versus matched ComposeTF (IMM-25)
+
+**VERIFIED**. Verify: VERIFIED.
+
+Capacity ladder on the fair-budget world. Continuity holds and public_beat_claim is false.
+
+Key numbers: public_beat_claim=False, continuity_with_published=True.
+
+Code: `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/15. store `docs/scale-bakeoff-verdict.md`, `docs/scale-bakeoff-numbers.json`, `docs/scale-bakeoff-verify.json`, `docs/scale-bakeoff-adversarial-rebreak.md`, `docs/scale-bakeoff-adversarial-rebreak.json`.
+
+#### Arm time, space, and train-budget tie (IMM-28)
+
+**VERIFIED**. Verify: VERIFIED.
+
+Geom is EmbMiddle plus Procrustes and the Transformer is param-matched, on the fair-budget world. Continuity holds. No public beat.
+
+Key numbers: public_beat_claim=False.
+
+Code: `python/benchmark_time_space.py` 81-203 `run_bench` (main); `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: store `docs/arm-budget-tie-verdict.md`, `docs/arm-budget-tie-verdict.json`, `docs/arm-budget-tie-verify.json`.
+
+#### Structure in general train (IMM-30)
+
+**VERIFIED**. Verify: VERIFIED.
+
+Mixing nested slot and cabinet walks into general training lifts nested middle cosine from 0.235 to 0.796. Trajectory address at t4 does not move off the floor. Not a public beat and not the text FT-versus-ICL run.
+
+Key numbers: nested_cos_baseline=0.235, nested_cos_mix=0.796, traj_t4_addr_mix=0.001, coding_nest_delta=0.063.
+
+Code: `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/structure-general-train-verdict.md`, `docs/structure-general-train-verdict.json`.
+
+## Hostile audits and repairs
+
+Re-checks keep the scoped arithmetic and throw out mechanism stories that the arithmetic does not support. A verify pass is not a new win.
+
+### Experiments
+
+#### Malicious method tear-down (IMM-32)
+
+**SURVIVE** (campaign said `HOLDS`). Verify: VERIFIED.
+
+No attacked method claim broke on a hard recomputation. Soft wounds only. The FT-versus-ICL suite was absent from this tear. No public beat anywhere checked.
+
+Campaign word HOLDS. Ledger label SURVIVE for the scoped claims that were attacked.
+
+Key numbers: hard_broken=0, public_beat_claim=False.
+
+Code: `python/experiment_fair_tf_benchmark.py` 239-414 `run_seed` (main).
+
+Links: store `docs/malicious-method-tear-verdict.md`, `docs/malicious-method-tear-verdict.json`.
+
+#### Hostile overall method audit (IMM-53)
+
+**PARTIAL** (campaign said `HOLDS_SCOPED`). Verify: VERIFIED.
+
+Disclosed scoped arithmetic did not break on a live rerun. Every soft reading that upgrades the spine into a general model, open-k, open naming, or free emit is invalidated. Twenty-two scaffolds are named.
+
+Key numbers: hard_broken=0, scaffolds_named=22, fused_half_icl=0.734, ridge=0.727.
+
+Code: `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1).
+
+Links: store `docs/hostile-overall-method-audit.md`, `docs/hostile-overall-method-audit.json`.
+
+#### Large-model hostile review (IMM-54)
+
+**PARTIAL** (campaign said `ARITHMETIC_HOLDS_ATTRIBUTIONS_INVALID`).
+
+The published numbers recompute and the causes named in the verdicts do not. Half-ICL, the fused if/else, the spectral story, CES-from-law-id, and gorilla transfer were the attributions under attack.
+
+Key numbers: open_prs_reviewed=[26, 29, 32, 37, 39, 40].
+
+Code: `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/41. store `docs/large-model-hostile-review.md`, `docs/large-model-hostile-review.json`.
+
+#### Mechanism-claim fixes (IMM-54)
+
+**PARTIAL**. Verify: VERIFIED.
+
+Four claims survive, six are falsified, and three are void. The survivors are the fused least-squares identities. The voids are the IMM half-ICL beat and both gorilla-transfer claims. The falsified set includes a fair Transformer scoring about 0.57, a beta=2 rollout, and CES replacing hard law.
+
+Key numbers: survive=4, falsified=6, void=3, fair_tf_half_icl=0.572, nrls_margin_acc80=0.12.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| HALF-ICL-IMM-BEAT | VOID |  |
+| TF-SCORES-ZERO | FALSIFIED |  |
+| FUSED-PEERS-RIDGE | SURVIVE |  |
+| FUSED-CODING | SURVIVE |  |
+| FUSED-P-SERVES-CODING | SURVIVE |  |
+| SPECTRAL-HOUSEHOLDER-STABLE | SURVIVE |  |
+| SPECTRAL-BOUND-SUFFICIENT | FALSIFIED |  |
+| SPECTRAL-NONLINEAR-LAW | FALSIFIED |  |
+| SPECTRAL-UNCOVERED | FALSIFIED |  |
+| CES-RECIPE-ATTRIBUTION | FALSIFIED |  |
+| CES-REPLACES-HARD-LAW | FALSIFIED |  |
+| GORILLA-TRANSFER | VOID |  |
+| GORILLA-ANNEAL | VOID |  |
+
+Code: `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/verified_repair/ces.py` 391-454 `run_ces_seed` (cursor/verified-repair-campaign-92bb).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/42. branch `cursor/mechanism-claim-fixes-7dd3`. store `docs/mechanism-claim-fixes-verdict.md`, `docs/mechanism-claim-fixes-numbers.json`, `docs/mechanism-claim-fixes-verify.json`.
+
+#### Verified repair campaign
+
+**PARTIAL**. Verify: VERIFIED.
+
+Three claims survive and six are falsified. A lattice arm does not beat NRLS (held acc@0.8 is 0 against 0.884). Unconditioned energy-score t4 is 0.040. Zero-shot gorilla transfer on a per-cabinet frame is 0.281. One labeled orientation bit and a real task-graph anneal survive, and that anneal does not transfer.
+
+Key numbers: survive=3, falsified=6, void=0, nrls_held=0.884, lattice_held=0.0, uncond_t4=0.04, zero_shot_gorilla=0.281.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| HI-LATTICE-BEATS-NRLS | FALSIFIED |  |
+| HI-TF-PEER | FALSIFIED |  |
+| HI-TRAPS | SURVIVE |  |
+| CE-UNCOND-HELD | FALSIFIED |  |
+| CE-CONTEXT-HELD | FALSIFIED |  |
+| GO-ZERO-SHOT | FALSIFIED |  |
+| GO-ONE-BIT | SURVIVE |  |
+| GO-ANNEAL | SURVIVE |  |
+| GO-ANNEAL-TRANSFER | FALSIFIED |  |
+
+Code: `python/verified_repair/ces.py` 391-454 `run_ces_seed` (cursor/verified-repair-campaign-92bb); `python/verified_repair/campaign.py` 66-86 `run_seeds` (cursor/verified-repair-campaign-92bb); `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1).
+
+Links: branch `cursor/verified-repair-campaign-92bb`. store `docs/verified-repair-campaign-verdict.md`, `docs/verified-repair-campaign-numbers.json`, `docs/verified-repair-preregister.md`.
+
+## Modular python/imm package
+
+The current spine is being gathered into python/imm. The package smoke is an algebraic readback. It is not a re-score of the published suites, and the package is not on main yet.
+
+### Methods
+
+- **python/imm package** — PASS. Smoke is 8/8 on seeds 0-9. Comments in the package already void the IMM label on the least-squares win. Code: `python/imm/harness.py` 236-253 `run_smoke` (cursor/modular-imm-directory-b0e1); `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1); `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1); `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1); `python/imm/sequence_state.py` 115-188 `SequenceMemory` (cursor/modular-imm-directory-b0e1); `python/imm/icl_chooser.py` 74-95 `predict_closedform` (cursor/modular-imm-directory-b0e1).
+
+### Experiments
+
+#### Modular IMM directory smoke
+
+**PASS**.
+
+python -m imm prints smoke PASS 8/8. That checks the refactored steps against themselves. It does not re-score a published suite and it does not make IMM a general model.
+
+Smoke only. Later geometry and attention branches add python/imm/geometry_cue.py and attention_motion.py, which are not in this 12-file package.
+
+Key numbers: smoke=8/8, seeds=0-9, files=12, lines=1215.
+
+Code: `python/imm/harness.py` 236-253 `run_smoke` (cursor/modular-imm-directory-b0e1); `python/imm/lattice.py` 23-103 `FactorLattice` (cursor/modular-imm-directory-b0e1); `python/imm/law_bank.py` 73-85 `apply_law` (cursor/modular-imm-directory-b0e1); `python/imm/rebuild_emit.py` 27-38 `rebuild_emit` (cursor/modular-imm-directory-b0e1); `python/imm/icl_chooser.py` 47-73 `fit_linear_map` (cursor/modular-imm-directory-b0e1); `python/imm/delta_hebbian.py` 65-91 `delta_rule_bind` (cursor/modular-imm-directory-b0e1); `python/imm/nrls.py` 42-58 `nrls_step` (cursor/modular-imm-directory-b0e1); `python/imm/ces.py` 41-59 `energy_score_beta1` (cursor/modular-imm-directory-b0e1); `python/imm/sequence_state.py` 115-188 `SequenceMemory` (cursor/modular-imm-directory-b0e1).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/43. branch `cursor/modular-imm-directory-b0e1`. store `docs/modular-imm-directory.md`.
+
+## New geometry banks and continuous degree
+
+Scored on November 29, 2026. A continuous degree does not separate the slot laws. On the new banks, a vector step still survives and a single frame still does not. Address-compare on the geometry bank misses a law entirely.
+
+### Methods
+
+- **Continuous degree of an unlabeled orbit** — FALSIFIED. Scalar and signed degrees miss the margin floor of 0.50. The discrete rebuild control still scores 0.977. Code: `python/imm/motion_degree.py` 126-139 `neg_sq_scores` (cursor/motion-degree-k-c83e); `python/imm/motion_degree.py` 68-107 `degrees_from_frames` (cursor/motion-degree-k-c83e).
+
+### Experiments
+
+#### Alternate orthogonal law geometries
+
+**PARTIAL**. Verify: VERIFIED.
+
+An unlabeled step separates the new banks where the maps differ. Arithmetic step rebuild survives at k=0.950, and plus2 and plus4-7 are not confused with plus1 or plus3. Vector compare on rotations, two radii, and axis-swap survives at k=0.938. Address compare is falsified: radius_half recall is 0 because both scales share a next address. One frame stays at chance (0.166 and 0.104). Query-only open-k fails.
+
+The new-bank script was not on origin when this ledger was written, so the line pointer is the existing rebuild-fit scorer, not a new file.
+
+Key numbers: arith_step_k=0.95, arith_step_margin=0.903, arith_min_recall=0.623, geo_vector_k=0.938, geo_vector_margin=0.88, geo_address_k=0.749, geo_address_min_recall=0.0, geo_single_frame_k=0.166, arith_single_frame_k=0.104, original_step_control_k=0.972.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| arith_step | SURVIVE | winner; mirror recall 0.623 on ties |
+| geo_vector_step | SURVIVE | axis_swap recall 0.621 on rotation ties |
+| geo_address_step | FALSIFIED | radius_half recall 0 |
+| single_frame | FAIL |  |
+| query_ridge | FAIL |  |
+
+Code: `python/imm/geometry_cue.py` 47-76 `explained_step_scores` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 59-66 `rebuild` (cursor/geometry-cue-law-scorer-c136); `python/imm/geometry_world.py` 81-104 `apply_law` (cursor/geometry-cue-law-scorer-c136).
+
+Links: store `docs/alt-geometry-laws-verdict.md`, `docs/alt-geometry-laws-numbers.json`, `docs/alt-geometry-laws-preregister.md`, `internal/alt-geometry-laws-brief.md`.
+
+#### Continuous motion-degree open-k
+
+**FAIL**. Verify: VERIFIED.
+
+Every degree arm misses the margin floor of 0.50. Scalar argmax reaches k=0.927 with margin 0.210 because mirror's chord crosses plus1 and plus3. Signed argmax calls most mirror rows stay (k=0.824, margin 0.237). Softmax stays near 0.28. The discrete rebuild control is 0.977. One frame is 0.188.
+
+Key numbers: scalar_argmax_k=0.927, scalar_margin=0.21, signed_argmax_k=0.824, signed_margin=0.237, scalar_softmax_k=0.289, discrete_rebuild_k=0.977, query_only_k=0.188, margin_floor=0.5.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| scalar_degree_argmax | FALSIFIED |  |
+| scalar_degree_softmax | FALSIFIED |  |
+| signed_degree_argmax | FALSIFIED |  |
+| signed_degree_softmax | FALSIFIED |  |
+| discrete_rebuild | SURVIVE | control, k 0.977 |
+| query_only | FAIL |  |
+
+Code: `python/imm/motion_degree.py` 126-139 `neg_sq_scores` (cursor/motion-degree-k-c83e); `python/imm/motion_degree.py` 68-107 `degrees_from_frames` (cursor/motion-degree-k-c83e); `python/experiment_motion_degree_k.py` 167-338 `run_seed` (cursor/motion-degree-k-c83e); `python/verify_motion_degree_k.py` 133-209 `main` (cursor/motion-degree-k-c83e).
+
+Links: branch `cursor/motion-degree-k-c83e`. store `docs/motion-degree-k-verdict.md`, `docs/motion-degree-k-numbers.json`, `docs/motion-degree-k-preregister.md`, `internal/motion-degree-k-brief.md`.
+
+#### Compositional sub-cabinets versus a basin-widened encoder
+
+**PARTIAL**.
+
+Product sub-cabinets keep a sibling hit of 0.986, a clean gorilla plus1 of 1.0, and a birth false-lock of 0. Their free path on gorilla rows loses to a raw residual net (t1 0.067 against 0.626). Basin training on the frozen single-block lattice clears the pooled margin (t1 gap 0.066, t4 gap 0.215). Seed 45's own t1 gap is 0.015. Composition was not scored. Single-frame k stays at 0.201. `hard_fails` is empty. This is not a public beat and not a general model.
+
+Key numbers: A_t1=0.067, A_t4=0.0714, A_t1_gap=-0.559, B_t1=0.387, B_t4=0.9868, B_t1_gap=0.066, B_t4_gap=0.2154, B_rho=5.914, sibling_hit=0.986, gorilla_plus1=1.0, single_frame_k=0.201.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| A_product | FAIL | sibling and birth hold; free path loses |
+| B_basin | PASS | pooled t1 gap 0.066; seed 45 t1 gap 0.015 |
+| hard_law_rebuild | PASS | upper bound, not eligible |
+
+Code: `python/imm_subcabinet_basin/world.py` 33-217 `Lattice` (cursor/subcabinet-vs-basin-encoder-e8e5); `python/imm_subcabinet_basin/model.py` 240-248 `rollout` (cursor/subcabinet-vs-basin-encoder-e8e5); `python/imm_subcabinet_basin/model.py` 164-238 `train_transition` (cursor/subcabinet-vs-basin-encoder-e8e5); `python/imm_subcabinet_basin/run.py` 522-614 `run_bakeoff` (cursor/subcabinet-vs-basin-encoder-e8e5).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/66. branch `cursor/subcabinet-vs-basin-encoder-e8e5`. store `docs/subcabinet-vs-basin-encoder-verdict.md`, `docs/subcabinet-vs-basin-encoder-numbers.json`, `docs/subcabinet-vs-basin-encoder-preregister.md`, `internal/subcabinet-vs-basin-encoder-run.md`.
+
+#### Basin training on an unsnapped dual-stream thought
+
+**FAIL**.
+
+A residual emission trained with basin noise and a commitment, reading an unsnapped (h, S) and no law bit, reaches soft mass 0.688 at steps 2 and 3 on the train cabinets and 0.252 on the held cabinets. The pooled gap against the same emission without the thought is 0.034. The bar was 0.15, and 0.10 on at least four seeds. The largest seed gap is 0.091. The closed-form reader stays at 0.933, and its rebuild is 3200/3200 at steps 2 and 3. Single-frame k is 0.200. `hard_fails` is empty. This is not a public beat and not a general model.
+
+Key numbers: combo_primary=0.246, basin_primary=0.212, gap=0.034, dual_step2=0.933, train_combo_primary=0.623, combo_hard=0.097, query_k=0.200, rho=73.2.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| basin_unsnapped | FAIL | held primary 0.246; largest seed gap 0.091 |
+| hard_law_rebuild | PASS | upper bound, not eligible |
+
+Code: `python/imm_basin_dual_stream/thought.py` 63-79 `write_map` (cursor/basin-dual-stream-combo-1d4d); `python/imm_basin_dual_stream/model.py` 101-109 `forward` (cursor/basin-dual-stream-combo-1d4d); `python/imm_basin_dual_stream/model.py` 120-130 `rollout` (cursor/basin-dual-stream-combo-1d4d); `python/imm_basin_dual_stream/model.py` 132-183 `train_emission` (cursor/basin-dual-stream-combo-1d4d); `python/imm_basin_dual_stream/campaign.py` 324-645 `run_seed` (cursor/basin-dual-stream-combo-1d4d).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/67. branch `cursor/basin-dual-stream-combo-1d4d`. store `docs/basin-dual-stream-combo-verdict.md`, `docs/basin-dual-stream-combo-numbers.json`, `docs/basin-dual-stream-combo-preregister.md`.
+
+#### Slot-delta skip on a cabinet-stripped residual
+
+**SURVIVE**.
+
+A map that adds only a slot-plane delta to the current point, reading an unsnapped (h, S) and no law bit, reaches slot-law soft mass 0.653 on held cabinets and 0.780 at step 2. The gap against the same map without the thought is 0.389. The bar was 0.15, and 0.10 on at least four seeds. All five gaps clear, from 0.372 to 0.411. The gap against the mixture is 0.440. The gap against the width-64 re-emit is 0.358. The re-emit stays at 0.236 all-law on held cabinets and 0.611 on train cabinets. Hypernym stays near 0.0002. Stay at step 2 is 0.556 against the reader at 0.887. Single-frame k is 0.200. `hard_fails` is empty. This is not a public beat and not a general model.
+
+Key numbers: slot_primary=0.653, basin_primary=0.264, r64_slot=0.295, gap_basin=0.389, gap_r64=0.358, slot_step2=0.780, r64_all=0.236, dual_step2=0.933, slot_hard_gated=0.5875, query_k=0.200, rho=38.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| slot_delta | SURVIVE | slot-law primary 0.653; five seed gaps 0.372 to 0.411 |
+| r64_reemit | FAIL | held all-law 0.236; train all-law 0.611 |
+| hard_law_rebuild | PASS | upper bound, not eligible |
+
+Code: `python/imm_residual_slot_delta/lattice.py` 135-148 `cabinet_residual` (cursor/residual-slot-delta-emission-cf36); `python/imm_residual_slot_delta/model.py` 165-183 `predict_slot` (cursor/residual-slot-delta-emission-cf36); `python/imm_residual_slot_delta/model.py` 204-257 `train_slot` (cursor/residual-slot-delta-emission-cf36); `python/imm_residual_slot_delta/model.py` 258-307 `train_full` (cursor/residual-slot-delta-emission-cf36); `python/imm_residual_slot_delta/campaign.py` 408-782 `run_seed` (cursor/residual-slot-delta-emission-cf36).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/68. branch `cursor/residual-slot-delta-emission-cf36`. store `docs/residual-slot-delta-emission-verdict.md`, `docs/residual-slot-delta-emission-numbers.json`, `docs/residual-slot-delta-emission-preregister.md`.
+
+#### Orthogonal subspace encoder bridge, stage 1
+
+**FAIL**.
+
+On generated 18-token clauses, a disjoint μ/σ encoder plus an unsnapped (h, S) and a cabinet-skip slot delta reaches held soft mass 0.182 and role accuracy 0.315. The bars were 0.60 at step 2 and 0.85 role accuracy. Two of five seeds leave the floor. Three do not. The thought gap is 0.060 against a bar of 0.25. Scramble returns the role read to 0.064. The step-0 law is 0.204. The i.i.d. primary is 0.129. The adjective spike births at 0.367. `hard_fails` is empty. This is not a public beat and not a general model.
+
+Key numbers: orthogonal_primary=0.1815, step2=0.1907, role_acc=0.3148, intra=0.8778, inter=0.4288, noun_swap=0.9765, no_thought=0.1216, unfactored=0.0625, transformer=0.0625, hard_rail=0.3158, scramble_role=0.0645, step0_law=0.2045, iid=0.1288, birth=0.9625, spike=0.3667, blind_role=0.7463.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| orthogonal | FAIL | role 0.315; step 2 0.191; margin on 2/5 seeds |
+| unfactored | FAIL | role and soft mass at 1/16 |
+| static | PASS | floor; role 0.061 |
+| transformer | FAIL | matched peer stays at 0.0625 on seen and held |
+| hard_rail | PASS | scaffold tracks the decode, 0.316; not eligible |
+
+Code: `python/imm_encoder_bridge_stage1/world.py` 113-133 `render` (cursor/encoder-bridge-stage1-786f); `python/imm_encoder_bridge_stage1/model.py` 204-232 `train_factored` (cursor/encoder-bridge-stage1-786f); `python/imm_encoder_bridge_stage1/model.py` 388-419 `rollout_factored` (cursor/encoder-bridge-stage1-786f); `python/imm_encoder_bridge_stage1/thought.py` 59-67 `write_map` (cursor/encoder-bridge-stage1-786f); `python/imm_encoder_bridge_stage1/campaign.py` 568-659 `judge` (cursor/encoder-bridge-stage1-786f).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/69. branch `cursor/encoder-bridge-stage1-786f`. store `docs/encoder-bridge-stage1-verdict.md`, `docs/encoder-bridge-stage1-numbers.json`, `docs/encoder-bridge-stage1-preregister.md`.
+
+#### Orthogonal subspace encoder bridge, stage 1b
+
+**FAIL**. Verify: VERIFIED.
+
+On the same 18-token world, token and position init 0.2, tied row lengths, and content penalties lift the escape rate to 9/10 and the calibrated primary to 0.480. The role bar was 0.85 and the pool is 0.636. Step 2 is 0.542 against 0.60, with both rollout margins on 7 of 10 seeds. Role-from-μ is 0.431. Inter-noun cosine is 0.076. The different-adjective spike agrees at 0.875, and the honest far-birth rate is 0.013. Scramble, step-0, and i.i.d. stay inside their bands. `hard_fails` is empty. This is not a public beat and not a general model.
+
+Key numbers: escape=9/10, orthogonal_primary=0.4801, step2=0.5421, role_acc=0.6361, role_from_mu=0.4313, noun_from_sigma=0.2234, inter=0.0764, thought_gap=0.2743, unfactored_gap=0.3552, spike=0.875, birth=0.0125, legacy_spike=0.0375, legacy_birth=1.0, transformer_held=0.4455, transformer_train=0.9690, scramble_role=0.0630, step0_law=0.1794, iid=0.2221.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| orthogonal | FAIL | role 0.636; step 2 0.542; escape 9/10; role-from-μ 0.431 |
+| unfactored | FAIL | role 0.128; 1/10 above 0.30 |
+| static | PASS | floor; role 0.062 |
+| hard_rail | PASS | scaffold tracks the decode, 0.636; not eligible |
+
+Code: `python/imm_encoder_bridge_stage1b/world.py` 113-133 `render` (cursor/encoder-bridge-stage1b-dbfb); `python/imm_encoder_bridge_stage1b/model.py` 265-284 `_label_r2` (cursor/encoder-bridge-stage1b-dbfb); `python/imm_encoder_bridge_stage1b/model.py` 313-348 `train_factored` (cursor/encoder-bridge-stage1b-dbfb); `python/imm_encoder_bridge_stage1b/model.py` 548-584 `rollout_factored` (cursor/encoder-bridge-stage1b-dbfb); `python/imm_encoder_bridge_stage1b/score.py` 39-57 `law_softmax` (cursor/encoder-bridge-stage1b-dbfb); `python/imm_encoder_bridge_stage1b/campaign.py` 674-793 `judge` (cursor/encoder-bridge-stage1b-dbfb).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/70. branch `cursor/encoder-bridge-stage1b-dbfb`. store `docs/encoder-bridge-stage1b-verdict.md`, `docs/encoder-bridge-stage1b-numbers.json`, `docs/encoder-bridge-stage1b-preregister.md`, `docs/encoder-bridge-stage1b-independent-verify.md`.
+
+
+#### Orthogonal subspace encoder bridge, stage 1c
+
+**FAIL**. Verify: VERIFIED.
+
+On the same 18-token world, a 48-epoch ring-aligned freeze plus a 16-epoch slot-delta stack misses the stage-1b bars. Adv escapes on 9/10 with role 0.460 and step 2 0.394. Role-from-μ is 0.394. Pos keeps role-from-μ at 0.164 and escapes on 3/10. Inv escapes on 4/10. Radius birth is 1.0; the energy spike filter was vacuous. Scramble, step-0, and i.i.d. stay inside their bands. `hard_fails` is empty. This is not a public beat and not a general model. The joint Orthogonal numbers from PR #70 are referenced and were not re-scored.
+
+Key numbers: adv_primary=0.3643, adv_step2=0.3943, adv_role=0.4597, adv_role_from_mu=0.3938, pos_role=0.2091, inv_role=0.2488, unfactored=0.2815, no_thought=0.1264, thought_gap=0.2379, unfactored_gap=0.0828, spike=0.8667, birth=1.0, joint_ref_primary=0.4801, scramble_role=0.0605, step0_law=0.1754, iid=0.1860.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 1c-Adv | FAIL | role 0.460; step 2 0.394; escape 9/10; role-from-μ 0.394 |
+| 1c-Pos | FAIL | role 0.209; escape 3/10; Gate C VOID |
+| 1c-Inv | FAIL | role 0.249; escape 4/10 |
+| staged unfactored | FAIL | role 0.350; primary 0.282 |
+| hard_rail | PASS | scaffold tracks Adv decode, 0.460; not eligible |
+
+Code: `python/imm_encoder_bridge_stage1c/world.py` 113-133 `render` (cursor/encoder-bridge-stage1c-e122); `python/imm_encoder_bridge_stage1c/model.py` 411-450 `train_bridge_phase1` (cursor/encoder-bridge-stage1c-e122); `python/imm_encoder_bridge_stage1c/model.py` 475-520 `train_bridge_phase2` (cursor/encoder-bridge-stage1c-e122); `python/imm_encoder_bridge_stage1c/score.py` 164-182 `intra_noun_radius` (cursor/encoder-bridge-stage1c-e122); `python/imm_encoder_bridge_stage1c/campaign.py` 763-850 `judge` (cursor/encoder-bridge-stage1c-e122).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/72. branch `cursor/encoder-bridge-stage1c-e122`. store `docs/encoder-bridge-stage1c-verdict.md`, `docs/encoder-bridge-stage1c-numbers.json`, `docs/encoder-bridge-stage1c-preregister.md`, `docs/encoder-bridge-stage1c-independent-verify.md`.
+
+
+#### Orthogonal subspace encoder bridge, stage 1d
+
+**FAIL**. Verify: VERIFIED.
+
+On the same 18-token world, joint 48-epoch σ-ring training with SplitTrunk and PosFree misses the stage-1b bars. PosFree wins on primary 0.722 with role 0.964 and step 2 0.833. Role-from-μ falls to chance. Unfactored under the same budget reaches role 0.781, so the unfactored soft margin misses. Far birth under clipped tau_dist is 0.856; energy spike 0.121; subjectless train negatives birth at 1.0 on PosFree. SplitTrunk keeps inter at 0.033 and clears scramble. `hard_fails` is empty. Branched from PR #70, not PR #72. This is not a public beat and not a general model.
+
+Key numbers: pos_primary=0.7216, pos_step2=0.8328, pos_role=0.9643, pos_role_from_mu=0.0625, pos_inter=0.7111, split_primary=0.7086, split_step2=0.8164, split_role=0.9284, split_inter=0.0327, unfactored=0.5746, no_thought=0.2203, thought_gap=0.5013, unfactored_gap=0.1470, spike=0.1208, birth=0.8562, subjectless_train=1.0, joint_ref_primary=0.4801, scramble_role=0.0625, step0_law=0.1655, iid=0.2515.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 1d-PosFree | FAIL | role 0.964; step 2 0.833; escape 10/10; inter 0.711; unfactored gap 0.147 |
+| 1d-SplitTrunk | FAIL | role 0.928; step 2 0.816; inter 0.033; role margin 6/10; unfactored gap 0.134 |
+| unfactored | FAIL | role 0.781; primary 0.575 under same 48-ep budget |
+| no_thought | FAIL | role 0.763; primary 0.220 |
+| hard_rail | PASS | scaffold tracks PosFree decode, 0.964; not eligible |
+
+Code: `python/imm_encoder_bridge_stage1d/world.py` 113-133 `render` (cursor/encoder-bridge-stage1d-6dd6); `python/imm_encoder_bridge_stage1d/model.py` 135-171 `SplitTrunkEncoder` (cursor/encoder-bridge-stage1d-6dd6); `python/imm_encoder_bridge_stage1d/model.py` 420-456 `train_factored` (cursor/encoder-bridge-stage1d-6dd6); `python/imm_encoder_bridge_stage1d/score.py` 188-191 `clip_tau_dist` (cursor/encoder-bridge-stage1d-6dd6); `python/imm_encoder_bridge_stage1d/campaign.py` 820-885 `judge` (cursor/encoder-bridge-stage1d-6dd6).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/73. branch `cursor/encoder-bridge-stage1d-6dd6`. store `docs/encoder-bridge-stage1d-verdict.md`, `docs/encoder-bridge-stage1d-numbers.json`, `docs/encoder-bridge-stage1d-preregister.md`, `docs/encoder-bridge-stage1d-independent-verify.md`.
+
+
+#### Orthogonal subspace encoder bridge, stage 1e-Birth
+
+**PARTIAL**. Verify: none yet.
+
+Winner arm is OutlierComplement. Gate 0 SURVIVE on both eligible arms. SubspaceNull clears non-regression guardrails (role 0.963, step 2 0.836) with Gate C birth 0. OutlierComplement Gate C birth 1.0, spike 0.667, inter 0.998, so guardrails miss. Scramble, step-0, and i.i.d. pass. `hard_fails` is empty. SplitTrunk σ / (h, S) / slot-delta / 48-ep / scorer held fixed from Stage 1d. This is not a public beat and not a general model.
+
+Key numbers: winner=OutlierComplement, subspace_null_role=0.963, subspace_null_step2=0.836, subspace_null_birth=0.0, outlier_birth=1.0, outlier_spike=0.667, outlier_inter=0.998.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 1e-SubspaceNull | PARTIAL | Gate0 SURVIVE; guardrails SURVIVE role 0.963 step2 0.836; GateC birth 0 |
+| 1e-OutlierComplement | PARTIAL | winner; Gate0 SURVIVE; GateC birth 1.0 spike 0.667 inter 0.998 |
+| hard_rail | PASS | scaffold on winner plane; not eligible |
+
+Code: `python/imm_encoder_bridge_stage1e_birth/world.py` 113-132 `render` (cursor/stage1e-birth-geometry); `python/imm_encoder_bridge_stage1e_birth/model.py` 151-187 `SplitTrunkEncoder` (cursor/stage1e-birth-geometry); `python/imm_encoder_bridge_stage1e_birth/model.py` 539-590 `train_factored` (cursor/stage1e-birth-geometry); `python/imm_encoder_bridge_stage1e_birth/score.py` 250-293 `subspace_birth` (cursor/stage1e-birth-geometry); `python/imm_encoder_bridge_stage1e_birth/campaign.py` 794-838 `judge` (cursor/stage1e-birth-geometry).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/76. branch `cursor/stage1e-birth-geometry`. store `docs/encoder-bridge-stage1e-birth-preregister.md`, `docs/encoder-bridge-stage1e-birth-verdict.md`, `docs/encoder-bridge-stage1e-birth-numbers.json`.
+
+
+#### Orthogonal subspace encoder bridge, stage 1e-Capacity
+
+**PARTIAL**. Original: CAPACITY_CLOSES. Verify: none yet.
+
+Unfactored-84k trained alone at 84352 parameters. SplitTrunk and Unfactored-55k stay locked from stage 1d. Mean paired edges favor SplitTrunk (role +0.215, primary +0.162), but the seed-count soft hold misses, so the campaign word is CAPACITY_CLOSES. Traps pass. `hard_fails` is empty. This is not a public beat and not a general model.
+
+Key numbers: unfactored_84k_params=84352, paired_role_mean=0.215, paired_primary_mean=0.162.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Unfactored-84k | PARTIAL | 84352 params; trails SplitTrunk role +0.215 primary +0.162 |
+| SplitTrunk | PASS | locked stage-1d reference; mean paired edges positive |
+| Unfactored-55k | PASS | locked stage-1d ablation; not retrained |
+
+Code: `python/imm_encoder_bridge_stage1e_capacity/model.py` 173-192 `UnfactoredEncoder` (cursor/stage1e-capacity-ablation); `python/imm_encoder_bridge_stage1e_capacity/model.py` 195-198 `assert_capacity_band` (cursor/stage1e-capacity-ablation); `python/imm_encoder_bridge_stage1e_capacity/model.py` 467-529 `train_unfactored` (cursor/stage1e-capacity-ablation); `python/imm_encoder_bridge_stage1e_capacity/campaign.py` 780-899 `judge_capacity` (cursor/stage1e-capacity-ablation); `python/imm_encoder_bridge_stage1e_capacity/campaign.py` 902-903 `judge` (cursor/stage1e-capacity-ablation).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/75. branch `cursor/stage1e-capacity-ablation`. store `docs/encoder-bridge-stage1e-capacity-preregister.md`, `docs/encoder-bridge-stage1e-capacity-verdict.md`, `docs/encoder-bridge-stage1e-capacity-numbers.json`.
+
+
+#### Stage 2-World non-multiset generator and harness
+
+**PASS**. Original: ALL_AUDITS_PASS. Verify: PASS.
+
+Quiet packaging pass for `python/imm_nonmultiset_world/`. No encoder trained. Check 2 FLAG (subject/length naming syntax) closed by decoupling plus a hard purity assert. MOD train exposure is on the default stream. Independent verify PASS after those closes. `ALL_AUDITS_PASS`. This is not a public beat and not a general model.
+
+Key numbers: all_pass=true, check2=PASS, mod_train_exposure=PASS.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| position_syntax_purity | PASS | Check2 FLAG closed; hard purity assert |
+| mod_train_exposure | PASS | MOD on default train stream |
+| all_audits | PASS | ALL_AUDITS_PASS |
+
+Code: `python/imm_nonmultiset_world/world.py` 237-327 `render` (cursor/stage2-nonmultiset-world-3f7b); `python/imm_nonmultiset_world/world.py` 343-383 `oracle_role` (cursor/stage2-nonmultiset-world-3f7b); `python/imm_nonmultiset_world/audits.py` 335-363 `position_syntax_purity_audit` (cursor/stage2-nonmultiset-world-3f7b); `python/imm_nonmultiset_world/audits.py` 392-417 `mod_train_exposure_audit` (cursor/stage2-nonmultiset-world-3f7b); `python/imm_nonmultiset_world/audits.py` 430-466 `run_all_audits` (cursor/stage2-nonmultiset-world-3f7b).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/74. branch `cursor/stage2-nonmultiset-world-3f7b`. store `docs/stage2-nonmultiset-world-spec.md`, `docs/stage2-nonmultiset-world-audit.json`, `docs/stage2-nonmultiset-world-independent-verify.md`.
+
+
+#### Stage 2 birth geometry — Null Sink fixes on PR #74 world
+
+**PARTIAL**. Verify: none yet.
+
+Winner arm is OutlierRepel. Gate 0 SURVIVE 10/10 on both eligible arms. Guardrails miss (winner role 0.795, step 2 0.638). Gate C birth 0 on both; spike/subjectless/expletive/single-token stay 0; OutlierRepel inter 0.131 (Stage 1e OutlierComplement was 0.998). Scramble PARTIAL; step-0 and i.i.d. pass; `hard_fails` empty. Soft talk: do not merge. Local Torch `2.15.0+cu132` CPU, threads=1. This is not a public beat and not a general model.
+
+Key numbers: winner=OutlierRepel, full_null_role=0.786, full_null_step2=0.613, full_null_birth=0.0, outlier_role=0.795, outlier_step2=0.638, outlier_birth=0.0, outlier_spike=0.0, outlier_inter=0.131.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 2-FullNull | PARTIAL | Gate0 SURVIVE; guardrails FAIL role 0.786 step2 0.613 inter 0.448; GateC birth 0 |
+| 2-OutlierRepel | PARTIAL | winner; Gate0 SURVIVE; GateC birth 0 coherence_scatter 160; spike 0 inter 0.131 |
+| hard_rail | PASS | scaffold on winner plane ~0.924; not eligible |
+
+Code: `python/imm_nonmultiset_world/world.py` 237-327 `render` (cursor/stage2-birth-geometry-a9a0); `python/imm_stage2_birth_geometry/model.py` 163-195 `SplitTrunkEncoder` (cursor/stage2-birth-geometry-a9a0); `python/imm_stage2_birth_geometry/model.py` 617-674 `train_factored` (cursor/stage2-birth-geometry-a9a0); `python/imm_stage2_birth_geometry/score.py` 335-397 `subspace_birth` (cursor/stage2-birth-geometry-a9a0); `python/imm_stage2_birth_geometry/campaign.py` 862-909 `judge` (cursor/stage2-birth-geometry-a9a0).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/77. branch `cursor/stage2-birth-geometry-a9a0`. store `docs/stage2-birth-geometry-preregister.md`, `docs/stage2-birth-geometry-verdict.md`, `docs/stage2-birth-geometry-numbers.json`.
+
+
+#### Stage 2 two-view Outlier — positive pull on PR #74 world
+
+**SURVIVE**. Verify: FLAG.
+
+Winner arm is TwoViewOutlier. Gate 0 SURVIVE 10/10. Stage-2 guardrails SURVIVE (Stage 1 role/step2 floors dropped). Gate C SURVIVE with far birth 0.975; spike/subjectless/expletive/single-token 0; train birth 0. Scramble PASS under ≤0.30 (role 0.230). Step-0 and i.i.d. pass; `hard_fails` empty; seed-51 repeat gap 0. Byte-identical OutlierRepel control stays PARTIAL (birth 0, coherence_scatter 160) and matches Stage 2 birth OutlierRepel bit-for-bit. Independent verify FLAG: train/eval are `fixed_distractor`; two-view loss backprops into shared `encoder.emb`. Binding sags on random/adversarial across seeds 51–54 (mean adv MOD 0.54 vs fixed MOD 0.85; seed 51 worst). OutlierRepel seed-51 contrast keeps adv MOD ~0.80. Soft talk: do not merge. Local Torch `2.15.0+cu132` CPU, threads=1. This is not a public beat and not a general model.
+
+Key numbers: winner=TwoViewOutlier, outlier_role=0.795, outlier_step2=0.638, outlier_birth=0.0, outlier_inter=0.131, twoview_role=0.819, twoview_step2=0.652, twoview_birth=0.975, twoview_inter=0.084, twoview_scramble=0.230.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 2-OutlierRepel | PARTIAL | byte-identical control; Gate0 SURVIVE; GateC birth 0 coherence_scatter 160 |
+| 2-TwoViewOutlier | SURVIVE | winner; GateC birth 0.975; scramble PASS ≤0.30; Stage-2 guardrails SURVIVE |
+
+Code: `python/imm_stage2_twoview_outlier/model.py` 452-480 `_synthetic_oov_parts` (cursor/stage2-twoview-outlier-73cb); `python/imm_stage2_twoview_outlier/model.py` 539-598 `_synthetic_oov_twoview_parts` (cursor/stage2-twoview-outlier-73cb); `python/imm_stage2_twoview_outlier/model.py` 758-820 `train_factored` (cursor/stage2-twoview-outlier-73cb); `python/imm_stage2_twoview_outlier/campaign.py` 157-250 `fit_arm` (cursor/stage2-twoview-outlier-73cb); `python/imm_stage2_twoview_outlier/campaign.py` 877-920 `judge` (cursor/stage2-twoview-outlier-73cb).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/78. branch `cursor/stage2-twoview-outlier-73cb`. store `docs/stage2-twoview-outlier-preregister.md`, `docs/stage2-twoview-outlier-verdict.md`, `docs/stage2-twoview-outlier-numbers.json`, `docs/stage2-twoview-outlier-independent-verify.md`.
+
+
+#### Stage 2 PR #74 baselines — capacity-matched Unfactored and Causal TF
+
+**PARTIAL**. Original: REPORT. Verify: none yet.
+
+Capacity-matched Unfactored-85k and Causal TF-85k baselines on the PR #74 world. Both inside the ±2% band around OutlierRepel 85570 (85504 / 85776). Escape 10/10. Unfactored hard-next 0.387 NLL 1.696 IMM primary/step2 0.412/0.462. Causal hard-next 0.487 NLL 2.580 IMM 0.458/0.473 (Causal soft mass is its own 16-way softmax). Locked OutlierRepel ref role/step2 0.795/0.638 not retrained; neither baseline reaches it. `hard_fails` empty; seed-51 repeat gap 0. Soft talk: do not merge. Local Torch `2.15.0+cu132` CPU, threads=1. This is not a public beat and not a general model.
+
+Key numbers: unfactored_hard_next=0.387, unfactored_nll=1.696, unfactored_primary=0.412, unfactored_step2=0.462, causal_hard_next=0.487, causal_nll=2.580, causal_primary=0.458, causal_step2=0.473, outlier_role=0.795, outlier_step2=0.638, unfactored_params=85504, causal_params=85776, outlier_params=85570.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Unfactored-85k | PARTIAL | 85504 params; hard-next 0.387 NLL 1.696 IMM 0.412/0.462; trails OutlierRepel role/step2 |
+| Causal TF-85k | PARTIAL | 85776 params; hard-next 0.487 NLL 2.580 softmax mass 0.458/0.473; trails OutlierRepel ref |
+| 2-OutlierRepel | PASS | locked Stage-2 birth reference role 0.795 step2 0.638; not retrained |
+
+Code: `python/imm_stage2_pr74_baselines/model.py` 150-168 `UnfactoredEncoder` (cursor/stage2-pr74-baselines-cd6c); `python/imm_stage2_pr74_baselines/model.py` 217-249 `CausalTransformer` (cursor/stage2-pr74-baselines-cd6c); `python/imm_stage2_pr74_baselines/model.py` 254-258 `assert_param_band` (cursor/stage2-pr74-baselines-cd6c); `python/imm_stage2_pr74_baselines/model.py` 392-454 `train_unfactored` (cursor/stage2-pr74-baselines-cd6c); `python/imm_stage2_pr74_baselines/campaign.py` 421-457 `judge` (cursor/stage2-pr74-baselines-cd6c).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/79. branch `cursor/stage2-pr74-baselines-cd6c`. store `docs/stage2-pr74-baselines-preregister.md`, `docs/stage2-pr74-baselines-verdict.md`, `docs/stage2-pr74-baselines-numbers.json`.
+
+
+#### Stage 2b TwoView Coupled vs Detached — random_distractor train
+
+**PARTIAL**. Verify: none yet.
+
+Winner arm is `twoview_coupled`. Both eligible arms clear Gate 0, Stage-2 guardrails, and Binding Gate, then miss Gate C (held far birth: Coupled 0.781, Detached 0.606). Coupled clears false-positive spikes; Detached does not (spike 0.192, single-token 0.500). Scramble PARTIAL. Soft talk: do not merge. Pool wall-clock 2815 s on RTX 5070. This is not a public beat and not a general model.
+
+Key numbers: winner=twoview_coupled, coupled_role=0.858, coupled_primary=0.616, coupled_step2=0.698, coupled_hard_next=0.583, coupled_nll=1.330, coupled_birth=0.781, coupled_adv_role_mod=0.801, detached_role=0.778, detached_primary=0.555, detached_step2=0.625, detached_hard_next=0.518, detached_nll=1.495, detached_birth=0.606, detached_spike=0.192, pool_wall_seconds=2815.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 2b-TwoViewCoupled | PARTIAL | winner; Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.781; scramble PARTIAL |
+| 2b-TwoViewDetached | PARTIAL | Gate0/guardrails/Binding SURVIVE; GateC FAIL birth 0.606; spike/single-token FAIL |
+
+Code: `python/imm_stage2b_twoview/model.py` 231-263 `SplitTrunkEncoder` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/model.py` 616-680 `_synthetic_oov_twoview_parts` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/model.py` 846-912 `train_factored` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/campaign.py` 170-238 `fit_arm` (cursor/stage2b-twoview-detached); `python/imm_stage2b_twoview/campaign.py` 1166-1218 `judge` (cursor/stage2b-twoview-detached).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/82. branch `cursor/stage2b-twoview-detached`. store `docs/stage2b-twoview-preregister.md`, `docs/stage2b-twoview-verdict.md`, `docs/stage2b-twoview-numbers.json`, `docs/stage2b-head-to-head.md`.
+
+
+#### Stage 2b baselines — random_distractor Unfactored and Causal TF
+
+**PARTIAL**. Original: REPORT. Verify: none yet.
+
+Capacity-matched Unfactored-85k and Causal TF-85k on the PR #74 world under `random_distractor` train. Both inside the ±2% band around OutlierRepel 85570 (85504 / 85776). Escape 10/10 Unfactored, 9/10 Causal. Unfactored hard-next 0.357 NLL 1.908 IMM primary/step2 0.380/0.418. Causal hard-next 0.453 NLL 3.113 softmax mass 0.431/0.440. Locked OutlierRepel ref role/step2 0.795/0.638 not retrained; neither baseline reaches it. `hard_fails` empty; seed-51 repeat gap 0. Soft talk: do not merge. Pool wall-clock 1226 s on RTX 3060. This is not a public beat and not a general model.
+
+Key numbers: unfactored_hard_next=0.357, unfactored_nll=1.908, unfactored_primary=0.380, unfactored_step2=0.418, unfactored_role=0.554, causal_hard_next=0.453, causal_nll=3.113, causal_primary=0.431, causal_step2=0.440, outlier_role=0.795, outlier_step2=0.638, unfactored_params=85504, causal_params=85776, outlier_params=85570, pool_wall_seconds=1226.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Unfactored-85k | PARTIAL | 85504 params; hard-next 0.357 NLL 1.908 IMM 0.380/0.418; trails OutlierRepel role/step2 |
+| Causal TF-85k | PARTIAL | 85776 params; hard-next 0.453 NLL 3.113 softmax mass 0.431/0.440; trails OutlierRepel ref |
+| 2-OutlierRepel | PASS | locked Stage-2 birth reference role 0.795 step2 0.638; not retrained |
+
+Code: `python/imm_stage2b_baselines/model.py` 205-221 `UnfactoredEncoder` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/model.py` 272-302 `CausalTransformer` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/model.py` 309-311 `assert_param_band` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/model.py` 460-521 `train_unfactored` (cursor/stage2b-baselines-random); `python/imm_stage2b_baselines/campaign.py` 746-780 `judge` (cursor/stage2b-baselines-random).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/81. branch `cursor/stage2b-baselines-random`. store `docs/stage2b-baselines-preregister.md`, `docs/stage2b-baselines-verdict.md`, `docs/stage2b-baselines-numbers.json`, `docs/stage2b-head-to-head.md`.
+
+
+## Repo RESULTS on main
+
+These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.
+
+| File | Verdict | What it actually says |
+|---|---|---|
+| `RESULTS.md` | PARTIAL | Slotform beats a flat codebook on LM at all five scales. There is no significant LM win against a continuous MLP at M, L, wide, or axes3. |
+| `RESULTS_HARD.md` | PARTIAL | Hard sequences support a win versus flat and versus a repeat baseline. They do not support unsupervised diagonal slots or a significant win versus continuous. |
+| `RESULTS_HARD_SHARED.md` | PARTIAL | Shared-slot LM after the causal-mask fix is mixed. The file's own label is SHARED_SLOTS_MIXED_HARD_LM. |
+| `RESULTS_SHARED_SLOTS.md` | PASS | Residual shared-slot recovery works on synthetic additive data. That is the tokenizer fact, not a public-English win. |
+| `RESULTS_STEP2.md` | PASS | Official step-2 verification passed. |
+| `RESULTS_STEP3.md` | PASS | Idea-language e = mu + sigma as LM input passed its step gate. |
+| `RESULTS_STEP4.md` | PASS | Horizontal LM in idea language passed its step gate. |
+| `RESULTS_STEP5.md` | PASS | Decode from idea language back to token embeddings passed its step gate. |
+| `RESULTS_POSITIONS.md` | PASS | With known ideas, shared residual drawers prefer the true slot near 1.0. The radial hand is weak, near 0.2. |
+| `RESULTS_IDEAS.md` | PARTIAL | Unsupervised idea discovery on messy worlds is progress, not a closed gate. Label IDEA_DISCOVERY_MESSY_PROGRESS. |
+| `RESULTS_IDEAS_PEEL.md` | PASS | Peel clustering passed its own gate. |
+| `RESULTS_ENCODE_ORDER.md` | PASS | Encode-order fixes the noisy idea-assignment samples. Label ENCODE_ORDER_FIXES_SAMPLES. |
+| `RESULTS_TRANSFER.md` | PASS | Leave-one-idea-out sigma transfer matches in-sample on these synthetic worlds. Real embeddings and noisy idea ids were not in this measurement. |
+| `RESULTS_AMEND_SUITE.md` | PARTIAL | The suite verified factorized readout. theory-status.md later marks known-t4 as a tautology and gorilla-emit overlap as a soft fail, so the suite is not a clean pass. |
+| `RESULTS_CONTROLLED_LOOP3.md` | VOID | PATTERN_TEACH_INVENT_PASS was retracted. Off-ring holdout invent is 0. The head recovers in-distribution ring structure. |
+| `RESULTS_CONTROLLED_LOOP4.md` | FAIL | Idea-noise invent and flow-noise both fail. |
+| `RESULTS_CONTROLLED_LOOP5.md` | FAIL | Two-mode noise and mode-holdout noise both fail. |
+| `RESULTS_CONTROLLED_LOOPS6_9.md` | PASS | Forced flip, low flip, and the curriculum audit verified inside their adversarial policy. |
+| `RESULTS_CONTROLLED_LOOP10.md` | PARTIAL | Incomplete demos are partial. The sparse-demo slice verified. |
+| `RESULTS_CONTROLLED_LOOP11.md` | PASS | Uncertainty abstain passed. |
+| `RESULTS_CONTROLLED_LOOP12.md` | PASS | Toy English round-trip, graded confidence, and ICL passed on that toy. |
+| `RESULTS_CONTROLLED_LOOP13.md` | PARTIAL | ICL reuses GeometryTokenizer states and the meta objective fails. |
+| `RESULTS_CONTROLLED_LOOP14.md` | PASS | Closed-form map-from-support ICL passed and verified. |
+| `RESULTS_DECODER_LAYERS_SUITE.md` | VERIFIED | The decoder-layer combo matches the controlled standards and verified. |
+| `RESULTS_DECODE_DISTANCE.md` | PASS | Distance decode from idea embedding to (c, p) to token passed. |
+| `RESULTS_EMB_IDEA_EMB_LOOPS.md` | PASS | The three emb-idea-emb loops report spawn, invent-translate, and bridge on their synthetic gates. |
+| `RESULTS_EMIT_GAP_FIX.md` | PARTIAL | More epochs and isotropic noise leave the emit gap near 0.25. Mix of gold and y-hat closes it to 0.006 on this setup. Later free-emit gates still fail. |
+| `RESULTS_ENCODER_GEOMETRY.md` | PASS | Encoder geometry hunt passed its gate. |
+| `RESULTS_FAIR_TF_BENCHMARK.md` | VERIFIED | Matched-capacity Transformer benchmark verified. This is the continuity protocol, not a beat. |
+| `RESULTS_FILL_HOLES_REFRAME_RERUN.md` | PARTIAL | Reframe rerun verified and the result is partial. |
+| `RESULTS_FILL_HOLES_SEMANTICS_EMIT.md` | PARTIAL | Semantics plus constrained emit verified as a partial fill. |
+| `RESULTS_GENERALIZATION_OPTIONS_SUITE.md` | FAIL | The options suite stopped with no best arm. |
+| `RESULTS_GENERAL_MODEL_PUSH.md` | VERIFIED | The four-gap push verified its claim labels. It did not produce a general model. |
+| `RESULTS_GEOMETRY_MATCH.md` | FAIL | Geometry-match battery is weak. Label GEOM_MATCH_WEAK. |
+| `RESULTS_GEOMETRY_TOKENIZER_SCALE.md` | PARTIAL | Scale loops break when the map is included. Fixed packing later reaches a 400k-word pass. The break is part of the result. |
+| `RESULTS_GLOVE_TRAJECTORY.md` | FAIL | Corrected verdict is TRAJECTORY_MOSTLY_MUSH. GloVe sentence trajectories are not idea motion. |
+| `RESULTS_IDEA_GATED_SOFTMAX.md` | PASS | Idea-gated token softmax passed its local rerun. |
+| `RESULTS_IDEA_G_JOINT.md` | PARTIAL | Joint g plus attention wins on seen data. The label is G_JOINT_SEEN_WIN, which is not an unseen pass. |
+| `RESULTS_IDEA_PIPELINE.md` | FAIL | Seen-versus-unseen idea pipeline leaves the encoder weak. |
+| `RESULTS_MAP_ABLATION.md` | PARTIAL | The map helps deterministic nearest neighbor. Time augmentation adds nothing. |
+| `RESULTS_MOTION_EMIT_TRAIN.md` | PASS | Geometric motion-to-emit training passed its own verified gate. Later store gates still refuse free and soft emit. |
+| `RESULTS_NEVERSEEN_REMEDIES.md` | PASS | Never-seen remedies passed after the audit fixes, on that protocol. |
+| `RESULTS_NEVER_SEEN.md` | PARTIAL | Post-fix never-seen answers are mixed. |
+| `RESULTS_NPLUS1_LOOP4.md` | FAIL | Invent is not teachable at this grain. |
+| `RESULTS_NPLUS1_LOOP5.md` | PARTIAL | Transition holdout has a little room and the model takes almost none of it. The unused-address proposal is null. |
+| `RESULTS_NPLUS1_LOOP6.md` | FAIL | Leak-hardened transition invent shows no gain. |
+| `RESULTS_NPLUS1_LOOPS.md` | PARTIAL | Address next-step is weak, several loops show no gain, and a drawer check is ok. Not a single pass. |
+| `RESULTS_OPEN_ENGLISH_WALKS.md` | PARTIAL | The walks protocol verified. The +0.017 all-held bump was later voided as a harness leak. |
+| `RESULTS_PHASE0_REAL_ABLATION.md` | FAIL | First failure is S0 transition geometry on natural-language next-token. Embedding 1-NN is the wrong data assumption. |
+| `RESULTS_PHASE1.md` | PARTIAL | Phase-1 task runs. Ideas do not beat a tied baseline, and raw embeddings win the probe. |
+| `RESULTS_PHASE2.md` | FAIL | No idea invent on the phase-2 acquire/define setup. Ideas compete and do not invent. |
+| `RESULTS_PHASE_DYNAMICS.md` | FAIL | Dynamics g does not invent on the wiki setup. |
+| `RESULTS_PHASE_PHI_EMB_HARDER.md` | PARTIAL | A harder raw-embedding probe shows a signal, not a closed invent gate. |
+| `RESULTS_PHASE_PHI_S0.md` | PARTIAL | Frozen GloVe plus context shows a signal at phi S0, not a closed invent gate. |
+| `RESULTS_PMI_CABINET_ASSIGN.md` | PASS | PMI and co-occurrence cabinet assignment passed and verified on its gate. |
+| `RESULTS_PUBLIC_FEWSHOT_CLASSIFY.md` | VERIFIED | Public few-shot classification bridge verified. It is a protocol check, not a benchmark win. |
+| `RESULTS_SEMANTICS_PATH_AB.md` | PASS | Path A passed and path B helps. Verified on that semantics split. |
+| `RESULTS_SLOT_ROTATION.md` | FAIL | Content-free slot rotation failed and was not verified. |
+| `RESULTS_SUBCABINET_VS_BASIN.md` | PARTIAL | Product sub-cabinets fail the free-path margin. Basin training clears it on the frozen single-block lattice. Composition was not scored. Branch `cursor/subcabinet-vs-basin-encoder-e8e5`, not on main when this row was written. |
+| `RESULTS_BASIN_DUAL_STREAM.md` | FAIL | Basin training plus an unsnapped (h, S) leaves held soft mass near the mixture (0.246 against 0.212). The closed-form reader stays at 0.933. Branch `cursor/basin-dual-stream-combo-1d4d`, not on main when this row was written. |
+| `RESULTS_RESIDUAL_SLOT_DELTA.md` | SURVIVE | A slot-plane skip clears the pre-registered soft-mass margins on the four slot laws (0.653 against 0.264, 0.2125, and 0.295). The width-64 re-emit stays at 0.236 on held cabinets. Branch `cursor/residual-slot-delta-emission-cf36`, not on main when this row was written. |
+| `RESULTS_ENCODER_BRIDGE_STAGE1.md` | FAIL | Disjoint μ/σ heads plus an unsnapped slot delta miss the held-noun role bar (0.315) and the step-2 bar (0.191). Scramble, step-0, and i.i.d. stay inside their bands. Branch `cursor/encoder-bridge-stage1-786f`, not on main when this row was written. |
+| `RESULTS_ENCODER_BRIDGE_STAGE1B.md` | FAIL | Init 0.2 and tied row lengths raise the escape rate to 9/10. Role accuracy is 0.636, step 2 is 0.542, and role-from-μ is 0.431. The honest spike agrees at 0.875. Branch `cursor/encoder-bridge-stage1b-dbfb`, not on main when this row was written. |
+| `RESULTS_ENCODER_BRIDGE_STAGE1C.md` | FAIL | Staging plus three leak kills miss the stage-1b bars. Adv role 0.460, step 2 0.394, role-from-μ 0.394. Branch `cursor/encoder-bridge-stage1c-e122`, not on main when this row was written. |
+| `RESULTS_ENCODER_BRIDGE_STAGE1D.md` | FAIL | Joint 48-ep σ-ring SplitTrunk/PosFree miss the stage-1b bars. PosFree role 0.964, step 2 0.833, inter 0.711; unfactored gap 0.147. Branch `cursor/encoder-bridge-stage1d-6dd6`, not on main when this row was written. |
+| `RESULTS_SLOT_SPINE.md` | PARTIAL | Rebuild makes the next address a legal idea. It does not name a new cabinet and it does not move the published English-walk numbers. |
+| `RESULTS_STACK_NEVERSEEN.md` | PARTIAL | Never-seen plus spawn on the step-1-to-5 stack is mixed. |
+| `RESULTS_TIME_SPACE.md` | VERIFIED | Public-bridge time and space profile. The speed mystery in an earlier number was killed. Quality claims stay with the fair benchmark. |
+| `public/data/experiment_ood_results.json` | PARTIAL | Unsupervised slotform matches held-out cluster above chance and does not match held-out slot above chance. |
+
+## Catalogs that are not extra experiments
+
+- `docs/scaffold-rails-compendium.md` maps the load-bearing rails. It is cited from the rails-sticks row.
+- `docs/theory-status.md` is an older rollup, written after pooled birth. Where it disagrees with a later verdict, the later verdict wins.
+- `docs/motion-and-emit-math.md` and `docs/motion-and-emit-math.html` are the handbook. They should be regenerated from this ledger, not the other way around.
+- `docs/modular-imm-directory.md` is the package smoke, included above.
+
+## How a number should be read
+
+Query-only open-k is FAIL. Open naming without an invent-time bind is FAIL. Free and soft emit are FAIL. Fair public continuity is VERIFIED and is not a beat. Ridge and normalized RLS on the half-ICL fold SURVIVE as least squares, and the IMM credit for that fold is VOID.
