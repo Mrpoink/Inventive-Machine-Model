@@ -59,6 +59,7 @@ from imm_stage2b_twoview.campaign import (
     score_latent,
     world_identity,
 )
+from imm_stage2b_twoview.pool_jobs import score_seed_job
 from imm_stage2b_twoview.model import (
     BASIN_TAU,
     device_report,
@@ -497,22 +498,6 @@ def assemble() -> None:
     print(json.dumps(verdict, indent=2))
 
 
-def _pool_worker(job: tuple[int, bool]) -> dict:
-    """Spawn worker: pin threads + CUDA_VISIBLE_DEVICES=0, then score one seed."""
-    seed, repeat = job
-    os.environ["CUDA_VISIBLE_DEVICES"] = "0"
-    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
-    os.environ["OMP_NUM_THREADS"] = "1"
-    os.environ["MKL_NUM_THREADS"] = "1"
-    os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    torch.set_num_threads(1)
-    set_device("cuda:0")
-    if not torch.cuda.is_available() or get_device().type != "cuda":
-        raise RuntimeError(f"worker seed={seed} not on CUDA")
-    _write_seed(int(seed), bool(repeat))
-    return {"seed": int(seed), "repeat": bool(repeat), "compute": device_report()}
-
-
 def run_pool() -> None:
     """Multi-seed GPU pool after plumbing. Spawn, max_workers from gates."""
     gates = require_preregistered()
@@ -532,7 +517,7 @@ def run_pool() -> None:
     started = time.time()
     results = []
     with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
-        futures = {pool.submit(_pool_worker, job): job for job in pending}
+        futures = {pool.submit(score_seed_job, job): job for job in pending}
         for fut in as_completed(futures):
             job = futures[fut]
             result = fut.result()
