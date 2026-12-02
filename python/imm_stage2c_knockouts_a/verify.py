@@ -1,4 +1,4 @@
-"""Re-check a saved Stage-2 two-view Outlier scorecard. This is the in-package audit.
+"""Re-check a saved Stage-2c knockouts scorecard. This is the in-package audit.
 
 It does not retrain unless `--rerun` is passed, and then it retrains the blind
 seed only. The later independent verify is a different model.
@@ -20,7 +20,7 @@ from imm_stage2c_knockouts_a.campaign import (
     world_identity,
 )
 
-OUT = PUBLIC_PATH.with_name("verify_stage2b_twoview.json")
+OUT = PUBLIC_PATH.with_name("verify_stage2c_knockouts_a.json")
 
 
 def main() -> None:
