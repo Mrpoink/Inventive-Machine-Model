@@ -1,0 +1,885 @@
+"""Stage-2 birth encoders: SplitTrunk on the PR #74 non-multiset world.
+
+Keeps Stage 1e SplitTrunk σ trunk, (h, S) stream, slot-delta, 48-epoch joint
+σ-ring commitment (τ ≈ 0.0975), 0.2 init, tied unit-norm embeddings, and the
+calibrated PR #68 scorer path. Mean-pool ignores PAD. Position table width is
+MAX_LEN=22. Eligible arms add Null Sink μ_∅, full non-entity→null commitment,
+isometry on W_μ, and (for OutlierRepel) synthetic OOV complement + InfoNCE +
+uniformity. Nothing is snapped. No apply_law / rebuild / snap on train/rollout.
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+
+import numpy as np
+import torch
+from torch import nn
+
+from imm_nonmultiset_world.world import (
+    ADJ0,
+    D_MODEL,
+    D_MU,
+    D_SIGMA,
+    MAX_LEN,
+    N_ADJ,
+    N_CLAUSES,
+    N_SLOTS,
+    N_TRAIN_NOUNS,
+    PAD,
+    TRAIN_TEMPLATES,
+    VOCAB,
+    held_token_ids,
+    noun_id,
+    pad_batch,
+    render_expletive,
+    render_subjectless_train,
+)
+from imm_stage2_birth_geometry.thought import empty_map, thought_features, write_map
+
+torch.set_num_threads(1)
+
+FF = 160
+N_HEAD = 4
+NOISE_STD = 0.05
+INFO_TEMP = 0.2
+COMMIT = 0.25
+EMB_STD = 0.2
+OTHER_STD = 0.02
+BASIN_TAU = float(0.5 * np.sin(np.pi / float(N_SLOTS)))
+N_NULL = 1
+N_SEEN_NULL = N_TRAIN_NOUNS + N_NULL
+
+
+def cabinets_with_null(seed: int) -> np.ndarray:
+    """24 train cabinets plus one Null Sink μ_∅. Leaves 23 orthogonal dims empty."""
+    rng = np.random.default_rng(int(seed))
+    draw = rng.normal(size=(D_MU, N_SEEN_NULL))
+    q, _ = np.linalg.qr(draw)
+    return np.ascontiguousarray(q[:, :N_SEEN_NULL].T, dtype=np.float64)
+
+
+def null_sink_row(mu_bank: np.ndarray | torch.Tensor) -> np.ndarray | torch.Tensor:
+    return mu_bank[-1]
+
+
+def _init_matrix(param: torch.Tensor, std: float) -> None:
+    if param.dim() >= 2:
+        nn.init.normal_(param, mean=0.0, std=std)
+    else:
+        nn.init.zeros_(param)
+
+
+def _init_named(module: nn.Module) -> None:
+    for name, param in module.named_parameters():
+        if ".emb." in name or name.startswith("emb.") or ".pos." in name or name.startswith("pos."):
+            _init_matrix(param, EMB_STD)
+        else:
+            _init_matrix(param, OTHER_STD)
+
+
+def _project(weight: torch.Tensor, radius: float, skip: list[int]) -> None:
+    with torch.no_grad():
+        norms = weight.norm(dim=1, keepdim=True).clamp_min(1e-8)
+        scaled = weight / norms * float(radius)
+        if not skip:
+            weight.copy_(scaled)
+            return
+        mask = torch.ones(weight.shape[0], dtype=torch.bool, device=weight.device)
+        mask[torch.tensor(skip, device=weight.device)] = False
+        weight[mask] = scaled[mask]
+
+
+def bind_row_norm(module: nn.Module) -> float:
+    radius = float(module.emb.weight.detach().norm(dim=1).mean())
+    _project(module.emb.weight, radius, [])
+    _project(module.pos.weight, radius, [])
+    module.row_radius = radius
+    return radius
+
+
+def restore_row_norm(module: nn.Module) -> None:
+    radius = float(module.row_radius)
+    if module.emb.weight.requires_grad:
+        _project(module.emb.weight, radius, held_token_ids())
+    if module.pos.weight.requires_grad:
+        _project(module.pos.weight, radius, [])
+
+
+def _heads(tensor: torch.Tensor) -> torch.Tensor:
+    batch, length, _ = tensor.shape
+    head = D_MODEL // N_HEAD
+    return tensor.view(batch, length, N_HEAD, head).transpose(1, 2)
+
+
+def _merge(tensor: torch.Tensor) -> torch.Tensor:
+    batch, _, length, head = tensor.shape
+    return tensor.transpose(1, 2).contiguous().view(batch, length, N_HEAD * head)
+
+
+def _mean_pool(hidden: torch.Tensor, pad_mask: torch.Tensor | None) -> torch.Tensor:
+    """Mean-pool over sequence. PAD positions (pad_mask True) are ignored."""
+    if pad_mask is None:
+        return hidden.mean(dim=1)
+    valid = (~pad_mask).to(dtype=hidden.dtype).unsqueeze(-1)
+    summed = (hidden * valid).sum(dim=1)
+    denom = valid.sum(dim=1).clamp_min(1.0)
+    return summed / denom
+
+
+class Trunk(nn.Module):
+    """One transformer block. Mean-pooled with PAD ignored. No shared sibling weights."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.wq = nn.Linear(D_MODEL, D_MODEL, bias=False)
+        self.wk = nn.Linear(D_MODEL, D_MODEL, bias=False)
+        self.wv = nn.Linear(D_MODEL, D_MODEL, bias=False)
+        self.wo = nn.Linear(D_MODEL, D_MODEL, bias=False)
+        self.ff1 = nn.Linear(D_MODEL, FF, bias=False)
+        self.ff2 = nn.Linear(FF, D_MODEL, bias=False)
+
+    def forward(self, hidden: torch.Tensor, pad_mask: torch.Tensor | None = None) -> torch.Tensor:
+        query = _heads(self.wq(hidden))
+        key = _heads(self.wk(hidden))
+        value = _heads(self.wv(hidden))
+        scale = (D_MODEL // N_HEAD) ** 0.5
+        logits = query @ key.transpose(-1, -2) / scale
+        if pad_mask is not None:
+            logits = logits.masked_fill(pad_mask[:, None, None, :], -1e9)
+        weights = torch.softmax(logits, dim=-1)
+        if pad_mask is not None:
+            weights = weights.masked_fill(pad_mask[:, None, None, :], 0.0)
+        mixed = self.wo(_merge(weights @ value))
+        hidden = hidden + mixed
+        hidden = hidden + self.ff2(torch.nn.functional.gelu(self.ff1(hidden)))
+        return _mean_pool(hidden, pad_mask)
+
+
+class SplitTrunkEncoder(nn.Module):
+    """Disjoint μ and σ trunks. Zero shared trunk weights. pos emb width MAX_LEN."""
+
+    def __init__(self, pos_free: bool) -> None:
+        super().__init__()
+        self.pos_free = bool(pos_free)
+        self.emb = nn.Embedding(VOCAB, D_MODEL, padding_idx=PAD)
+        self.pos = nn.Embedding(MAX_LEN, D_MODEL)
+        self.mu_trunk = Trunk()
+        self.sigma_trunk = Trunk()
+        self.w_mu = nn.Linear(D_MODEL, D_MU, bias=False)
+        self.w_sigma = nn.Linear(D_MODEL, D_SIGMA, bias=False)
+        _init_named(self)
+        bind_row_norm(self)
+        assert_disjoint_trunks(self)
+
+    def forward(self, tokens: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Returns unit μ, σ, and the pre-norm μ vector (for residual energy)."""
+        pad_mask = tokens.eq(PAD)
+        positions = torch.arange(tokens.shape[1], device=tokens.device).clamp(max=MAX_LEN - 1)
+        emb = self.emb(tokens)
+        pos = self.pos(positions)
+        if self.pos_free:
+            mu_in = emb
+        else:
+            mu_in = emb + pos
+        sigma_in = emb + pos
+        mu_lat = self.mu_trunk(mu_in, pad_mask)
+        sigma_lat = self.sigma_trunk(sigma_in, pad_mask)
+        mu_raw = self.w_mu(mu_lat)
+        mu = mu_raw / mu_raw.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+        sigma = self.w_sigma(sigma_lat)
+        return mu, sigma, mu_raw
+
+
+class UnfactoredEncoder(nn.Module):
+    """Same block as a single trunk. One ambient map, no unit constraint."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.emb = nn.Embedding(VOCAB, D_MODEL, padding_idx=PAD)
+        self.pos = nn.Embedding(MAX_LEN, D_MODEL)
+        self.trunk = Trunk()
+        self.proj = nn.Linear(D_MODEL, D_MODEL, bias=False)
+        _init_named(self)
+        bind_row_norm(self)
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        pad_mask = tokens.eq(PAD)
+        positions = torch.arange(tokens.shape[1], device=tokens.device).clamp(max=MAX_LEN - 1)
+        hidden = self.emb(tokens) + self.pos(positions)
+        return self.proj(self.trunk(hidden, pad_mask))
+
+
+class SlotDelta(nn.Module):
+    def __init__(self, in_dim: int, out_dim: int) -> None:
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, D_MODEL),
+            nn.GELU(),
+            nn.Linear(D_MODEL, out_dim),
+        )
+        for param in self.parameters():
+            _init_matrix(param, OTHER_STD)
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        return self.net(features)
+
+
+def assert_disjoint_trunks(encoder: SplitTrunkEncoder) -> None:
+    mu_ids = {id(param) for name, param in encoder.named_parameters() if "mu_trunk" in name or name == "w_mu.weight"}
+    sigma_ids = {
+        id(param) for name, param in encoder.named_parameters() if "sigma_trunk" in name or name == "w_sigma.weight"
+    }
+    if not mu_ids:
+        raise RuntimeError("mu trunk params missing")
+    if not sigma_ids:
+        raise RuntimeError("sigma trunk params missing")
+    if mu_ids & sigma_ids:
+        raise RuntimeError("shared mu/sigma trunk weights")
+    emb_ids = {id(param) for name, param in encoder.named_parameters() if name.startswith("emb.") or name.startswith("pos.")}
+    if mu_ids & emb_ids or sigma_ids & emb_ids:
+        raise RuntimeError("trunk weights aliased with emb/pos")
+
+
+def architecture_audit(encoder: SplitTrunkEncoder) -> list[str]:
+    failures: list[str] = []
+    try:
+        assert_disjoint_trunks(encoder)
+    except RuntimeError as exc:
+        failures.append(str(exc))
+    return failures
+
+
+def param_count(module: nn.Module) -> int:
+    return int(sum(param.numel() for param in module.parameters()))
+
+
+def _zero_held(module: nn.Module) -> None:
+    weight = module.emb.weight
+    if weight.grad is None:
+        return
+    index = torch.tensor(held_token_ids(), device=weight.device)
+    weight.grad[index] = 0.0
+
+
+def _infonce(latent: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
+    z = latent / latent.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    logits = z @ z.transpose(0, 1) / INFO_TEMP
+    eye = torch.eye(logits.shape[0], dtype=torch.bool, device=logits.device)
+    logits = logits.masked_fill(eye, -1e9)
+    same = labels[:, None].eq(labels[None, :]) & ~eye
+    if int(same.sum()) == 0:
+        return logits.sum() * 0.0
+    log_prob = logits - torch.logsumexp(logits, dim=1, keepdim=True)
+    return -(log_prob * same).sum() / same.sum()
+
+
+def _mse(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    return (pred - target).pow(2).sum(dim=-1).mean()
+
+
+def _noise(tensor: torch.Tensor) -> torch.Tensor:
+    if not tensor.requires_grad:
+        return tensor
+    return tensor + torch.randn_like(tensor) * NOISE_STD
+
+
+def _basin_noise(tensor: torch.Tensor, tau: float = BASIN_TAU) -> torch.Tensor:
+    if not tensor.requires_grad or float(tau) <= 0.0:
+        return tensor
+    xi = torch.randn_like(tensor)
+    xi = xi / xi.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    return tensor + xi * float(tau)
+
+
+def _label_r2(latent: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
+    centered = latent - latent.mean(dim=0, keepdim=True)
+    total = centered.pow(2).sum(dim=0).clamp_min(1e-8)
+    explained = torch.zeros_like(total)
+    uniq = torch.unique(labels)
+    for label in uniq:
+        block = centered[labels == label]
+        mean = block.mean(dim=0)
+        explained = explained + mean.pow(2) * float(block.shape[0])
+    raw = explained / total
+    n = int(latent.shape[0])
+    k = int(uniq.numel())
+    adjusted = 1.0 - (1.0 - raw) * float(n - 1) / float(max(n - k, 1))
+    return adjusted.clamp_min(0.0).mean()
+
+
+def _uniformity(mu: torch.Tensor, nouns: torch.Tensor) -> torch.Tensor:
+    z = mu / mu.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    labels = torch.unique(nouns)
+    if int(labels.numel()) < 2:
+        return z.sum() * 0.0
+    protos = []
+    for label in labels:
+        protos.append(z[nouns == label].mean(dim=0))
+    proto = torch.stack(protos, dim=0)
+    proto = proto / proto.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    gram = proto @ proto.transpose(0, 1)
+    dist2 = (2.0 - 2.0 * gram).clamp_min(0.0)
+    eye = torch.eye(dist2.shape[0], dtype=torch.bool, device=dist2.device)
+    return dist2[~eye].mul(-2.0).exp().mean().clamp_min(1e-12).log()
+
+
+def _content(
+    mu: torch.Tensor,
+    sigma: torch.Tensor,
+    nouns: torch.Tensor,
+    roles: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    return _label_r2(mu, roles), _label_r2(sigma, nouns), _uniformity(mu, nouns)
+
+
+def _batch_features(
+    current: torch.Tensor,
+    plane: torch.Tensor,
+    step: int,
+    thought: bool,
+) -> torch.Tensor:
+    batch_n = current.shape[0]
+    rows = []
+    current_np = current.detach().cpu().numpy()
+    plane_np = plane.detach().cpu().numpy()
+    for index in range(batch_n):
+        state = empty_map()
+        if thought:
+            for prev in range(step):
+                state = write_map(
+                    state,
+                    plane_np[index, prev],
+                    plane_np[index, prev + 1],
+                    0.0,
+                )
+        rows.append(thought_features(state, current_np[index]))
+    return torch.tensor(np.stack(rows), dtype=torch.float32)
+
+
+def _isometry(encoder: SplitTrunkEncoder) -> torch.Tensor:
+    weight = encoder.w_mu.weight
+    gram = weight @ weight.transpose(0, 1)
+    eye = torch.eye(gram.shape[0], dtype=gram.dtype, device=gram.device)
+    return (gram - eye).pow(2).sum()
+
+
+def _pad_episode_tokens(batch: list[dict]) -> tuple[torch.Tensor, torch.Tensor, list[int]]:
+    """Pad variable-length clause lists into (B*S, L). Also return flat subject indices."""
+    clauses: list[np.ndarray] = []
+    subjects: list[int] = []
+    for ep in batch:
+        tokens = ep["tokens"]
+        subj = ep.get("subject_indices")
+        for step in range(N_CLAUSES):
+            clauses.append(np.asarray(tokens[step], dtype=np.int64))
+            if subj is not None:
+                subjects.append(int(subj[step]))
+            else:
+                subjects.append(0)
+    padded = pad_batch(clauses)
+    return torch.tensor(padded, dtype=torch.long), torch.tensor(subjects, dtype=torch.long), subjects
+
+
+def _encode_clause_list(encoder: SplitTrunkEncoder, clauses: list[np.ndarray]) -> torch.Tensor:
+    padded = torch.tensor(pad_batch(clauses), dtype=torch.long)
+    mu, _sigma, _raw = encoder(padded)
+    return mu
+
+
+def _mu_from_hidden(encoder: SplitTrunkEncoder, hidden: torch.Tensor, pad_mask: torch.Tensor) -> torch.Tensor:
+    mu_raw = encoder.w_mu(encoder.mu_trunk(hidden, pad_mask))
+    return mu_raw / mu_raw.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+
+
+def _null_commit_loss(
+    encoder: SplitTrunkEncoder,
+    flat_tokens: torch.Tensor,
+    subject_indices: torch.Tensor,
+    null_target: torch.Tensor,
+    null_commit: float,
+) -> torch.Tensor:
+    """Commit subjectless, expletive, and adj-only clauses onto μ_∅."""
+    n = int(flat_tokens.shape[0])
+    subjectless = [
+        render_subjectless_train(
+            int(TRAIN_TEMPLATES[i % len(TRAIN_TEMPLATES)]),
+            int(i % N_ADJ),
+            int((i * 3) % N_ADJ),
+            int(i),
+        )
+        for i in range(n)
+    ]
+    expletive = [
+        render_expletive(
+            int(TRAIN_TEMPLATES[i % len(TRAIN_TEMPLATES)]),
+            int(i % N_ADJ),
+            int(i),
+            held_modifiers=False,
+        )
+        for i in range(n)
+    ]
+    mu_subj = _encode_clause_list(encoder, subjectless)
+    mu_expl = _encode_clause_list(encoder, expletive)
+    adj_tokens = flat_tokens.clone()
+    rows = torch.arange(n, device=flat_tokens.device)
+    safe_subj = subject_indices.clamp(min=0, max=flat_tokens.shape[1] - 1)
+    adj_ids = torch.tensor(
+        [ADJ0 + int(i % N_ADJ) for i in range(n)],
+        dtype=torch.long,
+        device=flat_tokens.device,
+    )
+    adj_tokens[rows, safe_subj] = adj_ids
+    mu_adj, _s, _r = encoder(adj_tokens)
+    target = null_target.view(1, -1).expand(n, -1)
+    loss = (
+        _mse(_noise(mu_subj), target)
+        + _mse(_noise(mu_expl), target)
+        + _mse(_noise(mu_adj), target)
+    ) / 3.0
+    return float(null_commit) * loss
+
+
+def _synthetic_oov_parts(
+    encoder: SplitTrunkEncoder,
+    flat_tokens: torch.Tensor,
+    subject_indices: torch.Tensor,
+    m_all: torch.Tensor,
+    n_syn: int,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """OOV complement projection + distinct-ID InfoNCE + uniformity on synthetic μ."""
+    if int(n_syn) <= 0:
+        zero = flat_tokens.sum() * 0.0
+        return zero, zero, zero
+    take = min(int(n_syn), int(flat_tokens.shape[0]))
+    flat = flat_tokens[:take].clone()
+    subj = subject_indices[:take].clamp(min=0, max=flat.shape[1] - 1)
+    positions = torch.arange(flat.shape[1], device=flat.device).clamp(max=MAX_LEN - 1)
+    emb = encoder.emb(flat)
+    pos = encoder.pos(positions)
+    syn = torch.randn(take, D_MODEL, device=flat.device)
+    syn = syn / syn.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+    syn = syn * float(encoder.row_radius)
+    emb = emb.clone()
+    rows = torch.arange(take, device=flat.device)
+    emb[rows, subj, :] = syn
+    pad_mask = flat.eq(PAD)
+    if encoder.pos_free:
+        hidden = emb
+    else:
+        hidden = emb + pos
+    mu = _mu_from_hidden(encoder, hidden, pad_mask)
+    proj = (mu @ m_all.transpose(0, 1)).pow(2).sum(dim=-1).mean()
+    syn_ids = torch.arange(take, device=flat.device, dtype=torch.long)
+    infonce = _infonce(mu, syn_ids)
+    uniform = _uniformity(mu, syn_ids)
+    return proj, infonce, uniform
+
+
+def factored_parts(
+    encoder: SplitTrunkEncoder,
+    delta: SlotDelta,
+    batch: list[dict],
+    mu_bank: torch.Tensor,
+    sig_bank: torch.Tensor,
+    thought: bool,
+    *,
+    null_commit: float = COMMIT,
+    synthetic_oov: bool = False,
+    synthetic_oov_per_batch: int = 0,
+    synthetic_oov_weight: float = 0.0,
+    oov_infonce_weight: float = 0.0,
+    oov_uniformity_weight: float = 0.0,
+) -> dict[str, torch.Tensor]:
+    flat_tokens, subject_indices, _ = _pad_episode_tokens(batch)
+    roles = torch.tensor(np.stack([ep["roles"] for ep in batch]), dtype=torch.long)
+    nouns = torch.tensor([ep["noun"] for ep in batch], dtype=torch.long)
+    batch_n = len(batch)
+    steps = N_CLAUSES
+    mu, sigma, mu_raw = encoder(flat_tokens)
+    mu = mu.view(batch_n, steps, -1)
+    sigma = sigma.view(batch_n, steps, -1)
+    mu_raw = mu_raw.view(batch_n, steps, -1)
+    flat_mu = mu.reshape(batch_n * steps, -1)
+    flat_sigma = sigma.reshape(batch_n * steps, -1)
+    flat_raw = mu_raw.reshape(batch_n * steps, -1)
+    noun_labels = nouns[:, None].expand(batch_n, steps).reshape(-1)
+    role_labels = roles[:, :steps].reshape(-1)
+    mu_target = mu_bank[nouns]
+    null_target = mu_bank[-1]
+    sig_target = sig_bank[roles[:, :steps]]
+    plane = sigma[:, :, :2]
+    target_plane = sig_bank[roles[:, 1:]][:, :, :2]
+    infonce_mu = _infonce(flat_mu, noun_labels)
+    infonce_sigma = _infonce(flat_sigma, role_labels)
+    commit_mu = COMMIT * _mse(_noise(mu), mu_target[:, None, :].expand_as(mu))
+    commit_sigma = COMMIT * _mse(_basin_noise(sigma), sig_target)
+    commit_null = _null_commit_loss(
+        encoder,
+        flat_tokens,
+        subject_indices,
+        null_target,
+        null_commit,
+    )
+    isometry = _isometry(encoder)
+    if synthetic_oov:
+        proj, oov_nce, oov_unif = _synthetic_oov_parts(
+            encoder,
+            flat_tokens,
+            subject_indices,
+            mu_bank,
+            int(synthetic_oov_per_batch),
+        )
+        oov = float(synthetic_oov_weight) * proj
+        oov_infonce = float(oov_infonce_weight) * oov_nce
+        oov_uniformity = float(oov_uniformity_weight) * oov_unif
+    else:
+        zero = flat_mu.sum() * 0.0
+        oov = zero
+        oov_infonce = zero
+        oov_uniformity = zero
+    cross_role, cross_noun, uniform = _content(flat_mu, flat_sigma, noun_labels, role_labels)
+    delta_loss = plane.sum() * 0.0
+    for step in range(steps):
+        feats = _batch_features(plane[:, step, :].detach(), plane, step, thought)
+        pred = plane[:, step, :] + delta(torch.cat([_noise(plane[:, step, :]), feats], dim=-1))
+        delta_loss = delta_loss + _mse(pred, target_plane[:, step, :])
+    energy = flat_raw.pow(2).sum(dim=-1).mean()
+    return {
+        "infonce_mu": infonce_mu,
+        "infonce_sigma": infonce_sigma,
+        "commit_mu": commit_mu,
+        "commit_sigma": commit_sigma,
+        "commit_null": commit_null,
+        "isometry": isometry,
+        "synthetic_oov": oov,
+        "oov_infonce": oov_infonce,
+        "oov_uniformity": oov_uniformity,
+        "delta": delta_loss,
+        "cross_role": cross_role,
+        "cross_noun": cross_noun,
+        "uniformity": uniform,
+        "energy": energy,
+    }
+
+
+def _factored_loss(
+    encoder: SplitTrunkEncoder,
+    delta: SlotDelta,
+    batch: list[dict],
+    mu_bank: torch.Tensor,
+    sig_bank: torch.Tensor,
+    thought: bool,
+    cross_weight: float,
+    unif_weight: float,
+    isometry_weight: float,
+    null_commit: float,
+    synthetic_oov: bool,
+    synthetic_oov_per_batch: int,
+    synthetic_oov_weight: float,
+    oov_infonce_weight: float,
+    oov_uniformity_weight: float,
+) -> torch.Tensor:
+    parts = factored_parts(
+        encoder,
+        delta,
+        batch,
+        mu_bank,
+        sig_bank,
+        thought,
+        null_commit=null_commit,
+        synthetic_oov=synthetic_oov,
+        synthetic_oov_per_batch=synthetic_oov_per_batch,
+        synthetic_oov_weight=synthetic_oov_weight,
+        oov_infonce_weight=oov_infonce_weight,
+        oov_uniformity_weight=oov_uniformity_weight,
+    )
+    return (
+        parts["infonce_mu"]
+        + parts["infonce_sigma"]
+        + parts["commit_mu"]
+        + parts["commit_sigma"]
+        + parts["commit_null"]
+        + parts["delta"]
+        + parts["synthetic_oov"]
+        + parts["oov_infonce"]
+        + parts["oov_uniformity"]
+        + float(cross_weight) * (parts["cross_role"] + parts["cross_noun"])
+        + float(unif_weight) * parts["uniformity"]
+        + float(isometry_weight) * parts["isometry"]
+    )
+
+
+def train_factored(
+    encoder: SplitTrunkEncoder,
+    delta: SlotDelta,
+    episodes: list[dict],
+    mu_codes: np.ndarray,
+    sigma_codes: np.ndarray,
+    optimizer: torch.optim.Optimizer,
+    thought: bool,
+    batch_episodes: int,
+    cross_weight: float,
+    unif_weight: float,
+    *,
+    isometry_weight: float = 0.05,
+    null_commit: float = COMMIT,
+    synthetic_oov: bool = False,
+    synthetic_oov_per_batch: int = 0,
+    synthetic_oov_weight: float = 0.0,
+    oov_infonce_weight: float = 0.0,
+    oov_uniformity_weight: float = 0.0,
+) -> float:
+    encoder.train()
+    delta.train()
+    total = 0.0
+    steps = 0
+    mu_bank = torch.tensor(mu_codes, dtype=torch.float32)
+    sig_bank = torch.tensor(sigma_codes, dtype=torch.float32)
+    for start in range(0, len(episodes), batch_episodes):
+        batch = episodes[start : start + batch_episodes]
+        loss = _factored_loss(
+            encoder,
+            delta,
+            batch,
+            mu_bank,
+            sig_bank,
+            thought,
+            cross_weight,
+            unif_weight,
+            isometry_weight,
+            null_commit,
+            synthetic_oov,
+            synthetic_oov_per_batch,
+            synthetic_oov_weight,
+            oov_infonce_weight,
+            oov_uniformity_weight,
+        )
+        if not torch.isfinite(loss):
+            raise RuntimeError("nonfinite loss")
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        _zero_held(encoder)
+        nn.utils.clip_grad_norm_(list(encoder.parameters()) + list(delta.parameters()), 5.0)
+        optimizer.step()
+        restore_row_norm(encoder)
+        total += float(loss.detach())
+        steps += 1
+    return total / max(steps, 1)
+
+
+def train_unfactored(
+    encoder: UnfactoredEncoder,
+    delta: SlotDelta,
+    episodes: list[dict],
+    mu_codes: np.ndarray,
+    sigma_codes: np.ndarray,
+    optimizer: torch.optim.Optimizer,
+    batch_episodes: int,
+    cross_weight: float,
+    unif_weight: float,
+) -> float:
+    encoder.train()
+    delta.train()
+    total = 0.0
+    steps = 0
+    mu_bank = torch.tensor(mu_codes, dtype=torch.float32)
+    sig_bank = torch.tensor(sigma_codes, dtype=torch.float32)
+    for start in range(0, len(episodes), batch_episodes):
+        batch = episodes[start : start + batch_episodes]
+        flat_tokens, _subj, _ = _pad_episode_tokens(batch)
+        roles = torch.tensor(np.stack([ep["roles"] for ep in batch]), dtype=torch.long)
+        nouns = torch.tensor([ep["noun"] for ep in batch], dtype=torch.long)
+        batch_n = len(batch)
+        n_steps = N_CLAUSES
+        latent = encoder(flat_tokens).view(batch_n, n_steps, -1)
+        mu = latent[:, :, :D_MU]
+        sigma = latent[:, :, D_MU:]
+        mu_n = mu / mu.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+        noun_labels = nouns[:, None].expand(batch_n, n_steps).reshape(-1)
+        role_labels = roles[:, :n_steps].reshape(-1)
+        loss = _infonce(mu_n.reshape(batch_n * n_steps, -1), noun_labels)
+        loss = loss + _infonce(sigma.reshape(batch_n * n_steps, -1), role_labels)
+        loss = loss + COMMIT * _mse(_noise(mu_n), mu_bank[nouns][:, None, :].expand_as(mu_n))
+        loss = loss + COMMIT * _mse(_basin_noise(sigma), sig_bank[roles[:, :n_steps]])
+        cross_role, cross_noun, uniform = _content(
+            mu_n.reshape(batch_n * n_steps, -1),
+            sigma.reshape(batch_n * n_steps, -1),
+            noun_labels,
+            role_labels,
+        )
+        loss = loss + float(cross_weight) * (cross_role + cross_noun) + float(unif_weight) * uniform
+        next_full = torch.cat(
+            [mu_bank[nouns][:, None, :].expand(batch_n, n_steps, D_MU), sig_bank[roles[:, 1:]]],
+            dim=-1,
+        )
+        for step in range(n_steps):
+            plane = latent[:, step, D_MU : D_MU + 2]
+            feats = _batch_features(plane.detach(), latent[:, :, D_MU : D_MU + 2], step, True)
+            pred = latent[:, step, :] + delta(torch.cat([_noise(latent[:, step, :]), feats], dim=-1))
+            loss = loss + _mse(pred, next_full[:, step, :])
+        if not torch.isfinite(loss):
+            raise RuntimeError("nonfinite loss")
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        _zero_held(encoder)
+        nn.utils.clip_grad_norm_(list(encoder.parameters()) + list(delta.parameters()), 5.0)
+        optimizer.step()
+        restore_row_norm(encoder)
+        total += float(loss.detach())
+        steps += 1
+    return total / max(steps, 1)
+
+
+def _as_token_batch(tokens: np.ndarray | list[np.ndarray]) -> np.ndarray:
+    if isinstance(tokens, list):
+        return pad_batch([np.asarray(row, dtype=np.int64) for row in tokens])
+    array = np.asarray(tokens)
+    if array.dtype == object:
+        return pad_batch([np.asarray(row, dtype=np.int64) for row in array.tolist()])
+    if array.ndim == 1:
+        return array.reshape(1, -1)
+    return array
+
+
+@torch.no_grad()
+def embed_factored(
+    encoder: SplitTrunkEncoder,
+    tokens: np.ndarray | list[np.ndarray],
+    subject_indices: np.ndarray | list[int] | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Unit μ, σ, and pre-norm μ_raw. Accepts padded arrays or list-of-arrays."""
+    del subject_indices  # API hook for callers; PAD mask is derived from tokens.
+    encoder.eval()
+    tensor = torch.tensor(_as_token_batch(tokens), dtype=torch.long)
+    mu, sigma, mu_raw = encoder(tensor)
+    return mu.numpy(), sigma.numpy(), mu_raw.numpy()
+
+
+@torch.no_grad()
+def embed_unfactored(encoder: UnfactoredEncoder, tokens: np.ndarray | list[np.ndarray]) -> np.ndarray:
+    encoder.eval()
+    return encoder(torch.tensor(_as_token_batch(tokens), dtype=torch.long)).numpy()
+
+
+@torch.no_grad()
+def rollout_factored(
+    encoder: SplitTrunkEncoder,
+    delta: SlotDelta,
+    episodes: list[dict],
+    thought: bool,
+) -> dict[str, np.ndarray]:
+    """Bridge planes, emissions, and mu. No law, no rebuild, no noise."""
+    encoder.eval()
+    delta.eval()
+    mus = []
+    sigmas = []
+    planes = []
+    emissions = []
+    raws = []
+    for episode in episodes:
+        tokens = episode["tokens"]
+        subj = episode.get("subject_indices")
+        mu, sigma, mu_raw = embed_factored(encoder, tokens, subj)
+        state = empty_map()
+        emit = np.empty((N_CLAUSES, 2), dtype=np.float64)
+        for step in range(N_CLAUSES):
+            feats = thought_features(state, sigma[step, :2])
+            feat = torch.tensor(np.concatenate([sigma[step, :2], feats])[None, :], dtype=torch.float32)
+            pred = sigma[step, :2] + delta(feat).numpy()[0]
+            emit[step] = pred
+            if thought and step + 1 < N_CLAUSES:
+                state = write_map(state, sigma[step, :2], sigma[step + 1, :2], 0.0)
+        mus.append(mu)
+        sigmas.append(sigma)
+        planes.append(sigma[:, :2])
+        emissions.append(emit)
+        raws.append(mu_raw)
+    return {
+        "mu": np.stack(mus),
+        "sigma": np.stack(sigmas),
+        "plane": np.stack(planes),
+        "emission": np.stack(emissions),
+        "mu_raw": np.stack(raws),
+    }
+
+
+@torch.no_grad()
+def rollout_unfactored(encoder: UnfactoredEncoder, delta: SlotDelta, episodes: list[dict]) -> dict[str, np.ndarray]:
+    encoder.eval()
+    delta.eval()
+    mus = []
+    sigmas = []
+    planes = []
+    emissions = []
+    raws = []
+    for episode in episodes:
+        latent = embed_unfactored(encoder, episode["tokens"])
+        state = empty_map()
+        emit = np.empty((N_CLAUSES, D_MODEL), dtype=np.float64)
+        for step in range(N_CLAUSES):
+            feats = thought_features(state, latent[step, D_MU : D_MU + 2])
+            feat = torch.tensor(
+                np.concatenate([latent[step], feats])[None, :],
+                dtype=torch.float32,
+            )
+            pred = latent[step] + delta(feat).numpy()[0]
+            emit[step] = pred
+            if step + 1 < N_CLAUSES:
+                state = write_map(
+                    state,
+                    latent[step, D_MU : D_MU + 2],
+                    latent[step + 1, D_MU : D_MU + 2],
+                    0.0,
+                )
+        mu_raw = latent[:, :D_MU]
+        mu = mu_raw / np.maximum(np.linalg.norm(mu_raw, axis=1, keepdims=True), 1e-8)
+        sigma = latent[:, D_MU:]
+        mus.append(mu)
+        sigmas.append(sigma)
+        planes.append(latent[:, D_MU : D_MU + 2])
+        emissions.append(emit[:, D_MU : D_MU + 2])
+        raws.append(mu_raw)
+    return {
+        "mu": np.stack(mus),
+        "sigma": np.stack(sigmas),
+        "plane": np.stack(planes),
+        "emission": np.stack(emissions),
+        "mu_raw": np.stack(raws),
+    }
+
+
+def future_stable_factored(encoder: SplitTrunkEncoder, delta: SlotDelta, episode: dict, thought: bool) -> bool:
+    base = rollout_factored(encoder, delta, [episode], thought)["emission"][0]
+    tokens = [np.asarray(row, dtype=np.int64).copy() for row in episode["tokens"]]
+    tokens[-1] = tokens[0].copy()
+    clone = dict(episode)
+    clone["tokens"] = tokens
+    alt = rollout_factored(encoder, delta, [clone], thought)["emission"][0]
+    return bool(np.max(np.abs(base[:-1] - alt[:-1])) < 1e-6)
+
+
+def embedding_unchanged(module: nn.Module, snapshot: torch.Tensor) -> bool:
+    rows = held_token_ids()
+    delta = (module.emb.weight.detach()[rows] - snapshot[rows]).abs().max().item()
+    return bool(delta < 1e-8)
+
+
+def row_norm_report(module: nn.Module) -> dict[str, float]:
+    weight = module.emb.weight.detach()
+    held = held_token_ids()
+    train = [noun_id(noun) for noun in range(24)]
+    held_norm = weight[held].norm(dim=1)
+    train_norm = weight[train].norm(dim=1)
+    pos_norm = module.pos.weight.detach().norm(dim=1)
+    return {
+        "radius": float(module.row_radius),
+        "held_mean": float(held_norm.mean()),
+        "train_noun_mean": float(train_norm.mean()),
+        "pos_mean": float(pos_norm.mean()),
+        "held_train_gap": float(abs(held_norm.mean() - train_norm.mean())),
+    }
