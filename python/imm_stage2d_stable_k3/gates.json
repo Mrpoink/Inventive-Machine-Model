@@ -1,0 +1,189 @@
+{
+  "arm_seed": 3,
+  "arms": [
+    "s1_stable_matrix_k3",
+    "s2_stable_matrix_k3_recon"
+  ],
+  "binding": {
+    "adv_mod_role_min": 0.7,
+    "fixed_minus_adv_role_max": 0.1,
+    "mod_gap_max": 0.15
+  },
+  "birth": {
+    "agree_min": 0.8,
+    "cross_role_agree_min": 0.8,
+    "diagnostic_regimes": [
+      "adversarial_distractor"
+    ],
+    "expletive_max": 0.05,
+    "far_min": 0.95,
+    "gated_regimes": [
+      "fixed_distractor",
+      "random_distractor"
+    ],
+    "k_min": 3,
+    "law_surprise_max": 0.55,
+    "min_distinct_roles": 2,
+    "null_cos_max": 0.5,
+    "role_drop_max": 0.05,
+    "single_token_spike_max": 0.05,
+    "spike_max": 0.05,
+    "subjectless_max": 0.05,
+    "tau_perp_clip": [
+      0.35,
+      0.7
+    ],
+    "train_birth_max": 0.05,
+    "train_birth_void": 0.2
+  },
+  "blind_seed": 8,
+  "causal_tf_core_params": 85776,
+  "core_params_max": 90065,
+  "core_params_min": 81487,
+  "cuda_visible_devices": "0",
+  "d_model": 64,
+  "d_mu": 48,
+  "d_sigma": 16,
+  "eligible": [
+    "s1_stable_matrix_k3",
+    "s2_stable_matrix_k3_recon"
+  ],
+  "emb_std": 0.2,
+  "escape_above": 0.3,
+  "escape_min_count": 8,
+  "escape_regime": "random_distractor",
+  "fit": {
+    "batch_episodes": 16,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "clip": 5.0,
+    "epochs": 48,
+    "eps": 1e-08,
+    "lr": 0.002,
+    "null_commit": 0.25,
+    "oov_infonce_weight": 0.25,
+    "oov_twoview_weight": 0.25,
+    "oov_uniformity_weight": 0.05,
+    "synthetic_oov_per_batch": 8,
+    "synthetic_oov_weight": 0.25,
+    "train_regime": "random_distractor"
+  },
+  "guardrails": {
+    "inter_max": 0.3,
+    "noun_from_sigma_max": 0.25,
+    "regime": "random_distractor",
+    "role_from_mu_max": 0.2
+  },
+  "hard_rail_eligible": false,
+  "invariance": {
+    "cross_weight": 1.0,
+    "isometry_weight": 0.05,
+    "uniformity_weight": 0.05
+  },
+  "is_general_model": false,
+  "laws": [
+    "plus1",
+    "plus3",
+    "mirror",
+    "stay"
+  ],
+  "legacy_softmax_temp": 0.25,
+  "max_workers": 5,
+  "memoryless_mixture": 0.265625,
+  "mode_bits": false,
+  "n_cabinets": 24,
+  "n_null": 1,
+  "norm_gap_max": 0.0001,
+  "oracle_min": 0.99,
+  "other_std": 0.02,
+  "package": "imm_stage2d_stable_k3",
+  "plumbing_seed": 209,
+  "public_beat_claim": false,
+  "repeat_arm": "s1_stable_matrix_k3",
+  "repeat_seed": 51,
+  "score_coef": 5.3,
+  "scored_seeds": [
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60
+  ],
+  "stage": "stage2d_stable_k3",
+  "stage2b_baselines_ref": {
+    "note": "Load random_distractor pooled Causal TF / Unfactored at runtime; do not retrain",
+    "pr": 81,
+    "regime": "random_distractor",
+    "source": "docs/stage2b-baselines-numbers.json"
+  },
+  "stage2b_coupled_ref": {
+    "note": "Load pooled twoview_coupled at runtime; do not retrain",
+    "pr": 82,
+    "source": "docs/stage2b-twoview-numbers.json"
+  },
+  "stage2c_k3_ref": {
+    "note": "Load pooled k3_no_direct_role_sup at runtime; do not retrain",
+    "pr": 87,
+    "source": "docs/stage2c-knockouts-b-numbers.json"
+  },
+  "test_rebuild_between_steps": false,
+  "threads": 1,
+  "torch": {
+    "cublas_workspace_config": ":4096:8",
+    "cuda_version": "13.2",
+    "cudnn_deterministic": true,
+    "deterministic_algorithms_warn_only": true,
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 5070",
+    "tag": "cp312-cp312-manylinux_2_28_x86_64",
+    "version": "2.15.0+cu132",
+    "wheel": "torch-2.15.0+cu132-cp312-cp312-manylinux_2_28_x86_64.whl"
+  },
+  "traps": {
+    "iid_max": 0.365625,
+    "scramble_intra_min": 0.7,
+    "scramble_regime": "random_distractor",
+    "scramble_role_max": 0.4,
+    "scramble_role_pass": 0.3,
+    "step0_law_max": 0.4,
+    "step0_law_seed_max": 0.45
+  },
+  "world": {
+    "held_nouns": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "held_templates": [
+      4,
+      5
+    ],
+    "max_len": 22,
+    "min_len": 12,
+    "n_clauses": 4,
+    "n_nouns": 32,
+    "n_slots": 16,
+    "n_train_nouns": 24,
+    "package": "imm_nonmultiset_world",
+    "train_templates": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "vocab": 84
+  },
+  "world_sha256": "57d704caff54730a4b6fdd336d94d159c28b257f9fccc90821fbc1fb4d325d89"
+}

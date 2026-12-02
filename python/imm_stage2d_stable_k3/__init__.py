@@ -1,0 +1,1 @@
+"""Stage 2d Stable-Matrix K3: learned full-rank stable transition vs Stage 2c K3 ring."""
