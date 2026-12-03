@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-03T02:04:00-05:00 (America/Indianapolis).
+Generated 2026-12-03T10:10:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **93** (93 finished, 0 pending).
+Store campaigns: **95** (95 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
-| PASS | 17 |
+| PASS | 18 |
 | FAIL | 15 |
-| PARTIAL | 39 |
+| PARTIAL | 40 |
 | SURVIVE | 7 |
 | FALSIFIED | 1 |
 | VOID | 2 |
@@ -32,7 +32,7 @@ Repo rows: **72** (71 `RESULTS*.md` files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 74 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 76 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -1833,6 +1833,49 @@ Key numbers: core_non_emb=85872, prefix_ar_dec_non_emb=27547, locked_lambda_dec=
 Code: `python/imm_stage6b_joint_prefix_verified/model.py` 34-234 `drop_state_tokens_to_pad / PrefixARDecoder6b / train_joint_prefix_ar` (cursor/stage6b-joint-prefix-verified); `python/imm_stage6b_joint_prefix_verified/campaign.py` 90-1414 `tune_eta_on_val_seen_6b / _eval_arm_6b / run_seed / judge_scorecard` (cursor/stage6b-joint-prefix-verified).
 
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/109. branch `cursor/stage6b-joint-prefix-verified`. store `docs/stage6b-joint-prefix-numbers.json`, `docs/stage6b-joint-prefix-verdict.md`, `docs/stage6b-4d-parallel-synthesis.md`.
+
+
+#### Stage 7a-Code-Syntax-Exec — Dyck-JSON multi-bracket closure + PyTrace imperative execution
+
+**PARTIAL**. Verify: none yet.
+
+Matched `~100k` `non_emb` coding mechanics suite (`Dyck-JSON` multi-bracket closure + `PyTrace` end-only imperative execution; `gate_hash = cb96aa61...`, `world_sha = e9e4a8b5...`, `data_sha = bb8f1a8f...`, commit `dcfe5a2678a4de18e7f1789d6cd989e9bb4bf65f`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0` across all 6 models, `y_test_scramble_gap = 0.0` on seed `209`, `ring2d_comm_err_max = 5.96e-08`, `7a-IMM-StableMatrix` `max|lambda| <= 1.0 + 1e-5`, `7a-TTT-Linear` active eval updates `min ||W_T - W_0||_F > 0`, `pos_emb = 0`, `Dyck non_emb = 100,461–100,709`, `PyTrace non_emb = 98,576–98,824`). On `Dyck-JSON` ID (`d=1..4`, len `7–49`), `7a-IMM-StableMatrix` ranks #1 across every metric (**`0.9878`** closing acc, **`0.0382`** NLL, **`0.9520`** full-seq closing valid, **`0.9423`** full-seq struct valid, **`0.9647`** AR closing-tail exact, **`0.9532`** AR tail `len>=2`), significantly beating all 5 rivals (`+0.62 pts` vs `7a-Phase3-Ring2D` `p = 0.0156`, `+0.96 pts` vs `7a-DeltaProduct` `p = 0.00391`, `+1.93 pts` vs `7a-Mamba2-SSD`, `+2.14 pts` vs `7a-CausalTF-RoPE`, `+5.16 pts` vs `7a-TTT-Linear`, `p = 0.00195`). On `Dyck-JSON` OOD (`d=5..8`, len `65–95`), `7a-IMM-StableMatrix` (`0.8017` closing acc, `0.9911` NLL, `0.1542` AR tail exact) beats `7a-TTT-Linear` (`0.6286`, `+17.31 pts`), `7a-CausalTF-RoPE` (`0.7125`, `+8.92 pts`), and `7a-Mamba2-SSD` (`0.7875`, `+1.42 pts`, all `p <= 0.00391`), while trailing **`7a-DeltaProduct`** (`0.8465` closing acc, `0.2505` AR tail exact, `0.6044` NLL, `-4.49 pts`, `p = 0.00195`) and `7a-Phase3-Ring2D` (`0.8244`, `-2.27 pts`, `p = 0.00195`). On end-only `PyTrace` (`40–157` tokens, `S_6` swaps + `mod 8` + `if/else`, `3,000` train programs), all 6 models stay well below full execution (`0.1218–0.2652` ID vs `0.1250` chance); **`7a-Mamba2-SSD`** (`0.2652` ID / `0.2250` OOD), `7a-TTT-Linear` (`0.2585` ID / `0.2250` OOD, best NLL `1.8296 / 1.9703`), `7a-CausalTF-RoPE` (`0.2517` ID / `0.2217` OOD), and `7a-DeltaProduct` (`0.2205` ID / `0.2147` OOD) all beat `7a-IMM-StableMatrix` (`0.1600` ID / `0.1505` OOD, `p = 0.00195`), which only beats `7a-Phase3-Ring2D` (`0.1218` ID `p = 0.00391`, `0.1317` OOD `p = 0.0195`). Blind seed `8` `7a-IMM-StableMatrix` hits `Dyck ID/OOD/TailOOD = 0.9908 / 0.8148 / 0.1567` and `PyTrace ID/OOD = 0.1817 / 0.1600`. RTX 5070 `1020.93 s` (`707.55 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: imm_dyck_non_emb=100669, imm_pytrace_non_emb=98784, imm_dyck_id_closing_acc=0.9878, imm_dyck_id_nll=0.0382, imm_dyck_id_struct_valid=0.9423, imm_dyck_id_tail_exact=0.9647, imm_dyck_ood_closing_acc=0.8017, imm_dyck_ood_nll=0.9911, imm_dyck_ood_tail_exact=0.1542, deltaproduct_dyck_ood_closing_acc=0.8465, deltaproduct_dyck_ood_tail_exact=0.2505, ring2d_dyck_ood_closing_acc=0.8244, imm_pytrace_id_acc=0.1600, imm_pytrace_ood_acc=0.1505, mamba2_pytrace_id_acc=0.2652, mamba2_pytrace_ood_acc=0.2250, ttt_pytrace_id_acc=0.2585, ttt_pytrace_id_nll=1.8296, ttt_pytrace_ood_acc=0.2250, ttt_pytrace_ood_nll=1.9703, ring2d_comm_err_max=5.96e-08, future_peek_max=0.0, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 7a-Phase3-Ring2D | PARTIAL | `100,581` Dyck / `98,696` PyTrace non-emb (`comm_err=5.96e-08`); `#2` Dyck OOD (`0.8244` vs IMM `0.8017` `p=0.00195`; `0.9815` ID), chance-level on PyTrace (`0.1218 ID / 0.1317 OOD`) |
+| 7a-CausalTF-RoPE | PARTIAL | `100,709` Dyck / `98,824` PyTrace non-emb; beats IMM on PyTrace (`0.2517 ID / 0.2217 OOD` `p=0.00195`), trails IMM on Dyck ID (`0.9664`) and Dyck OOD (`0.7125` `p=0.00195`) |
+| 7a-Mamba2-SSD | PARTIAL | `100,589` Dyck / `98,704` PyTrace non-emb; `#1` PyTrace ID (`0.2652`) and tied `#1` OOD (`0.2250` `p=0.00195` vs IMM), trails IMM on Dyck ID (`0.9684`) and Dyck OOD (`0.7875` `p<=0.00391`) |
+| 7a-DeltaProduct | PARTIAL | `100,605` Dyck / `98,720` PyTrace non-emb; `#1` Dyck OOD (`0.8465` closing acc, `0.2505` AR tail exact, `0.6044` NLL, `p=0.00195` vs IMM) and beats IMM on PyTrace (`0.2205 ID / 0.2147 OOD`), trails IMM on Dyck ID (`0.9782` `p=0.00391`) |
+| 7a-TTT-Linear | PARTIAL | `100,461` Dyck / `98,576` PyTrace non-emb (active eval updates); best PyTrace NLL (`1.8296 ID / 1.9703 OOD`, `0.2585 / 0.2250` acc `p=0.00195` vs IMM), trails on Dyck ID (`0.9361`) and Dyck OOD (`0.6286` `p=0.00195`) |
+| 7a-IMM-StableMatrix | PARTIAL | `100,669` Dyck / `98,784` PyTrace non-emb (`max|lambda|<=1.0+1e-5`); `PASS` Dyck-JSON ID (`#1` every metric, `0.9878` acc, `0.9423` struct valid, `p<=0.0156` vs all 5), `PARTIAL` Dyck OOD (`0.8017` `#3`), `FAIL` end-only PyTrace (`0.1600 ID / 0.1505 OOD` vs Mamba2-SSD `0.2652`, `p=0.00195`) |
+
+Code: `python/imm_stage7a_code_syntax_exec/models.py` 144-769 `Phase3Ring2DBlock / CausalTFRoPEBlock / Mamba2SSDBlock / DeltaProductBlock / TTTLinearBlock / IMMStableMatrixBlock / Stage7aCausalModel` (cursor/stage7a-code-syntax-exec); `python/imm_stage7a_code_syntax_exec/campaign.py` 139-757 `_train_dyck / _eval_dyck_split / _train_pytrace / _eval_pytrace_split / run_seed / judge_scorecard` (cursor/stage7a-code-syntax-exec).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/111. branch `cursor/stage7a-code-syntax-exec`. commit `dcfe5a2678a4de18e7f1789d6cd989e9bb4bf65f`. store `docs/stage7a-code-syntax-numbers.json`, `docs/stage7a-code-syntax-verdict.md`, `docs/stage7-coding-suite-synthesis.md`.
+
+
+#### Stage 7b-JSON-Schema-Invention — cross-session JSON schema invention & json.loads()-validated generation
+
+**PASS**. Verify: none yet.
+
+Cross-session JSON schema invention and `json.loads()`-validated generation on locked `imm_json_schema_world` (`world_sha = fd9dd6d3...`, `gate_hash = 041af9e7...`, commit `1414fcad0a8c5c7762effb81578a448bbfab230c`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0` across all 5 models, `max_eig_mag <= 0.9084`, `max|Delta_acc(Point, BayesCal)| = 0.0`, `TTT-Linear ||W_4-W_0||_F min = 0.8503 > 0` in `eval()`; matched `Core non_emb = 85,848–89,056` + `PrefixAR non_emb = 27,505–27,537`, `lambda_dec = 0.25`). On `Held-SeenSchema` (`S2 t=0 / S2 all`), `7b-IMM-v1` (`Persistent-BayesCal`) hits **`0.8336 / 0.8814`** state acc (`0.4082 / 0.3238` NLL) and **`0.8359 / 0.8792`** E2E valid+schema-correct JSON (`1.0000` `json.loads()` parse & closing-delim match with `Greedy`; `0.9984 / 0.9978` parse and `0.8281 / 0.8734` E2E with `B=4 E_obs Verified`), beating all 4 `ConcatICL` rivals (`CausalTF-RoPE 0.6042 / 0.6061`, `Mamba2-SSD 0.6111 / 0.6119`, `DeltaProduct 0.6153 / 0.6170`, `TTT-Linear 0.5956 / 0.5898`) by **`+26.2 to +28.9 pts`** on `10/10` seeds (`p = 0.00195`). On `Held-NovelSchema` (`S2 t=0 / S2 all`), `7b-IMM-v1` hits **`0.4070 / 0.4473`** state acc (`1.2142 / 1.4459` NLL) and `0.4023 / 0.4461` (`Greedy`) or `0.4148 / 0.4397` (`Verified`) E2E JSON (`+7 to +8 pts` state acc over `ConcatICL` rivals `0.3666–0.3773` on `S2 all`; significant vs `CausalTF-RoPE` `S1 t=2..4` `p = 0.01953` and `TTT-Linear` `S1 t=2..4` `p = 0.02148` & `S2 all` `p = 0.04297`, NS vs `DeltaProduct` `p = 0.13086` and `Mamba2-SSD` `p = 0.08398`; NLL beats `CausalTF-RoPE` `p <= 0.00586` and `Mamba2-SSD` `p = 0.00195`). `Sigma_t` `BayesCal` (`kappa = 25.0`) preserves exact `0.0` accuracy delta while cutting all-split NLL vs `Persistent-Point` (`Seen -0.0617 p=0.02734`, `HS -0.0755 p=0.00977`, `HN -0.6319 p=0.00195`, `Noise -1.1277 p=0.00195`). `B=4 E_obs Verified` lifts RT Thought Match (`+3.25 pts HS p=0.00391`, `+9.63 pts HN p=0.00195`) while `Greedy` edges E2E JSON by `~0.6%` (NS). `IMM-v1` attains **`0.8053`** MDL AUROC (`HS 0.9169`, `HN 0.6937`; birth rates `HS/HN/Noise-FP = 0.8742 / 0.3859 / 0.1852`), 4-rule schema probe `HS/HN` ep bit acc `0.9664 / 0.9287` (`combo 0.8727 / 0.7562`), **`1.0000` `Perm A vs B` byte-for-byte JSON determinism** on `HS` and `HN` (`perm_l2_diff_m = 2.85e-06`), and blind seed `8` `Persistent-BayesCal` `HS/HN S2 all = 0.8797 / 0.5312` state acc (`0.8453 / 0.4984` Verified E2E JSON). RTX 3060 `4355.16 s` (`225.90 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: imm_core_non_emb=86768, imm_dec_non_emb=27537, rival_dec_non_emb=27505, imm_hs_s2_t0_acc=0.8336, imm_hs_s2_all_acc=0.8814, imm_hs_s2_all_nll=0.3238, imm_hs_s2_t0_greedy_e2e_json=0.8359, imm_hs_s2_all_greedy_e2e_json=0.8792, imm_hs_s2_all_verified_e2e_json=0.8734, imm_hn_s2_t0_acc=0.4070, imm_hn_s2_all_acc=0.4473, imm_hn_s2_all_nll=1.4459, imm_hn_s2_t0_verified_e2e_json=0.4148, imm_hn_s2_all_greedy_e2e_json=0.4461, imm_hn_s2_all_verified_e2e_json=0.4397, deltaproduct_concat_hs_s2_all_e2e=0.6170, mdl_auroc_overall=0.8053, schema_probe_hs_ep_bit_acc=0.9664, schema_probe_hn_ep_bit_acc=0.9287, perm_a_vs_b_json_match_hs=1.0, perm_a_vs_b_json_match_hn=1.0, verified_vs_greedy_hn_rt_match_delta=0.0963, bayescal_hn_all_nll_delta=-0.6319, blind8_imm_hs_s2_all_acc=0.8797, blind8_imm_hn_s2_all_acc=0.5312, future_peek_max=0.0, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 7b-CausalTF-RoPE | SURVIVE | `86,216` core / `27,505` dec non-emb; `1.0000` `json.loads()` parse; `ConcatICL` hits `0.6042` acc / `0.6061` E2E `HS S2 all` and `0.3773 / 0.3806` `HN S2 all`, trailing `7b-IMM-v1` by `-27.72 / -27.31 pts` `HS` (`10/10` `p=0.00195`) |
+| 7b-Mamba2-SSD | SURVIVE | `85,848` core / `27,505` dec non-emb; `1.0000` `json.loads()` parse; `ConcatICL` hits `0.6111` acc / `0.6119` E2E `HS S2 all` and `0.3717 / 0.3759` `HN S2 all`, trailing `7b-IMM-v1` by `-27.03 / -26.73 pts` `HS` (`10/10` `p=0.00195`) |
+| 7b-DeltaProduct | SURVIVE | `89,056` core / `27,505` dec non-emb; `1.0000` `json.loads()` parse; `ConcatICL` hits `0.6153` acc / `0.6170` E2E `HS S2 all` and `0.3723 / 0.3778` `HN S2 all`, trailing `7b-IMM-v1` by `-26.61 / -26.22 pts` `HS` (`10/10` `p=0.00195`) |
+| 7b-TTT-Linear | SURVIVE | `86,352` core / `27,505` dec non-emb (active eval updates `min \|\|W_4-W_0\|\|_F=0.8503`); `1.0000` `json.loads()` parse; `ConcatICL` hits `0.5956` acc / `0.5898` E2E `HS S2 all` and `0.3666 / 0.3708` `HN S2 all`, trailing `7b-IMM-v1` by `-28.58 / -28.94 pts` `HS` (`10/10` `p=0.00195`) and `-8.08 pts` `HN S2 all` state acc (`p=0.04297`) |
+| 7b-IMM-v1 | PASS | `86,768` core / `27,537` dec non-emb; `Persistent-BayesCal + PrefixAR` hits `0.8814` acc / `0.8792` Greedy E2E JSON on `HS S2 all` (`+26.2 to +28.9 pts` vs all 4 `ConcatICL` rivals, `10/10` `p=0.00195`), `0.4473` acc / `0.4461` Greedy E2E on `HN S2 all`, `0.8053` MDL AUROC, `1.0000` `Perm A vs B` byte-for-byte JSON determinism, and `B=4 E_obs` Verified lifts `HN` RT Match (`+9.63 pts` `p=0.00195`) |
+
+Code: `python/imm_stage7b_json_schema_invention/model.py` 308-1560 `PrefixARDecoder7b / CausalTFRoPEModel / Mamba2SSDModel / DeltaProductModel / TTTLinearModel / AffineStableRLSModel / infer_rls_7b` (cursor/stage7b-json-schema-invention); `python/imm_stage7b_json_schema_invention/campaign.py` 208-1128 `_eval_rival_full / _eval_imm_full / run_seed / judge_scorecard` (cursor/stage7b-json-schema-invention).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/112. branch `cursor/stage7b-json-schema-invention`. commit `1414fcad0a8c5c7762effb81578a448bbfab230c`. store `docs/stage7b-json-schema-numbers.json`, `docs/stage7b-json-schema-verdict.md`, `docs/stage7-coding-suite-synthesis.md`.
 
 
 ## Repo RESULTS on main
