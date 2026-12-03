@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-02T23:16:00-05:00",
+  "generated_at": "2026-12-03T00:45:00-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,23 +17,23 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 89,
+    "campaigns": 91,
     "campaigns_by_verdict": {
-      "PASS": 15,
+      "PASS": 16,
       "FAIL": 15,
-      "PARTIAL": 37,
+      "PARTIAL": 38,
       "SURVIVE": 7,
       "FALSIFIED": 1,
       "VOID": 2,
       "PENDING": 0,
       "VERIFIED": 12
     },
-    "campaigns_excluding_pending": 89,
+    "campaigns_excluding_pending": 91,
     "arms_by_verdict": {
-      "PASS": 51,
+      "PASS": 52,
       "FAIL": 88,
-      "PARTIAL": 29,
-      "SURVIVE": 62,
+      "PARTIAL": 32,
+      "SURVIVE": 64,
       "FALSIFIED": 52,
       "VOID": 6,
       "VERIFIED": 1
@@ -51,7 +51,7 @@
     }
   },
   "source_counts": {
-    "verdict_markdown": 70,
+    "verdict_markdown": 72,
     "verdict_json": 25,
     "results_markdown": 71,
     "verdict_markdown_files": [
@@ -124,7 +124,9 @@
       "stage3c-propara-obs-rls-verdict.md",
       "stage4b-compositional-verdict.md",
       "stage4c-mlp-readout-verdict.md",
-      "stage5a-fb15k237-verdict.md"
+      "stage5a-fb15k237-verdict.md",
+      "stage5b-fb15k237-verdict.md",
+      "stage6a-thought-to-text-verdict.md"
     ]
   },
   "modules": [
@@ -7461,6 +7463,216 @@
           "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/102",
           "branch": "cursor/stage5a-fb15k237-inductive",
           "standing_note": "PARTIAL: On public FB15k-237 disjoint-entity/disjoint-session streams (1,241/265/267 entities), 5a-ObsRLS (Persistent) reaches 0.5373 S2 all Filt Top-1 and beats Off (+2.76 pts 10/10), Episodic (+1.66 pts 10/10), ZeroMeta (+1.91 pts 8/10), CausalTF-SingleSession (+5.53 pts 10/10), and CausalTF-ConcatICL (+3.28 pts 9/10, -1.40 nats NLL), with MDL AUROC=0.5780 and coherent M_train neighbors, while trailing Relation-Marginal Oracle on S2 all (0.5605; beats Oracle +1.02 pts on S1 Exact Top-1). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "stage5b-fb15k237-dehubbed-setrls-deltanet",
+          "title": "Stage 5b-FB15k237-DeHubbed-SetRLS-DeltaNet \u2014 de-hubbed FB15k-237 inductive Set-RLS, Bayesian Sigma_t calibration & Gated DeltaNet",
+          "verdict": "PASS",
+          "original_verdict": "PASS",
+          "verify": null,
+          "summary": "Public de-hubbed FB15k-237 inductive entity-stream benchmark (forward_plus_inverse, K=256 tails, top-1 tail <=40% -> 173 surviving relations, min_rels=6 -> 1,432 entities: 1,002 Train / 214 Dev / 216 Held-Test, canonical split SHA eaa57a28..., zero entity overlap, strictly disjoint S1(4) and S2(2) relations per entity, vocab_size=359, Relation-Marginal Oracle S2 all=0.2269 / All=0.2353, 10 seeds 51-60 + repeat + blind seed 8, repeat_gap=0.0, future_peek_max=0.0, affine_err_max=0.0, order_inv_err_max=0.0, y_test_scramble_gap_max=0.0, max|Delta_acc(Point, BayesCal)|=0.0, max|lambda|=0.9392, matched non_emb ~120k: CausalTF 120,064, GatedDeltaNet 120,080, SetObsRLS 120,056). 5b-SetObsRLS (Persistent-BayesCal) reaches S2 all=0.3678 Filt Top-1 / 0.3076 Exact Top-1 / 0.7076 Filt Top-5 / 2.5249 NLL (All=0.3370 / 2.6421, S1 t=2..3=0.3572 / 2.6246, S2 t=0=0.3444 / 2.5170; blind seed 8 S2 all=0.3287 / 2.6119), decisively beating Relation-Marginal Oracle (+14.10 pts S2 all, -0.2689 nats), Off (0.2255, +14.24 pts, -0.2510 nats), Episodic (0.2898, +7.80 pts, -0.2030 nats), 5b-CausalTF-ConcatICL (0.2618 / 5.9372 NLL, +10.60 pts, -3.412 nats), 5b-GatedDeltaNet-ConcatICL (0.2257 / 5.4410 NLL, +14.21 pts, -2.916 nats), and 5b-GatedDeltaNet-SingleSession (0.2164 / 4.4315 NLL, +15.14 pts, -1.907 nats) on 10/10 paired seeds (p=0.00195). Prequential MDL AUROC rises to 0.6908 (0.7073 blind seed 8; birth_rate=0.5593, fp_rate=0.3005), warmed nuclear norm yields M_train eff_rank=22.42 / W_phi=19.39 (72.85% mixed contractive <0.90), and BayesCal improves All NLL (-0.0163, p=0.00195 10/10) and S1 t=2..3 NLL (-0.0216, p=0.00195 10/10) over Persistent-Point with 0.0 accuracy drift (S2 all NLL -0.0078, p=0.23242 NS 5/10). RTX 5070 384.44 s (210.99 MiB). public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "split_sha256": "eaa57a2803b7d0ff24458d20295e069b60e3f7bfff682dfae04e121957c948d9",
+            "gate_hash": "4c27270a7e02a18535dbbb3960e25bdfda192d9b0d7e5e98cdd512173576b9bc",
+            "k_tails": 256,
+            "n_surviving_relations": 173,
+            "n_train_entities": 1002,
+            "n_dev_entities": 214,
+            "n_test_entities": 216,
+            "causaltf_non_emb_params": 120064,
+            "gated_deltanet_non_emb_params": 120080,
+            "setobsrls_non_emb_params": 120056,
+            "oracle_s2_all_filt_top1": 0.2269,
+            "oracle_all_filt_top1": 0.2353,
+            "causaltf_single_s2_all_filt_top1": 0.231,
+            "causaltf_concat_s2_all_filt_top1": 0.2618,
+            "causaltf_concat_s2_all_nll": 5.9372,
+            "deltanet_single_s2_all_filt_top1": 0.2164,
+            "deltanet_single_s2_all_nll": 4.4315,
+            "deltanet_concat_s2_all_filt_top1": 0.2257,
+            "deltanet_concat_s2_all_nll": 5.441,
+            "setobsrls_off_s2_all_filt_top1": 0.2255,
+            "setobsrls_episodic_s2_all_filt_top1": 0.2898,
+            "setobsrls_per_bayescal_s1_t2_3_filt_top1": 0.3572,
+            "setobsrls_per_bayescal_s2_t0_filt_top1": 0.3444,
+            "setobsrls_per_bayescal_s2_all_filt_top1": 0.3678,
+            "setobsrls_per_bayescal_s2_all_exact_top1": 0.3076,
+            "setobsrls_per_bayescal_s2_all_nll": 2.5249,
+            "setobsrls_per_bayescal_all_filt_top1": 0.337,
+            "setobsrls_per_bayescal_all_nll": 2.6421,
+            "blind8_s2_all_filt_top1": 0.3287,
+            "bayescal_vs_oracle_s2_all_delta": 0.141,
+            "bayescal_vs_oracle_s2_all_p": 0.001953125,
+            "bayescal_vs_off_s2_all_delta": 0.1424,
+            "bayescal_vs_off_s2_all_p": 0.001953125,
+            "bayescal_vs_episodic_s2_all_delta": 0.078,
+            "bayescal_vs_episodic_s2_all_p": 0.001953125,
+            "bayescal_vs_causaltf_concat_s2_all_delta": 0.106,
+            "bayescal_vs_causaltf_concat_s2_all_nll_delta": -3.4123,
+            "bayescal_vs_causaltf_concat_s2_all_p": 0.001953125,
+            "bayescal_vs_deltanet_concat_s2_all_delta": 0.1421,
+            "bayescal_vs_deltanet_concat_s2_all_nll_delta": -2.916,
+            "bayescal_vs_deltanet_concat_s2_all_p": 0.001953125,
+            "bayescal_vs_point_all_nll_delta": -0.0163,
+            "bayescal_vs_point_all_nll_p": 0.001953125,
+            "bayescal_vs_point_max_acc_drift": 0.0,
+            "mdl_auroc_nll": 0.6908,
+            "blind8_mdl_auroc_nll": 0.7073,
+            "birth_rate": 0.5593,
+            "fp_rate": 0.3005,
+            "m_train_eff_rank": 22.4187,
+            "w_phi_eff_rank": 19.3944,
+            "repeat_gap": 0.0
+          },
+          "arms": [
+            {
+              "name": "5b-CausalTF",
+              "verdict": "SURVIVE",
+              "note": "Matched 120,064 non-emb baseline (SingleSession 0.2310 / ConcatICL 0.2618 S2 all Filt Top-1, 5.9372 NLL, future_peek=0.0); trails 5b-SetObsRLS (Persistent-BayesCal) by -13.68 / -10.60 pts S2 all (-3.412 nats NLL, p=0.00195 10/10)"
+            },
+            {
+              "name": "5b-GatedDeltaNet",
+              "verdict": "SURVIVE",
+              "note": "Matched 120,080 non-emb Gated DeltaNet baseline (SingleSession 0.2164 / ConcatICL 0.2257 S2 all Filt Top-1, 4.4315 / 5.4410 NLL, future_peek=0.0); trails 5b-SetObsRLS (Persistent-BayesCal) by -15.14 / -14.21 pts S2 all (-1.907 / -2.916 nats NLL, p=0.00195 10/10)"
+            },
+            {
+              "name": "5b-SetObsRLS",
+              "verdict": "PASS",
+              "note": "Matched 120,056 non-emb Persistent-BayesCal reaches 0.3678 S2 all Filt Top-1 / 2.5249 NLL (All 0.3370 / 2.6421), beating Relation-Marginal Oracle (+14.10 pts), Off (+14.24 pts), Episodic (+7.80 pts), CausalTF-ConcatICL (+10.60 pts, -3.412 nats), and GatedDeltaNet-ConcatICL (+14.21 pts, -2.916 nats) on 10/10 seeds (p=0.00195); MDL AUROC=0.6908 (0.7073 blind); BayesCal improves All NLL (-0.0163, p=0.00195 10/10) with 0.0 accuracy drift"
+            }
+          ],
+          "store_docs": [
+            "docs/stage5b-fb15k237-numbers.json",
+            "docs/stage5b-fb15k237-verdict.md",
+            "docs/stage5b-6a-parallel-synthesis.md"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage5b_fb15k237/dataset.py",
+              "lines": "283-554",
+              "symbol": "eval_relation_marginal_oracle / build_fb15k237_dehubbed_bundle",
+              "ref": "cursor/stage5b-fb15k237-setrls-deltanet",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage5b_fb15k237/model.py",
+              "lines": "250-969",
+              "symbol": "GatedDeltaNetModel / SetObsRLSModel / infer_setobsrls_split",
+              "ref": "cursor/stage5b-fb15k237-setrls-deltanet",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage5b_fb15k237/campaign.py",
+              "lines": "248-660",
+              "symbol": "run_seed / judge_scorecard",
+              "ref": "cursor/stage5b-fb15k237-setrls-deltanet",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/105",
+          "branch": "cursor/stage5b-fb15k237-setrls-deltanet",
+          "standing_note": "PASS: On de-hubbed FB15k-237 (split SHA eaa57a28..., K=256, top-1 tail <=40%, Oracle S2 all=0.2269), 5b-SetObsRLS (Persistent-BayesCal, 120,056 non_emb) achieves 0.3678 S2 all Filt Top-1 / 2.5249 NLL, beating Oracle (+14.10 pts), Off (+14.24 pts), Episodic (+7.80 pts), 5b-CausalTF-ConcatICL (+10.60 pts, -3.412 nats), and 5b-GatedDeltaNet-ConcatICL (+14.21 pts, -2.916 nats) on 10/10 seeds (p=0.00195), with MDL AUROC=0.6908 (0.7073 blind) and BayesCal All NLL -0.0163 (p=0.00195 10/10, 0.0 accuracy drift). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "stage6a-thought-to-text",
+          "title": "Stage 6a-Thought-To-Text \u2014 deterministic detached PrefixAR, FSQ(L=5) & E_obs verifier on Latent-Physics World",
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": null,
+          "summary": "Tests deterministic thought-to-text decoding on locked Latent-Physics World (SHA 31af4fa3..., 10 seeds 51-60 + repeat + blind seed 8, repeat_gap=0.0, frozen_core_drift=0.0, y_test_scramble_gap=0.0, affine_err_max=0.0, future_peek_max=0.0, max_eig_mag<=0.9146, fsq_repeatability_pct=100.0%, Core non_emb=85,872, Decoder non_emb=27,685 Joint-PosMLP / 27,547 PrefixAR). 6a-Detached-PrefixAR preserves standalone 4a-ObsFiltered core with exact 0.0 delta (Held-Seen p2_all=0.8092, Held-Novel p2_all=0.4370), attains 0.9902 HS / 0.9836 HN p2_all valid grammar (0.9812 / 0.9703 p2_t0; +8.29 / +12.97 pts p2_all and +10.55 / +22.19 pts p2_t0 vs Joint-PosMLP, p=0.00195 10/10), 100.0% Perm A vs B byte determinism, +21.88 pts HN cross-episode byte consistency (0.7000 vs 0.4812, p=0.00195 10/10), and 0.7862 HS E2E state acc (97.2% of 0.8092 core; 0.4219 HN). 6a-Detached-PrefixAR-FSQ-Verified (FSQ L=5 + B=4 beam + E_obs rerank) reaches 0.9906 HS / 0.9773 HN p2_t0 grammar (0.9895 / 0.9841 p2_all, p=0.00195 10/10 vs Joint), tightest latent L2 (42.04 HS / 48.62 HN), and lifts [MODE_INVERT] held-template 4-5 RT State Match (0.7865 -> 0.9340 HN, 0.8042 -> 0.9266 HS), though L=5 quantization slightly trims raw E2E state acc (0.7766 vs 0.7862 HS, p=0.275 NS; 0.4111 vs 0.4219 HN, p=0.129 NS). Surprisingly, 6a-Joint-PosMLP lifted Held-Novel core dynamics (0.5303 vs 0.4370, +9.34 pts, p=0.0273 7/10; p2_t0 0.4516 vs 0.3695, p=0.0430), train-template 0-3 invert tok acc (0.9947), and [MODE_OUTCOME] RT Match (0.9072 HS / 0.8413 HN), while breaking grammar (0.8758 / 0.7484 p2_t0). Held-template 4-5 token accuracy remains <10% across all arms (0.0985 / 0.0972 FSQ-Verified, 0.0891 / 0.0901 Detached-PrefixAR, 0.0499 / 0.0526 Joint-PosMLP). RTX 3060 2278.72 s (206.81 MiB). public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "world_sha": "31af4fa327d32d9afdec445b462779f7e9f61b1f8e12fb9fe8bcf0ecdf3a888e",
+            "gate_hash": "0e115976fbb760fcbd95f4f0ec9fcae56ff8a51fb269b54d4689b81ebfd9edbe",
+            "core_non_emb_params": 85872,
+            "joint_posmlp_dec_non_emb": 27685,
+            "prefix_ar_dec_non_emb": 27547,
+            "detached_core_delta": 0.0,
+            "detached_hs_core_p2_all": 0.8092,
+            "detached_hn_core_p2_all": 0.437,
+            "joint_hs_core_p2_all": 0.8095,
+            "joint_hn_core_p2_all": 0.5303,
+            "joint_vs_4a_hn_core_delta": 0.0934,
+            "joint_vs_4a_hn_core_p": 0.02734375,
+            "prefix_ar_hs_grammar_p2_t0": 0.9812,
+            "prefix_ar_hs_grammar_p2_all": 0.9902,
+            "prefix_ar_hn_grammar_p2_t0": 0.9703,
+            "prefix_ar_hn_grammar_p2_all": 0.9836,
+            "fsq_hs_grammar_p2_t0": 0.9906,
+            "fsq_hs_grammar_p2_all": 0.9895,
+            "fsq_hn_grammar_p2_t0": 0.9773,
+            "fsq_hn_grammar_p2_all": 0.9841,
+            "joint_hs_grammar_p2_t0": 0.8758,
+            "joint_hs_grammar_p2_all": 0.9073,
+            "joint_hn_grammar_p2_t0": 0.7484,
+            "joint_hn_grammar_p2_all": 0.8539,
+            "prefix_ar_vs_joint_hn_grammar_p2_all_delta": 0.1297,
+            "prefix_ar_vs_joint_hn_grammar_p2_all_p": 0.001953125,
+            "fsq_vs_joint_hn_grammar_p2_all_delta": 0.1302,
+            "fsq_vs_joint_hn_grammar_p2_all_p": 0.001953125,
+            "prefix_ar_hs_e2e_state_p2_all": 0.7862,
+            "prefix_ar_hn_e2e_state_p2_all": 0.4219,
+            "fsq_hs_e2e_state_p2_all": 0.7766,
+            "fsq_hn_e2e_state_p2_all": 0.4111,
+            "joint_hs_e2e_state_p2_all": 0.7648,
+            "joint_hn_e2e_state_p2_all": 0.4815,
+            "perm_a_vs_b_byte_match": 1.0,
+            "prefix_ar_hn_cross_ep_byte_match": 0.7,
+            "joint_hn_cross_ep_byte_match": 0.4812,
+            "prefix_ar_vs_joint_hn_cross_ep_delta": 0.2188,
+            "prefix_ar_vs_joint_hn_cross_ep_p": 0.001953125,
+            "prefix_ar_hn_invert_rt_state_match": 0.7865,
+            "fsq_hn_invert_rt_state_match": 0.934,
+            "fsq_hs_invert_rt_state_match": 0.9266,
+            "fsq_hs_invert_4_5_tok_p2_all": 0.0985,
+            "fsq_hn_invert_4_5_tok_p2_all": 0.0972,
+            "prefix_ar_hs_invert_4_5_tok_p2_all": 0.0891,
+            "prefix_ar_hn_invert_4_5_tok_p2_all": 0.0901,
+            "joint_train_0_3_invert_tok_p2_all": 0.9947,
+            "repeat_gap": 0.0
+          },
+          "arms": [
+            {
+              "name": "6a-Joint-PosMLP",
+              "verdict": "PARTIAL",
+              "note": "Joint training lifts Held-Novel core dynamics (0.5303 vs 0.4370, +9.34 pts p=0.0273 7/10), train-template 0-3 invert (0.9947), and outcome RT Match (0.9072 HS / 0.8413 HN), but breaks non-AR grammar (0.8758 / 0.7484 p2_t0) and trails on HN cross-ep consistency (0.4812) and held-template 4-5 invert (0.0499 / 0.0526)"
+            },
+            {
+              "name": "6a-Detached-PrefixAR",
+              "verdict": "PARTIAL",
+              "note": "Exact 0.0 core delta vs 4a-ObsFiltered; hits 0.9902 HS / 0.9836 HN valid grammar (+8.29 / +12.97 pts vs Joint p=0.00195 10/10), 100.0% Perm A vs B byte determinism, +21.88 pts HN cross-ep byte match (0.7000 p=0.00195 10/10), and 0.7862 HS E2E state acc (97.2% of core), while held-template 4-5 invert stays at 0.0891 / 0.0901"
+            },
+            {
+              "name": "6a-Detached-PrefixAR-FSQ-Verified",
+              "verdict": "PARTIAL",
+              "note": "Exact 0.0 core delta; FSQ(L=5) + E_obs reranking leads p2_t0 grammar (0.9906 HS / 0.9773 HN), latent L2 (42.04 / 48.62), and [MODE_INVERT] RT state match (0.7865 -> 0.9340 HN, 0.8042 -> 0.9266 HS), while L=5 quantization slightly trims raw E2E state acc (0.7766 vs 0.7862 HS, p=0.275 NS) and held-template 4-5 invert stays at 0.0985 / 0.0972"
+            }
+          ],
+          "store_docs": [
+            "docs/stage6a-thought-to-text-numbers.json",
+            "docs/stage6a-thought-to-text-verdict.md",
+            "docs/stage5b-6a-parallel-synthesis.md"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage6a_thought_to_text/model.py",
+              "lines": "135-699",
+              "symbol": "PosMLPDecoder / PrefixARDecoder / train_joint_posmlp / train_detached_prefix_ar",
+              "ref": "cursor/stage6a-thought-to-text",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage6a_thought_to_text/campaign.py",
+              "lines": "92-1270",
+              "symbol": "infer_rls_thoughts_persistent / run_seed / judge_scorecard",
+              "ref": "cursor/stage6a-thought-to-text",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/106",
+          "branch": "cursor/stage6a-thought-to-text",
+          "standing_note": "PARTIAL: On locked Latent-Physics World (31af4fa3...), 6a-Detached-PrefixAR preserves core with 0.0 delta, hits 0.9902 HS / 0.9836 HN valid grammar (+13.0 pts vs Joint-PosMLP p=0.00195 10/10), 100.0% Perm A vs B byte determinism, +21.88 pts HN cross-episode byte consistency, and 0.7862 HS E2E state acc (97.2% of 0.8092 core); FSQ(L=5) hurts continuous precision while E_obs reranking lifts [MODE_INVERT] RT state match (0.7865 -> 0.9340); 6a-Joint-PosMLP unexpectedly lifts Held-Novel core dynamics (0.5303 vs 0.4370, +9.34 pts, p=0.0273), and held-template 4-5 invert stays <10%. public_beat_claim=false. is_general_model=false."
         }
       ]
     }

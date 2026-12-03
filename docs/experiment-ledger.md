@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-02T23:16:00-05:00 (America/Indianapolis).
+Generated 2026-12-03T00:45:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **89** (89 finished, 0 pending).
+Store campaigns: **91** (91 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
-| PASS | 15 |
+| PASS | 16 |
 | FAIL | 15 |
-| PARTIAL | 37 |
+| PARTIAL | 38 |
 | SURVIVE | 7 |
 | FALSIFIED | 1 |
 | VOID | 2 |
@@ -32,7 +32,7 @@ Repo rows: **72** (71 `RESULTS*.md` files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 70 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 72 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -1756,6 +1756,44 @@ Key numbers: n_train_entities=1241, n_dev_entities=265, n_test_entities=267, ora
 Code: `python/imm_stage5a_fb15k237/dataset.py` 246-519 `eval_relation_marginal_oracle / build_fb15k237_inductive_bundle` (cursor/stage5a-fb15k237-inductive); `python/imm_stage5a_fb15k237/model.py` 370-1010 `ObsRLSModel / infer_obsrls_split` (cursor/stage5a-fb15k237-inductive); `python/imm_stage5a_fb15k237/campaign.py` 226-604 `run_seed / judge_scorecard` (cursor/stage5a-fb15k237-inductive).
 
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/102. branch `cursor/stage5a-fb15k237-inductive`. store `docs/stage5a-fb15k237-numbers.json`, `docs/stage5a-fb15k237-verdict.md`, `docs/stage4c-5a-parallel-synthesis.md`.
+
+
+#### Stage 5b-FB15k237-DeHubbed-SetRLS-DeltaNet — de-hubbed FB15k-237 inductive Set-RLS, Bayesian Sigma_t calibration & Gated DeltaNet
+
+**PASS**. Verify: none yet.
+
+Public de-hubbed `FB15k-237` inductive entity-stream benchmark (`forward_plus_inverse`, `K=256` tails, top-1 tail `<=40%` -> `173` surviving relations, `min_rels=6` -> `1,432` entities: `1,002` Train / `214` Dev / `216` Held-Test, canonical split `SHA eaa57a28...`, zero entity overlap, strictly disjoint `S1(4)` and `S2(2)` relations per entity, `vocab_size=359`, `Relation-Marginal Oracle` `S2 all = 0.2269`, `All = 0.2353`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `order_inv_err_max = 0.0`, `y_test_scramble_gap_max = 0.0`, `max|Delta_acc(Point, BayesCal)| = 0.0`, `max|λ| = 0.9392`, matched `non_emb ~120k`: `CausalTF 120,064`, `GatedDeltaNet 120,080`, `SetObsRLS 120,056`). `5b-SetObsRLS (Persistent-BayesCal)` reaches **`0.3678`** `S2 all` Filt Top-1 / `0.3076` Exact Top-1 / `0.7076` Filt Top-5 / `2.5249` NLL (`All = 0.3370 / 2.6421`, `S1 t=2..3 = 0.3572 / 2.6246`, `S2 t=0 = 0.3444 / 2.5170`; blind seed `8` `S2 all = 0.3287 / 2.6119`), decisively beating `Relation-Marginal Oracle` (`0.2269`, **`+14.10 pts`**, `-0.2689` nats), `Off` (`0.2255`, **`+14.24 pts`**, `-0.2510` nats), `Episodic` (`0.2898`, **`+7.80 pts`**, `-0.2030` nats), `5b-CausalTF-ConcatICL` (`0.2618 / 5.9372` NLL, **`+10.60 pts`**, **`-3.412` nats**), `5b-GatedDeltaNet-ConcatICL` (`0.2257 / 5.4410` NLL, **`+14.21 pts`**, **`-2.916` nats**), and `5b-GatedDeltaNet-SingleSession` (`0.2164 / 4.4315` NLL, **`+15.14 pts`**, `-1.907` nats) on **`10/10` seeds (`p = 0.00195`)**. Prequential `MDL AUROC = 0.6908` (`0.7073` blind seed `8`, `birth_rate = 0.5593`, `fp_rate = 0.3005`), warmed nuclear norm yields `M_train eff_rank = 22.42` / `W_phi = 19.39` (`72.85%` mixed contractive `<0.90`), and `BayesCal` significantly improves `All` NLL (`-0.0163`, `p = 0.00195`, `10/10`) and `S1 t=2..3` NLL (`-0.0216`, `p = 0.00195`, `10/10`) over `Persistent-Point` with `0.0` accuracy drift (`S2 all` NLL `-0.0078`, `p = 0.23242` NS, `5/10`). RTX 5070 `384.44 s` (`210.99 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: k_tails=256, n_surviving_relations=173, n_train_entities=1002, n_dev_entities=214, n_test_entities=216, oracle_s2_all=0.2269, causaltf_concat_s2_all=0.2618, causaltf_concat_nll=5.9372, deltanet_single_s2_all=0.2164, deltanet_concat_s2_all=0.2257, deltanet_concat_nll=5.4410, setobsrls_off_s2_all=0.2255, setobsrls_epi_s2_all=0.2898, setobsrls_per_bayescal_s2_all=0.3678, setobsrls_per_bayescal_s2_all_nll=2.5249, setobsrls_per_bayescal_all=0.3370, setobsrls_per_bayescal_all_nll=2.6421, mdl_auroc=0.6908, blind8_mdl_auroc=0.7073, bayescal_all_nll_delta=-0.0163, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 5b-CausalTF | SURVIVE | `120,064` non-emb (`SingleSession 0.2310` / `ConcatICL 0.2618` `S2 all` Filt Top-1, `5.9372` NLL, `future_peek=0`); trails `5b-SetObsRLS (Persistent-BayesCal)` by `-13.68 / -10.60 pts` (`-3.412` nats NLL, `p=0.00195` `10/10`) |
+| 5b-GatedDeltaNet | SURVIVE | `120,080` non-emb (`SingleSession 0.2164` / `ConcatICL 0.2257` `S2 all` Filt Top-1, `4.4315 / 5.4410` NLL, `future_peek=0`); trails `5b-SetObsRLS (Persistent-BayesCal)` by `-15.14 / -14.21 pts` (`-1.907 / -2.916` nats NLL, `p=0.00195` `10/10`) |
+| 5b-SetObsRLS | PASS | `120,056` non-emb `Persistent-BayesCal` (`0.3678` `S2 all` Filt Top-1 / `2.5249` NLL) beats `Oracle` (`+14.10 pts`), `Off` (`+14.24 pts`), `Episodic` (`+7.80 pts`), `CausalTF-ConcatICL` (`+10.60 pts`, `-3.412` nats), and `GatedDeltaNet-ConcatICL` (`+14.21 pts`, `-2.916` nats) on `10/10` seeds (`p=0.00195`); `MDL AUROC=0.6908` (`0.7073` blind); `BayesCal` improves `All` NLL (`-0.0163`, `p=0.00195` `10/10`) with `0.0` accuracy drift |
+
+Code: `python/imm_stage5b_fb15k237/dataset.py` 283-554 `eval_relation_marginal_oracle / build_fb15k237_dehubbed_bundle` (cursor/stage5b-fb15k237-setrls-deltanet); `python/imm_stage5b_fb15k237/model.py` 250-969 `GatedDeltaNetModel / SetObsRLSModel / infer_setobsrls_split` (cursor/stage5b-fb15k237-setrls-deltanet); `python/imm_stage5b_fb15k237/campaign.py` 248-660 `run_seed / judge_scorecard` (cursor/stage5b-fb15k237-setrls-deltanet).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/105. branch `cursor/stage5b-fb15k237-setrls-deltanet`. store `docs/stage5b-fb15k237-numbers.json`, `docs/stage5b-fb15k237-verdict.md`, `docs/stage5b-6a-parallel-synthesis.md`.
+
+
+#### Stage 6a-Thought-To-Text — deterministic detached PrefixAR, FSQ(L=5) & E_obs verifier on Latent-Physics World
+
+**PARTIAL**. Verify: none yet.
+
+Deterministic thought-to-text decoding on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `frozen_core_drift = 0.0`, `y_test_scramble_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `max_eig_mag <= 0.9146`, `fsq_repeatability_pct = 100.0%`, `Core non_emb = 85,872`, `Decoder non_emb = 27,685` `Joint-PosMLP` / `27,547` `PrefixAR`). `6a-Detached-PrefixAR` preserves standalone `4a-ObsFiltered` core with exact **`0.0` delta** (`Held-Seen p2_all = 0.8092`, `Held-Novel p2_all = 0.4370`), attains **`0.9902`** (`HS`) / **`0.9836`** (`HN`) `p2_all` valid grammar (`0.9812 / 0.9703` `p2_t0`, `+8.29 / +12.97 pts` `p2_all` and `+10.55 / +22.19 pts` `p2_t0` vs `Joint-PosMLP`, `p = 0.00195` `10/10`), **`100.0%` `Perm A vs B` byte determinism**, **`+21.88 pts` `HN` cross-episode byte consistency** (`0.7000` vs `0.4812`, `p = 0.00195` `10/10`), and **`0.7862` `HS` E2E state acc** (`97.2%` of `0.8092` core; `0.4219` `HN`). `6a-Detached-PrefixAR-FSQ-Verified` (`FSQ(L=5) + B=4` beam + `E_obs` reranking) hits `0.9906` (`HS`) / `0.9773` (`HN`) `p2_t0` grammar (`0.9895 / 0.9841` `p2_all`, `+13.02 pts` `HN p2_all` vs `Joint`, `p = 0.00195` `10/10`), tightest latent L2 (`42.04` `HS` / `48.62` `HN`), and lifts `[MODE_INVERT]` held-template `4–5` `RT State Match` (`0.7865 -> 0.9340` `HN`, `0.8042 -> 0.9266` `HS`), while `FSQ(L=5)` hurts continuous precision (`0.7766` vs `0.7862` `HS` E2E state acc, `p = 0.275` NS; `0.4111` vs `0.4219` `HN`, `p = 0.129` NS). Surprisingly, `6a-Joint-PosMLP` lifted `Held-Novel` core dynamics (`0.5303` vs `0.4370`, **`+9.34 pts`**, `p = 0.0273` `7/10`; `p2_t0 0.4516` vs `0.3695`, `p = 0.0430`), train-template `0–3` invert (`0.9947`), and `[MODE_OUTCOME]` `RT Match` (`0.9072` `HS` / `0.8413` `HN`), at the cost of non-AR grammar breaks (`0.8758 / 0.7484` `p2_t0`). Held-template `4–5` full-clause token accuracy stays `<10%` across all arms (`0.0985 / 0.0972` `FSQ-Verified`, `0.0891 / 0.0901` `Detached-PrefixAR`, `0.0499 / 0.0526` `Joint-PosMLP`). RTX 3060 `2278.72 s` (`206.81 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: core_non_emb=85872, detached_core_delta=0.0, detached_hs_core=0.8092, detached_hn_core=0.4370, joint_hn_core=0.5303, joint_hn_core_p=0.0273, prefix_ar_hs_grammar=0.9902, prefix_ar_hn_grammar=0.9836, fsq_hs_grammar_t0=0.9906, fsq_hn_grammar=0.9841, joint_hn_grammar_t0=0.7484, prefix_ar_hs_e2e_state=0.7862, fsq_hs_e2e_state=0.7766, perm_a_b_byte_match=1.0, prefix_ar_hn_cross_ep=0.7000, joint_hn_cross_ep=0.4812, fsq_hn_invert_rt_match=0.9340, prefix_ar_hn_invert_rt_match=0.7865, fsq_hn_invert_tok=0.0972, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 6a-Joint-PosMLP | PARTIAL | Lifts `Held-Novel` core dynamics (`0.5303` vs `0.4370`, `+9.34 pts` `p=0.0273`), train-template `0-3` invert (`0.9947`), and outcome `RT Match` (`0.9072 HS / 0.8413 HN`), while breaking non-AR grammar (`0.8758 / 0.7484 p2_t0`) and `HN` cross-ep consistency (`0.4812`) |
+| 6a-Detached-PrefixAR | PARTIAL | Exact `0.0` core delta vs `4a-ObsFiltered`; hits `0.9902 HS / 0.9836 HN` grammar (`+13.0 pts` vs `Joint-PosMLP` `p=0.00195` `10/10`), `100.0%` `Perm A vs B` byte determinism, `+21.88 pts` `HN` cross-ep byte match (`0.7000` `p=0.00195`), and `0.7862 HS` E2E state acc (`97.2%` of core); held-template `4-5` invert stays `0.0891 / 0.0901` |
+| 6a-Detached-PrefixAR-FSQ-Verified | PARTIAL | Exact `0.0` core delta; `FSQ(L=5) + E_obs` rerank leads `p2_t0` grammar (`0.9906 HS / 0.9773 HN`), latent L2 (`42.04 / 48.62`), and `[MODE_INVERT]` `RT State Match` (`0.7865 -> 0.9340 HN`, `0.8042 -> 0.9266 HS`), while `L=5` hurts continuous E2E precision (`0.7766` vs `0.7862` `HS`, `p=0.275` NS) and held-template `4-5` invert stays `0.0985 / 0.0972` |
+
+Code: `python/imm_stage6a_thought_to_text/model.py` 135-699 `PosMLPDecoder / PrefixARDecoder / train_joint_posmlp / train_detached_prefix_ar` (cursor/stage6a-thought-to-text); `python/imm_stage6a_thought_to_text/campaign.py` 92-1270 `infer_rls_thoughts_persistent / run_seed / judge_scorecard` (cursor/stage6a-thought-to-text).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/106. branch `cursor/stage6a-thought-to-text`. store `docs/stage6a-thought-to-text-numbers.json`, `docs/stage6a-thought-to-text-verdict.md`, `docs/stage5b-6a-parallel-synthesis.md`.
 
 
 ## Repo RESULTS on main
