@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-03T00:45:00-05:00 (America/Indianapolis).
+Generated 2026-12-03T02:04:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **91** (91 finished, 0 pending).
+Store campaigns: **93** (93 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
-| PASS | 16 |
+| PASS | 17 |
 | FAIL | 15 |
-| PARTIAL | 38 |
+| PARTIAL | 39 |
 | SURVIVE | 7 |
 | FALSIFIED | 1 |
 | VOID | 2 |
@@ -32,7 +32,7 @@ Repo rows: **72** (71 `RESULTS*.md` files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 72 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 74 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -1794,6 +1794,45 @@ Key numbers: core_non_emb=85872, detached_core_delta=0.0, detached_hs_core=0.809
 Code: `python/imm_stage6a_thought_to_text/model.py` 135-699 `PosMLPDecoder / PrefixARDecoder / train_joint_posmlp / train_detached_prefix_ar` (cursor/stage6a-thought-to-text); `python/imm_stage6a_thought_to_text/campaign.py` 92-1270 `infer_rls_thoughts_persistent / run_seed / judge_scorecard` (cursor/stage6a-thought-to-text).
 
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/106. branch `cursor/stage6a-thought-to-text`. store `docs/stage6a-thought-to-text-numbers.json`, `docs/stage6a-thought-to-text-verdict.md`, `docs/stage5b-6a-parallel-synthesis.md`.
+
+
+#### Stage 4d-Sequential-Rivals-BayesCal — matched sequential fast-weight rivals (GatedDeltaNet & TTT-Linear) + Bayesian Sigma_t calibration
+
+**PASS**. Verify: none yet.
+
+Matched `~85.8k` `non_emb` sequential fast-weight rivals on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `y_test_scramble_gap = 0.0`, `max|Delta_acc(Persistent-Point, Persistent-BayesCal)| = 0.0`, `rls_point_vs_stage4a_max_acc_diff = 0.0`, matched `non_emb`: `4d-GatedDeltaNet 85,784`, `4d-TTT-Linear 85,904`, `4d-RLS-ObsFiltered-BayesCal 85,872`, `4a-CausalTF 85,768`, `4a-Stable-ZeroMeta 85,776`). Both sequential rivals memorize `Seen` near-100% (`1.0000 / 0.9952`; `4d-TTT-Linear` inner fast weights actively update under `eval()` with mean `||W_5-W_0||_F = [1.2509, 1.2494]`, `min = 0.9648`) and `4d-TTT-Linear-ConcatICL` achieves cross-paragraph persistence (`+0.1813` at `Held-Seen p2_t0`, `p = 0.00195`), while `4d-GatedDeltaNet-ConcatICL` gains `+0.0625` (`p = 0.03906`). Yet `4d-RLS-ObsFiltered (Persistent-BayesCal)` (`0.7312 p2_t0 / 0.8092 p2_all` `Held-Seen`, `0.3695 p2_t0 / 0.4370 p2_all` `Held-Novel`) decisively beats `4d-GatedDeltaNet-ConcatICL` (`+40.62 / +41.98 pts` `Held-Seen`, `+11.95 / +17.03 pts` `Held-Novel`, `10/10` `p = 0.00195`) and `4d-TTT-Linear-ConcatICL` (`+30.86 / +36.46 pts` `Held-Seen`, `+12.60 pts` `Held-Novel p2_all`, `p <= 0.00391`). Exact Ridge posterior covariance `Sigma_t = (G_t + gamma I)^{-1}` with validation-only `kappa = 25.0` (`BayesCal`) preserves exact `0.0` accuracy delta vs `Persistent-Point` while cutting NLL on `10/10` seeds across all 4 splits (`Seen -0.1251`, `Held-Seen -0.1420`, `Held-Novel -0.6577` / `p2_all 2.2199 -> 1.6336`, `Noise/Absent -1.0869`, all `p = 0.00195`). Blind seed `8` `Persistent-BayesCal` hits `Held-Seen p2_all = 0.8281 / 0.5401` and `Held-Novel p2_all = 0.4036 / 2.2542` (vs Point `3.5659`). RTX 3060 `2136.19 s` (`120.85 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: deltanet_non_emb=85784, ttt_non_emb=85904, rls_non_emb=85872, deltanet_concat_hs=0.3895, deltanet_concat_hn=0.2667, ttt_concat_hs=0.4447, ttt_concat_hn=0.3109, ttt_concat_hn_nll=1.3676, rls_bayescal_hs_t0=0.7312, rls_bayescal_hs=0.8092, rls_bayescal_hn_t0=0.3695, rls_bayescal_hn=0.4370, rls_bayescal_hn_nll=1.6336, rls_point_hn_nll=2.2199, bayescal_kappa=25.0, bayescal_hs_all_nll_delta=-0.1420, bayescal_hn_all_nll_delta=-0.6577, bayescal_noise_all_nll_delta=-1.0869, max_delta_acc_point_vs_bayescal=0.0, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 4d-GatedDeltaNet | SURVIVE | `85,784` non-emb (`future_peek=0`); memorizes `Seen` (`1.0000 / 0.9997`) and reaches `0.3250 / 0.3895` `HS`, `0.2500 / 0.2667` `HN` (`ConcatICL`), trailing `4d-RLS-ObsFiltered` by `-40.62 / -41.98 pts` `HS` and `-11.95 / -17.03 pts` `HN` (`10/10` `p=0.00195`) |
+| 4d-TTT-Linear | SURVIVE | `85,904` non-emb (`future_peek=0`, active eval inner updates `\|\|W_5-W_0\|\|_F=1.25`); memorizes `Seen` (`0.9950 / 0.9936`) and achieves `0.4227 / 0.4447` `HS`, `0.3016 / 0.3109` `HN` (`1.3676` NLL), beating `CausalTF-ConcatICL` while trailing `4d-RLS-ObsFiltered` by `-30.86 / -36.46 pts` `HS` and `-12.60 pts` `HN p2_all` (`p<=0.00391`) |
+| 4d-RLS-ObsFiltered-BayesCal | PASS | `85,872` non-emb (`0.0` diff vs Stage 4a `Persistent-Point`); `Persistent-BayesCal` (`0.7312 / 0.8092` `HS`, `0.3695 / 0.4370` `HN`) beats `GatedDeltaNet-ConcatICL` and `TTT-Linear-ConcatICL` (`p<=0.00391`); `BayesCal` (`kappa=25.0`) preserves exact `0.0` accuracy delta while cutting NLL on `10/10` seeds (`HS -0.142`, `HN -0.658`, `Noise -1.087`, `p=0.00195`) |
+
+Code: `python/imm_stage4d_sequential_rivals/model.py` 86-556 `GatedDeltaNetModel / TTTLinearModel / infer_rls_bayescal_episode_pair / calibrate_bayescal_kappa` (cursor/stage4d-sequential-rivals-bayescal); `python/imm_stage4d_sequential_rivals/campaign.py` 121-761 `_eval_rls_bayescal / run_seed / judge_scorecard` (cursor/stage4d-sequential-rivals-bayescal).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/108. branch `cursor/stage4d-sequential-rivals-bayescal`. store `docs/stage4d-sequential-rivals-numbers.json`, `docs/stage4d-sequential-rivals-verdict.md`, `docs/stage6b-4d-parallel-synthesis.md`.
+
+
+#### Stage 6b-Joint-Prefix-Verified — joint PrefixAR + unquantized B=4 E_obs verifier on Latent-Physics World
+
+**PARTIAL**. Verify: none yet.
+
+Unquantized `PrefixAR` + `B=4` `E_obs` reranking (zero `FSQ`) on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `frozen_core_drift = 0.0`, `detached_internal_core_delta = 0.0`, `y_test_scramble_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `max_eig_mag <= 0.9150`, `verified_repeatability_pct = 100.0%`, `Core non_emb = 85,872`, `PrefixAR non_emb = 27,547`, locked seed-209 sweep `lambda_dec = 0.25`, `p_tok_drop = 0.0`). Dropping `FSQ` in `6b-Detached Verified` strictly beats `6a-FSQ-Verified` on `RT Match` (`+5.65 pts` `HS p2_all` `p = 0.00391`, `+8.61 pts` `HN p2_all` `10/10` `p = 0.00195`), tightens `Latent L2` (`40.37 HS / 45.91 HN`, `10/10` `p = 0.00195`), recovers `Train (0–3)` inversion (`+10.38 pts` `p = 0.00195`), and hits **`0.7988`** `HS p2_all` `E2E State` (`0.4375 HN`, `+2.2 to +4.2 pts` vs `6a-FSQ-Verified` `p >= 0.20` NS) with `100.0%` `Perm A vs B` byte match. `6b-Joint Verified` (`lambda_dec = 0.25`) eliminates `6a-Joint-PosMLP`'s grammar failures (**`0.9962–0.9992`** valid grammar, `+25.08 pts` on `HN p2_t0` vs `Joint-PosMLP` `10/10` `p = 0.00195`), cuts `Latent L2` by `15–19 pts` (`p <= 0.00586`), triples `Held-Template (4–5)` inversion (`0.1531 HS / 0.1593 HN` vs `0.0499 / 0.0526`, `10/10` `p = 0.00195`; `RT State Match 0.9798 / 0.9772`), hits **`0.8614`** `MDL AUROC`, and reaches **`0.4831`** `HN p2_all` `E2E State` (`0.4156 p2_t0`, `+7.19 pts` vs `6a-Detached-PrefixAR` `p = 0.0371`; **`0.5508`** `HN` / `0.8633` `HS` on blind seed `8`), while `HN` core lift (`0.4858` vs `0.4370`, `+4.88 pts` `p = 0.160` NS) is non-significant and joint gradients raise `Latent L2` (`52.01 / 55.91`) and lower `HN` cross-episode byte match (`0.5844` vs `0.7000` `6a-Detached`, `p = 0.00391`). RTX 5070 `1755.07 s` (`206.58 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: core_non_emb=85872, prefix_ar_dec_non_emb=27547, locked_lambda_dec=0.25, detached_verified_hs_e2e_state=0.7988, detached_verified_hn_e2e_state=0.4375, detached_verified_hs_rt_match=0.9074, detached_verified_hn_rt_match=0.7996, detached_verified_hs_l2=40.37, detached_verified_hn_l2=45.91, joint_verified_hs_grammar=0.9962, joint_verified_hn_grammar_t0=0.9992, joint_verified_hn_grammar=0.9983, joint_verified_mdl_auroc=0.8614, joint_verified_hn_e2e_state=0.4831, blind8_joint_verified_hn_e2e=0.5508, joint_verified_hs_invert_4_5_tok=0.1531, joint_verified_hn_invert_4_5_tok=0.1593, perm_a_vs_b_byte_match=1.0, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 6b-Detached Greedy | PARTIAL | Exact `0.0` internal core delta (`0.8134 HS / 0.4397 HN`); hits `0.9951 HS / 0.9870 HN` grammar, `0.7952 HS / 0.4392 HN` E2E state, and `41.67 / 47.84` L2 without `FSQ`; held-template `4-5` invert stays `0.0992 / 0.0968` |
+| 6b-Detached Verified | PARTIAL | Beats `6a-FSQ-Verified` on RT Match (`+5.65 pts` `HS`, `+8.61 pts` `HN` `10/10` `p=0.00195`), Latent L2 (`40.37 / 45.91`), and Train Invert (`+10.38 pts`), hitting `0.7988 HS` E2E State and `0.9424 / 0.9426` Invert RT Match; E2E gain vs `6a-FSQ-Verified` (`+2.2 to +4.2 pts`) is `p>=0.20` NS and held-template `4-5` invert stays `0.0980 / 0.0957` |
+| 6b-Joint Greedy | PARTIAL | `lambda_dec=0.25` hits `0.9984 HS / 0.9986 HN` grammar, `0.8614` MDL AUROC, `0.4816 HN` E2E State, and `0.1467 / 0.1528` held-template `4-5` invert, with higher Latent L2 (`53.87 / 58.24`) and lower `HN` cross-ep byte match (`0.5906`) |
+| 6b-Joint Verified | PARTIAL | Reaches `0.9962–0.9992` grammar (`+25.08 pts` vs `Joint-PosMLP` `10/10`), `3x` held-template `4-5` invert (`0.1531 HS / 0.1593 HN`), `0.8614` MDL AUROC, and `0.4831 HN` E2E State (`0.5508` blind seed `8`); `HN` core lift (`+4.88 pts` `p=0.160` NS), higher L2 (`52.01 / 55.91`), and lower `HN` cross-ep byte match (`0.5844`) |
+
+Code: `python/imm_stage6b_joint_prefix_verified/model.py` 34-234 `drop_state_tokens_to_pad / PrefixARDecoder6b / train_joint_prefix_ar` (cursor/stage6b-joint-prefix-verified); `python/imm_stage6b_joint_prefix_verified/campaign.py` 90-1414 `tune_eta_on_val_seen_6b / _eval_arm_6b / run_seed / judge_scorecard` (cursor/stage6b-joint-prefix-verified).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/109. branch `cursor/stage6b-joint-prefix-verified`. store `docs/stage6b-joint-prefix-numbers.json`, `docs/stage6b-joint-prefix-verdict.md`, `docs/stage6b-4d-parallel-synthesis.md`.
 
 
 ## Repo RESULTS on main
