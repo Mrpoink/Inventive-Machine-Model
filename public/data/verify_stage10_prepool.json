@@ -1,0 +1,554 @@
+{
+  "PRE_POOL_AUDIT": "PASS",
+  "violation_count": 0,
+  "violations": [],
+  "details": {
+    "stage": "stage10_prepool_audit",
+    "device": "cuda:0",
+    "law1_identical_input_hooks": {
+      "ast_masking_clean": true,
+      "hooks": {
+        "10a_protocol_a": {
+          "equal_to_ref": {
+            "GatedDeltaNetFairModel": true,
+            "CausalTFRoPEFairModel": true,
+            "ObsRLSAdditiveModel": true,
+            "MultOpUnconstrainedModel": true,
+            "MultOpDisentangledModel": true
+          },
+          "max_token_id": 53,
+          "ent_id_start": 54
+        },
+        "10a_protocol_b": {
+          "equal_to_ref": {
+            "GatedDeltaNetFairModel": true,
+            "MultOpDisentangledModel": true
+          },
+          "max_token_id": 70,
+          "recon_raw_ent_start": 71
+        },
+        "10b_task_b1": {
+          "equal_to_ref": {
+            "Qwen3CausalHead": true,
+            "Qwen3GatedDeltaNet": true,
+            "Qwen3IMMv2": true
+          },
+          "shape": [
+            252,
+            7,
+            1024
+          ]
+        },
+        "10b_task_b2": {
+          "equal_across_adapters": true,
+          "turn_hmid_shape": [
+            8,
+            160,
+            1024
+          ]
+        }
+      }
+    },
+    "law2_zero_oracle_ast": {
+      "files_scanned": 18,
+      "oracle_hits_outside_allowlist": [],
+      "xray_oracle_m_ceiling_isolated": true
+    },
+    "law3_param_and_ffn_parity": {
+      "10a": {
+        "ProtoA/10a-GatedDeltaNet-Fair": {
+          "params": {
+            "total": 94169,
+            "emb": 7552,
+            "train_entity_bank": 0,
+            "non_emb": 86617
+          },
+          "ffn_layers": [
+            {
+              "module": "trunk.ff1",
+              "in_features": 64,
+              "out_features": 160
+            },
+            {
+              "module": "blocks.0.ff1",
+              "in_features": 64,
+              "out_features": 72
+            },
+            {
+              "module": "blocks.1.ff1",
+              "in_features": 64,
+              "out_features": 72
+            }
+          ]
+        },
+        "ProtoA/10a-CausalTF-RoPE-Fair": {
+          "params": {
+            "total": 94153,
+            "emb": 7552,
+            "train_entity_bank": 0,
+            "non_emb": 86601
+          },
+          "ffn_layers": [
+            {
+              "module": "trunk.ff1",
+              "in_features": 64,
+              "out_features": 160
+            },
+            {
+              "module": "blocks.0.ff1",
+              "in_features": 64,
+              "out_features": 76
+            },
+            {
+              "module": "blocks.1.ff1",
+              "in_features": 64,
+              "out_features": 76
+            }
+          ]
+        },
+        "ProtoA/10a-ObsRLS-Additive": {
+          "params": {
+            "total": 94066,
+            "emb": 7552,
+            "train_entity_bank": 384,
+            "non_emb": 86130
+          },
+          "ffn_layers": [
+            {
+              "module": "sigma_trunk.ff1",
+              "in_features": 64,
+              "out_features": 216
+            },
+            {
+              "module": "obs_trunk.ff1",
+              "in_features": 64,
+              "out_features": 68
+            }
+          ]
+        },
+        "ProtoA/10a-MultOp-Unconstrained": {
+          "params": {
+            "total": 93785,
+            "emb": 7552,
+            "train_entity_bank": 192,
+            "non_emb": 86041
+          },
+          "ffn_layers": [
+            {
+              "module": "trunk.ff1",
+              "in_features": 64,
+              "out_features": 368
+            }
+          ]
+        },
+        "ProtoA/10a-MultOp-Disentangled": {
+          "params": {
+            "total": 93823,
+            "emb": 7552,
+            "train_entity_bank": 144,
+            "non_emb": 86127
+          },
+          "ffn_layers": [
+            {
+              "module": "state_ff1",
+              "in_features": 64,
+              "out_features": 64
+            },
+            {
+              "module": "act_ff1",
+              "in_features": 64,
+              "out_features": 64
+            },
+            {
+              "module": "trunk.ff1",
+              "in_features": 64,
+              "out_features": 286
+            }
+          ]
+        },
+        "ProtoB/10a-GatedDeltaNet-Concat": {
+          "params": {
+            "total": 91161,
+            "emb": 4544,
+            "train_entity_bank": 0,
+            "non_emb": 86617
+          },
+          "ffn_layers": [
+            {
+              "module": "trunk.ff1",
+              "in_features": 64,
+              "out_features": 160
+            },
+            {
+              "module": "blocks.0.ff1",
+              "in_features": 64,
+              "out_features": 72
+            },
+            {
+              "module": "blocks.1.ff1",
+              "in_features": 64,
+              "out_features": 72
+            }
+          ]
+        },
+        "ProtoB/10a-MultOp-Reconsolidate": {
+          "params": {
+            "total": 91055,
+            "emb": 4544,
+            "train_entity_bank": 384,
+            "non_emb": 86127
+          },
+          "ffn_layers": [
+            {
+              "module": "state_ff1",
+              "in_features": 64,
+              "out_features": 64
+            },
+            {
+              "module": "act_ff1",
+              "in_features": 64,
+              "out_features": 64
+            },
+            {
+              "module": "trunk.ff1",
+              "in_features": 64,
+              "out_features": 286
+            }
+          ]
+        }
+      },
+      "10b_b1": {
+        "10b-Qwen3-CausalHead": {
+          "params": {
+            "total": 88003,
+            "trainable": 88003
+          },
+          "ffn_layers": [
+            {
+              "module": "blocks.0.ff1",
+              "in_features": 64,
+              "out_features": 76
+            },
+            {
+              "module": "blocks.1.ff1",
+              "in_features": 64,
+              "out_features": 76
+            }
+          ]
+        },
+        "10b-Qwen3-GatedDeltaNet": {
+          "params": {
+            "total": 88531,
+            "trainable": 88531
+          },
+          "ffn_layers": [
+            {
+              "module": "blocks.0.ff1",
+              "in_features": 64,
+              "out_features": 74
+            },
+            {
+              "module": "blocks.1.ff1",
+              "in_features": 64,
+              "out_features": 74
+            }
+          ]
+        },
+        "10b-Qwen3-IMMv2": {
+          "params": {
+            "total": 88281,
+            "trainable": 88281
+          },
+          "ffn_layers": [
+            {
+              "module": "obs_ff1",
+              "in_features": 64,
+              "out_features": 80
+            }
+          ]
+        }
+      },
+      "10b_b2": {
+        "10b-Qwen3-GatedDeltaNet-Adapter": {
+          "params": {
+            "total": 1199138,
+            "trainable": 1199138
+          },
+          "ffn_layers": [
+            {
+              "module": "blocks.0.ff1",
+              "in_features": 128,
+              "out_features": 904
+            },
+            {
+              "module": "blocks.1.ff1",
+              "in_features": 128,
+              "out_features": 904
+            },
+            {
+              "module": "cross_attn.ff1",
+              "in_features": 128,
+              "out_features": 384
+            }
+          ]
+        },
+        "10b-Qwen3-IMMv2-Hybrid": {
+          "params": {
+            "total": 1199811,
+            "trainable": 1199811
+          },
+          "ffn_layers": [
+            {
+              "module": "obs_ff1",
+              "in_features": 64,
+              "out_features": 192
+            },
+            {
+              "module": "kv_layers.0.ff1",
+              "in_features": 128,
+              "out_features": 496
+            },
+            {
+              "module": "kv_layers.1.ff1",
+              "in_features": 128,
+              "out_features": 496
+            },
+            {
+              "module": "cross_attn.ff1",
+              "in_features": 128,
+              "out_features": 384
+            }
+          ]
+        }
+      },
+      "10a_train_entity_bank_eval_refs": [],
+      "10b_b2_pairwise_rel_diff": 0.0005609216784976968
+    },
+    "law4_zero_param_floors": {
+      "10a_a/ZeroParam-Majority": {
+        "acc": 0.13411458333333334,
+        "nll": 2.0794598571114493,
+        "n": 768
+      },
+      "10a_a/ZeroParam-ActionMarginal": {
+        "acc": 0.20703125,
+        "nll": 1.4419315110663404,
+        "n": 768
+      },
+      "10a_b/0p-Recon-Majority": {
+        "acc": 0.1310763888888889,
+        "nll": 2.0793587546790917,
+        "n": 1152
+      },
+      "10a_b/0p-Recon-ActionMarginal": {
+        "acc": 0.1345486111111111,
+        "nll": 1.4968437406666009,
+        "n": 1152
+      },
+      "10b_b1/0p-Majority-Present": {
+        "acc": 0.6172839506172839,
+        "nll": 0.9319650001332392,
+        "macro_f1": 0.2544529262086514,
+        "n": 162
+      },
+      "10b_b1/0p-ActionStep-Empirical": {
+        "acc": 0.8271604938271605,
+        "nll": 0.42924548844435817,
+        "macro_f1": 0.6116464871097933,
+        "n": 162
+      },
+      "10b_b2/10b-Qwen3-NoMemory": {
+        "substring_recall": 0.047619047619047616,
+        "token_f1": 0.10817382695250559
+      },
+      "10b_b2/10b-Qwen3-TurnRAG-Top4": {
+        "substring_recall": 0.13756613756613756,
+        "token_f1": 0.12011756589350074
+      }
+    },
+    "law5_calibration_and_bayescal": {
+      "10a_probe": {
+        "sigmas": [
+          0.0,
+          0.2,
+          1.0,
+          3.0
+        ],
+        "entropies": [
+          0.3993432948071087,
+          0.4499443728525581,
+          0.5920246922086103,
+          0.7667845440888863
+        ],
+        "max_probs": [
+          0.8756005950630876,
+          0.8535957857590137,
+          0.7860029058128697,
+          0.6896720861245036
+        ],
+        "strict_monotonic": true
+      },
+      "10b_probe": {
+        "sigmas": [
+          0.0,
+          0.2,
+          1.0,
+          3.0
+        ],
+        "entropies": [
+          0.3993432948071087,
+          0.4499443728525581,
+          0.5920246922086103,
+          0.7667845440888863
+        ],
+        "max_probs": [
+          0.8756005950630876,
+          0.8535957857590137,
+          0.7860029058128697,
+          0.6896720861245036
+        ],
+        "strict_monotonic": true
+      }
+    },
+    "law6_scorer_independence_and_b2_audit": {
+      "external_gt_only": true,
+      "b2_gen_chat_ppl_audit": {
+        "ppl_nomemory_upper_qwen": 14.991809730933408,
+        "ppl_full_qwen3_ref": 14.92353608856943,
+        "ppl_zero_prefix_8_unshifted": 14.635925109406198,
+        "zero_prefix_ce_diff": 0.024024903774261475,
+        "smoke_nomem_ppl": 14.894464055235495,
+        "smoke_turnrag_ppl": 16.60172809130412,
+        "smoke_turnrag_drift_pct": 11.462406634688623,
+        "smoke_gdn_ppl": 11.562352928809963,
+        "smoke_gdn_drift_pct": -22.37147381784627,
+        "smoke_imm_ppl": 11.867292137791692,
+        "smoke_imm_drift_pct": -20.324141279724223,
+        "pos_ids_unshifted": true,
+        "gen_chat_disjoint_50_50": true,
+        "train_gc_args": [
+          "gen_chat_train",
+          "gen_chat_train"
+        ],
+        "eval_gc_args": [
+          "gen_chat_test",
+          "gen_chat_test",
+          "gen_chat_test"
+        ],
+        "turnrag_runs_compute_ppl": true
+      },
+      "b2_abstention_audit": {
+        "n_test": 200,
+        "n_abs": 11,
+        "trivial_never_abstain_acc_pct": 94.5,
+        "balanced_tuning_05_05": true,
+        "balanced_metric_present": true,
+        "gdn_abstention_acc_pct": 74.5,
+        "gdn_balanced_abstention_acc_pct": 52.26070226070225,
+        "gdn_abstention_abs_recall_pct": 27.27272727272727,
+        "gdn_abstain_thresh": 0.25,
+        "imm_abstention_acc_pct": 79.5,
+        "imm_balanced_abstention_acc_pct": 50.625300625300625,
+        "imm_abstention_abs_recall_pct": 18.181818181818183,
+        "imm_abstain_thresh": 0.25
+      }
+    },
+    "law7_causality_and_scramble": {
+      "10a_proto_a": {
+        "GatedDeltaNetFair": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "CausalTFRoPEFair": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "ObsRLSAdditive": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "MultOpUnconstrained": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "MultOpDisentangled": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        }
+      },
+      "10a_proto_b": {
+        "GatedDeltaNetConcat": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "MultOpReconsolidate": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        }
+      },
+      "10b_b1": {
+        "CausalHeadB1": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "GatedDeltaNetB1": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "IMMv2ProPara_Episodic": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "IMMv2ProPara_Persistent": {
+          "future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        }
+      },
+      "10b_b2": {
+        "GatedDeltaNetAdapterB2": {
+          "stream_future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        },
+        "IMMv2HybridAdapterB2": {
+          "stream_future_peek_max": 0.0,
+          "y_test_scramble_gap": 0.0
+        }
+      }
+    },
+    "law8_gates_json": {
+      "10a": {
+        "capability_gates": {
+          "proto_a_held_novel_min": 0.65,
+          "proto_a_must_beat_rivals_p_max": 0.05,
+          "proto_b_ctx_transfer_min": 0.65,
+          "proto_b_core_bleed_max": 0.03,
+          "future_peek_max": 1e-05,
+          "y_test_scramble_gap_exact": 0.0
+        },
+        "p_alpha": 0.05,
+        "public_beat_claim": false,
+        "is_general_model": false
+      },
+      "10b": {
+        "capability_gates": {
+          "p_alpha": 0.05,
+          "b1_held_acc_min": 0.7,
+          "b1_must_beat_floors_p_max": 0.05,
+          "b1_mdl_auroc_min": 0.65,
+          "b2_token_f1_min": 0.2,
+          "b2_substring_recall_min": 0.25,
+          "b2_stale_intrusion_max": 10.0,
+          "b2_balanced_abstention_acc_min": 65.0,
+          "b2_abs_recall_min": 25.0,
+          "b2_gen_chat_ppl_abs_drift_max": 15.0,
+          "future_peek_max": 1e-05,
+          "y_test_scramble_gap_exact": 0.0,
+          "b2_must_beat_nomem_p_max": 0.05
+        },
+        "p_alpha": 0.05,
+        "public_beat_claim": false,
+        "is_general_model": false
+      }
+    }
+  }
+}
