@@ -1,0 +1,48 @@
+{
+  "stage": "stage3c_propara_obs_rls",
+  "arm_seed": 31,
+  "blind_seed": 8,
+  "plumbing_seed": 209,
+  "repeat_seed": 51,
+  "scored_seeds": [51, 52, 53, 54, 55, 56, 57, 58, 59, 60],
+  "cuda_visible_devices": "1",
+  "max_workers": 3,
+  "threads": 1,
+  "d_model": 64,
+  "d_sigma": 32,
+  "d_mu": 16,
+  "h_dim": 32,
+  "n_ops": 8,
+  "s_init": 1.0,
+  "ff_sigma": 168,
+  "ff_obs": 64,
+  "non_emb_target": 86592,
+  "non_emb_band": [82262, 90922],
+  "dataset": {
+    "name": "ProPara",
+    "expected_dataset_sha": "86c3dc610e614218ac6b0f7b951877fd4af668cfed128e1f3b6049c6a3aad501",
+    "vocab_cap": 4000
+  },
+  "fit": {
+    "epochs": 20,
+    "batch_trajs": 32,
+    "lr": 0.002,
+    "betas": [0.9, 0.999],
+    "eps": 1e-08,
+    "beta_b": 0.2,
+    "beta_obs": 1.0,
+    "beta_sc": 0.5,
+    "beta_m_reg": 0.001,
+    "lambda_nuc": 0.003,
+    "clip": 5.0
+  },
+  "rls_grid": {
+    "gammas": [0.05, 0.2, 1.0, 5.0, 20.0],
+    "clip_norms": [null, 2.0, 5.0]
+  },
+  "repeat_gap_max": 0.0001,
+  "future_peek_max": 1e-05,
+  "affine_tol": 1e-05,
+  "public_beat_claim": false,
+  "is_general_model": false
+}
