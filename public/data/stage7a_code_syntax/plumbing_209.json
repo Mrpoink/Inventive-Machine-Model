@@ -1,0 +1,303 @@
+{
+  "plumbing": "ok",
+  "gate_hash": "cb96aa6118814da6c3355a5e8ffffe1532a110bae65278b059c5fe5266226dfa",
+  "world_sha": "e9e4a8b5c4e994b79f8a8070a99fb3a7c15864c778185420f4dd0f559b1f4bab",
+  "data_sha": "bb8f1a8f610d591f732d9bf76ad1035f903f45168428863a22c4f0412ce0d5a4",
+  "world_summary": {
+    "world_seed": 2026,
+    "world_sha": "e9e4a8b5c4e994b79f8a8070a99fb3a7c15864c778185420f4dd0f559b1f4bab",
+    "data_sha": "bb8f1a8f610d591f732d9bf76ad1035f903f45168428863a22c4f0412ce0d5a4",
+    "dyck_vocab_size": 37,
+    "py_vocab_size": 31,
+    "dyck": {
+      "train": {
+        "n": 2400,
+        "max_seq_len": 49,
+        "min_len": 6,
+        "max_len": 49,
+        "n_closers": 10107,
+        "max_bracket_span": 46,
+        "mean_bracket_span": 11.905708914613633,
+        "n_tail_ge2": 1780
+      },
+      "val": {
+        "n": 300,
+        "max_seq_len": 49,
+        "min_len": 7,
+        "max_len": 49,
+        "n_closers": 1285,
+        "max_bracket_span": 46,
+        "mean_bracket_span": 11.90194552529183,
+        "n_tail_ge2": 222
+      },
+      "id_test": {
+        "n": 600,
+        "max_seq_len": 49,
+        "min_len": 7,
+        "max_len": 49,
+        "n_closers": 2509,
+        "max_bracket_span": 46,
+        "mean_bracket_span": 12.06058190514149,
+        "n_tail_ge2": 447
+      },
+      "ood_test": {
+        "n": 600,
+        "max_seq_len": 95,
+        "min_len": 65,
+        "max_len": 95,
+        "n_closers": 8946,
+        "max_bracket_span": 92,
+        "mean_bracket_span": 21.96288844176168,
+        "n_tail_ge2": 531
+      }
+    },
+    "pytrace": {
+      "train": {
+        "n": 3000,
+        "max_seq_len": 116,
+        "min_len": 40,
+        "max_len": 116,
+        "n_swap_heavy": 2257,
+        "noop_frac": 0.24829308909242298,
+        "swap_frac": 0.40821537607549263
+      },
+      "val": {
+        "n": 400,
+        "max_seq_len": 108,
+        "min_len": 40,
+        "max_len": 108,
+        "n_swap_heavy": 310,
+        "noop_frac": 0.23680981595092024,
+        "swap_frac": 0.423721881390593
+      },
+      "id_test": {
+        "n": 600,
+        "max_seq_len": 111,
+        "min_len": 41,
+        "max_len": 111,
+        "n_swap_heavy": 464,
+        "noop_frac": 0.2533112582781457,
+        "swap_frac": 0.40894039735099336
+      },
+      "ood_test": {
+        "n": 600,
+        "max_seq_len": 157,
+        "min_len": 62,
+        "max_len": 157,
+        "n_swap_heavy": 588,
+        "noop_frac": 0.25166811720336524,
+        "swap_frac": 0.4093414563388454
+      }
+    }
+  },
+  "compute": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 5070",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "0",
+    "cublas_workspace_config": ":4096:8",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "peak_vram_mib": 707.7109375,
+  "wall_clock_s": 259.50091127096675,
+  "y_test_scramble_gap": 0.0,
+  "models": {
+    "7a-Phase3-Ring2D": {
+      "params": {
+        "dyck": {
+          "total": 102949,
+          "emb": 2368,
+          "pos_emb": 0,
+          "non_emb": 100581
+        },
+        "pytrace": {
+          "total": 100680,
+          "emb": 1984,
+          "pos_emb": 0,
+          "non_emb": 98696
+        }
+      },
+      "invariants": {
+        "future_peek_dyck": 0.0,
+        "future_peek_pytrace": 0.0,
+        "ring2d_comm_err_dyck": 5.960464477539063e-08,
+        "ring2d_comm_err_pytrace": 5.960464477539063e-08
+      },
+      "dyck_id_closing_acc": 0.9856516718864441,
+      "dyck_ood_closing_acc": 0.8533422946929932,
+      "py_id_acc": 0.13166667520999908,
+      "py_ood_acc": 0.12000000476837158
+    },
+    "7a-CausalTF-RoPE": {
+      "params": {
+        "dyck": {
+          "total": 103077,
+          "emb": 2368,
+          "pos_emb": 0,
+          "non_emb": 100709
+        },
+        "pytrace": {
+          "total": 100808,
+          "emb": 1984,
+          "pos_emb": 0,
+          "non_emb": 98824
+        }
+      },
+      "invariants": {
+        "future_peek_dyck": 0.0,
+        "future_peek_pytrace": 0.0
+      },
+      "dyck_id_closing_acc": 0.9661219716072083,
+      "dyck_ood_closing_acc": 0.694276750087738,
+      "py_id_acc": 0.2316666692495346,
+      "py_ood_acc": 0.22333334386348724
+    },
+    "7a-Mamba2-SSD": {
+      "params": {
+        "dyck": {
+          "total": 102957,
+          "emb": 2368,
+          "pos_emb": 0,
+          "non_emb": 100589
+        },
+        "pytrace": {
+          "total": 100688,
+          "emb": 1984,
+          "pos_emb": 0,
+          "non_emb": 98704
+        }
+      },
+      "invariants": {
+        "future_peek_dyck": 0.0,
+        "future_peek_pytrace": 0.0
+      },
+      "dyck_id_closing_acc": 0.9617377519607544,
+      "dyck_ood_closing_acc": 0.7752068042755127,
+      "py_id_acc": 0.26500001549720764,
+      "py_ood_acc": 0.21833333373069763
+    },
+    "7a-DeltaProduct": {
+      "params": {
+        "dyck": {
+          "total": 102973,
+          "emb": 2368,
+          "pos_emb": 0,
+          "non_emb": 100605
+        },
+        "pytrace": {
+          "total": 100704,
+          "emb": 1984,
+          "pos_emb": 0,
+          "non_emb": 98720
+        }
+      },
+      "invariants": {
+        "future_peek_dyck": 0.0,
+        "future_peek_pytrace": 0.0
+      },
+      "dyck_id_closing_acc": 0.9780789017677307,
+      "dyck_ood_closing_acc": 0.8405991792678833,
+      "py_id_acc": 0.21166667342185974,
+      "py_ood_acc": 0.1666666716337204
+    },
+    "7a-TTT-Linear": {
+      "params": {
+        "dyck": {
+          "total": 102829,
+          "emb": 2368,
+          "pos_emb": 0,
+          "non_emb": 100461
+        },
+        "pytrace": {
+          "total": 100560,
+          "emb": 1984,
+          "pos_emb": 0,
+          "non_emb": 98576
+        }
+      },
+      "invariants": {
+        "future_peek_dyck": 0.0,
+        "future_peek_pytrace": 0.0,
+        "ttt_eval_delta_dyck": [
+          3.004800319671631,
+          3.6253113746643066
+        ],
+        "ttt_eval_delta_pytrace": [
+          4.175052642822266,
+          3.710435628890991
+        ]
+      },
+      "dyck_id_closing_acc": 0.9521722197532654,
+      "dyck_ood_closing_acc": 0.6648781895637512,
+      "py_id_acc": 0.273333340883255,
+      "py_ood_acc": 0.2383333444595337
+    },
+    "7a-IMM-StableMatrix": {
+      "params": {
+        "dyck": {
+          "total": 103037,
+          "emb": 2368,
+          "pos_emb": 0,
+          "non_emb": 100669
+        },
+        "pytrace": {
+          "total": 100768,
+          "emb": 1984,
+          "pos_emb": 0,
+          "non_emb": 98784
+        }
+      },
+      "invariants": {
+        "future_peek_dyck": 0.0,
+        "future_peek_pytrace": 0.0,
+        "imm_spectral_dyck": {
+          "layer0": {
+            "mean_spectral_norm": 0.9553085565567017,
+            "max_spectral_norm": 0.9563774466514587,
+            "mean_eig_mag": 0.9491214156150818,
+            "max_eig_mag": 0.9511489272117615,
+            "frac_contractive_lt_090": 0.0,
+            "frac_near_unitary_ge_095": 0.1536458432674408
+          },
+          "layer1": {
+            "mean_spectral_norm": 0.9579204320907593,
+            "max_spectral_norm": 0.9596484303474426,
+            "mean_eig_mag": 0.9521499872207642,
+            "max_eig_mag": 0.954119861125946,
+            "frac_contractive_lt_090": 0.0,
+            "frac_near_unitary_ge_095": 1.0
+          },
+          "max_eig_mag": 0.954119861125946,
+          "max_spectral_norm": 0.9596484303474426
+        },
+        "imm_spectral_pytrace": {
+          "layer0": {
+            "mean_spectral_norm": 0.9535754919052124,
+            "max_spectral_norm": 0.953880250453949,
+            "mean_eig_mag": 0.9519917368888855,
+            "max_eig_mag": 0.9525753855705261,
+            "frac_contractive_lt_090": 0.0,
+            "frac_near_unitary_ge_095": 1.0
+          },
+          "layer1": {
+            "mean_spectral_norm": 0.9540143013000488,
+            "max_spectral_norm": 0.9544256329536438,
+            "mean_eig_mag": 0.9523379802703857,
+            "max_eig_mag": 0.9528064131736755,
+            "frac_contractive_lt_090": 0.0,
+            "frac_near_unitary_ge_095": 1.0
+          },
+          "max_eig_mag": 0.9528064131736755,
+          "max_spectral_norm": 0.9544256329536438
+        }
+      },
+      "dyck_id_closing_acc": 0.9868473410606384,
+      "dyck_ood_closing_acc": 0.8033758401870728,
+      "py_id_acc": 0.12666666507720947,
+      "py_ood_acc": 0.12666666507720947
+    }
+  }
+}
