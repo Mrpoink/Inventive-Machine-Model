@@ -1649,6 +1649,41 @@ Code: `python/imm_stage2e_stable_fairness/stable_train.py` 50-190 `stable_parts_
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/91. branch `cursor/stage2e-stable-matrix-fairness`. store `docs/stage2e-stable-fairness-preregister.md`, `docs/stage2e-stable-fairness-verdict.md`, `docs/stage2e-stable-fairness-numbers.json`.
 
 
+#### Stage 3b-ProPara-StableMatrix-RLS — real-world ProPara Core & closed-form RLS invention
+
+**PARTIAL**. Verify: none yet.
+
+Replaces Stage 3a's 2D cyclic ring with full-rank `StableMatrix` (`d_σ = 32`, `R = 8`) on locked ProPara NAACL18 (`SHA 86c3dc61...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`). Breaks Stage 3a's accuracy ceiling: `3b-Stable-ZeroMeta` (`86,637` non-emb) achieves `0.5298` Overall / `0.5765` Held / `1.4218` NLL / `0.4682` Held `t>=1` — beating `3a-CausalTF` (`0.4036`), `3a-Unfactored` (`0.4484`), and `3a-IMM` (`0.3663`) on **10/10 seeds** (`p = 0.00195`), with 100% contractive operators (`|λ| < 0.90`). `3b-Stable-GatedCoupling` reaches `0.5399` Overall / `0.5815` Held (NS accuracy vs `ZeroMeta` `p = 0.375`, Held NLL `+0.225` penalty `p = 0.00195`). `3b-Stable-RLS-Raw` improves off-mode backbone over Stage 3a (`0.5265` held), yet inference-time RLS leaves held accuracy neutral (`0.5265` Off vs Persistent, `p = 1.0`; `para2+` `0.3949` vs `0.3872` `p = 0.50` NS; Held NLL `+0.032` `p = 0.00195`), gets `0.4933` all-absent MDL AUROC (`< 3a 0.537`) vs `0.6426` held-only AUROC, and collapses invented norms (`||m*|| = 0.023–0.067`). RTX 5070 `763 s` (`88.4 MiB`) + RTX 3060 `388 s` (`88.2 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: winner=3b_stable_zerometa, zerometa_overall=0.5298, zerometa_held=0.5765, zerometa_nll=1.4218, gated_overall=0.5399, gated_vs_zerometa_p=0.375, rls_raw_held_off=0.5265, rls_raw_held_per=0.5265, rls_raw_per_para2=0.3949, rls_raw_all_absent_mdl=0.4933, rls_raw_held_only_mdl=0.6426, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 3b-Stable-ZeroMeta | PARTIAL | `0.5298` overall / `0.5765` held / `1.4218` NLL; beats `3a-CausalTF`, `3a-Unfactored`, `3a-IMM` 10/10 `p=0.00195`; 100% `|λ|<0.90` |
+| 3b-Stable-GatedCoupling | PARTIAL | `0.5399` overall; NS vs `ZeroMeta` `p=0.375`; Held NLL `+0.225` penalty `p=0.00195` |
+| 3b-Stable-RLS-Raw | FAIL | `0.5265` held Off/Persistent neutral `p=1.0`; all-absent MDL AUROC `0.4933`; held-only `0.6426`; `||m*|| 0.023–0.067` collapse |
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/93, https://github.com/Mrpoink/Inventive-Machine-Model/pull/94. branches `cursor/stage3b-propara-stable-core`, `cursor/stage3b-propara-rls-invention`. store `docs/stage3b-propara-core-numbers.json`, `docs/stage3b-propara-rls-numbers.json`, `docs/stage3b-realworld-synthesis.md`.
+
+
+#### Stage 4a-LatentPhysics-RLS-Falsification — Raw vs E_obs-Filtered causal Ridge
+
+**PARTIAL**. Verify: none yet.
+
+Locked world `31af4fa327d32d9afdec445b462779f7e9f61b1f8e12fb9fe8bcf0ecdf3a888e` (`entity-blind <= 0.284`, `trait-aware 1.000`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `non_emb ~85.8k`). `4a-CausalTF-ConcatICL` hits `0.3164` Held-Seen `Para2 t=0` / `0.4250` `Para2 all` and `0.2906` / `0.3065` Held-Novel; `4a-Stable-ZeroMeta` hits `1.0000` `Seen` and resets to `0.2602` / `0.2031` at `Para2 t=0`. `4a-RLS-Raw` reproduces Stage 3b collapse (`0.2000` Held-Seen `Para2 t=0`, `0.4797` MDL AUROC). `4a-RLS-ObsFiltered (Persistent)` breaks the collapse: **`0.7312`** Held-Seen `Para2 t=0` / **`0.8092`** `Para2 all` (vs `CausalTF-ConcatICL` `+41.5 pts`, **10/10 `p = 0.00195`**), **`0.8546`** MDL AUROC (`0.9425` seen-vs-noise, `FP 0.0945`); `Held-NovelCombo` `M_train -> m*` trait probe recovers **`0.9018 / 0.6570`** per-episode and **`0.9812 / 0.9250`** entity-pooled, while downstream `Para2 all` predicts `0.4370` (vs `CausalTF-ConcatICL` `0.3065`, `p = 0.00195`). RTX 5070 `682 s` (`254.4 MiB`) + RTX 3060 `1064 s` (`119.5 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: winner=4a_rls_obs_filtered_persistent, causaltf_concat_hs_p2_t0=0.3164, zerometa_seen=1.0, rls_raw_hs_p2_t0=0.2000, rls_raw_mdl=0.4797, obs_per_hs_p2_t0=0.7312, obs_per_hs_p2_all=0.8092, obs_per_hn_p2_all=0.4370, obs_mdl_auroc=0.8546, obs_fp_noise=0.0945, obs_hn_probe_pooled_combo=0.9250, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 4a-CausalTF | SURVIVE | `0.963` Seen; `ConcatICL` `0.3164 / 0.4250` Held-Seen, `0.2906 / 0.3065` Held-Novel |
+| 4a-Stable-ZeroMeta | SURVIVE | `1.0000` Seen; resets `0.2602 / 0.2031` `Para2 t=0` |
+| 4a-RLS-Raw | FAIL | Reproduces Stage 3b collapse (`0.2000` Held-Seen `Para2 t=0`, `0.4797` MDL AUROC) |
+| 4a-RLS-ObsFiltered | PARTIAL | `0.7312 / 0.8092` Held-Seen (`p=0.00195`), `0.8546` MDL AUROC (`FP 0.0945`), `0.9812/0.9250` Novel probe, `0.4370` Novel pred |
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/95, https://github.com/Mrpoink/Inventive-Machine-Model/pull/96, https://github.com/Mrpoink/Inventive-Machine-Model/pull/97. branches `cursor/stage4a-latent-physics-base`, `cursor/stage4a-baselines`, `cursor/stage4a-rls-ablation`. store `docs/stage4a-baselines-numbers.json`, `docs/stage4a-rls-numbers.json`, `docs/stage4a-rls-falsification-synthesis.md`.
+
+
 ## Repo RESULTS on main
 
 These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.

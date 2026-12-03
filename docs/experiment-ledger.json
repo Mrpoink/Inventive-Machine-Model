@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-02T19:23:19-05:00",
+  "generated_at": "2026-12-02T21:00:00-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,23 +17,23 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 83,
+    "campaigns": 85,
     "campaigns_by_verdict": {
       "PASS": 15,
       "FAIL": 14,
-      "PARTIAL": 32,
+      "PARTIAL": 34,
       "SURVIVE": 7,
       "FALSIFIED": 1,
       "VOID": 2,
       "PENDING": 0,
       "VERIFIED": 12
     },
-    "campaigns_excluding_pending": 83,
+    "campaigns_excluding_pending": 85,
     "arms_by_verdict": {
       "PASS": 51,
-      "FAIL": 83,
-      "PARTIAL": 22,
-      "SURVIVE": 58,
+      "FAIL": 85,
+      "PARTIAL": 25,
+      "SURVIVE": 60,
       "FALSIFIED": 52,
       "VOID": 6,
       "VERIFIED": 1
@@ -51,7 +51,7 @@
     }
   },
   "source_counts": {
-    "verdict_markdown": 62,
+    "verdict_markdown": 66,
     "verdict_json": 25,
     "results_markdown": 71,
     "verdict_markdown_files": [
@@ -116,7 +116,11 @@
       "structure-general-train-verdict.md",
       "subcabinet-vs-basin-encoder-verdict.md",
       "time-space-benchmark-verdict.md",
-      "verified-repair-campaign-verdict.md"
+      "verified-repair-campaign-verdict.md",
+      "stage3b-propara-core-verdict.md",
+      "stage3b-propara-rls-verdict.md",
+      "stage4a-baselines-verdict.md",
+      "stage4a-rls-verdict.md"
     ]
   },
   "modules": [
@@ -6975,6 +6979,167 @@
           "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/91",
           "branch": "cursor/stage2e-stable-matrix-fairness",
           "standing_note": "PARTIAL winner S1-ZeroMeta. Closes metadata fairness gap vs Causal TF-85k with 49,656 active params (10/10 seeds p=0.00195) and zero hard fails; Gate C VOID/0.0 confirms OOV birth depends on mu mechanisms while dynamics belong purely to StableMatrix. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. Branch not on main when written."
+        },
+        {
+          "id": "stage3b-propara-stable-rls",
+          "title": "Stage 3b-ProPara-StableMatrix-RLS \u2014 real-world ProPara Core & closed-form RLS invention",
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": null,
+          "summary": "Replaces Stage 3a's 2D cyclic ring with full-rank StableMatrix (d_sigma=32, R=8) on locked ProPara NAACL18 (SHA 86c3dc61..., 10 seeds 51-60 + blind 8, repeat_gap=0.0). Breaks the Stage 3a accuracy wall: 3b-Stable-ZeroMeta (86,637 non-emb) reaches 0.5298 overall / 0.5765 held / 1.4218 NLL / 0.4682 held t>=1 (beats 3a-CausalTF 0.4036, 3a-Unfactored 0.4484, and 3a-IMM 0.3663 on 10/10 seeds p=0.00195; 100% contractive |lambda|<0.90). 3b-Stable-GatedCoupling (86,669 non-emb) hits 0.5399 overall / 0.5815 held (NS acc vs ZeroMeta p=0.375, significant Held NLL +0.225 penalty p=0.00195). 3b-Stable-RLS-Raw (86,669 non-emb) improves off-mode backbone over Stage 3a (0.5119 overall / 0.5265 held), but causal inference-time RLS leaves held accuracy unchanged (0.5265 Off vs Persistent, p=1.0; para2+ 0.3949 vs 0.3872 p=0.50 NS; Held NLL +0.032 p=0.00195), reaches 0.4933 all-absent MDL AUROC (below Stage 3a 0.537) and 0.6426 held-only AUROC, and produces collapsed generic-neighbor m* vectors (||m*||=0.023-0.067). RTX 5070 763 s (88.4 MiB) + RTX 3060 388 s (88.2 MiB). public_beat_claim=false.",
+          "key_numbers": {
+            "dataset_sha": "86c3dc610e614218ac6b0f7b951877fd4af668cfed128e1f3b6049c6a3aad501",
+            "zerometa_overall_acc": 0.5298,
+            "zerometa_held_acc": 0.5765,
+            "zerometa_nll": 1.4218,
+            "zerometa_held_t_ge_1_acc": 0.4682,
+            "zerometa_frac_contractive_lt_090": 1.0,
+            "gated_overall_acc": 0.5399,
+            "gated_held_acc": 0.5815,
+            "gated_vs_zerometa_overall_p": 0.375,
+            "gated_vs_zerometa_held_nll_delta": 0.2252,
+            "gated_vs_zerometa_held_nll_p": 0.001953125,
+            "rls_raw_off_held_acc": 0.5265,
+            "rls_raw_per_held_acc": 0.5265,
+            "rls_raw_per_para2_acc": 0.3949,
+            "rls_raw_per_vs_off_held_p": 1.0,
+            "rls_raw_all_absent_mdl_auroc": 0.4933,
+            "rls_raw_held_only_mdl_auroc": 0.6426,
+            "rls_raw_m_norm_range": "0.023-0.067",
+            "repeat_gap": 0.0
+          },
+          "arms": [
+            {
+              "name": "3b-Stable-ZeroMeta",
+              "verdict": "PARTIAL",
+              "note": "0.5298 overall / 0.5765 held / 1.4218 NLL; beats 3a-CausalTF, 3a-Unfactored, and 3a-IMM 10/10 seeds p=0.00195; 100% contractive |lambda|<0.90; no persistent entity invention"
+            },
+            {
+              "name": "3b-Stable-GatedCoupling",
+              "verdict": "PARTIAL",
+              "note": "0.5399 overall / 0.5815 held; NS accuracy vs ZeroMeta (p=0.375) with +0.225 Held NLL penalty (p=0.00195)"
+            },
+            {
+              "name": "3b-Stable-RLS-Raw",
+              "verdict": "FAIL",
+              "note": "Held Off/Persistent neutral 0.5265 (p=1.0), Held NLL +0.032 (p=0.00195), all-absent MDL AUROC 0.4933 (<3a 0.537), held-only 0.6426, ||m*|| 0.023-0.067 collapse"
+            }
+          ],
+          "store_docs": [
+            "docs/stage3b-propara-core-numbers.json",
+            "docs/stage3b-propara-core-verdict.md",
+            "docs/stage3b-propara-rls-numbers.json",
+            "docs/stage3b-propara-rls-verdict.md",
+            "docs/stage3b-realworld-synthesis.md"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage3b_propara_core/model.py",
+              "lines": "1-350",
+              "symbol": "StableZeroMetaProPara / StableGatedCouplingProPara",
+              "ref": "cursor/stage3b-propara-stable-core",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage3b_propara_rls/model.py",
+              "lines": "259-350",
+              "symbol": "AffineStableRLSModel / run_rls_inference",
+              "ref": "cursor/stage3b-propara-rls-invention",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/93, https://github.com/Mrpoink/Inventive-Machine-Model/pull/94",
+          "branch": "cursor/stage3b-propara-stable-core, cursor/stage3b-propara-rls-invention",
+          "standing_note": "PARTIAL overall: StableMatrix cleanly breaks the Stage 3a dynamics ceiling on ProPara (10/10 p=0.00195 vs all Stage 3a anchors), while raw-residual RLS (3b-Stable-RLS-Raw) fails to invent persistent entity vectors or improve held accuracy/calibration. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "stage4a-latent-physics-rls-falsification",
+          "title": "Stage 4a-LatentPhysics-RLS-Falsification \u2014 Raw vs E_obs-Filtered causal Ridge",
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": null,
+          "summary": "Isolates why Stage 3b RLS collapsed on locked Latent-Physics World (SHA 31af4fa3..., entity-blind oracle <=0.284, trait oracle 1.000, 10 seeds 51-60 + blind 8, repeat_gap=0.0, core non_emb ~85.8k). 4a-CausalTF-ConcatICL reaches 0.3164 Held-SeenCombo Para2 t=0 / 0.4250 Para2 all and 0.2906 / 0.3065 Held-NovelCombo; 4a-Stable-ZeroMeta hits 1.0000 Seen and resets to 0.2602 / 0.2031 at Para2 t=0. 4a-RLS-Raw reproduces Stage 3b collapse (0.2000 Held-Seen Para2 t=0, 0.4797 MDL AUROC, trait probe 0.5355 bit). 4a-RLS-ObsFiltered (Persistent, adding full-clause E_obs trained on next-state CE only, zero span oracles) shatters the collapse: Held-SeenCombo Para2 t=0 0.7312 / Para2 all 0.8092 (vs CausalTF-ConcatICL +41.5 pts 10/10 p=0.00195), MDL AUROC 0.8546 (0.9425 Held-Seen vs Noise, FP 0.0945). On Held-NovelCombo, linear probe M_train->m* recovers traits at 0.9018 bit / 0.6570 4-combo per-episode (0.9812 / 0.9250 entity-pooled), while downstream Para2 all predicts 0.4370 (vs CausalTF-ConcatICL 0.3065, p=0.00195) due to unconstrained rank-16 readout bottleneck. RTX 5070 682 s (254.4 MiB) + RTX 3060 1064 s (119.5 MiB). public_beat_claim=false.",
+          "key_numbers": {
+            "world_sha": "31af4fa327d32d9afdec445b462779f7e9f61b1f8e12fb9fe8bcf0ecdf3a888e",
+            "causaltf_concat_held_seen_p2_t0": 0.3164,
+            "causaltf_concat_held_seen_p2_all": 0.425,
+            "causaltf_concat_held_novel_p2_all": 0.3065,
+            "zerometa_seen_all": 1.0,
+            "zerometa_held_seen_p2_t0": 0.2602,
+            "rls_raw_held_seen_p2_t0": 0.2,
+            "rls_raw_mdl_auroc": 0.4797,
+            "rls_obs_per_held_seen_p2_t0": 0.7312,
+            "rls_obs_per_held_seen_p2_all": 0.8092,
+            "rls_obs_per_held_novel_p2_t0": 0.3695,
+            "rls_obs_per_held_novel_p2_all": 0.437,
+            "rls_obs_mdl_auroc": 0.8546,
+            "rls_obs_seen_vs_noise_auroc": 0.9425,
+            "rls_obs_fp_noise": 0.0945,
+            "rls_obs_novel_probe_ep_bit": 0.9018,
+            "rls_obs_novel_probe_ep_combo": 0.657,
+            "rls_obs_novel_probe_pooled_bit": 0.9812,
+            "rls_obs_novel_probe_pooled_combo": 0.925,
+            "rls_obs_vs_tf_concat_seen_p2_t0_p": 0.001953125,
+            "rls_obs_vs_tf_concat_novel_p2_all_p": 0.001953125,
+            "repeat_gap": 0.0
+          },
+          "arms": [
+            {
+              "name": "4a-CausalTF",
+              "verdict": "SURVIVE",
+              "note": "0.963 Seen; ConcatICL ruler reaches 0.3164 / 0.4250 Held-Seen and 0.2906 / 0.3065 Held-Novel"
+            },
+            {
+              "name": "4a-Stable-ZeroMeta",
+              "verdict": "SURVIVE",
+              "note": "1.0000 Seen, resets to 0.2602 / 0.2031 Para2 t=0 (confirms entity bottleneck)"
+            },
+            {
+              "name": "4a-RLS-Raw",
+              "verdict": "FAIL",
+              "note": "Reproduces Stage 3b collapse (0.2000 Held-Seen Para2 t=0, 0.4797 MDL AUROC, 0.5355 bit probe)"
+            },
+            {
+              "name": "4a-RLS-ObsFiltered",
+              "verdict": "PARTIAL",
+              "note": "Breaks Stage 3b wall: 0.7312 / 0.8092 Held-Seen (p=0.00195 vs ConcatICL), 0.8546 MDL AUROC (FP 0.0945), 0.9812/0.9250 pooled Novel trait probe; Novel prediction 0.4370 trails Held-Seen"
+            }
+          ],
+          "store_docs": [
+            "docs/stage4a-baselines-numbers.json",
+            "docs/stage4a-baselines-verdict.md",
+            "docs/stage4a-rls-numbers.json",
+            "docs/stage4a-rls-verdict.md",
+            "docs/stage4a-rls-falsification-synthesis.md"
+          ],
+          "code": [
+            {
+              "path": "python/imm_latent_physics_world/world.py",
+              "lines": "1-350",
+              "symbol": "build_dataset",
+              "ref": "cursor/stage4a-latent-physics-base",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage4a_baselines/model.py",
+              "lines": "110-250",
+              "symbol": "CausalTFModel / StableZeroMetaModel",
+              "ref": "cursor/stage4a-baselines",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage4a_rls/model.py",
+              "lines": "220-520",
+              "symbol": "AffineStableRLSModel / infer_rls_episode_pair",
+              "ref": "cursor/stage4a-rls-ablation",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/95, https://github.com/Mrpoink/Inventive-Machine-Model/pull/96, https://github.com/Mrpoink/Inventive-Machine-Model/pull/97",
+          "branch": "cursor/stage4a-latent-physics-base, cursor/stage4a-baselines, cursor/stage4a-rls-ablation",
+          "standing_note": "PARTIAL: isolates observation-residual mixing as root cause of Stage 3b RLS collapse (+53.1 pts Held-Seen Para2 t=0 and +0.375 MDL AUROC over Raw, 10/10 p=0.00195) and proves compositional 4D trait recovery in m* (98.1% bit / 92.5% 4-combo pooled); unconstrained rank-16 readout leaves Held-Novel prediction at 0.4370 (addressed in Stage 4b). public_beat_claim=false. is_general_model=false."
         }
       ]
     }
