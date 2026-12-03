@@ -1,0 +1,354 @@
+{
+  "plumbing": "ok",
+  "gate_hash": "ea669f88306f87b1802d3447d9b99c5202c3044a5f6305b9e99470fb75ae427b",
+  "world_sha": "0e8f7bca3a2ba76dcb992d89a0143654cc43f389148a84019185065c57eb5943",
+  "data_sha": "a1241b3d712abd341991ebffa782043e95473c432206a7937a580a7f61c76a0a",
+  "world_summary": {
+    "world_seed": 2026,
+    "world_sha": "0e8f7bca3a2ba76dcb992d89a0143654cc43f389148a84019185065c57eb5943",
+    "data_sha": "a1241b3d712abd341991ebffa782043e95473c432206a7937a580a7f61c76a0a",
+    "vocab_size": 99,
+    "n_keys": 32,
+    "n_vals": 32,
+    "n_fillers": 32,
+    "k_q": 4,
+    "k_decoy": 4,
+    "random_floor": 0.03125,
+    "splits": {
+      "train": {
+        "n": 20000,
+        "seq_len": 64
+      },
+      "val": {
+        "n": 400,
+        "seq_len": 64
+      },
+      "test_L64": {
+        "n": 500,
+        "seq_len": 64
+      },
+      "test_L128": {
+        "n": 500,
+        "seq_len": 128
+      },
+      "test_L256": {
+        "n": 500,
+        "seq_len": 256
+      },
+      "test_L512": {
+        "n": 500,
+        "seq_len": 512
+      }
+    }
+  },
+  "compute": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 5070",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "0",
+    "cublas_workspace_config": ":4096:8",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "peak_vram_mib": 658.0322265625,
+  "wall_clock_s": 1034.9317938609747,
+  "models": {
+    "8a-CausalTF-RoPE": {
+      "params": {
+        "total": 107488,
+        "emb": 6336,
+        "pos_emb": 0,
+        "non_emb": 101152
+      },
+      "train": {
+        "loss_first": 3.392652369752715,
+        "loss_last": 0.001252947078245586,
+        "best_val_nll": 0.0071609350852668285,
+        "best_epoch": 20,
+        "wall_clock_s": 19.46520026505459
+      },
+      "invariants": {
+        "perturbation_diff": 0.0,
+        "autograd_grad_max": 0.0,
+        "future_peek_max": 0.0
+      },
+      "prefill_ms_per_batch_L512": 12.246888596564531,
+      "lengths": {
+        "L64": {
+          "seq_len": 64,
+          "n_seqs": 500,
+          "acc": 0.999000072479248,
+          "exact_seq_acc": 0.9960000514984131,
+          "nll": 0.0031007344368845224
+        },
+        "L128": {
+          "seq_len": 128,
+          "n_seqs": 500,
+          "acc": 0.9000000357627869,
+          "exact_seq_acc": 0.6540000438690186,
+          "nll": 0.6313603520393372
+        },
+        "L256": {
+          "seq_len": 256,
+          "n_seqs": 500,
+          "acc": 0.39500001072883606,
+          "exact_seq_acc": 0.026000000536441803,
+          "nll": 5.276281356811523
+        },
+        "L512": {
+          "seq_len": 512,
+          "n_seqs": 500,
+          "acc": 0.10200000554323196,
+          "exact_seq_acc": 0.0,
+          "nll": 9.02580738067627
+        }
+      }
+    },
+    "8a-Mamba2-SSD": {
+      "params": {
+        "total": 107112,
+        "emb": 6336,
+        "pos_emb": 0,
+        "non_emb": 100776
+      },
+      "train": {
+        "loss_first": 3.527847057656397,
+        "loss_last": 0.018691823122244846,
+        "best_val_nll": 0.09627820551395416,
+        "best_epoch": 26,
+        "wall_clock_s": 26.81265091896057
+      },
+      "invariants": {
+        "perturbation_diff": 0.0,
+        "autograd_grad_max": 0.0,
+        "future_peek_max": 0.0
+      },
+      "prefill_ms_per_batch_L512": 3.969044506084174,
+      "lengths": {
+        "L64": {
+          "seq_len": 64,
+          "n_seqs": 500,
+          "acc": 0.971500039100647,
+          "exact_seq_acc": 0.8960000276565552,
+          "nll": 0.09261809289455414
+        },
+        "L128": {
+          "seq_len": 128,
+          "n_seqs": 500,
+          "acc": 0.9615000486373901,
+          "exact_seq_acc": 0.8520000576972961,
+          "nll": 0.10401789844036102
+        },
+        "L256": {
+          "seq_len": 256,
+          "n_seqs": 500,
+          "acc": 0.909000039100647,
+          "exact_seq_acc": 0.690000057220459,
+          "nll": 0.3151896595954895
+        },
+        "L512": {
+          "seq_len": 512,
+          "n_seqs": 500,
+          "acc": 0.7415000200271606,
+          "exact_seq_acc": 0.30000001192092896,
+          "nll": 1.0478711128234863
+        }
+      }
+    },
+    "8a-DeltaProduct": {
+      "params": {
+        "total": 107128,
+        "emb": 6336,
+        "pos_emb": 0,
+        "non_emb": 100792
+      },
+      "train": {
+        "loss_first": 3.5566376160971727,
+        "loss_last": 0.0008961251241308225,
+        "best_val_nll": 0.014221367426216602,
+        "best_epoch": 26,
+        "wall_clock_s": 58.79770447406918
+      },
+      "invariants": {
+        "perturbation_diff": 0.0,
+        "autograd_grad_max": 0.0,
+        "future_peek_max": 0.0
+      },
+      "prefill_ms_per_batch_L512": 17.882802290841937,
+      "lengths": {
+        "L64": {
+          "seq_len": 64,
+          "n_seqs": 500,
+          "acc": 0.9950000643730164,
+          "exact_seq_acc": 0.9800000190734863,
+          "nll": 0.026842592284083366
+        },
+        "L128": {
+          "seq_len": 128,
+          "n_seqs": 500,
+          "acc": 0.9960000514984131,
+          "exact_seq_acc": 0.984000027179718,
+          "nll": 0.020475558936595917
+        },
+        "L256": {
+          "seq_len": 256,
+          "n_seqs": 500,
+          "acc": 0.9975000619888306,
+          "exact_seq_acc": 0.9900000691413879,
+          "nll": 0.007418440189212561
+        },
+        "L512": {
+          "seq_len": 512,
+          "n_seqs": 500,
+          "acc": 0.9985000491142273,
+          "exact_seq_acc": 0.9940000176429749,
+          "nll": 0.008238746784627438
+        }
+      }
+    },
+    "8a-IMM-PureStable": {
+      "params": {
+        "total": 107192,
+        "emb": 6336,
+        "pos_emb": 0,
+        "non_emb": 100856
+      },
+      "train": {
+        "loss_first": 3.478620157966131,
+        "loss_last": 2.064801910255529,
+        "best_val_nll": 2.3150880336761475,
+        "best_epoch": 24,
+        "wall_clock_s": 262.09370774799027
+      },
+      "invariants": {
+        "perturbation_diff": 0.0,
+        "autograd_grad_max": 0.0,
+        "future_peek_max": 0.0,
+        "imm_spectral": {
+          "layer0": {
+            "mean_spectral_norm": 0.916506290435791,
+            "max_spectral_norm": 0.9234027862548828,
+            "mean_eig_mag": 0.8915745615959167,
+            "max_eig_mag": 0.8985841274261475
+          },
+          "layer1": {
+            "mean_spectral_norm": 0.920123815536499,
+            "max_spectral_norm": 0.9269891381263733,
+            "mean_eig_mag": 0.897197961807251,
+            "max_eig_mag": 0.9079581499099731
+          },
+          "max_eig_mag": 0.9079581499099731,
+          "max_spectral_norm": 0.9269891381263733
+        }
+      },
+      "prefill_ms_per_batch_L512": 116.65385708911344,
+      "lengths": {
+        "L64": {
+          "seq_len": 64,
+          "n_seqs": 500,
+          "acc": 0.17400000989437103,
+          "exact_seq_acc": 0.0,
+          "nll": 2.338073253631592
+        },
+        "L128": {
+          "seq_len": 128,
+          "n_seqs": 500,
+          "acc": 0.1665000021457672,
+          "exact_seq_acc": 0.0,
+          "nll": 2.4285459518432617
+        },
+        "L256": {
+          "seq_len": 256,
+          "n_seqs": 500,
+          "acc": 0.13850000500679016,
+          "exact_seq_acc": 0.0,
+          "nll": 2.6585965156555176
+        },
+        "L512": {
+          "seq_len": 512,
+          "n_seqs": 500,
+          "acc": 0.12050000578165054,
+          "exact_seq_acc": 0.0,
+          "nll": 3.215698480606079
+        }
+      }
+    },
+    "8a-IMM-HybridKV": {
+      "params": {
+        "total": 107194,
+        "emb": 6336,
+        "pos_emb": 0,
+        "non_emb": 100858
+      },
+      "train": {
+        "loss_first": 3.037916552416886,
+        "loss_last": 0.00014236161637833176,
+        "best_val_nll": 0.0001415292645106092,
+        "best_epoch": 26,
+        "wall_clock_s": 636.946489973925
+      },
+      "invariants": {
+        "perturbation_diff": 0.0,
+        "autograd_grad_max": 0.0,
+        "future_peek_max": 0.0,
+        "imm_spectral": {
+          "layer0": {
+            "mean_spectral_norm": 0.8873945474624634,
+            "max_spectral_norm": 0.8898083567619324,
+            "mean_eig_mag": 0.880530059337616,
+            "max_eig_mag": 0.8823298811912537
+          },
+          "layer1": {
+            "mean_spectral_norm": 0.8836393356323242,
+            "max_spectral_norm": 0.8845266103744507,
+            "mean_eig_mag": 0.8799118995666504,
+            "max_eig_mag": 0.8816609382629395
+          },
+          "max_eig_mag": 0.8823298811912537,
+          "max_spectral_norm": 0.8898083567619324
+        }
+      },
+      "prefill_ms_per_batch_L512": 777.5574255967513,
+      "lengths": {
+        "L64": {
+          "seq_len": 64,
+          "n_seqs": 500,
+          "acc": 1.0,
+          "exact_seq_acc": 1.0,
+          "nll": 0.0001411248231306672,
+          "gate_needle_mean": 0.9999654218554497,
+          "gate_filler_mean": 0.00010315805411664769
+        },
+        "L128": {
+          "seq_len": 128,
+          "n_seqs": 500,
+          "acc": 1.0,
+          "exact_seq_acc": 1.0,
+          "nll": 0.00014041975373402238,
+          "gate_needle_mean": 0.9999659508466721,
+          "gate_filler_mean": 6.338409821182722e-05
+        },
+        "L256": {
+          "seq_len": 256,
+          "n_seqs": 500,
+          "acc": 1.0,
+          "exact_seq_acc": 1.0,
+          "nll": 0.00014837704657111317,
+          "gate_needle_mean": 0.9999662637710571,
+          "gate_filler_mean": 4.721277036878746e-05
+        },
+        "L512": {
+          "seq_len": 512,
+          "n_seqs": 500,
+          "acc": 1.0,
+          "exact_seq_acc": 1.0,
+          "nll": 0.0001634189538890496,
+          "gate_needle_mean": 0.9999663755297661,
+          "gate_filler_mean": 4.051408222949249e-05
+        }
+      }
+    }
+  }
+}
