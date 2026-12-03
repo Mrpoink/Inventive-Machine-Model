@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-02T19:23:19-05:00 (America/Indianapolis).
+Generated 2026-12-02T22:18:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **83** (83 finished, 0 pending).
+Store campaigns: **87** (87 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 15 |
 | FAIL | 14 |
-| PARTIAL | 32 |
+| PARTIAL | 36 |
 | SURVIVE | 7 |
 | FALSIFIED | 1 |
 | VOID | 2 |
@@ -32,7 +32,7 @@ Repo rows: **72** (71 `RESULTS*.md` files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 62 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 68 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -1682,6 +1682,43 @@ Key numbers: winner=4a_rls_obs_filtered_persistent, causaltf_concat_hs_p2_t0=0.3
 | 4a-RLS-ObsFiltered | PARTIAL | `0.7312 / 0.8092` Held-Seen (`p=0.00195`), `0.8546` MDL AUROC (`FP 0.0945`), `0.9812/0.9250` Novel probe, `0.4370` Novel pred |
 
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/95, https://github.com/Mrpoink/Inventive-Machine-Model/pull/96, https://github.com/Mrpoink/Inventive-Machine-Model/pull/97. branches `cursor/stage4a-latent-physics-base`, `cursor/stage4a-baselines`, `cursor/stage4a-rls-ablation`. store `docs/stage4a-baselines-numbers.json`, `docs/stage4a-rls-numbers.json`, `docs/stage4a-rls-falsification-synthesis.md`.
+
+
+
+#### Stage 3c-ProPara-ObsRLS — E_obs-filtered causal RLS port on ProPara
+
+**PARTIAL**. Verify: none yet.
+
+Ports Stage 4a's full-clause observation filter `E_obs` (next-state CE only, zero span oracles) onto locked ProPara NAACL18 (`SHA 86c3dc61...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `cur_y_train_scramble_gap = 0.0`, `y_test_scramble_gap = 0.0`, both arms `86,541` non-emb within `86,592 ± 5%`). `3c-ObsRLS Persistent` hits `0.5429` Overall / `0.5815` Held / `0.4803` Held `t>=1` / `0.4974` Held `para2+` / `0.5804` Active (`1.9653` Overall NLL / `1.7742` Held NLL) — significantly beating its own `Off` baseline on identical checkpoints (`Overall +0.65 pts` `p = 0.00781` `8/10`, `Held +1.98 pts` `p = 0.00781` `8/10`, `Held t>=1 +4.09 pts` `p = 0.00781` `8/10`, `Held para2+ +3.33 pts` `p = 0.0625` NS; `Episodic` `Held t>=1 0.4879`), beating `3b-RLS-Raw Persistent` on `Held para2+` (`+10.26 pts`, `0.4974` vs `0.3949`, `p = 0.01172` `8/10`) and `3a-Unfactored` / `3a-CausalTF` (`10/10` `p = 0.00195`), and tying `3b-Stable-ZeroMeta` (`Held +0.49 pts`, `p = 0.867` NS). Restores `mean ||m*|| = 1.0603` (`max 1.9999`, >15× Stage 3b's `0.023–0.067`), stays 100% contractive (`max|λ| = 0.8186`), and clears Stage 3b's 7/10 generic cluster collapse (`jacket/saliva/smaller piece`), while degrading Held NLL (`+0.1569` vs `Off`, `p = 0.00195`) and failing all-absent MDL AUROC (`0.4280 < 0.537`; `held_only 0.4679`, `para_mean 0.5756`). `3c-ObsRLS-EntMasked` with un-warmed `λ_nuc = 0.003` across `656` entities collapses `||m*||` to `0.1826` (`0.000–0.001` on seed 51), neutralizing RLS (`Held 0.5660` vs `Off 0.5673`, `p = 0.75`). RTX 3060 `352.34 s` (`311.51 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: obs_rls_off_held=0.5617, obs_rls_per_overall=0.5429, obs_rls_per_held=0.5815, obs_rls_per_held_t_ge_1=0.4803, obs_rls_per_held_para2=0.4974, obs_rls_per_vs_off_held_p=0.00781, obs_rls_per_vs_3b_para2_p=0.01172, obs_rls_per_vs_3b_zerometa_p=0.867, obs_rls_per_held_nll_delta=0.1569, obs_rls_mean_m_norm=1.0603, obs_rls_all_absent_mdl=0.4280, entmasked_mean_m_norm=0.1826, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 3c-ObsRLS | PARTIAL | Persistent beats own Off (`Held +1.98 pts` `p=0.00781`, `Held t>=1 +4.09 pts` `p=0.00781`), beats `3b-RLS-Raw` on `Held para2+` (`+10.26 pts` `p=0.01172`), ties `3b-ZeroMeta` (`p=0.867` NS), restores `mean ||m*||=1.060` & clears 7/10 collapse; Held NLL `+0.157`, all-absent MDL `0.4280 < 0.537` |
+| 3c-ObsRLS-EntMasked | FAIL | Un-warmed `λ_nuc=0.003` collapses `||m*||` to `0.183` (`0.000–0.001` seed 51), neutralizing RLS (`Held p=0.75`) |
+
+Code: `python/imm_stage3c_propara_obs_rls/model.py` 61-177 `ObsFilteredProParaRLSModel` (cursor/stage3c-propara-obs-rls); `python/imm_stage3c_propara_obs_rls/model.py` 440-725 `run_rls_inference_3c / semantic_gist_check_3c` (cursor/stage3c-propara-obs-rls).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/99. branch `cursor/stage3c-propara-obs-rls`. store `docs/stage3c-propara-obs-rls-numbers.json`, `docs/stage3c-propara-obs-rls-verdict.md`, `docs/stage4b-3c-parallel-synthesis.md`.
+
+
+#### Stage 4b-Compositional-Readout — warmed nuclear-norm subspace & readout bottleneck test
+
+**PARTIAL**. Verify: none yet.
+
+Tests whether Stage 4a's rank-16 readout caused the `Held-NovelCombo` gap on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `y_test_scramble_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `85,872` non-emb, zero trait/rank oracle). Warmed nuclear norm (`λ_nuc = 0.0003`, 15-epoch linear warmup) isolates the exact 4D physics subspace without oracle: `4b-ObsFiltered-NucNorm` hits `M_train eff_rank = 4.57` / `W_phi eff_rank = 4.63` (`3.26× / 3.61×` drop after `σ_4`), and `4b-ObsFiltered-NucDrop` (plus `0.2` `m_e` dropout + warmed `0.01` L1) hits `M_train eff_rank = 4.72` / `W_phi eff_rank = 4.13` (`5.97×` drop on `W_phi`). Refutes rank bloat as the `Held-NovelCombo` bottleneck: neither `4b-NucNorm` (`0.4092`, `p = 0.432` vs `4a-ObsFiltered 0.4370`; `Held-Seen 0.7749`) nor `4b-NucDrop` (`0.4424`, `p = 0.824`; `p1_t2_5 0.4338` `p = 0.508`; `p2_t0 0.3852` `p = 0.801`; `Held-Seen 0.7841`) beats `4a-ObsFiltered`, and pooled trait-combo probe accuracy drops (`0.9250 → 0.7375 / 0.6000`). Both still crush `4a-CausalTF-ConcatICL` (`0.3065`): `4b-NucDrop +13.59 pts` (`p = 0.00195`, **10/10** wins, NLL `-0.7669` `p = 0.0488`) and `Held-Seen` `10/10` (`p = 0.00195`); `4b-NucNorm +10.27 pts` (`p = 0.00977`, `9/10`). MDL AUROC `0.8330` / `0.8249`. RTX 5070 `912.67 s` (`119.52 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: nuc_norm_m_rank=4.57, nuc_norm_w_phi_rank=4.63, nuc_norm_hn_p2_all=0.4092, nuc_norm_vs_4a_p=0.432, nuc_drop_m_rank=4.72, nuc_drop_w_phi_rank=4.13, nuc_drop_hs_p2_all=0.7841, nuc_drop_hn_p2_all=0.4424, nuc_drop_vs_4a_p=0.824, nuc_drop_vs_tf_delta=0.1359, nuc_drop_vs_tf_p=0.00195, nuc_drop_mdl=0.8249, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 4b-ObsFiltered-NucNorm | PARTIAL | Recovers 4D subspace without oracle (`M_train 4.57`, `W_phi 4.63`), beats `CausalTF-ConcatICL` (`+10.27 pts` `p=0.00977` 9/10); fails to beat `4a-ObsFiltered` (`0.4092` vs `0.4370`, `p=0.432`) |
+| 4b-ObsFiltered-NucDrop | PARTIAL | Recovers 4D subspace (`M_train 4.72`, `W_phi 4.13`), beats `CausalTF-ConcatICL` by `+13.59 pts` (`p=0.00195` 10/10); fails to beat `4a-ObsFiltered` (`0.4424` vs `0.4370`, `p=0.824`) |
+
+Code: `python/imm_stage4b_compositional/model.py` 23-152 `spectral_rank_report / train_stage4b_model` (cursor/stage4b-compositional-readout); `python/imm_stage4b_compositional/campaign.py` 86-405 `run_seed / judge_scorecard` (cursor/stage4b-compositional-readout).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/100. branch `cursor/stage4b-compositional-readout`. store `docs/stage4b-compositional-numbers.json`, `docs/stage4b-compositional-verdict.md`, `docs/stage4b-3c-parallel-synthesis.md`.
 
 
 ## Repo RESULTS on main
