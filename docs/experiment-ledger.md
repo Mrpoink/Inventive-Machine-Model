@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-02T11:00:34-05:00 (America/Indianapolis).
+Generated 2026-12-02T19:23:19-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **81** (81 finished, 0 pending).
+Store campaigns: **83** (83 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 15 |
 | FAIL | 14 |
-| PARTIAL | 30 |
+| PARTIAL | 32 |
 | SURVIVE | 7 |
 | FALSIFIED | 1 |
 | VOID | 2 |
@@ -1610,6 +1610,43 @@ Key numbers: winner=unfactored, imm_overall_acc=0.366, imm_held_acc=0.219, imm_m
 Code: `python/imm_stage3a_realworld/model.py` 355-370 `UnfactoredEncoder` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/model.py` 411-450 `CausalTransformer` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/model.py` 658-720 `train_imm` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/model.py` 873-920 `fit_arm` (cursor/stage3a-realworld-propara-31ae); `python/imm_stage3a_realworld/campaign.py` 253-310 `judge` (cursor/stage3a-realworld-propara-31ae).
 
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/85. branch `cursor/stage3a-realworld-propara-31ae`. store `docs/stage3a-realworld-preregister.md`, `docs/stage3a-realworld-verdict.md`, `docs/stage3a-realworld-numbers.json`, `docs/stage2c-3a-synthesis.md`.
+
+
+
+#### Stage 2d-StableMatrix-K3 — full-rank stable operator bank + aligned readout
+
+**PARTIAL** (legacy QR-ring `judge()`: FAIL). Verify: none yet.
+
+Replaces Stage 2c K3 2D cyclic QR ring + misaligned `(h, S)` readout with full-rank `d_σ = 16`, `R = 8` learned stable operators `A_r = diag(sigmoid(s_r)) exp(K_r − K_r^T)`, causal GRU belief `h_t`, and single aligned `Linear(16, 16)` readout (core params `89,592` inside `85k ± 5%`). Breaks the Stage 2c K3 self-bootstrapping wall under strictly equal next-clause supervision (zero current-clause role labels, zero hard fails, `repeat_gap = 0.0`): `S1-StableMatrix-K3` achieves `0.8288` hard-next, `0.8498` Step-2, `0.7177` 16-way NLL, `Adv 0.7889` (`Adv|MOD 0.7832`, gap `+0.0087`), `role-from-σ 0.8211`, `max|λ| 0.9339`, `H(α_t) 1.742 → 1.410 → 1.325 → 1.312` — beating corrected `Causal TF-85k` (`0.4529`) and `2b-TwoViewCoupled` (`0.5828`) on **10/10 seeds** (`p = 0.00195`); blind seed 8 `0.8034`. `S2-StableMatrix-K3-Recon` (`+10,996` train-only recon) achieves `0.7189` hard-next, `1.1267` NLL, `far birth 0.9063` (vs S1 `0.7625`, both `spike 0.000`), held recon `token_acc 0.0611`. Soft talk: do not merge. Pool wall-clock `2517 s` on RTX 5070, peak VRAM `123.6 MiB`. This is not a public beat and not a general model.
+
+Key numbers: winner=s1_stable_matrix_k3, s1_hard_next=0.8288, s1_step2=0.8498, s1_nll=0.7177, s1_adv_hard_next_mod=0.7832, s1_role_from_sigma=0.8211, s1_max_eig_mag=0.9339, s1_vs_tf_p=0.00195, s1_vs_coupled_p=0.00195, s2_hard_next=0.7189, s2_birth=0.9063, s2_recon_token_acc=0.0611, repeat_gap=0.0, pool_wall_seconds=2517, peak_vram_mib=123.59.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| S1-StableMatrix-K3 | PARTIAL | Breaks K3 wall (`0.8288` hard-next, 10/10 vs Causal TF & Coupled `p=0.00195`, `role-from-σ 0.8211`, `Adv|MOD 0.7832`, `max|λ| 0.9339`); Guardrails SURVIVE; Gate C birth `0.7625 < 0.95` |
+| S2-StableMatrix-K3-Recon | PARTIAL | `0.7189` hard-next (10/10 vs Causal TF `p=0.00195`), `far birth 0.9063`, `spike 0.000`; held recon `acc 0.0611` fails invertibility |
+
+Code: `python/imm_stage2d_stable_k3/stable_matrix.py` 31-200 `StableOperatorBank / StableTransition` (cursor/stage2d-stable-matrix-k3-4c77); `python/imm_stage2d_stable_k3/stable_train.py` 49-200 `stable_parts_tensors` (cursor/stage2d-stable-matrix-k3-4c77); `python/imm_stage2d_stable_k3/campaign.py` 265-350 `fit_arm` (cursor/stage2d-stable-matrix-k3-4c77).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/90. branch `cursor/stage2d-stable-matrix-k3-4c77`. store `docs/stage2d-stable-k3-preregister.md`, `docs/stage2d-stable-k3-verdict.md`, `docs/stage2d-stable-k3-numbers.json`.
+
+
+#### Stage 2e-StableMatrix-Fairness — S1-K5-NoCrutches & S1-ZeroMeta (1:1 Causal TF parity)
+
+**PARTIAL**. Verify: none yet.
+
+Closes the metadata fairness gap against `Causal TF-85k` after Stage 2d. `S1-ZeroMeta` strips ALL crutches and ALL auxiliary metadata (zero `noun_ids`, `subject_indices`, `current_roles`, `law_ids`, curated negs, `μ` loss, `σ` noun-invariance loss; strictly next-clause 16-way CE on `roles[:, 1:]` with `49,656` active-gradient params, 42.1% fewer than `Causal TF-85k`'s `85,776`): achieves `0.8069` hard-next, `0.8253` Step-2, `0.8644` NLL, `Adv 0.7597` (`Adv|MOD 0.7532`, gap `+0.0095`), `role-from-σ 0.8133`, spontaneous `noun-from-σ 0.1266`, `max|λ| 0.9331`, `H(α_t) 1.688 → 1.288 → 1.185 → 1.160` — beating `Causal TF-85k` (`+35.41 pts`, **10/10 seeds**, `p = 0.00195`) and statistically indistinguishable from Stage 2d S1 (`p = 1.000`, 6/10 seeds); `repeat_gap = 0.0`; blind seed 8 `0.8092`. `S1-K5-NoCrutches` (removes K1–K4, free learned unit-norm `M_learned` rank `24.0`, off-diag `|cos| 0.0488 / 0.9727`) achieves `0.7495` hard-next (`+68.64 pts` vs Stage 2c K5 `0.0631`, `p = 0.00195`), `0.7732` Step-2, `1.0850` NLL, `far birth 0.000`; blind seed 8 `0.9694`. Soft talk: do not merge. Pool wall-clock `1190 s` on RTX 5070, peak VRAM `113.1 MiB`. This is not a public beat and not a general model.
+
+Key numbers: winner=s1_zerometa, s1_zerometa_hard_next=0.8069, s1_zerometa_step2=0.8253, s1_zerometa_nll=0.8644, s1_zerometa_active_params=49656, s1_zerometa_vs_tf_delta=0.3541, s1_zerometa_vs_tf_p=0.00195, s1_zerometa_vs_s1_2d_p=1.0, s1_zerometa_noun_from_sigma=0.1266, s1_k5_hard_next=0.7495, s1_k5_vs_stage2c_k5_delta=0.6864, s1_k5_effective_rank=24.0, repeat_gap=0.0, pool_wall_seconds=1190, peak_vram_mib=113.11.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| S1-ZeroMeta | PARTIAL | 1:1 Causal TF parity (`49,656` active params, `0.8069` hard-next, `+35.41 pts` 10/10 `p=0.00195`, `p=1.000` vs S1-2d, spontaneous `noun-from-σ 0.1266`); `μ` untrained (Gate C VOID) |
+| S1-K5-NoCrutches | PARTIAL | `0.7495` hard-next (`+68.64 pts` vs Stage 2c K5 `p=0.00195`, Guardrails SURVIVE, free `M_learned` rank `24.0`); Gate C birth `0.000` |
+
+Code: `python/imm_stage2e_stable_fairness/stable_train.py` 50-190 `stable_parts_tensors` (cursor/stage2e-stable-matrix-fairness); `python/imm_stage2e_stable_fairness/campaign.py` 285-370 `fit_arm` (cursor/stage2e-stable-matrix-fairness).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/91. branch `cursor/stage2e-stable-matrix-fairness`. store `docs/stage2e-stable-fairness-preregister.md`, `docs/stage2e-stable-fairness-verdict.md`, `docs/stage2e-stable-fairness-numbers.json`.
 
 
 ## Repo RESULTS on main

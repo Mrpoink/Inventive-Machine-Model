@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-02T11:00:34-05:00",
+  "generated_at": "2026-12-02T19:23:19-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,22 +17,22 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 81,
+    "campaigns": 83,
     "campaigns_by_verdict": {
       "PASS": 15,
       "FAIL": 14,
-      "PARTIAL": 30,
+      "PARTIAL": 32,
       "SURVIVE": 7,
       "FALSIFIED": 1,
       "VOID": 2,
       "PENDING": 0,
       "VERIFIED": 12
     },
-    "campaigns_excluding_pending": 81,
+    "campaigns_excluding_pending": 83,
     "arms_by_verdict": {
       "PASS": 51,
       "FAIL": 83,
-      "PARTIAL": 18,
+      "PARTIAL": 22,
       "SURVIVE": 58,
       "FALSIFIED": 52,
       "VOID": 6,
@@ -6817,6 +6817,164 @@
           "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/85",
           "branch": "cursor/stage3a-realworld-propara-31ae",
           "standing_note": "PARTIAL (IMM Gate C miss). Unfactored wins overall/held/multi. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. dataset_fallback=false. Branch not on main."
+        },
+        {
+          "id": "stage2d-stable-k3",
+          "title": "Stage 2d-StableMatrix-K3 \u2014 full-rank stable operator bank + aligned readout",
+          "verdict": "PARTIAL",
+          "original_verdict": "FAIL",
+          "verify": null,
+          "summary": "Replaces Stage 2c K3 2D cyclic QR ring + misaligned (h,S) readout with full-rank d_sigma=16, R=8 learned stable operators A_r=diag(sigmoid(s_r))exp(K_r-K_r^T), causal GRU belief h_t, and single aligned Linear(16,16) readout (core params 89,592 inside 85k+/-5%). Breaks the Stage 2c K3 self-bootstrapping wall under strictly equal next-clause supervision (zero current-clause role labels, zero hard fails, repeat_gap=0.0): S1-StableMatrix-K3 achieves 0.8288 hard-next, 0.8498 Step-2, 0.7177 16-way NLL, Adv 0.7889 (Adv|MOD 0.7832, gap +0.0087), role-from-sigma 0.8211, max|lambda| 0.9339, H(alpha_t) 1.742->1.410->1.325->1.312 \u2014 beating corrected Causal TF-85k (0.4529) and Coupled (0.5828) on 10/10 seeds (Wilcoxon p=0.00195); blind seed 8 = 0.8034. S2-StableMatrix-K3-Recon (+10,996 train-only recon head) achieves 0.7189 hard-next, 1.1267 NLL, far birth 0.9063 (vs S1 0.7625, both spike 0.000), held recon token_acc 0.0611 (overfits seen layouts). Legacy QR-ring judge() reports FAIL only because inherited Gate 0/Binding score nearest_role(sigma[:2], frozen_QR_ring) (~0.070 by construction) and Gate C birth < 0.95. RTX 5070 max_workers=5 pool wall 2517 s peak VRAM 123.6 MiB. public_beat_claim=false.",
+          "key_numbers": {
+            "winner": "s1_stable_matrix_k3",
+            "s1_hard_next": 0.8288,
+            "s1_step2": 0.8498,
+            "s1_nll": 0.7177,
+            "s1_adv_hard_next": 0.7889,
+            "s1_adv_hard_next_mod": 0.7832,
+            "s1_adv_mod_gap": 0.0087,
+            "s1_role_from_sigma": 0.8211,
+            "s1_role_from_mu": 0.0531,
+            "s1_noun_from_sigma": 0.1578,
+            "s1_inter": 0.0268,
+            "s1_birth": 0.7625,
+            "s1_spike": 0.0,
+            "s1_max_eig_mag": 0.9339,
+            "s1_mixed_max_eig_mag": 0.9079,
+            "s1_core_params": 89592,
+            "s1_vs_tf_hard_next_delta": 0.3759,
+            "s1_vs_tf_hard_next_p": 0.001953125,
+            "s1_vs_coupled_hard_next_delta": 0.246,
+            "s1_vs_coupled_hard_next_p": 0.001953125,
+            "s1_blind8_hard_next": 0.8034,
+            "s2_hard_next": 0.7189,
+            "s2_nll": 1.1267,
+            "s2_birth": 0.9063,
+            "s2_recon_token_acc": 0.0611,
+            "repeat_gap": 0.0,
+            "pool_wall_seconds": 2517,
+            "peak_vram_mib": 123.59
+          },
+          "arms": [
+            {
+              "name": "S1-StableMatrix-K3",
+              "verdict": "PARTIAL",
+              "note": "Breaks K3 wall (0.8288 hard-next, 10/10 vs Causal TF & Coupled p=0.00195, role-from-sigma 0.8211, Adv|MOD 0.7832, max|lambda| 0.9339); Guardrails SURVIVE; Gate C birth 0.7625 < 0.95"
+            },
+            {
+              "name": "S2-StableMatrix-K3-Recon",
+              "verdict": "PARTIAL",
+              "note": "0.7189 hard-next (10/10 vs Causal TF p=0.00195), far birth 0.9063, spike 0.000; held recon acc 0.0611 fails invertibility"
+            }
+          ],
+          "store_docs": [
+            "docs/stage2d-stable-k3-preregister.md",
+            "docs/stage2d-stable-k3-verdict.md",
+            "docs/stage2d-stable-k3-numbers.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage2d_stable_k3/stable_matrix.py",
+              "lines": "31-200",
+              "symbol": "StableOperatorBank / StableTransition",
+              "ref": "cursor/stage2d-stable-matrix-k3-4c77",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2d_stable_k3/stable_train.py",
+              "lines": "49-200",
+              "symbol": "stable_parts_tensors",
+              "ref": "cursor/stage2d-stable-matrix-k3-4c77",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2d_stable_k3/campaign.py",
+              "lines": "265-350",
+              "symbol": "fit_arm",
+              "ref": "cursor/stage2d-stable-matrix-k3-4c77",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/90",
+          "branch": "cursor/stage2d-stable-matrix-k3-4c77",
+          "standing_note": "PARTIAL standing (legacy QR-ring judge() returns FAIL because frozen 2D QR ring is removed and Gate C far birth is 0.7625/0.9063 < 0.95; zero hard fails, aligned dynamics beat corrected Causal TF 10/10 p=0.00195). Soft talk: do not merge. public_beat_claim=false. is_general_model=false. Branch not on main when written."
+        },
+        {
+          "id": "stage2e-stable-fairness",
+          "title": "Stage 2e-StableMatrix-Fairness \u2014 S1-K5-NoCrutches & S1-ZeroMeta (1:1 Causal TF parity)",
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": null,
+          "summary": "Closes the metadata fairness gap against Causal TF-85k after Stage 2d. S1-ZeroMeta strips ALL crutches and ALL auxiliary metadata (zero noun_ids, subject_indices, current_roles, law_ids, curated negs, mu loss, sigma noun-invariance loss; strictly next-clause 16-way CE on roles[:,1:] with 49,656 active-gradient params, 42.1% fewer than Causal TF-85k's 85,776): achieves 0.8069 hard-next, 0.8253 Step-2, 0.8644 NLL, Adv 0.7597 (Adv|MOD 0.7532, gap +0.0095), role-from-sigma 0.8133, spontaneous noun-from-sigma 0.1266, max|lambda| 0.9331, H(alpha_t) 1.688->1.288->1.185->1.160 \u2014 beating Causal TF-85k (+35.41 pts, 10/10 seeds, p=0.00195) and statistically indistinguishable from Stage 2d S1 (p=1.000, 6/10 seeds); repeat_gap=0.0; blind seed 8 = 0.8092. S1-K5-NoCrutches (removes K1-K4, free learned unit-norm M_learned rank 24.0, off-diag |cos| 0.0488/0.9727) achieves 0.7495 hard-next (+68.64 pts vs Stage 2c K5 0.0631, p=0.00195), 0.7732 Step-2, 1.0850 NLL, far birth 0.000 (confirming K1/K2/K4 govern OOV birth, not dynamics); blind seed 8 = 0.9694. RTX 5070 max_workers=5 pool wall 1190 s peak VRAM 113.1 MiB. public_beat_claim=false.",
+          "key_numbers": {
+            "winner": "s1_zerometa",
+            "s1_zerometa_hard_next": 0.8069,
+            "s1_zerometa_step2": 0.8253,
+            "s1_zerometa_nll": 0.8644,
+            "s1_zerometa_adv_hard_next": 0.7597,
+            "s1_zerometa_adv_hard_next_mod": 0.7532,
+            "s1_zerometa_adv_mod_gap": 0.0095,
+            "s1_zerometa_role_from_sigma": 0.8133,
+            "s1_zerometa_noun_from_sigma": 0.1266,
+            "s1_zerometa_active_params": 49656,
+            "s1_zerometa_total_params": 89592,
+            "s1_zerometa_vs_tf_delta": 0.3541,
+            "s1_zerometa_vs_tf_p": 0.001953125,
+            "s1_zerometa_vs_s1_2d_p": 1.0,
+            "s1_zerometa_max_eig_mag": 0.9331,
+            "s1_zerometa_blind8_hard_next": 0.8092,
+            "s1_k5_hard_next": 0.7495,
+            "s1_k5_step2": 0.7732,
+            "s1_k5_nll": 1.085,
+            "s1_k5_vs_stage2c_k5_delta": 0.6864,
+            "s1_k5_vs_stage2c_k5_p": 0.001953125,
+            "s1_k5_m_gram_offdiag_mean": 0.0488,
+            "s1_k5_m_gram_offdiag_max": 0.9727,
+            "s1_k5_effective_rank": 24.0,
+            "s1_k5_birth": 0.0,
+            "s1_k5_blind8_hard_next": 0.9694,
+            "repeat_gap": 0.0,
+            "pool_wall_seconds": 1190,
+            "peak_vram_mib": 113.11
+          },
+          "arms": [
+            {
+              "name": "S1-ZeroMeta",
+              "verdict": "PARTIAL",
+              "note": "1:1 Causal TF parity (49,656 active params, 0.8069 hard-next, +35.41 pts 10/10 p=0.00195, p=1.000 vs S1-2d, spontaneous noun-from-sigma 0.1266); mu trunk untrained (Gate C VOID)"
+            },
+            {
+              "name": "S1-K5-NoCrutches",
+              "verdict": "PARTIAL",
+              "note": "0.7495 hard-next (+68.64 pts vs Stage 2c K5 p=0.00195, Guardrails SURVIVE, free M_learned rank 24.0); Gate C birth 0.000"
+            }
+          ],
+          "store_docs": [
+            "docs/stage2e-stable-fairness-preregister.md",
+            "docs/stage2e-stable-fairness-verdict.md",
+            "docs/stage2e-stable-fairness-numbers.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_stage2e_stable_fairness/stable_train.py",
+              "lines": "50-190",
+              "symbol": "stable_parts_tensors",
+              "ref": "cursor/stage2e-stable-matrix-fairness",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_stage2e_stable_fairness/campaign.py",
+              "lines": "285-370",
+              "symbol": "fit_arm",
+              "ref": "cursor/stage2e-stable-matrix-fairness",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": "https://github.com/Mrpoink/Inventive-Machine-Model/pull/91",
+          "branch": "cursor/stage2e-stable-matrix-fairness",
+          "standing_note": "PARTIAL winner S1-ZeroMeta. Closes metadata fairness gap vs Causal TF-85k with 49,656 active params (10/10 seeds p=0.00195) and zero hard fails; Gate C VOID/0.0 confirms OOV birth depends on mu mechanisms while dynamics belong purely to StableMatrix. Soft talk: do not merge. public_beat_claim=false. is_general_model=false. Branch not on main when written."
         }
       ]
     }
