@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-02T22:18:00-05:00 (America/Indianapolis).
+Generated 2026-12-02T23:16:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **87** (87 finished, 0 pending).
+Store campaigns: **89** (89 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 15 |
-| FAIL | 14 |
-| PARTIAL | 36 |
+| FAIL | 15 |
+| PARTIAL | 37 |
 | SURVIVE | 7 |
 | FALSIFIED | 1 |
 | VOID | 2 |
@@ -32,7 +32,7 @@ Repo rows: **72** (71 `RESULTS*.md` files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 68 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 70 verdict notes, 25 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -1719,6 +1719,43 @@ Key numbers: nuc_norm_m_rank=4.57, nuc_norm_w_phi_rank=4.63, nuc_norm_hn_p2_all=
 Code: `python/imm_stage4b_compositional/model.py` 23-152 `spectral_rank_report / train_stage4b_model` (cursor/stage4b-compositional-readout); `python/imm_stage4b_compositional/campaign.py` 86-405 `run_seed / judge_scorecard` (cursor/stage4b-compositional-readout).
 
 Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/100. branch `cursor/stage4b-compositional-readout`. store `docs/stage4b-compositional-numbers.json`, `docs/stage4b-compositional-verdict.md`, `docs/stage4b-3c-parallel-synthesis.md`.
+
+
+#### Stage 4c-MLP-Readout — shared 2-layer MLP_out compositional readout test
+
+**FAIL**. Verify: none yet.
+
+Tests whether replacing `Linear(32, 8)` with a shared 2-layer `MLP_out` (`32 -> 64 -> GELU -> 8`, `ff_sig = 144`, `non_emb = 85,936`, `+0.20%` vs `CausalTF-ConcatICL 85,768`) unlocks `Held-NovelCombo` on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `y_test_scramble_gap = 0.0`, `mlp_train_eval_delta = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `max|λ| <= 0.8863`, zero trait/rank oracle). Refutes the nonlinear `MLP_out` fix: `4c-ObsFiltered-MLPOut` hits `0.4232` `Held-Novel p2_all` (`-0.0138` vs `4a-ObsFiltered 0.4370`, `p = 0.695` `4/10`; `-0.0193` vs `4b-NucDrop 0.4424`, `p = 0.695` `5/10`; `Held-Seen p2_all 0.7474`), and `4c-ObsFiltered-MLPOut-NucNorm` (`λ_nuc = 0.0003`, 15-ep warmup) hits `0.3811` (`p = 0.242` vs `4a`, `p = 0.232` vs `4b`; `Held-Seen 0.7065`). Both significantly degrade NLL calibration (`Held-Novel p2_all 3.3743 / 3.5162` vs `4a 2.2199`, `+1.154 / +1.296` nats `p = 0.064 / 0.037`; `Held-Seen 1.1014` vs `4a 0.5694`, `+0.532` `p = 0.0195`) and lower MDL AUROC (`0.8050 / 0.7707` vs `4a 0.8546`), because `ce_obs` trains `MLP_out(o_{t+1})` separately from affine `z_hat(m)`. Unregularized `M_train eff_rank = 9.79` (`W_phi 8.36`) confirms a quadratic pair-basis shortcut before `MLP_out`, while `NucNorm` still isolates the 4D cliff (`M_train 4.70`, `W_phi 4.70`, `σ_4/σ_5 = 4.06×/4.58×`) without improving `Held-Novel`. Both still beat `4a-CausalTF-ConcatICL` (`0.3065`): `+11.67 pts` (`p = 0.00195` `10/10`) and `+7.46 pts` (`p = 0.0488` `7/10`). RTX 5070 `923.00 s` (`119.52 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: mlp_out_hs_p2_all=0.7474, mlp_out_hn_p2_all=0.4232, mlp_out_hn_nll=3.3743, mlp_out_vs_4a_p=0.695, mlp_out_vs_4a_nll_delta=1.1544, mlp_out_vs_tf_p=0.00195, mlp_out_mdl=0.8050, mlp_out_m_rank=9.79, mlp_out_w_phi_rank=8.36, mlp_out_nuc_hn_p2_all=0.3811, mlp_out_nuc_m_rank=4.70, mlp_out_nuc_w_phi_rank=4.70, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 4c-ObsFiltered-MLPOut | FAIL | Refuted as `Held-NovelCombo` fix (`0.4232` vs `4a 0.4370` `p=0.695`, `4b-NucDrop 0.4424` `p=0.695`), NLL `+1.154` nats, `M_train eff_rank 9.79` pair-basis shortcut; beats `CausalTF-ConcatICL` (`+11.67 pts` `10/10` `p=0.00195`) |
+| 4c-ObsFiltered-MLPOut-NucNorm | FAIL | Recovers 4D cliff (`M_train 4.70`, `W_phi 4.70`) without lifting `Held-Novel` (`0.3811` `p=0.242`), NLL `+1.296` `p=0.037`; beats `CausalTF-ConcatICL` (`+7.46 pts` `7/10` `p=0.0488`) |
+
+Code: `python/imm_stage4c_mlp_readout/model.py` 29-177 `MLPReadoutStableRLSModel / spectral_rank_report / train_stage4c_model` (cursor/stage4c-mlp-readout); `python/imm_stage4c_mlp_readout/campaign.py` 54-431 `run_seed / judge_scorecard` (cursor/stage4c-mlp-readout).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/103. branch `cursor/stage4c-mlp-readout`. store `docs/stage4c-mlp-readout-numbers.json`, `docs/stage4c-mlp-readout-verdict.md`, `docs/stage4c-5a-parallel-synthesis.md`.
+
+
+#### Stage 5a-FB15k237-Inductive — public FB15k-237 disjoint-entity / disjoint-session benchmark
+
+**PARTIAL**. Verify: none yet.
+
+Public `FB15k-237` inductive entity-stream benchmark (`forward_plus_inverse`, `K=128` tails, `1,241 / 265 / 267` Train/Dev/Held-Test entities, `SHA c7693f30...`, zero entity overlap, strictly disjoint `S1(5)` and `S2(3)` relations per entity, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `y_test_scramble_gap_max = 0.0`, `e_obs_full_clause_tokens = true`, matched `non_emb ~120k`: `CausalTF 120,192`, `Stable-ZeroMeta 120,008`, `ObsRLS 120,024`). `5a-ObsRLS (Persistent)` hits **`0.5373`** `S2 all` / `0.5715` `S2 t=0` / `0.5005` `S1 t=2..4` / `0.5196` `All` Filtered Top-1 (`1.8259` `S2 all` NLL; blind seed `8` `0.5493` `S2 all`), significantly beating every equal-parameter neural baseline on `S2 all`: `Off` (`0.5097`, `+2.76 pts` `p = 0.00195` `10/10`), `Episodic` (`0.5207`, `+1.66 pts` `p = 0.00195` `10/10`), `Stable-ZeroMeta` (`0.5182`, `+1.91 pts` `p = 0.00977` `8/10`), `CausalTF-SingleSession` (`0.4820`, `+5.53 pts` `p = 0.00195` `10/10`), and `CausalTF-ConcatICL` (`0.5045`, `+3.28 pts` `p = 0.00391` `9/10`, `-1.40` nats NLL `p = 0.00195` `10/10`). Prequential `MDL AUROC = 0.5780` (`birth 0.5393`, `FP 0.4318`, blind `0.5730`), warmed nuclear norm compresses `M_train` to `eff_rank 19.08` / `W_phi 8.16` (`89.9%` mixed operators `<0.90`), and Seed-51 `M_train` neighbors are domain-coherent (`Roger Meddows Taylor` -> `Imogen Heap/Robert Fripp/Fred Frith`, `The Wizard of Oz` -> `The Polar Express/Where the Wild Things Are/300`). Still trails hub-dominated `Relation-Marginal Oracle` on `S2 all` (`0.5605` Filt Top-1, `p = 0.00195`) and `All` (`0.5346`, `p = 0.00195`), while matching Oracle on `S1 t=2..4` Filt Top-1 (`p = 0.0527` NS) and beating Oracle on `S1` Exact Top-1 (`+1.02 pts`, `0.4559` vs `0.4457`, `p = 0.00391` `9/10`), with slight NLL cost vs `Off` (`+0.0443` `S2 all`, `p = 0.0273`). RTX 3060 `1038.54 s` (`223.39 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
+
+Key numbers: n_train_entities=1241, n_dev_entities=265, n_test_entities=267, oracle_s2_all=0.5605, oracle_s1_exact=0.4457, causaltf_single_s2_all=0.4820, causaltf_concat_s2_all=0.5045, causaltf_concat_nll=3.2229, zerometa_s2_all=0.5182, obsrls_off_s2_all=0.5097, obsrls_epi_s2_all=0.5207, obsrls_per_s2_all=0.5373, obsrls_per_s2_all_nll=1.8259, obsrls_per_s1_exact=0.4559, obsrls_mdl_auroc=0.5780, obsrls_fp_rate=0.4318, repeat_gap=0.0.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 5a-CausalTF | SURVIVE | `120,192` non-emb (`SingleSession 0.4820` / `ConcatICL 0.5045` `S2 all` Filt Top-1, `3.2229` NLL, `future_peek=0`); trails `5a-ObsRLS (Persistent)` by `-5.53 / -3.28 pts` |
+| 5a-Stable-ZeroMeta | SURVIVE | `120,008` non-emb (`0.5182` `S2 all` / `0.5663` `S2 t=0` Filt Top-1, `max|λ|=0.9485`); trails `5a-ObsRLS (Persistent)` by `-1.91 pts` (`p=0.00977`) |
+| 5a-ObsRLS | PARTIAL | Persistent (`0.5373` `S2 all`) beats `Off` (`+2.76 pts` 10/10), `Episodic` (`+1.66 pts` 10/10), `ZeroMeta` (`+1.91 pts` 8/10), `CausalTF` (`+5.53 / +3.28 pts`, `-1.40` nats NLL), and Oracle `S1` Exact Top-1 (`+1.02 pts` `p=0.00391`); `MDL AUROC 0.5780` (`FP 0.4318`), trails `Relation-Marginal Oracle` on `S2 all` (`0.5605`) |
+
+Code: `python/imm_stage5a_fb15k237/dataset.py` 246-519 `eval_relation_marginal_oracle / build_fb15k237_inductive_bundle` (cursor/stage5a-fb15k237-inductive); `python/imm_stage5a_fb15k237/model.py` 370-1010 `ObsRLSModel / infer_obsrls_split` (cursor/stage5a-fb15k237-inductive); `python/imm_stage5a_fb15k237/campaign.py` 226-604 `run_seed / judge_scorecard` (cursor/stage5a-fb15k237-inductive).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/102. branch `cursor/stage5a-fb15k237-inductive`. store `docs/stage5a-fb15k237-numbers.json`, `docs/stage5a-fb15k237-verdict.md`, `docs/stage4c-5a-parallel-synthesis.md`.
 
 
 ## Repo RESULTS on main
