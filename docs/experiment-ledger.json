@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-04T09:58:00-05:00",
+  "generated_at": "2026-12-04T12:57:00-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,26 +17,26 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 120,
+    "campaigns": 123,
     "campaigns_by_verdict": {
       "PASS": 18,
       "FAIL": 21,
-      "PARTIAL": 48,
+      "PARTIAL": 49,
       "SURVIVE": 7,
       "FALSIFIED": 7,
       "VOID": 7,
       "PENDING": 0,
-      "VERIFIED": 12
+      "VERIFIED": 14
     },
-    "campaigns_excluding_pending": 120,
+    "campaigns_excluding_pending": 123,
     "arms_by_verdict": {
-      "PASS": 81,
-      "FAIL": 130,
-      "PARTIAL": 78,
+      "PASS": 82,
+      "FAIL": 131,
+      "PARTIAL": 80,
       "SURVIVE": 96,
       "FALSIFIED": 54,
       "VOID": 6,
-      "VERIFIED": 1
+      "VERIFIED": 6
     },
     "repo_results": 69,
     "repo_results_by_verdict": {
@@ -51,8 +51,8 @@
     }
   },
   "source_counts": {
-    "verdict_markdown": 93,
-    "verdict_json": 44,
+    "verdict_markdown": 94,
+    "verdict_json": 45,
     "results_markdown": 71,
     "verdict_markdown_files": [
       "adversarial-walks-leak-verdict.md",
@@ -147,7 +147,8 @@
       "v1_12-tournament-verdict.md",
       "v1.12.4-prose-verdict.md",
       "v1_13-core-verdict.md",
-      "v1.14-native-verdict.md"
+      "v1.14-native-verdict.md",
+      "v1.15-diagnostics-verdict.md"
     ]
   },
   "modules": [
@@ -10398,6 +10399,213 @@
           "pr": null,
           "branch": "cursor/v1.14-native-core-and-hazard",
           "standing_note": "PARTIAL / verify VERIFIED_CLEAN. ActiveEIG@B=3 (0.2923) matches PassiveRandom@B=6 (0.2901) at 2x sample efficiency and beats CausalTF/GDN (p=0.00195), while @B=3 lift over PassiveRandom (+0.0129) is p=0.0840 NS and ActionMarginal@B=6 reaches 0.3105. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-15-1-bayes-ceiling",
+          "title": "Stage 1.15:1-Bayes-Ceiling \u2014 zero-retrain exact causal Bayes-oracle ceiling & headroom scoreboard (S1..S5)",
+          "version_id": "1.15:1",
+          "imm": null,
+          "verdict": "VERIFIED",
+          "original_verdict": "VERIFIED",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": true,
+          "summary": "Zero-retrain exact causal Bayes-oracle ceiling across all 10 canonical slices (S1..S4 + S5 B=1..6) on 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (gate_hash 208674205b11..., dominance_passed_all=True, repeat_gap=0.0, max_recompute_err=0.0, prepool_1_15_1=PASS with 0 violations). Bayes_Unbounded dominates every slice (p=0.001953 vs T4+N7): S4_query=87.92% (T4+N7 13.65%, rem headroom 74.27 pp, captured 3.91%), S5@B=3=99.79% (100.00% at B=4/6 vs T4+N7 31.58%, rem 68.22 pp), S2_swap_shift=96.50% (rem 66.63 pp), S2_irrev=96.91% (rem 64.64 pp), S3_ctx=99.87% (rem 57.99 pp), S2_abelian=97.84% (U1+F0 66.88%, T4+N7 62.20%), S1_all=46.42% (Bayes_8Drawer 46.24%, T4+N7 31.53%, rem 14.89 pp). Analytical S4 noisy-step bound predicts 13.52% vs actual T4+N7 13.65%. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "dominance_passed_all": true,
+            "s4_bayes_unb_pct": 87.9167,
+            "s4_t4_n7_pct": 13.6458,
+            "s4_rem_headroom_pp": 74.2708,
+            "s4_predicted_bound_pct": 13.5224,
+            "s5_b3_bayes_unb_pct": 99.7917,
+            "s5_b3_t4_n7_pct": 31.5755,
+            "s5_b3_u1_f0_pct": 32.8906,
+            "s3_ctx_bayes_unb_pct": 99.8698,
+            "s2_abelian_u1_f0_pct": 66.8838,
+            "s1_all_bayes_unb_pct": 46.4227,
+            "repeat_gap": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": true,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "Bayes-Unbounded (Exact Causal Oracle)",
+              "verdict": "PASS",
+              "note": "S1=46.42%, S2_ab=97.84%, S3_ctx=99.87%, S4=87.92%, S5@B3=99.79% (100% @B=4,6)"
+            },
+            {
+              "name": "T4+N7 (Locked 1.12/1.14 Champion)",
+              "verdict": "VERIFIED",
+              "note": "Beats GDN on 9/10 slices (p<=0.0195), trails Bayes on all 10 (p=0.00195); S4_query=13.65% vs 13.52% bound"
+            },
+            {
+              "name": "U1+F0 (Meta-Cluster)",
+              "verdict": "VERIFIED",
+              "note": "S2_abelian=66.88%, S3_hop8=59.90%, S5@B3=32.89%"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.15-diagnostics-verdict.md",
+            "docs/v1.15-diagnostics-numbers.json",
+            "docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md",
+            "VERIFY_V1_15.md",
+            "public/data/verify_v1_15_1_prepool.json",
+            "public/data/verify_v1_15_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_15_diagnostics/ceiling_1_15_1.py",
+              "lines": "1-650",
+              "symbol": "causal_bayes_s1..s5 / build_headroom_scoreboard",
+              "ref": "cursor/v1.15-ceiling-and-long-horizon",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.15-ceiling-and-long-horizon",
+          "standing_note": "VERIFIED / verify VERIFIED_CLEAN. Exact causal Bayes oracle dominates all 10 slices (p=0.001953) leaving 14.89-74.27 pp solvable headroom and matches S4 noisy-step analytical bound (13.52% predicted vs 13.65% actual). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-15-2-long-horizon-hump",
+          "title": "Stage 1.15:2-Long-Horizon-Hump \u2014 T=32..2048 stream, H=4..32 hops, & L_silent=1..24 rollout audit",
+          "version_id": "1.15:2",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Zero-retrain scaling audit across continuous stream T=32..2048, wiped-context transitive hops H=4..32, and silent rollout depth L_silent=1..24 (RTX 5070, 10 seeds 51-60 + 51_repeat + blind seed 8). 2A (T=32..2048): T4+N7 preserves exact O(1) 22,374 B/stream invariance across T=1..2048 & H=32 (byte_diff=0), nan_inf_count=0, min_eig_lambda=0.3000, flat ms_per_step (45.70->46.77 ms), and beats GatedDeltaNet/CausalTF/ActionMarginal at every horizon (p=0.001953), yet displays an interior hump peaking at T=512 (overall 44.72%, final_qtr 44.98%) -> T=2048 (overall 43.44%, final_qtr 42.30%, Blind8 41.51% vs Bayes-Oracle 76.61%). 2B (H=4..32): T4+N7 holds flat core/ctx accuracy (H=4: 50.89%/44.43% -> H=32: 51.15%/41.51%) vs Bayes 88.23%/100.00%. 2C (L_silent=1..24): catastrophic silent rollout drop from L_silent=1 (T4+N7 48.12%, U1+F0 52.81%) to L_silent=2 (18.91%/19.38%) and L_silent=4..24 (12.50%..12.19%) vs Bayes-Oracle 89.06%. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "o1_state_bytes": 22374,
+            "t2048_nan_inf_count": 0,
+            "t2048_min_eig_lambda": 0.3,
+            "t2048_cond_lambda_max_worst": 659.36,
+            "t32_t4_overall_pct": 40.7812,
+            "t512_t4_overall_pct": 44.7192,
+            "t2048_t4_overall_pct": 43.4414,
+            "t2048_t4_final_qtr_pct": 42.299,
+            "t2048_bayes_overall_pct": 76.6087,
+            "h32_t4_core_pct": 51.1458,
+            "h32_t4_ctx_pct": 41.5104,
+            "lsilent_1_t4_pct": 48.125,
+            "lsilent_2_t4_pct": 18.9062,
+            "lsilent_24_t4_pct": 12.1875,
+            "lsilent_24_bayes_pct": 89.0625,
+            "repeat_gap": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "T4+N7 (2A Stream T=32..2048)",
+              "verdict": "PARTIAL",
+              "note": "22,374 B O(1), 0 NaN; T=32 40.78% -> T=512 44.72% -> T=2048 43.44% (beats GDN/CTF p=0.00195)"
+            },
+            {
+              "name": "T4+N7 (2B Wiped Hops H=4..32)",
+              "verdict": "PARTIAL",
+              "note": "H=32 core 51.15% / ctx 41.51% (beats GDN/CTF p<=0.00391)"
+            },
+            {
+              "name": "T4+N7 / U1+F0 (2C Silent L=1..24)",
+              "verdict": "FAIL",
+              "note": "L=1 48.12%/52.81% collapses at L=2 (18.91%/19.38%) -> L=24 (12.19%/12.50%)"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.15-diagnostics-verdict.md",
+            "docs/v1.15-diagnostics-numbers.json",
+            "docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md",
+            "VERIFY_V1_15.md",
+            "public/data/verify_v1_15_1_prepool.json",
+            "public/data/verify_v1_15_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_15_diagnostics/horizon_1_15_2.py",
+              "lines": "1-650",
+              "symbol": "run_long_horizon_audit_1_15_2",
+              "ref": "cursor/v1.15-ceiling-and-long-horizon",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.15-ceiling-and-long-horizon",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. Strict O(1) 22,374 B/stream holds cleanly to T=2048 (0 NaN, min_eig=0.30, beats GDN/CTF p=0.00195), yet peaks at T=512 (44.72%->43.44%) and collapses at L_silent>=2 (48.12%->18.91%->12.19%). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-15-3-deadzone-action-xray",
+          "title": "Stage 1.15:3-DeadZone-Action-XRay \u2014 dt=0..11 interior contraction, wall collision & action blindness",
+          "version_id": "1.15:3",
+          "imm": null,
+          "verdict": "VERIFIED",
+          "original_verdict": "VERIFIED",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": true,
+          "summary": "Mechanistic localization of S4 dead-zone collapse & S2 action blindness on locked T4+N7 across 10 pooled seeds 51-60 + 51_repeat + blind seed 8. Across silent steps dt=0..11, state_norm contracts exponentially (2.748 -> 0.598 at dt=2 -> 0.079 at dt=9 -> 0.088 at dt=11) despite near-constant mean_rho (0.0318..0.0364), driving eff_rank from 18.82 (peak 23.31) down to 7.74, octant_wall_collision_rate 99.8%->100.0% (8D readout 85.9%->94.6%), s0_retention_acc 62.29%->11.98%, and st_linear_probe/readout 52.08%/53.85% -> 9.87%/12.09%. Post-hoc sphere renormalization rescues eff_rank (S4: 16.69->22.74, p=0.001953; S2: 18.63->22.71, p=0.001953) and lifts S2_acc (41.19%->41.88%, p=0.03906), yet fails to restore S4 (13.65%->11.98%, p=0.15039 NS). On S2 action blindness, linear probes decode action a_t at 100.00% from u_t and 100.00% from dv_t (82.04% Kronecker) vs Bayes marginal P(a|s_t,s_{t+1})=33.10%. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "dt0_state_norm": 2.747827,
+            "dt9_state_norm": 0.078575,
+            "dt11_eff_rank": 7.741084,
+            "dt0_s0_retention_pct": 62.2917,
+            "dt11_st_readout_pct": 12.0931,
+            "s4_sphere_renorm_acc_pct": 11.9792,
+            "s4_sphere_renorm_p": 0.150390625,
+            "s2_sphere_renorm_acc_pct": 41.8811,
+            "s2_sphere_renorm_p": 0.0390625,
+            "probe_u_to_action_pct": 100.0,
+            "probe_linear_dv_action_pct": 100.0,
+            "probe_kronecker_vv_pct": 82.0401,
+            "bayes_marginal_action_pct": 33.1044,
+            "repeat_gap": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": true,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "S4 Silent Trajectory (dt=0..11)",
+              "verdict": "VERIFIED",
+              "note": "norm 2.748->0.079, eff_rank 18.82->7.74, s0_ret 62.29%->14.10%"
+            },
+            {
+              "name": "Sphere Renorm vs Raw",
+              "verdict": "VERIFIED",
+              "note": "eff_rank +6.05 p=0.00195; S2 acc 41.19%->41.88% p=0.03906; S4 NS p=0.15039"
+            },
+            {
+              "name": "S2 Action Probes",
+              "verdict": "VERIFIED",
+              "note": "u_t=100.00%, dv_t=100.00%, Kronecker=82.04% vs Bayes marginal 33.10%"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.15-diagnostics-verdict.md",
+            "docs/v1.15-diagnostics-numbers.json",
+            "docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md",
+            "VERIFY_V1_15.md",
+            "public/data/verify_v1_15_1_prepool.json",
+            "public/data/verify_v1_15_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_15_diagnostics/deadzone_1_15_3.py",
+              "lines": "1-550",
+              "symbol": "run_deadzone_and_action_xray_1_15_3",
+              "ref": "cursor/v1.15-ceiling-and-long-horizon",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.15-ceiling-and-long-horizon",
+          "standing_note": "VERIFIED / verify VERIFIED_CLEAN. Localizes S4 failure to exponential norm collapse (2.748->0.079 by dt=9) & rank drop (18.82->7.74), while S2 action probes hit 100.00% vs Bayes P(a|s_t,s_{t+1})=33.10%. public_beat_claim=false. is_general_model=false."
         }
       ]
     }
@@ -11229,7 +11437,7 @@
     "docs/modular-imm-directory.md"
   ],
   "versioning_scheme": {
-    "ledger_version": "1.14.2",
+    "ledger_version": "1.15.2",
     "scheme": {
       "1.00": "Baseline IMM spine, query-k, invent-bind, CES/Hopfield/Delta, RLS-fused, public benchmarks, modular-imm, and pre-Stage-1 geometry-bank probes",
       "1.01": "Stage 1 / 1e orthogonal subspace encoder-bridge campaigns",
@@ -11259,7 +11467,11 @@
       "1.14:1": "Stage 1.14:1 read-only pre-failure hazard monitor on locked T4+F0",
       "1.14:2": "Stage 1.14:2 O(1) streaming cabinet filters F0..F6 on locked T4",
       "1.14:3": "Stage 1.14:3 native core trunks U0..U5 x {F0, F_best} & KEEP_U0_F0 promotion gate",
-      "1.14:4": "Stage 1.14:4 active EIG scientist-mode intervention sandbox (S5, budgets B=1..6)"
+      "1.14:4": "Stage 1.14:4 active EIG scientist-mode intervention sandbox (S5, budgets B=1..6)",
+      "1.15.0": "Stage 1.15 pre-flight, worktree setup, locked T4/U1/GDN/CausalTF checkpoint verification, & ledger prep",
+      "1.15:1": "Stage 1.15:1 zero-retrain exact causal Bayes-oracle ceiling & headroom scoreboard (S1..S5)",
+      "1.15:2": "Stage 1.15:2 T=32..2048 stream, H=4..32 hops, & L_silent=1..24 long-horizon hump audit",
+      "1.15:3": "Stage 1.15:3 dt=0..11 interior dead-zone, sphere renorm & S2 action-blindness X-ray"
     }
   },
   "v1_11_0_preflight": {
@@ -11396,6 +11608,36 @@
       "report": "VERIFY_V1_14.md",
       "json": "public/data/verify_v1_14_2_postpool.json",
       "sha256": "ba047686345e8a9661ef725afa8e9bbbd657b7ee3902ac0f77a486807be67696"
+    },
+    "1.15.0": {
+      "status": "VERIFIED_CLEAN",
+      "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.15.0-ledger-sync",
+      "ledger_branch": "cursor/v1.15.0-ledger-sync",
+      "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.15-ceiling-and-long-horizon",
+      "exp_branch": "cursor/v1.15-ceiling-and-long-horizon",
+      "locked_v1_12_ckpts_count": 13,
+      "locked_v1_14_ckpts_count": 13,
+      "gpu0_rtx_5070_util_pct": 0,
+      "gpu0_rtx_5070_used_mib": 25,
+      "campaigns": 120,
+      "pending": 0
+    },
+    "1.15.1": {
+      "status": "PASS",
+      "violations": 0,
+      "report": "VERIFY_V1_15.md",
+      "json": "public/data/verify_v1_15_1_prepool.json",
+      "sha256": "2f4f23e1704dbe09f036f5cfca15603e3c4944ff01c8ae5b7644d7f7406ce89c"
+    },
+    "1.15.2": {
+      "status": "VERIFIED_CLEAN",
+      "failures": 0,
+      "max_recompute_err": 0.0,
+      "repeat_gap": 0.0,
+      "dominance_passed_all": true,
+      "report": "VERIFY_V1_15.md",
+      "json": "public/data/verify_v1_15_2_postpool.json",
+      "sha256": "50a80d0e68dab159a68b3b33da5b1675f2663c9e52067ba3825ab6bb42ec0919"
     }
   },
   "v1_13_0_preflight": {
@@ -11458,5 +11700,42 @@
       }
     },
     "verified_at": "2026-12-04T06:16:00-05:00"
+  },
+  "v1_15_0_preflight": {
+    "version_id": "1.15.0",
+    "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.15.0-ledger-sync",
+    "ledger_branch": "cursor/v1.15.0-ledger-sync",
+    "ledger_base_commit": "719be8ef834418aca8bc33d69b9fd2e9769de6de",
+    "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.15-ceiling-and-long-horizon",
+    "exp_branch": "cursor/v1.15-ceiling-and-long-horizon",
+    "exp_base_commit": "f9600ec046c11af203b933de633a6d440180a1be",
+    "locked_v1_12_t4_ckpts_dir": "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_12_trunks_ckpts",
+    "locked_v1_12_t4_ckpts_count": 13,
+    "locked_v1_14_native_ckpts_dir": "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_14_native_ckpts",
+    "locked_v1_14_native_ckpts_count": 13,
+    "verified_keys_v1_12": [
+      "T4"
+    ],
+    "verified_keys_v1_14": [
+      "U1",
+      "GatedDeltaNet-Fair",
+      "CausalTF-RoPE-Fair"
+    ],
+    "gpu_idle_check": {
+      "python_compute_processes": 0,
+      "gpu0_rtx_5070": {
+        "util_pct": 0,
+        "used_mib": 25,
+        "free_mib": 11749,
+        "total_mib": 12227
+      },
+      "gpu1_rtx_3060": {
+        "desktop_only": true,
+        "used_mib": 1344,
+        "free_mib": 10564,
+        "total_mib": 12288
+      }
+    },
+    "verified_at": "2026-12-04T11:41:00-05:00"
   }
 }

@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-04T09:58:00-05:00 (America/Indianapolis).
+Generated 2026-12-04T12:57:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,18 +8,18 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **120** (120 finished, 0 pending).
+Store campaigns: **123** (123 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 18 |
 | FAIL | 21 |
-| PARTIAL | 48 |
+| PARTIAL | 49 |
 | SURVIVE | 7 |
 | FALSIFIED | 7 |
 | VOID | 7 |
 | PENDING | 0 |
-| VERIFIED | 12 |
+| VERIFIED | 14 |
 
 Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 
@@ -32,7 +32,7 @@ Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 93 verdict notes, 44 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 94 verdict notes, 45 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -46,14 +46,15 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.14.2`)
+## Versioning (`v1.15.2`)
 
-- **Ledger Version:** `1.14.2` (`cursor/v1.14.0-ledger-sync` from `255c7ae`).
-- **Pre-Flight Check (`1.14.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1329 / 12288 MiB`, `10579 MiB` free); experiment worktree `.worktrees/v1.14-native-core-and-hazard` (`cursor/v1.14-native-core-and-hazard` from `a912962`); `13/13` locked `T4` checkpoints verified (`seed_209.pt`, `seed_51..60.pt`, `seed_51_repeat.pt`, `seed_8.pt`); scratch checkpoint directory `v1_14_native_ckpts` ready.
-- **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1432 / 12288 MiB`, `10476 MiB` free observed / `10.49 GiB` pre-flight); `Qwen/Qwen3-0.6B` (`qwen3`, `vocab=151936`, `28` layers, `hidden=1024`, tokenizer len `151669`) verified offline (`local_files_only=True`).
-- **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11.92 GiB` free), GPU 1 `RTX 3060` (`1403 / 12288 MiB`, `10.63 GiB` free `>= 10.5 GiB`); `Qwen/Qwen3-0.6B` (`qwen3`, vocab `151669`) verified offline (`local_files_only=True`).
-- **Verification Stamps:** `1.11.1` (`PASS`, `0` viol), `1.11.2` (`VERIFIED_CLEAN`, `0` fail), `1.12.1` (`PASS`, `0` viol), `1.12.2` (`VERIFIED_CLEAN`, `0` fail, `SYMBOLIC_PROMOTE_1_12_3__TEXT_MIXED_KEEP_1_11_TEXT`), `1.13.0` (`VERIFIED_CLEAN`), `1.13.1` (`PASS`, `0` viol), `1.13.2` (`VERIFIED_CLEAN`, `0` fail, `KEEP_T4_M0`), `1.14.0` (`VERIFIED_CLEAN`), `1.14.1` pre-pool (`PASS`, `0` violations), `1.14.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `core_repeat_gap=0.0`, `s5_repeat_gap=0.0`, `KEEP_U0_F0`).
-- **Scheme:** `1.00`..`1.13:4` historical; `1.14.0` (pre-flight & prep), `1.14:1` (read-only hazard monitor), `1.14:2` (cabinet filters F0..F6), `1.14:3` (native trunks U0..U5 & `KEEP_U0_F0`), `1.14:4` (active EIG scientist sandbox S5).
+- **Ledger Version:** `1.15.2` (`cursor/v1.15.0-ledger-sync` from `719be8e`).
+- **Pre-Flight Check (`1.15.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1344 / 12288 MiB`, `10564 MiB` free); experiment worktree `.worktrees/v1.15-ceiling-and-long-horizon` (`cursor/v1.15-ceiling-and-long-horizon` from `f9600ec`); `13/13` locked `v1_12_trunks_ckpts` (`T4`) & `13/13` `v1_14_native_ckpts` (`U1`, `GatedDeltaNet-Fair`, `CausalTF-RoPE-Fair`) verified on CPU.
+- **Pre-Flight Check (`1.14.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1329 / 12288 MiB`, `10579 MiB` free); `13/13` locked `T4` checkpoints verified.
+- **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
+- **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
+- **Verification Stamps:** `1.11.1`..`1.14.2` (`VERIFIED_CLEAN`, `0` failures); `1.15.0` (`VERIFIED_CLEAN`), `1.15.1` pre-pool (`PASS`, `0` violations), `1.15.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap=0.0`, `dominance_passed_all=True`).
+- **Scheme:** `1.00`..`1.14:4` historical; `1.15.0` (pre-flight & prep), `1.15:1` (exact causal Bayes-oracle ceiling & headroom), `1.15:2` (T=32..2048, H=4..32, L_silent=1..24 hump audit), `1.15:3` (interior dead-zone & action-blindness X-ray).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2404,6 +2405,60 @@ Key numbers: active_eig_b1_acc=0.284896, active_eig_b2_acc=0.288151, active_eig_
 Code: `python/imm_v1_14_native/active_s5.py` 1-1176 `run_s5_sandbox` (cursor/v1.14-native-core-and-hazard).
 
 Links: branch `cursor/v1.14-native-core-and-hazard`. store `docs/v1.14-native-verdict.md`, `docs/v1.14-native-numbers.json`, `docs/v1.14-hazard-and-native-core-atlas.md`, `VERIFY_V1_14.md`, `public/data/verify_v1_14_1_prepool.json`, `public/data/verify_v1_14_2_postpool.json`.
+
+#### Stage 1.15:1-Bayes-Ceiling — zero-retrain exact causal Bayes-oracle ceiling & headroom scoreboard (S1..S5)
+
+**VERIFIED**. Verify: VERIFIED_CLEAN. Version: `1.15:1`.
+
+Zero-retrain exact causal Bayes-oracle ceiling across all 10 canonical slices (S1..S4 + S5 B=1..6) on 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (gate_hash 208674205b11..., dominance_passed_all=True, repeat_gap=0.0, max_recompute_err=0.0, prepool_1_15_1=PASS with 0 violations). Bayes_Unbounded dominates every slice (p=0.001953 vs T4+N7): S4_query=87.92% (T4+N7 13.65%, rem headroom 74.27 pp, captured 3.91%), S5@B=3=99.79% (100.00% at B=4/6 vs T4+N7 31.58%, rem 68.22 pp), S2_swap_shift=96.50% (rem 66.63 pp), S2_irrev=96.91% (rem 64.64 pp), S3_ctx=99.87% (rem 57.99 pp), S2_abelian=97.84% (U1+F0 66.88%, T4+N7 62.20%), S1_all=46.42% (Bayes_8Drawer 46.24%, T4+N7 31.53%, rem 14.89 pp). Analytical S4 noisy-step bound predicts 13.52% vs actual T4+N7 13.65%. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: dominance_passed_all=True, s4_bayes_unb_pct=87.9167, s4_t4_n7_pct=13.6458, s4_rem_headroom_pp=74.2708, s4_predicted_bound_pct=13.5224, s5_b3_bayes_unb_pct=99.7917, s5_b3_t4_n7_pct=31.5755, s5_b3_u1_f0_pct=32.8906, s3_ctx_bayes_unb_pct=99.8698, s2_abelian_u1_f0_pct=66.8838, s1_all_bayes_unb_pct=46.4227, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Bayes-Unbounded (Exact Causal Oracle) | PASS | S1=46.42%, S2_ab=97.84%, S3_ctx=99.87%, S4=87.92%, S5@B3=99.79% (100% @B=4,6) |
+| T4+N7 (Locked 1.12/1.14 Champion) | VERIFIED | Beats GDN on 9/10 slices (p<=0.0195), trails Bayes on all 10 (p=0.00195); S4_query=13.65% vs 13.52% bound |
+| U1+F0 (Meta-Cluster) | VERIFIED | S2_abelian=66.88%, S3_hop8=59.90%, S5@B3=32.89% |
+
+Code: `python/imm_v1_15_diagnostics/ceiling_1_15_1.py` 1-650 `causal_bayes_s1..s5 / build_headroom_scoreboard` (cursor/v1.15-ceiling-and-long-horizon).
+
+Links: branch `cursor/v1.15-ceiling-and-long-horizon`. store `docs/v1.15-diagnostics-verdict.md`, `docs/v1.15-diagnostics-numbers.json`, `docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md`, `VERIFY_V1_15.md`, `public/data/verify_v1_15_1_prepool.json`, `public/data/verify_v1_15_2_postpool.json`.
+
+#### Stage 1.15:2-Long-Horizon-Hump — T=32..2048 stream, H=4..32 hops, & L_silent=1..24 rollout audit
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.15:2`.
+
+Zero-retrain scaling audit across continuous stream T=32..2048, wiped-context transitive hops H=4..32, and silent rollout depth L_silent=1..24 (RTX 5070, 10 seeds 51-60 + 51_repeat + blind seed 8). 2A (T=32..2048): T4+N7 preserves exact O(1) 22,374 B/stream invariance across T=1..2048 & H=32 (byte_diff=0), nan_inf_count=0, min_eig_lambda=0.3000, flat ms_per_step (45.70->46.77 ms), and beats GatedDeltaNet/CausalTF/ActionMarginal at every horizon (p=0.001953), yet displays an interior hump peaking at T=512 (overall 44.72%, final_qtr 44.98%) -> T=2048 (overall 43.44%, final_qtr 42.30%, Blind8 41.51% vs Bayes-Oracle 76.61%). 2B (H=4..32): T4+N7 holds flat core/ctx accuracy (H=4: 50.89%/44.43% -> H=32: 51.15%/41.51%) vs Bayes 88.23%/100.00%. 2C (L_silent=1..24): catastrophic silent rollout drop from L_silent=1 (T4+N7 48.12%, U1+F0 52.81%) to L_silent=2 (18.91%/19.38%) and L_silent=4..24 (12.50%..12.19%) vs Bayes-Oracle 89.06%. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: o1_state_bytes=22374, t2048_nan_inf_count=0, t2048_min_eig_lambda=0.3, t2048_cond_lambda_max_worst=659.36, t32_t4_overall_pct=40.7812, t512_t4_overall_pct=44.7192, t2048_t4_overall_pct=43.4414, t2048_t4_final_qtr_pct=42.299, t2048_bayes_overall_pct=76.6087, h32_t4_core_pct=51.1458, h32_t4_ctx_pct=41.5104, lsilent_1_t4_pct=48.125, lsilent_2_t4_pct=18.9062, lsilent_24_t4_pct=12.1875, lsilent_24_bayes_pct=89.0625, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| T4+N7 (2A Stream T=32..2048) | PARTIAL | 22,374 B O(1), 0 NaN; T=32 40.78% -> T=512 44.72% -> T=2048 43.44% (beats GDN/CTF p=0.00195) |
+| T4+N7 (2B Wiped Hops H=4..32) | PARTIAL | H=32 core 51.15% / ctx 41.51% (beats GDN/CTF p<=0.00391) |
+| T4+N7 / U1+F0 (2C Silent L=1..24) | FAIL | L=1 48.12%/52.81% collapses at L=2 (18.91%/19.38%) -> L=24 (12.19%/12.50%) |
+
+Code: `python/imm_v1_15_diagnostics/horizon_1_15_2.py` 1-650 `run_long_horizon_audit_1_15_2` (cursor/v1.15-ceiling-and-long-horizon).
+
+Links: branch `cursor/v1.15-ceiling-and-long-horizon`. store `docs/v1.15-diagnostics-verdict.md`, `docs/v1.15-diagnostics-numbers.json`, `docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md`, `VERIFY_V1_15.md`, `public/data/verify_v1_15_1_prepool.json`, `public/data/verify_v1_15_2_postpool.json`.
+
+#### Stage 1.15:3-DeadZone-Action-XRay — dt=0..11 interior contraction, wall collision & action blindness
+
+**VERIFIED**. Verify: VERIFIED_CLEAN. Version: `1.15:3`.
+
+Mechanistic localization of S4 dead-zone collapse & S2 action blindness on locked T4+N7 across 10 pooled seeds 51-60 + 51_repeat + blind seed 8. Across silent steps dt=0..11, state_norm contracts exponentially (2.748 -> 0.598 at dt=2 -> 0.079 at dt=9 -> 0.088 at dt=11) despite near-constant mean_rho (0.0318..0.0364), driving eff_rank from 18.82 (peak 23.31) down to 7.74, octant_wall_collision_rate 99.8%->100.0% (8D readout 85.9%->94.6%), s0_retention_acc 62.29%->11.98%, and st_linear_probe/readout 52.08%/53.85% -> 9.87%/12.09%. Post-hoc sphere renormalization rescues eff_rank (S4: 16.69->22.74, p=0.001953; S2: 18.63->22.71, p=0.001953) and lifts S2_acc (41.19%->41.88%, p=0.03906), yet fails to restore S4 (13.65%->11.98%, p=0.15039 NS). On S2 action blindness, linear probes decode action a_t at 100.00% from u_t and 100.00% from dv_t (82.04% Kronecker) vs Bayes marginal P(a|s_t,s_{t+1})=33.10%. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: dt0_state_norm=2.747827, dt9_state_norm=0.078575, dt11_eff_rank=7.741084, dt0_s0_retention_pct=62.2917, dt11_st_readout_pct=12.0931, s4_sphere_renorm_acc_pct=11.9792, s4_sphere_renorm_p=0.150390625, s2_sphere_renorm_acc_pct=41.8811, s2_sphere_renorm_p=0.0390625, probe_u_to_action_pct=100.0, probe_linear_dv_action_pct=100.0, probe_kronecker_vv_pct=82.0401, bayes_marginal_action_pct=33.1044, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| S4 Silent Trajectory (dt=0..11) | VERIFIED | norm 2.748->0.079, eff_rank 18.82->7.74, s0_ret 62.29%->14.10% |
+| Sphere Renorm vs Raw | VERIFIED | eff_rank +6.05 p=0.00195; S2 acc 41.19%->41.88% p=0.03906; S4 NS p=0.15039 |
+| S2 Action Probes | VERIFIED | u_t=100.00%, dv_t=100.00%, Kronecker=82.04% vs Bayes marginal 33.10% |
+
+Code: `python/imm_v1_15_diagnostics/deadzone_1_15_3.py` 1-550 `run_deadzone_and_action_xray_1_15_3` (cursor/v1.15-ceiling-and-long-horizon).
+
+Links: branch `cursor/v1.15-ceiling-and-long-horizon`. store `docs/v1.15-diagnostics-verdict.md`, `docs/v1.15-diagnostics-numbers.json`, `docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md`, `VERIFY_V1_15.md`, `public/data/verify_v1_15_1_prepool.json`, `public/data/verify_v1_15_2_postpool.json`.
 
 ## Repo RESULTS on main
 
