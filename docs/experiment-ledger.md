@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-03T14:40:00-05:00 (America/Indianapolis).
+Generated 2026-12-03T23:59:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **106** (106 finished, 0 pending).
+Store campaigns: **112** (112 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
-| PASS | 15 |
-| FAIL | 19 |
-| PARTIAL | 39 |
+| PASS | 18 |
+| FAIL | 20 |
+| PARTIAL | 41 |
 | SURVIVE | 7 |
 | FALSIFIED | 7 |
 | VOID | 7 |
@@ -32,7 +32,7 @@ Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 87 verdict notes, 37 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 91 verdict notes, 41 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -46,6 +46,12 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
+## Versioning (`v1.12.2`)
+
+- **Ledger Version:** `1.12.2` (`cursor/v1.11.0-ledger-sync`).
+- **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11.92 GiB` free), GPU 1 `RTX 3060` (`1403 / 12288 MiB`, `10.63 GiB` free `>= 10.5 GiB`); `Qwen/Qwen3-0.6B` (`qwen3`, vocab `151669`) verified offline (`local_files_only=True`).
+- **Verification Stamps:** `1.11.1` pre-pool (`PASS`, `0` violations), `1.11.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap=0.0`), `1.12.1` pre-pool (`PASS`, `0` violations), `1.12.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap=0.0`; combined `SYMBOLIC_PROMOTE_1_12_3__TEXT_MIXED_KEEP_1_11_TEXT`).
+- **Scheme:** `1.00` (baseline modules & pre-Stage-1 geometry probes), `1.01` (`Stage 1/1e`), `1.02` (`Stage 2–2e`), `1.03` (`Stage 3–3c`), `1.04` (`Stage 4–4d`), `1.05` (`Stage 5a–5b`), `1.06` (`Stage 6a–6b`), `1.07` (`Stage 7a–7b`), `1.08` (`Stage 8a–8b`), `1.09` (`hostile-audits`; `1.09:R1`..`1.09:R6B` for repaired suites), `1.10:1` (`Stage 10a`), `1.10:2` (`Stage 10b`), `1.11.0` (sync/preflight), `1.11:1` (stress baseline), `1.11:2` (prose invention), `1.12:1` (manager knockout), `1.12:2` (6x3 trunk permutations), `1.12:3` (val-only promotion gate), `1.12:4` (real-text transfer check).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -61,7 +67,7 @@ The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. F
 
 #### Frozen shared sigma versus slot drift
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 One shared frozen sigma ring keeps duck-to-gorilla at 1.0. Per-cabinet sigma falls to 0.049 and thawed sigma plus pooling falls to 0.063.
 
@@ -75,7 +81,7 @@ Links: branch `cursor/slot-drift-ring-32ff`. store `docs/slot-drift-ring-verdict
 
 #### Constrained multi-step emit
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Encode, apply the law, rebuild, then catalog-emit locks T=1..4 at 1.0. Free raw, snap, and rollout sit at about 0.05.
 
@@ -87,7 +93,7 @@ Links: branch `cursor/constrained-emit-multistep-32ff`. store `docs/constrained-
 
 #### Emit from rebuilt x-prime versus law-id
 
-**PARTIAL**.
+**PARTIAL**. Version: `1.00`.
 
 Catalog emit from rebuilt x-prime recovers address and word at 1.0 through T=4. Law-id alone cannot skip the geometry, and mix-at-y-hat stays soft-fail (0.019 and 0.154).
 
@@ -99,7 +105,7 @@ Links: branch `cursor/emit-xprime-vs-lawid-a6ae`. store `docs/emit-xprime-vs-law
 
 #### Pooled-context mu birth
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 A K-step pooled tau gate rejects the single-token spike (birth 0 at K=3 and K=5) and still invents a real gap (far birth 1.0). It does not buy emit fluency or open naming.
 
@@ -116,7 +122,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/1. branch `cursor
 
 #### Crutch options campaign (IMM-37)
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Each crutch's own winner clears its gate, and no arm drops the crutch and still clears it. Query-only k and open naming without bind stay closed. Not a public beat.
 
@@ -136,7 +142,7 @@ Links: branch `cursor/crutch-options-campaign-bce3`. store `docs/crutch-options-
 
 #### Anneal scaffold campaign (IMM-40)
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Two of five scaffolds anneal. Unlabeled end-to-end context reaches k=0.709, and a shared cabinet prior keeps gorilla at 1.0. Invent-without-bind, soft snap, and open emit stay at the floor. Cold query-only k is 0.217.
 
@@ -156,7 +162,7 @@ Links: store `docs/anneal-scaffold-campaign-final.md`, `docs/anneal-scaffold-cam
 
 #### Lattice stability fixes (IMM-39)
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 With the rails kept, stability training lifts k from 0.858 to 0.963. It does not drop the rails and it is not a public beat.
 
@@ -168,7 +174,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/28. store `docs/l
 
 #### Rails-off versus matched ComposeTF (IMM-36)
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 The crutches are real. Free EmbMiddle competes on 4 of 5 open-task meters and loses the coding bracket. Rebuild-snap on continuous W x scores 0 and is harmful there. No public beat.
 
@@ -180,7 +186,7 @@ Links: store `docs/rails-off-open-tasks-verdict.md`, `docs/rails-off-open-tasks-
 
 #### Rails sticks audit (IMM-38)
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Hard arithmetic on the disclosed rails holds. Soft readings that turn those rails into open-k, open naming, free emit, or a general model are invalidated.
 
@@ -194,7 +200,7 @@ Links: store `docs/rails-sticks-audit-verdict.md`, `docs/rails-sticks-audit-verd
 
 #### Best-stack full suite (IMM-33)
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Frozen sigma, pooled birth, invent-bind, text-trajectory ICL, and constrained emit recompute together. Public continuity holds. No invented beat and not a general model.
 
@@ -206,7 +212,7 @@ Links: store `docs/best-stack-suite-verdict.md`, `docs/best-stack-suite-verdict.
 
 #### Best-stack bakeoff (IMM-41)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Folding the anneal wins into the rails spine keeps text-ICL k at 0.960 and t4 at 0.971 against the prior rails. Mode bits stay banned. Not a public beat.
 
@@ -220,7 +226,7 @@ Links: store `docs/best-stack-bakeoff-verdict.md`, `docs/best-stack-bakeoff-numb
 
 #### Best methods with the two-step history chooser
 
-**SURVIVE**. Verify: none yet.
+**SURVIVE**. Verify: none yet. Version: `1.00`.
 
 Persistent-law history, rebuild-fit, known-law emit, and demo vote hold together on the two-step lattice. Single-frame k is 640/3200. Bind without the register is 0/160. Free ridge address is 237/3200. Query-only open-k stays open. Not a public beat and not a general model.
 
@@ -260,7 +266,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/63. branch `curso
 
 #### Net displacement of a persistent law
 
-**SURVIVE**. Verify: none yet.
+**SURVIVE**. Verify: none yet. Version: `1.00`.
 
 Two-step endpoints name plus1, plus3, and hypernym on 1920/1920 held rows and leave mirror against stay at a coin, mean P(true) 0.492. Pooled k is 2560/3200, the pre-registered ceiling. The factorized path is 3120/3200. The single frame is 640/3200. At eight steps the held hypernym closes its cycle and k falls to 1280/3200. Not query-only open-k, not a public beat, and not a general model.
 
@@ -288,7 +294,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/64. branch `curso
 
 #### Chooser cue ablations
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Mode bits and ICL demos recover k under the pre-registered gates, and query-only x stays at chance. Mode bits are an oracle channel: noise on the geometry still leaves k at 1.0.
 
@@ -329,7 +335,7 @@ A single lattice point does not carry the law index. A direction planted in that
 
 #### Query cue injected into geometry
 
-**SURVIVE**. Verify: none yet.
+**SURVIVE**. Verify: none yet. Version: `1.00`.
 
 A planted direction inside the query is readable on held-out cabinets (k=0.943, Wilson lower 0.934). Untagged queries stay at 0.202. Removing the tag at test drops k to 0.209. A linear step displacement, which is not eligible, scores 0.284. This is not unmarked open-k and not a general model.
 
@@ -349,7 +355,7 @@ The campaign word is SURVIVE. No hostile re-score has been run, so this is not t
 
 #### Learned query cue
 
-**FAIL**. Verify: none yet.
+**FAIL**. Verify: none yet. Version: `1.00`.
 
 A writer trained on step-pair labels and two demo steps scores 507/2560 (0.198) on held-out cabinets. Wilson lower bound 0.183. Chance is 0.20. No-writer and alpha 0 are 513/2560. Shuffled labels are 496/2560. The demo encoder names the training law at about 0.995, and the coupled slot-residue world scores 2560/2560. No planted true-k direction. Not a general model.
 
@@ -371,7 +377,7 @@ The campaign word is FAIL. The writer was not given true k at eval. Held-out que
 
 #### Query-only law-k levers
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.00`.
 
 No eligible lever closes query-only open-k. The hole stays open.
 
@@ -383,7 +389,7 @@ Links: branch `cursor/query-only-k-levers-1b3f`. store `docs/query-only-k-levers
 
 #### Query-only k repair
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.00`.
 
 Invariant features of one lattice point score k=0.201. Within-isometry is 0.189, under the 0.45 indistinguishability line. One unlabeled step, which is not query-only, scores 0.977.
 
@@ -405,7 +411,7 @@ Links: branch `cursor/query-only-k-repair-4f8f`. store `docs/query-only-k-repair
 
 #### Context-conditioned law-k
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Clean ICL demos alone reach k=0.849 and path t1/t4 of 0.889/0.902. Query-only stays at 0.197. The closed hole is the demo hole, not the query-only hole.
 
@@ -422,7 +428,7 @@ Links: store `docs/context-conditioned-k-verdict.md`, `docs/context-conditioned-
 
 #### K-collapse context gauge
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 With mode bits off, the chooser is at chance at K=0 (k about 0.22) and first healthy at K=8 (k=0.850). No architectural collapse through K=128.
 
@@ -434,7 +440,7 @@ Links: store `docs/k-collapse-gauge-verdict.md`, `docs/k-collapse-gauge-verdict.
 
 #### Query-k method bake-off (IMM-34)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Demo-coupled arms pass. task_mode_prefix leads at k=0.859 and text-trajectory ICL is a near tie. Unlabeled windows and soft snap fail. Fresh seed 7 flips the leader back to text-trajectory ICL.
 
@@ -455,7 +461,7 @@ Links: store `docs/query-k-method-bakeoff-verdict.md`, `docs/query-k-method-bake
 
 #### Law theory bake-off (IMM-35)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 fewer_typed_laws with text ICL reaches k=0.892. Soft mix and ring-delta snap stay near chance (soft k=0.202). Fresh seed 7 flips the leader to the discrete bank. Not a displacement of text-trajectory ICL.
 
@@ -474,7 +480,7 @@ Links: store `docs/law-theory-bakeoff-verdict.md`, `docs/law-theory-bakeoff-verd
 
 #### Fine-tune versus ICL on text lattice trajectories (IMM-29)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Both text-trajectory arms pass with mode bits banned. Offline fine-tune plus demo vote reaches k=0.992. Neural ICL reaches k=0.893. Both need the demos.
 
@@ -491,7 +497,7 @@ Links: store `docs/ft-vs-icl-text-verdict.md`, `docs/ft-vs-icl-text-verdict.json
 
 #### ICL semantic motion (IMM-26)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Lattice before-and-after demos under a fixed law reach k=0.849. A glossary of words alone falls to 0.206.
 
@@ -508,7 +514,7 @@ Links: store `docs/icl-semantic-motion-verdict.md`, `docs/icl-semantic-motion-ve
 
 #### Codec beta plus mode-bit laws (IMM-18)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Carry and rebuild-aware packing lift bit survival under law-plus-rebuild from 0 to 1. Mode-bit k stays at 1.0 and remains an oracle. This does not open word-to-address naming.
 
@@ -526,7 +532,7 @@ Links: store `docs/codec-mode-bits-verdict.md`.
 
 #### Geometry cue plus law scorer
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 The unlabeled-step scorer survives at k=0.977 with margin 0.955. One frame does not. Prototype distance is flat (margin 0.022) and falsified. Query-only open-k fails.
 
@@ -548,7 +554,7 @@ Links: branch `cursor/geometry-cue-law-scorer-c136`. store `docs/geometry-cue-la
 
 #### Attention over motion
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Step attention argmax copies the law scorer (k=0.977) and misses the margin floor: 0.471 against 0.50. Softmax lands at 0.337. One frame matches the constant prior at 0.211. No new mechanism.
 
@@ -570,7 +576,7 @@ Links: branch `cursor/attention-motion-k-dccf`. store `docs/attention-motion-k-v
 
 #### CE step sidecar
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 The MLP sidecar clears its gates at k=0.594 and margin 0.596, and loses to rebuild-fit s at k=0.977 and margin 0.955. Linear CE and known-step memory attention stay near chance. One frame stays near chance. No new win.
 
@@ -594,7 +600,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/51. branch `curso
 
 #### Harder step losses
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Hinge, focal CE, InfoNCE, a rebuild residual, and distillation on an unlabeled step do not beat rebuild-fit s at k=0.977 and margin 0.955. Distillation and plain CE survive. Focal reaches k=0.650 and misses the probability floor at margin 0.454. The residual matches s and misses the squared-distance floor at margin 0.471. InfoNCE and one frame stay near chance. No new win.
 
@@ -617,7 +623,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/52. branch `curso
 
 #### Focal CE on the large EmbMiddle
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Focal CE on the large EmbMiddle (d=256, hidden=1024) is 2018/4096 pooled and 673/1024 fresh. Plain CE on the same trunk is 2250/4096 and 624/1024 and survives. Rebuild-fit s stays 4003/4096 and 994/1024. Focal misses pooled k 0.493 and within-isometry 0.581. No new win. Mode bits stay banned.
 
@@ -636,7 +642,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/54. branch `curso
 
 #### Focal plus distill and train noise
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Focal plus distill on the width-64 sidecar is 2281/4096 pooled (k=0.557, margin 0.621) and 756/1024 fresh. It survives and does not beat plain CE at 2432/4096, focal at 2661/4096, distillation at 2257/4096, or rebuild-fit s at 4003/4096 and margin 0.955. Train noise is 2038/4096 and misses the margin floor. Noise plus focal+distill is 1839/4096 and misses the floor. One frame is 802/4096. No new win. Mode bits stay banned.
 
@@ -659,7 +665,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/55. branch `curso
 
 #### Hardness without dirtying the step
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Label smoothing plus soft-s is 2739/4096 (k=0.669, margin 0.593) and the gamma/temperature curriculum is 2575/4096 (k=0.629, margin 0.553). Both survive and beat plain CE at 2432/4096. The gain is plus1; hypernym falls to 2/861 and 7/861. Neither beats focal at 2661/4096 on every split or rebuild-fit s at 4003/4096 and margin 0.955. Hard mining survives at 2512/4096 with margin 0.680 and misses the blind split, 1127/2048 against plain CE 1131/2048. The tie penalty is 2718/4096 with margin 0.241. One frame is 802/4096. No new win over s. Mode bits and train input noise stay banned.
 
@@ -682,7 +688,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/56. branch `curso
 
 #### Residual and energy bakeoff
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 A five-scalar unrolled residual head matches rebuild-fit s at 4003/4096 and margin 0.954. The anchored energy head is 4002/4096. Soft-s distillation into the same unroll is 4004/4096. All three survive and beat plain CE at 2432/4096. Fresh is 994/1024 for each attempt, the same count as s. Nontie accuracy is 1.000. The one-row gaps sit in the mirror/stay tie. No new win over s. One frame is 802/4096. Query-only open-k stays FAIL.
 
@@ -703,7 +709,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/57. branch `curso
 
 #### Hole campaign
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.00`.
 
 Open naming fails all five mechanisms. Query-only open-k fails all five. The public-protocol arm passes as fair-budget discipline, not as a benchmark beat.
 
@@ -715,7 +721,7 @@ Links: branch `cursor/hole-campaign-97e5`. store `docs/hole-campaign-final.md`, 
 
 #### General-model hole gauge
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.00`.
 
 Two of four holes close, and only with ICL demos. Query-only k is 0.195. Open naming held register is 0. The walks headline is the +0.017 leak, not a beat.
 
@@ -746,7 +752,7 @@ Naming gates clear when a string is observed at invent time and written into clo
 
 #### Character bit codec
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Closed-form bit codecs round-trip held-out spelling at 1.0 and then lose every bit under law-plus-rebuild (survival 0). Lexicon register held is 0. Open word-to-address naming stays shut.
 
@@ -765,7 +771,7 @@ Links: store `docs/character-bit-codec-verdict.md`.
 
 #### Open-naming levers
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Birth plus beta, and the thin register, hit held 1.0 when the string is bound at invent. Beta from mu and sigma alone is 0. A pre-filled lexicon stays at held 0. This is not unsupervised naming.
 
@@ -786,7 +792,7 @@ Links: branch `cursor/open-naming-levers-572f`. store `docs/open-naming-levers-v
 
 #### Invent plus bind naming suite (IMM-21)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 The same bind arms hold on the naming gates. Fair public numbers stay similar to published, and the naming stack does not move them. The 12k/25-epoch walks bump is a leak, not a beat.
 
@@ -798,7 +804,7 @@ Links: branch `cursor/naming-invent-bind-suite-d2c7`. store `docs/naming-invent-
 
 #### Delta-rule binding versus Hebbian (IMM-46)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Normalized delta-rule binding matches the Hebbian invent-bind gates: held 1.0 with the observation and 0.0 without it. It does not remove the bind.
 
@@ -831,7 +837,7 @@ Hard rebuild still locks emit. Energy-score and Hopfield descent do not replace 
 
 #### Foundational-form bakeoff (IMM-43)
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 Energy-score emit fails (t1 0.025) against hard rebuild at 1.0. Block-orthogonal cyclic sigma plus Hebbian bind passes, and the cyclic law is hardcoded. Naked thaw fails.
 
@@ -853,7 +859,7 @@ Links: store `docs/foundational-form-bakeoff-verdict.md`, `docs/foundational-for
 
 #### Contractive energy-score emit (IMM-44)
 
-**FALSIFIED** (campaign said `PASS`). Verify: VERIFIED.
+**FALSIFIED** (campaign said `PASS`). Verify: VERIFIED. Version: `1.00`.
 
 The campaign called a law-conditioned free path a PASS (t4 0.871). The mechanism audit falsified the recipe: candidate minus law-id is about -0.20, and unconditioned t4 is about 0.04. The published t4 does not reproduce as a CES result.
 
@@ -874,7 +880,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/32. store `docs/c
 
 #### Hopfield emit descent (IMM-45)
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.00`.
 
 Unconditioned Hopfield descent reaches t1 0.127. Hard rebuild stays at 1.0. Contraction without a law id does not close emit.
 
@@ -894,7 +900,7 @@ Links: store `docs/hopfield-emit-descent-verdict.md`, `docs/hopfield-emit-descen
 
 #### Sequence Delta dynamics (IMM-47)
 
-**PASS**. Verify: VERIFIED.
+**PASS**. Verify: VERIFIED. Version: `1.00`.
 
 Per-token sequence state reaches parent-state 0.919 and nest 0.970. Unlocking beta to 2 flips polarity from 0.167 to 0.927. Dynamic keys beat static character keys by 0.523 on state. Scoped to the coding proxy.
 
@@ -906,7 +912,7 @@ Links: store `docs/sequence-delta-dynamics-verdict.md`, `docs/sequence-delta-dyn
 
 #### Composed stack pipe (IMM-48)
 
-**PARTIAL** (campaign said `PASS`). Verify: VERIFIED.
+**PARTIAL** (campaign said `PASS`). Verify: VERIFIED. Version: `1.00`.
 
 The pipe's own gates passed against the prior rails, with hard rebuild still at 1.0 and soft snap failing. The contractive-ES piece of that pipe later lost its recipe claim, so the stack is not a free-emit pass.
 
@@ -931,7 +937,7 @@ Sherman-Morrison RLS matches ridge in one pass. That is textbook least squares. 
 
 #### RLS and CES walk bridge (IMM-50)
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.00`.
 
 Lever 1 passes: one-pass SM-RLS equals ridge at 0.727, while Delta-LMS is 0.633. Lever 2 fails: CES conditioned on continuous context scores 0 on half-ICL.
 
@@ -948,7 +954,7 @@ Links: store `docs/rls-ces-walk-bridge-verdict.md`, `docs/rls-ces-walk-bridge-nu
 
 #### Shared RLS-Delta layer (IMM-51)
 
-**SURVIVE** (campaign said `PASS`). Verify: VERIFIED.
+**SURVIVE** (campaign said `PASS`). Verify: VERIFIED. Version: `1.00`.
 
 The fused layer matches ridge and SM-RLS on half-ICL (0.734 versus 0.727) and matches sequence Delta on the coding proxy. Cold-k without the bind is 0. The IMM credit for that arithmetic was withdrawn; the least-squares statement stands.
 
@@ -962,7 +968,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/39. store `docs/s
 
 #### Spectral stability and optional CES (IMM-51)
 
-**PARTIAL** (campaign said `PASS`). Verify: VERIFIED.
+**PARTIAL** (campaign said `PASS`). Verify: VERIFIED. Version: `1.00`.
 
 The unit-key beta<=2 lemma holds (max norm 1.000; beta>2 reaches 1.500). A beta<=2 bound does not carry rollout (in-bound t4 about 0.02). CES without a law id scores 0 on unseen laws. The follow-on that CES is optional should be withdrawn.
 
@@ -980,7 +986,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/39. store `docs/s
 
 #### Public best-method benchmark (IMM-49)
 
-**VOID** (campaign said `PUBLIC_BEAT`). Verify: VERIFIED.
+**VOID** (campaign said `PUBLIC_BEAT`). Verify: VERIFIED. Version: `1.00`.
 
 The half-ICL number is real and it is not an IMM beat. Ridge at 0.727 beats the campaign's own Procrustes row at 0.555 and a meta-trained linear-attention peer at 0. The mechanism audit voided the IMM attribution: both IMM arms score 0, and the winner is textbook least squares. all_sup and walks do not move.
 
@@ -1011,7 +1017,7 @@ Fair-budget continuity with the published suite holds. There is no public beat. 
 
 #### Adversarial walks leak
 
-**VOID** (campaign said `LEAK`).
+**VOID** (campaign said `LEAK`). Version: `1.00`.
 
 The published walks all-held number bit-matches fair geom embedding cosine. A 12k/25-epoch rerun sits about +0.017 higher and is a harness mismatch, not a beat. Fair 10k/20-epoch recovers the published 0.872582.
 
@@ -1025,7 +1031,7 @@ Links: branch `not-on-main`. store `docs/adversarial-walks-leak-verdict.md`.
 
 #### Public law bank plus n+1
 
-**PARTIAL**.
+**PARTIAL**. Version: `1.00`.
 
 Fair continuity with the published budget holds and the public-beat claim is false. Birth invent on that budget was recomputed later as verified, separate from the walks bump.
 
@@ -1037,7 +1043,7 @@ Links: store `docs/public-law-bank-nplus1-results.md`, `docs/public-law-bank-npl
 
 #### Clean public benchmark
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Fair-budget continuity matches the published geom and Transformer numbers. public_beat_claim is false. Half-ICL in this run is Procrustes at 0.555, later superseded on that one fold by ridge.
 
@@ -1051,7 +1057,7 @@ Links: store `docs/clean-public-benchmark-verdict.md`, `docs/clean-public-benchm
 
 #### Time and space bake-off
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Same fair-budget quality continuity. On that CPU run the geometry arm is about 2.4 times faster to train than the matched Transformer. Peak RSS is process-dominated. Not a quality beat.
 
@@ -1063,7 +1069,7 @@ Links: store `docs/time-space-benchmark-verdict.md`, `docs/time-space-benchmark-
 
 #### Scale bake-off versus matched ComposeTF (IMM-25)
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Capacity ladder on the fair-budget world. Continuity holds and public_beat_claim is false.
 
@@ -1075,7 +1081,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/15. store `docs/s
 
 #### Arm time, space, and train-budget tie (IMM-28)
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Geom is EmbMiddle plus Procrustes and the Transformer is param-matched, on the fair-budget world. Continuity holds. No public beat.
 
@@ -1087,7 +1093,7 @@ Links: store `docs/arm-budget-tie-verdict.md`, `docs/arm-budget-tie-verdict.json
 
 #### Structure in general train (IMM-30)
 
-**VERIFIED**. Verify: VERIFIED.
+**VERIFIED**. Verify: VERIFIED. Version: `1.00`.
 
 Mixing nested slot and cabinet walks into general training lifts nested middle cosine from 0.235 to 0.796. Trajectory address at t4 does not move off the floor. Not a public beat and not the text FT-versus-ICL run.
 
@@ -1105,7 +1111,7 @@ Re-checks keep the scoped arithmetic and throw out mechanism stories that the ar
 
 #### Malicious method tear-down (IMM-32)
 
-**SURVIVE** (campaign said `HOLDS`). Verify: VERIFIED.
+**SURVIVE** (campaign said `HOLDS`). Verify: VERIFIED. Version: `1.09`.
 
 No attacked method claim broke on a hard recomputation. Soft wounds only. The FT-versus-ICL suite was absent from this tear. No public beat anywhere checked.
 
@@ -1119,7 +1125,7 @@ Links: store `docs/malicious-method-tear-verdict.md`, `docs/malicious-method-tea
 
 #### Hostile overall method audit (IMM-53)
 
-**PARTIAL** (campaign said `HOLDS_SCOPED`). Verify: VERIFIED.
+**PARTIAL** (campaign said `HOLDS_SCOPED`). Verify: VERIFIED. Version: `1.09`.
 
 Disclosed scoped arithmetic did not break on a live rerun. Every soft reading that upgrades the spine into a general model, open-k, open naming, or free emit is invalidated. Twenty-two scaffolds are named.
 
@@ -1131,7 +1137,7 @@ Links: store `docs/hostile-overall-method-audit.md`, `docs/hostile-overall-metho
 
 #### Large-model hostile review (IMM-54)
 
-**PARTIAL** (campaign said `ARITHMETIC_HOLDS_ATTRIBUTIONS_INVALID`).
+**PARTIAL** (campaign said `ARITHMETIC_HOLDS_ATTRIBUTIONS_INVALID`). Version: `1.09`.
 
 The published numbers recompute and the causes named in the verdicts do not. Half-ICL, the fused if/else, the spectral story, CES-from-law-id, and gorilla transfer were the attributions under attack.
 
@@ -1143,7 +1149,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/41. store `docs/l
 
 #### Mechanism-claim fixes (IMM-54)
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.09`.
 
 Four claims survive, six are falsified, and three are void. The survivors are the fused least-squares identities. The voids are the IMM half-ICL beat and both gorilla-transfer claims. The falsified set includes a fair Transformer scoring about 0.57, a beta=2 rollout, and CES replacing hard law.
 
@@ -1171,7 +1177,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/42. branch `curso
 
 #### Verified repair campaign
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.09`.
 
 Three claims survive and six are falsified. A lattice arm does not beat NRLS (held acc@0.8 is 0 against 0.884). Unconditioned energy-score t4 is 0.040. Zero-shot gorilla transfer on a per-cabinet frame is 0.281. One labeled orientation bit and a real task-graph anneal survive, and that anneal does not transfer.
 
@@ -1196,7 +1202,7 @@ Links: branch `cursor/verified-repair-campaign-92bb`. store `docs/verified-repai
 
 #### Repaired Suite R1 — Non-Multiset Dynamics & Fair CausalTransformer (Stage 2d/2e Audit)
 
-**FALSIFIED**. Verify: VERIFIED.
+**FALSIFIED**. Verify: VERIFIED. Version: `1.09:R1`.
 
 Audits Stage 2d/2e's >35pt CausalTransformer superiority claim on 10 pooled seeds (51-60) + 51_repeat (repeat_diff=0.0) + blind seed 8 on RTX 5070, fixing the active-vs-total param discrepancy (2r-S1-ZeroMeta 49,656 active_non_emb / 89,592 total vs CausalTF 85,776) and CausalTF Post-LN + span-pool bug. 2r-CausalTF-OriginalBug reproduces collapse (0.4235 +- 0.1340 Held Fixed, B8 0.4906). 2r-CausalTF-PreLN-SpanPool-85k (85,392) reaches 0.7578 +- 0.1009 (B8 0.8307, p=0.37500 vs S1-ZeroMeta). Causal intra-clause span-pooled 2r-CausalTF-ClauseSeg-50k (49,648 active) hits 0.8498 +- 0.0822 Held Fixed / 0.8513 +- 0.0809 Held Random (Cal NLL 1.2831, B8 0.6354) and 2r-CausalTF-ClauseSeg-85k (86,928) hits 0.8563 +- 0.0749 (B8 0.7510), versus 2r-S1-ZeroMeta (49,656 active) 0.8118 +- 0.1366 (B8 0.8031; paired Wilcoxon p=0.69531 vs 50k, p=1.00000 vs 85k). FALSIFIED. public_beat_claim=false. is_general_model=false.
 
@@ -1217,7 +1223,7 @@ Links: branch `cursor/repaired-peer-review-suite`. store `docs/repaired-r1-nonmu
 
 #### Repaired Suite R2 — ProPara Next-State with Fair Baselines & Honest RLS (Stage 3a-3c Audit)
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.09:R2`.
 
 Audits Stage 3a-3c ProPara state tracking across 10 pooled seeds (51-60) + 51_repeat (repeat_diff=0.0) + blind seed 8 on RTX 3060, enforcing causal state[t+1] next-state alignment, honest entity masking (removing is_seen oracle leak), and 0-param empirical baselines. 3r-ActionStep-Empirical (0p) leads at 0.8272 +- 0.0000 Held (0.7258 Overall, B8 0.8272), followed by 3r-CausalTF-NextState (87,365: 0.6327 +- 0.0143 Held, B8 0.6358), 3r-Majority-Present (0p: 0.6173 +- 0.0000 Held, B8 0.6173), and 3r-Unfactored-NextState (87,301: 0.6167 +- 0.0125 Held). 3r-ObsRLS-Honest-Persistent (86,541 active) scores 0.5759 +- 0.0250 Held / 0.5222 +- 0.0216 Overall (B8 0.5556), losing to CausalTF (p=0.00195) and Majority (p=0.00391), and tying Episodic (p=1.00000), with mdl_auroc=0.4304, mdl_fp=0.7614. FAIL. public_beat_claim=false. is_general_model=false.
 
@@ -1241,7 +1247,7 @@ Links: branch `cursor/repaired-peer-review-suite`. store `docs/repaired-r2-propa
 
 #### Repaired Suite R3 — Latent Physics (Un-Crippled Rivals, BayesCal-Dir & MultOp-GN-RLS)
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.09:R3`.
 
 Audits Stages 4a-4d across 10 pooled seeds (51-60) + 51_repeat (repeat_diff=0.0) + blind seed 8 on RTX 5070, replacing ff=16 crippled baselines with un-crippled ff>=48 RoPE/GDN/Gated-TTT rivals (85,128-86,552 non-emb) and testing bidirectional Cayley 4r-MultOp-GN-RLS (86,356) + BayesCal-Dir. On Held-NovelCombo p2_all, 4r-ObsRLS-Additive (85,872) hits 0.4992 +- 0.1079 (Cal NLL 1.1936, B8 0.4648) and 4r-MultOp-GN-RLS hits 0.4966 +- 0.1251 (Cal NLL 1.3106, B8 0.3672; p=0.84570 vs Additive). Both retain a real ~+18pt win over un-crippled rivals (4r-TTT-Linear-Gated 0.3191 p=0.00781, 4r-CausalTF-RoPE 0.3051 p=0.00977, 4r-GatedDeltaNet 0.2561 p=0.00195), but fail the >=0.70 Held-NovelCombo gate and MultOp does not beat Additive. FAIL. public_beat_claim=false. is_general_model=false.
 
@@ -1262,7 +1268,7 @@ Links: branch `cursor/repaired-peer-review-suite`. store `docs/repaired-r3-laten
 
 #### Repaired Suite R4 — Inductive FB15k-237 (Strict Train-Only Split & 0-Param CF Baselines)
 
-**FALSIFIED**. Verify: VERIFIED.
+**FALSIFIED**. Verify: VERIFIED. Version: `1.09:R4`.
 
 Audits Stage 5a/5b inductive FB15k-237 across 10 pooled seeds (51-60) + 51_repeat (repeat_diff=0.0) + blind seed 8 on RTX 3060, enforcing strict train.txt-only purity (no valid/test candidate/marginal leak), 0-param CF baselines, and causal PermES neural rivals. 5r-Item-Ridge-CF (0p) leads at 0.4519 +- 0.0290 S2 all Filt Top-1 (Top-5 0.7378, B8 0.4647) and 5r-Cosine-kNN-CF (0p) hits 0.4386 +- 0.0287 (NLL 2.4320, B8 0.4429). 5r-CausalTF-PermES (120,064) hits 0.3731 +- 0.0563 (NLL 2.4240, B8 0.3071). 5r-SetObsRLS (120,056 active) scores 0.3611 +- 0.0357 (B8 0.3234, mdl_auroc=0.6867), losing to both 0p CF baselines (p=0.00195 vs Item-Ridge, p=0.00195 vs Cosine-kNN) and tying CausalTF-PermES (p=0.57422). FALSIFIED. public_beat_claim=false. is_general_model=false.
 
@@ -1284,7 +1290,7 @@ Links: branch `cursor/repaired-peer-review-suite`. store `docs/repaired-r4-fb15k
 
 #### Repaired Suite R5 — True Held-Out Template 3 & 32-Schema JSON Emission (Stage 7b Audit)
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.09:R5`.
 
 Audits Stage 7b across 10 pooled seeds (51-60) + 51_repeat (repeat_diff=0.0) + blind seed 8 on RTX 5070, enforcing disjoint train templates (0,1,2) vs held template (3), 32-schema json.loads() grading, ShiftInvTrunk, and fair rivals. 7r-IMM-Additive (86,768 core, legacy absolute pos_emb) collapses to 0.0375 +- 0.0368 HS / 0.0206 +- 0.0207 HN E2E (B8 0.0000). 7r-Mamba2-SSD (86,936 core) leads pooled means at 0.3517 +- 0.2509 HS / 0.1778 +- 0.0990 HN E2E (B8 0.0891). 7r-IMM-MultOp (87,636 core) reaches 0.2308 +- 0.2346 HS / 0.1220 +- 0.1022 HN Greedy E2E (Verified B=4: 0.3233 HS / 0.1644 HN, p=0.01172, B8 Greedy 0.1938 / Verified 0.2703), beating Additive (p=0.00586) while NS vs rivals (p=0.37500 vs Mamba2) and missing >=0.65. PARTIAL. public_beat_claim=false. is_general_model=false.
 
@@ -1306,7 +1312,7 @@ Links: branch `cursor/repaired-peer-review-suite`. store `docs/repaired-r5-json-
 
 #### Repaired Suite R6A — Fair MQ-NIAH (Non-Adjacent Delimited & Overflow > M_kv=16)
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.09:R6A`.
 
 Tests Stage 8a under mixed Adj + NonAdj (gap=2) training, Adj OOD L256, NonAdj OOD L256, and Overflow 20p L256 (> M_kv=16) across 10 pooled seeds (51-60) + 51_repeat (repeat_diff=0.0) + blind seed 8 on RTX 3060. 8r-IMM-HybridKV (100,858 non-emb) remains resilient at 0.9803 +- 0.0294 Adj OOD, 0.9623 +- 0.0388 NonAdj OOD (B8 0.9842), and 0.8229 +- 0.0243 Overflow 20p (915.2 ms L256). 8r-IMM-FastMatrix (97,840, intended fast replacement) misses >=0.90 at 0.4703 +- 0.3038 Adj OOD / 0.4605 +- 0.2961 NonAdj OOD / 0.2824 +- 0.2168 Overflow (167.9 ms, B8 0.1892; p=0.00195 vs HybridKV, p=0.00781 vs DeltaProduct 0.1844). FAIL on FastMatrix repair gate. public_beat_claim=false. is_general_model=false.
 
@@ -1328,7 +1334,7 @@ Links: branch `cursor/repaired-peer-review-suite`. store `docs/repaired-r6a-mq-n
 
 #### Repaired Suite R6B — Fair Drift CUSUM, Haystack IRLS Soft-Gate & Zero-Oracle Online-EM Router
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.09:R6B`.
 
 Replaces Stage 8b cleanly across 10 pooled seeds (51-60) + 51_repeat (repeat_diff=0.0) + blind seed 8 on RTX 3060, enforcing 100% masked P1/P2 raw entity tokens (OOV parity), Q_out 8D subspace projection, and a zero-oracle Online-EM variable-span <IT> router (no slot_gt or fixed [14,20]). P1 (PASS): RLS-CUSUM-Drift hits 0.8887 pre / 0.7652 +- 0.1046 post-adapt (B8 0.6624), beating FixedForget (0.7531, p=0.03711), NoForget (0.3329, p=0.00195), and 8r-GatedDeltaNet (0.3708, p=0.00195). P2 (FAIL): RLS-IRLS-SoftGate hits 0.6254 +- 0.1946 F1 / 0.9266 FU (B8 F1 0.4367), NS vs HardChi2 (0.6378 F1, p=0.43164) and Naive FU (0.9292, p=0.10938). P3 (PASS): RLS-ZeroOracle-OnlineEM-Router hits 0.7413 +- 0.0964 <IT> (0.8756 ref FU, B8 0.6680), beating Unrouted (0.4435, p=0.00195), 8r-GatedDeltaNet (0.3573, p=0.00195), and 8r-TTT-Linear-Gated (0.2622, p=0.00195). PARTIAL. public_beat_claim=false. is_general_model=false.
 
@@ -1358,7 +1364,7 @@ The current spine is being gathered into python/imm. The package smoke is an alg
 
 #### Modular IMM directory smoke
 
-**PASS**.
+**PASS**. Version: `1.00`.
 
 python -m imm prints smoke PASS 8/8. That checks the refactored steps against themselves. It does not re-score a published suite and it does not make IMM a general model.
 
@@ -1382,7 +1388,7 @@ Scored on November 29, 2026. A continuous degree does not separate the slot laws
 
 #### Alternate orthogonal law geometries
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.00`.
 
 An unlabeled step separates the new banks where the maps differ. Arithmetic step rebuild survives at k=0.950, and plus2 and plus4-7 are not confused with plus1 or plus3. Vector compare on rotations, two radii, and axis-swap survives at k=0.938. Address compare is falsified: radius_half recall is 0 because both scales share a next address. One frame stays at chance (0.166 and 0.104). Query-only open-k fails.
 
@@ -1404,7 +1410,7 @@ Links: store `docs/alt-geometry-laws-verdict.md`, `docs/alt-geometry-laws-number
 
 #### Continuous motion-degree open-k
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.00`.
 
 Every degree arm misses the margin floor of 0.50. Scalar argmax reaches k=0.927 with margin 0.210 because mirror's chord crosses plus1 and plus3. Signed argmax calls most mirror rows stay (k=0.824, margin 0.237). Softmax stays near 0.28. The discrete rebuild control is 0.977. One frame is 0.188.
 
@@ -1425,7 +1431,7 @@ Links: branch `cursor/motion-degree-k-c83e`. store `docs/motion-degree-k-verdict
 
 #### Compositional sub-cabinets versus a basin-widened encoder
 
-**PARTIAL**.
+**PARTIAL**. Version: `1.00`.
 
 Product sub-cabinets keep a sibling hit of 0.986, a clean gorilla plus1 of 1.0, and a birth false-lock of 0. Their free path on gorilla rows loses to a raw residual net (t1 0.067 against 0.626). Basin training on the frozen single-block lattice clears the pooled margin (t1 gap 0.066, t4 gap 0.215). Seed 45's own t1 gap is 0.015. Composition was not scored. Single-frame k stays at 0.201. `hard_fails` is empty. This is not a public beat and not a general model.
 
@@ -1443,7 +1449,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/66. branch `curso
 
 #### Basin training on an unsnapped dual-stream thought
 
-**FAIL**.
+**FAIL**. Version: `1.00`.
 
 A residual emission trained with basin noise and a commitment, reading an unsnapped (h, S) and no law bit, reaches soft mass 0.688 at steps 2 and 3 on the train cabinets and 0.252 on the held cabinets. The pooled gap against the same emission without the thought is 0.034. The bar was 0.15, and 0.10 on at least four seeds. The largest seed gap is 0.091. The closed-form reader stays at 0.933, and its rebuild is 3200/3200 at steps 2 and 3. Single-frame k is 0.200. `hard_fails` is empty. This is not a public beat and not a general model.
 
@@ -1460,7 +1466,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/67. branch `curso
 
 #### Slot-delta skip on a cabinet-stripped residual
 
-**SURVIVE**.
+**SURVIVE**. Version: `1.00`.
 
 A map that adds only a slot-plane delta to the current point, reading an unsnapped (h, S) and no law bit, reaches slot-law soft mass 0.653 on held cabinets and 0.780 at step 2. The gap against the same map without the thought is 0.389. The bar was 0.15, and 0.10 on at least four seeds. All five gaps clear, from 0.372 to 0.411. The gap against the mixture is 0.440. The gap against the width-64 re-emit is 0.358. The re-emit stays at 0.236 all-law on held cabinets and 0.611 on train cabinets. Hypernym stays near 0.0002. Stay at step 2 is 0.556 against the reader at 0.887. Single-frame k is 0.200. `hard_fails` is empty. This is not a public beat and not a general model.
 
@@ -1478,7 +1484,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/68. branch `curso
 
 #### Orthogonal subspace encoder bridge, stage 1
 
-**FAIL**.
+**FAIL**. Version: `1.01`.
 
 On generated 18-token clauses, a disjoint μ/σ encoder plus an unsnapped (h, S) and a cabinet-skip slot delta reaches held soft mass 0.182 and role accuracy 0.315. The bars were 0.60 at step 2 and 0.85 role accuracy. Two of five seeds leave the floor. Three do not. The thought gap is 0.060 against a bar of 0.25. Scramble returns the role read to 0.064. The step-0 law is 0.204. The i.i.d. primary is 0.129. The adjective spike births at 0.367. `hard_fails` is empty. This is not a public beat and not a general model.
 
@@ -1498,7 +1504,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/69. branch `curso
 
 #### Orthogonal subspace encoder bridge, stage 1b
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.01`.
 
 On the same 18-token world, token and position init 0.2, tied row lengths, and content penalties lift the escape rate to 9/10 and the calibrated primary to 0.480. The role bar was 0.85 and the pool is 0.636. Step 2 is 0.542 against 0.60, with both rollout margins on 7 of 10 seeds. Role-from-μ is 0.431. Inter-noun cosine is 0.076. The different-adjective spike agrees at 0.875, and the honest far-birth rate is 0.013. Scramble, step-0, and i.i.d. stay inside their bands. `hard_fails` is empty. This is not a public beat and not a general model.
 
@@ -1518,7 +1524,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/70. branch `curso
 
 #### Orthogonal subspace encoder bridge, stage 1c
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.01`.
 
 On the same 18-token world, a 48-epoch ring-aligned freeze plus a 16-epoch slot-delta stack misses the stage-1b bars. Adv escapes on 9/10 with role 0.460 and step 2 0.394. Role-from-μ is 0.394. Pos keeps role-from-μ at 0.164 and escapes on 3/10. Inv escapes on 4/10. Radius birth is 1.0; the energy spike filter was vacuous. Scramble, step-0, and i.i.d. stay inside their bands. `hard_fails` is empty. This is not a public beat and not a general model. The joint Orthogonal numbers from PR #70 are referenced and were not re-scored.
 
@@ -1539,7 +1545,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/72. branch `curso
 
 #### Orthogonal subspace encoder bridge, stage 1d
 
-**FAIL**. Verify: VERIFIED.
+**FAIL**. Verify: VERIFIED. Version: `1.01`.
 
 On the same 18-token world, joint 48-epoch σ-ring training with SplitTrunk and PosFree misses the stage-1b bars. PosFree wins on primary 0.722 with role 0.964 and step 2 0.833. Role-from-μ falls to chance. Unfactored under the same budget reaches role 0.781, so the unfactored soft margin misses. Far birth under clipped tau_dist is 0.856; energy spike 0.121; subjectless train negatives birth at 1.0 on PosFree. SplitTrunk keeps inter at 0.033 and clears scramble. `hard_fails` is empty. Branched from PR #70, not PR #72. This is not a public beat and not a general model.
 
@@ -1560,7 +1566,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/73. branch `curso
 
 #### Orthogonal subspace encoder bridge, stage 1e-Birth
 
-**PARTIAL**. Verify: none yet.
+**PARTIAL**. Verify: none yet. Version: `1.01`.
 
 Winner arm is OutlierComplement. Gate 0 SURVIVE on both eligible arms. SubspaceNull clears non-regression guardrails (role 0.963, step 2 0.836) with Gate C birth 0. OutlierComplement Gate C birth 1.0, spike 0.667, inter 0.998, so guardrails miss. Scramble, step-0, and i.i.d. pass. `hard_fails` is empty. SplitTrunk σ / (h, S) / slot-delta / 48-ep / scorer held fixed from Stage 1d. This is not a public beat and not a general model.
 
@@ -1579,7 +1585,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/76. branch `curso
 
 #### Orthogonal subspace encoder bridge, stage 1e-Capacity
 
-**PARTIAL**. Original: CAPACITY_CLOSES. Verify: none yet.
+**PARTIAL**. Original: CAPACITY_CLOSES. Verify: none yet. Version: `1.01`.
 
 Unfactored-84k trained alone at 84352 parameters. SplitTrunk and Unfactored-55k stay locked from stage 1d. Mean paired edges favor SplitTrunk (role +0.215, primary +0.162), but the seed-count soft hold misses, so the campaign word is CAPACITY_CLOSES. Traps pass. `hard_fails` is empty. This is not a public beat and not a general model.
 
@@ -1598,7 +1604,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/75. branch `curso
 
 #### Stage 2-World non-multiset generator and harness
 
-**PASS**. Original: ALL_AUDITS_PASS. Verify: PASS.
+**PASS**. Original: ALL_AUDITS_PASS. Verify: PASS. Version: `1.02`.
 
 Quiet packaging pass for `python/imm_nonmultiset_world/`. No encoder trained. Check 2 FLAG (subject/length naming syntax) closed by decoupling plus a hard purity assert. MOD train exposure is on the default stream. Independent verify PASS after those closes. `ALL_AUDITS_PASS`. This is not a public beat and not a general model.
 
@@ -1617,7 +1623,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/74. branch `curso
 
 #### Stage 2 birth geometry — Null Sink fixes on PR #74 world
 
-**PARTIAL**. Verify: none yet.
+**PARTIAL**. Verify: none yet. Version: `1.02`.
 
 Winner arm is OutlierRepel. Gate 0 SURVIVE 10/10 on both eligible arms. Guardrails miss (winner role 0.795, step 2 0.638). Gate C birth 0 on both; spike/subjectless/expletive/single-token stay 0; OutlierRepel inter 0.131 (Stage 1e OutlierComplement was 0.998). Scramble PARTIAL; step-0 and i.i.d. pass; `hard_fails` empty. Soft talk: do not merge. Local Torch `2.15.0+cu132` CPU, threads=1. This is not a public beat and not a general model.
 
@@ -1636,7 +1642,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/77. branch `curso
 
 #### Stage 2 two-view Outlier — positive pull on PR #74 world
 
-**SURVIVE**. Verify: FLAG.
+**SURVIVE**. Verify: FLAG. Version: `1.02`.
 
 Winner arm is TwoViewOutlier. Gate 0 SURVIVE 10/10. Stage-2 guardrails SURVIVE (Stage 1 role/step2 floors dropped). Gate C SURVIVE with far birth 0.975; spike/subjectless/expletive/single-token 0; train birth 0. Scramble PASS under ≤0.30 (role 0.230). Step-0 and i.i.d. pass; `hard_fails` empty; seed-51 repeat gap 0. Byte-identical OutlierRepel control stays PARTIAL (birth 0, coherence_scatter 160) and matches Stage 2 birth OutlierRepel bit-for-bit. Independent verify FLAG: train/eval are `fixed_distractor`; two-view loss backprops into shared `encoder.emb`. Binding sags on random/adversarial across seeds 51–54 (mean adv MOD 0.54 vs fixed MOD 0.85; seed 51 worst). OutlierRepel seed-51 contrast keeps adv MOD ~0.80. Soft talk: do not merge. Local Torch `2.15.0+cu132` CPU, threads=1. This is not a public beat and not a general model.
 
@@ -1654,7 +1660,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/78. branch `curso
 
 #### Stage 2 PR #74 baselines — capacity-matched Unfactored and Causal TF
 
-**PARTIAL**. Original: REPORT. Verify: none yet.
+**PARTIAL**. Original: REPORT. Verify: none yet. Version: `1.02`.
 
 Capacity-matched Unfactored-85k and Causal TF-85k baselines on the PR #74 world. Both inside the ±2% band around OutlierRepel 85570 (85504 / 85776). Escape 10/10. Unfactored hard-next 0.387 NLL 1.696 IMM primary/step2 0.412/0.462. Causal hard-next 0.487 NLL 2.580 IMM 0.458/0.473 (Causal soft mass is its own 16-way softmax). Locked OutlierRepel ref role/step2 0.795/0.638 not retrained; neither baseline reaches it. `hard_fails` empty; seed-51 repeat gap 0. Soft talk: do not merge. Local Torch `2.15.0+cu132` CPU, threads=1. This is not a public beat and not a general model.
 
@@ -1673,7 +1679,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/79. branch `curso
 
 #### Stage 2b TwoView Coupled vs Detached — random_distractor train
 
-**PARTIAL**. Verify: none yet.
+**PARTIAL**. Verify: none yet. Version: `1.02`.
 
 Winner arm is `twoview_coupled`. Both eligible arms clear Gate 0, Stage-2 guardrails, and Binding Gate, then miss Gate C (held far birth: Coupled 0.781, Detached 0.606). Coupled Gate C autopsy: coherence_scatter 35, cross_role_fail 0, null_sink_capture 1, null_sink_escape 3, span_collapse 0; spike/single-token clean. Detached spike 0.192 / single-token 0.500 with coherence_scatter 63 and null_sink_escape 91. Scramble PARTIAL. Paired Coupled−Causal TF hard-next / Step-2 hard / NLL mean Δ +0.130 / +0.187 / −1.783 (descriptive Wilcoxon p≈0.010 / 0.006 / 0.002). Soft talk: do not merge. Pool wall-clock 2815 s on RTX 5070. This is not a public beat and not a general model.
 
@@ -1691,7 +1697,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/82. branch `curso
 
 #### Stage 2b baselines — random_distractor Unfactored and Causal TF
 
-**PARTIAL**. Original: REPORT. Verify: none yet.
+**PARTIAL**. Original: REPORT. Verify: none yet. Version: `1.02`.
 
 Capacity-matched Unfactored-85k and Causal TF-85k on the PR #74 world under `random_distractor` train. Both inside the ±2% band around OutlierRepel 85570 (85504 / 85776). Escape 10/10 Unfactored, 9/10 Causal. Unfactored hard-next 0.357 NLL 1.908 IMM primary/step2 0.380/0.418. Causal hard-next 0.453 NLL 3.113 softmax mass 0.431/0.440. Locked OutlierRepel ref role/step2 0.795/0.638 not retrained; neither baseline reaches it. `hard_fails` empty; seed-51 repeat gap 0. Soft talk: do not merge. Pool wall-clock 1226 s on RTX 3060. This is not a public beat and not a general model.
 
@@ -1711,7 +1717,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/81. branch `curso
 
 #### Stage 2c Knockouts A — K1/K2/K5 crutch ablations
 
-**PARTIAL**. Verify: none yet.
+**PARTIAL**. Verify: none yet. Version: `1.02`.
 
 Worker A K1/K2/K5 on PR #74 world from Coupled (PR #82). Winner K1 PARTIAL. K1/K2 clear Gate 0+Binding then miss Gate C (K1 spike 0.704; K2 birth 0 / inter 0.453). K5 FAIL Gate 0+Binding (role 0.050, hard-next 0.063, NLL 18.04). Corrected vs Causal TF 10-seed pool (not blind seed 8): K1/K2 hard-next Δ +0.111/+0.116 (p≈0.020/0.010); K5 Δ −0.390 / NLL +14.93 (p=0.002). K5 audit VALID_ARCHITECTURAL_COLLAPSE (NextRoleHead train vs frozen-ring eval). Crutch verdicts: K1 LOAD-BEARING, K2 LOAD-BEARING, K5 LOAD-BEARING. Soft talk: do not merge. Pool wall-clock 3317 s on RTX 5070, peak VRAM 123.4 MiB. This is not a public beat and not a general model.
 
@@ -1730,7 +1736,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/86. branch `curso
 
 #### Stage 2c Knockouts B — K3/K4 crutch ablations
 
-**FAIL**. Verify: none yet.
+**FAIL**. Verify: none yet. Version: `1.02`.
 
 Worker B K3/K4 on PR #74 world. Winner K4 PARTIAL; campaign FAIL (K3). K3 Gate0 FAIL role 0.086 hard-next 0.072 NLL 13.75; future_peek hard-fail from seed 58 only (audit: not a step-0 leak). K4 role/hard/NLL Coupled-like; Binding SURVIVE; Gate C FAIL birth 0.813; M_learned Gram off-diag mean 0.093 max 0.994 effective rank 24. Corrected vs Causal TF pool: K3 hard Δ −0.380 / NLL +10.64 (p=0.002); K4 hard Δ +0.114 (p=0.010). Crutch verdicts: K3 LOAD-BEARING, K4 REDUNDANT. Soft talk: do not merge. Wall-clock 15093 s on RTX 3060, peak VRAM 123.4 MiB. This is not a public beat and not a general model.
 
@@ -1748,7 +1754,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/87. branch `curso
 
 #### Stage 3a Real-World ProPara — IMM vs Unfactored vs CausalTF
 
-**VOID** (campaign said `PARTIAL`). Verify: FALSIFIED.
+**VOID** (campaign said `PARTIAL`). Verify: FALSIFIED. Version: `1.03`.
 
 [R2 AUDIT VOID/FALSIFIED: state[t] tautological alignment + is_seen bank oracle leak; in Repaired R2, honest next-state ObsRLS 0.5759 < Majority 0.6173 (p=0.00391), CausalTF 0.6327 (p=0.00195), ActionStep 0.8272, mdl_auroc=0.4304.] tautological alignment + is_seen bank oracle leak; in Repaired R2, honest next-state ObsRLS 0.5759 < Majority 0.6173 (p=0.00391), CausalTF 0.6327 (p=0.00195), ActionStep 0.8272, mdl_auroc=0.4304.] ProPara next-state tracking. Winner Unfactored SURVIVE (overall Acc 0.448 / F1 0.249 / NLL 1.834). CausalTF SURVIVE Acc 0.404. IMM-AllCrutches PARTIAL Acc 0.366 held 0.219; Gate C birth 0.0 / FP 0.0. Paired Wilcoxon IMM−Unf Acc Δ −0.082 p≈0.006; Unf−TF Acc Δ +0.045 p≈0.014. IMM r⊥ AUROC held-vs-absent 0.537; nearest-cabinet AUROC 0.559. `dataset_fallback=false`. Soft talk: do not merge. Pool wall-clock 3409 s on RTX 3060, peak VRAM 1.03 GB. This is not a public beat and not a general model.
 
@@ -1768,7 +1774,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/85. branch `curso
 
 #### Stage 2d-StableMatrix-K3 — full-rank stable operator bank + aligned readout
 
-**FALSIFIED** (campaign said `FAIL`). Verify: FALSIFIED.
+**FALSIFIED** (campaign said `FAIL`). Verify: FALSIFIED. Version: `1.02`.
 
 [R1 AUDIT FALSIFIED: active-vs-total param discrepancy (49,656 active vs 89,592 total / 85,776 CausalTF-85k) + CausalTF Post-LN/span-pool bug; in Repaired R1, 2r-CausalTF-ClauseSeg-50k (49,648 active) scores 0.8498 vs 2r-S1-ZeroMeta (49,656 active) 0.8118, p=0.69531 NS.] Replaces Stage 2c K3 2D cyclic QR ring + misaligned `(h, S)` readout with full-rank `d_σ = 16`, `R = 8` learned stable operators `A_r = diag(sigmoid(s_r)) exp(K_r − K_r^T)`, causal GRU belief `h_t`, and single aligned `Linear(16, 16)` readout (core params `89,592` inside `85k ± 5%`). Breaks the Stage 2c K3 self-bootstrapping wall under strictly equal next-clause supervision (zero current-clause role labels, zero hard fails, `repeat_gap = 0.0`): `S1-StableMatrix-K3` achieves `0.8288` hard-next, `0.8498` Step-2, `0.7177` 16-way NLL, `Adv 0.7889` (`Adv|MOD 0.7832`, gap `+0.0087`), `role-from-σ 0.8211`, `max|λ| 0.9339`, `H(α_t) 1.742 → 1.410 → 1.325 → 1.312` — beating corrected `Causal TF-85k` (`0.4529`) and `2b-TwoViewCoupled` (`0.5828`) on **10/10 seeds** (`p = 0.00195`); blind seed 8 `0.8034`. `S2-StableMatrix-K3-Recon` (`+10,996` train-only recon) achieves `0.7189` hard-next, `1.1267` NLL, `far birth 0.9063` (vs S1 `0.7625`, both `spike 0.000`), held recon `token_acc 0.0611`. Soft talk: do not merge. Pool wall-clock `2517 s` on RTX 5070, peak VRAM `123.6 MiB`. This is not a public beat and not a general model.
 
@@ -1786,7 +1792,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/90. branch `curso
 
 #### Stage 2e-StableMatrix-Fairness — S1-K5-NoCrutches & S1-ZeroMeta (1:1 Causal TF parity)
 
-**FALSIFIED** (campaign said `PARTIAL`). Verify: FALSIFIED.
+**FALSIFIED** (campaign said `PARTIAL`). Verify: FALSIFIED. Version: `1.02`.
 
 [R1 AUDIT FALSIFIED: active-vs-total param discrepancy (49,656 active vs 89,592 total / 85,776 CausalTF-85k) + CausalTF Post-LN/span-pool bug; in Repaired R1, 2r-CausalTF-ClauseSeg-50k (49,648 active) scores 0.8498 vs 2r-S1-ZeroMeta (49,656 active) 0.8118, p=0.69531 NS.] Closes the metadata fairness gap against `Causal TF-85k` after Stage 2d. `S1-ZeroMeta` strips ALL crutches and ALL auxiliary metadata (zero `noun_ids`, `subject_indices`, `current_roles`, `law_ids`, curated negs, `μ` loss, `σ` noun-invariance loss; strictly next-clause 16-way CE on `roles[:, 1:]` with `49,656` active-gradient params, 42.1% fewer than `Causal TF-85k`'s `85,776`): achieves `0.8069` hard-next, `0.8253` Step-2, `0.8644` NLL, `Adv 0.7597` (`Adv|MOD 0.7532`, gap `+0.0095`), `role-from-σ 0.8133`, spontaneous `noun-from-σ 0.1266`, `max|λ| 0.9331`, `H(α_t) 1.688 → 1.288 → 1.185 → 1.160` — beating `Causal TF-85k` (`+35.41 pts`, **10/10 seeds**, `p = 0.00195`) and statistically indistinguishable from Stage 2d S1 (`p = 1.000`, 6/10 seeds); `repeat_gap = 0.0`; blind seed 8 `0.8092`. `S1-K5-NoCrutches` (removes K1–K4, free learned unit-norm `M_learned` rank `24.0`, off-diag `|cos| 0.0488 / 0.9727`) achieves `0.7495` hard-next (`+68.64 pts` vs Stage 2c K5 `0.0631`, `p = 0.00195`), `0.7732` Step-2, `1.0850` NLL, `far birth 0.000`; blind seed 8 `0.9694`. Soft talk: do not merge. Pool wall-clock `1190 s` on RTX 5070, peak VRAM `113.1 MiB`. This is not a public beat and not a general model.
 
@@ -1804,7 +1810,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/91. branch `curso
 
 #### Stage 3b-ProPara-StableMatrix-RLS — real-world ProPara Core & closed-form RLS invention
 
-**VOID** (campaign said `PARTIAL`). Verify: FALSIFIED.
+**VOID** (campaign said `PARTIAL`). Verify: FALSIFIED. Version: `1.03`.
 
 [R2 AUDIT VOID/FALSIFIED: state[t] tautological alignment + is_seen bank oracle leak; in Repaired R2, honest next-state ObsRLS 0.5759 < Majority 0.6173 (p=0.00391), CausalTF 0.6327 (p=0.00195), ActionStep 0.8272, mdl_auroc=0.4304.] tautological alignment + is_seen bank oracle leak; in Repaired R2, honest next-state ObsRLS 0.5759 < Majority 0.6173 (p=0.00391), CausalTF 0.6327 (p=0.00195), ActionStep 0.8272, mdl_auroc=0.4304.] Replaces Stage 3a's 2D cyclic ring with full-rank `StableMatrix` (`d_σ = 32`, `R = 8`) on locked ProPara NAACL18 (`SHA 86c3dc61...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`). Breaks Stage 3a's accuracy ceiling: `3b-Stable-ZeroMeta` (`86,637` non-emb) achieves `0.5298` Overall / `0.5765` Held / `1.4218` NLL / `0.4682` Held `t>=1` — beating `3a-CausalTF` (`0.4036`), `3a-Unfactored` (`0.4484`), and `3a-IMM` (`0.3663`) on **10/10 seeds** (`p = 0.00195`), with 100% contractive operators (`|λ| < 0.90`). `3b-Stable-GatedCoupling` reaches `0.5399` Overall / `0.5815` Held (NS accuracy vs `ZeroMeta` `p = 0.375`, Held NLL `+0.225` penalty `p = 0.00195`). `3b-Stable-RLS-Raw` improves off-mode backbone over Stage 3a (`0.5265` held), yet inference-time RLS leaves held accuracy neutral (`0.5265` Off vs Persistent, `p = 1.0`; `para2+` `0.3949` vs `0.3872` `p = 0.50` NS; Held NLL `+0.032` `p = 0.00195`), gets `0.4933` all-absent MDL AUROC (`< 3a 0.537`) vs `0.6426` held-only AUROC, and collapses invented norms (`||m*|| = 0.023–0.067`). RTX 5070 `763 s` (`88.4 MiB`) + RTX 3060 `388 s` (`88.2 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1821,7 +1827,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/93, https://githu
 
 #### Stage 4a-LatentPhysics-RLS-Falsification — Raw vs E_obs-Filtered causal Ridge
 
-**PARTIAL**. Verify: CONFOUNDED.
+**PARTIAL**. Verify: CONFOUNDED. Version: `1.04`.
 
 [R3 AUDIT PARTIAL/CONFOUNDED: original ff=16 rival crippling; in Repaired R3 against un-crippled ff>=48 RoPE/GDN/TTT rivals, ObsRLS-Additive 0.4992 and MultOp-GN-RLS 0.4966 retain a real +18pt win (p<0.01), though both plateau below 0.70 on Held-NovelCombo.] Locked world `31af4fa327d32d9afdec445b462779f7e9f61b1f8e12fb9fe8bcf0ecdf3a888e` (`entity-blind <= 0.284`, `trait-aware 1.000`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `non_emb ~85.8k`). `4a-CausalTF-ConcatICL` hits `0.3164` Held-Seen `Para2 t=0` / `0.4250` `Para2 all` and `0.2906` / `0.3065` Held-Novel; `4a-Stable-ZeroMeta` hits `1.0000` `Seen` and resets to `0.2602` / `0.2031` at `Para2 t=0`. `4a-RLS-Raw` reproduces Stage 3b collapse (`0.2000` Held-Seen `Para2 t=0`, `0.4797` MDL AUROC). `4a-RLS-ObsFiltered (Persistent)` breaks the collapse: **`0.7312`** Held-Seen `Para2 t=0` / **`0.8092`** `Para2 all` (vs `CausalTF-ConcatICL` `+41.5 pts`, **10/10 `p = 0.00195`**), **`0.8546`** MDL AUROC (`0.9425` seen-vs-noise, `FP 0.0945`); `Held-NovelCombo` `M_train -> m*` trait probe recovers **`0.9018 / 0.6570`** per-episode and **`0.9812 / 0.9250`** entity-pooled, while downstream `Para2 all` predicts `0.4370` (vs `CausalTF-ConcatICL` `0.3065`, `p = 0.00195`). RTX 5070 `682 s` (`254.4 MiB`) + RTX 3060 `1064 s` (`119.5 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1840,7 +1846,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/95, https://githu
 
 #### Stage 3c-ProPara-ObsRLS — E_obs-filtered causal RLS port on ProPara
 
-**VOID** (campaign said `PARTIAL`). Verify: FALSIFIED.
+**VOID** (campaign said `PARTIAL`). Verify: FALSIFIED. Version: `1.03`.
 
 [R2 AUDIT VOID/FALSIFIED: state[t] tautological alignment + is_seen bank oracle leak; in Repaired R2, honest next-state ObsRLS 0.5759 < Majority 0.6173 (p=0.00391), CausalTF 0.6327 (p=0.00195), ActionStep 0.8272, mdl_auroc=0.4304.] tautological alignment + is_seen bank oracle leak; in Repaired R2, honest next-state ObsRLS 0.5759 < Majority 0.6173 (p=0.00391), CausalTF 0.6327 (p=0.00195), ActionStep 0.8272, mdl_auroc=0.4304.] Ports Stage 4a's full-clause observation filter `E_obs` (next-state CE only, zero span oracles) onto locked ProPara NAACL18 (`SHA 86c3dc61...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `cur_y_train_scramble_gap = 0.0`, `y_test_scramble_gap = 0.0`, both arms `86,541` non-emb within `86,592 ± 5%`). `3c-ObsRLS Persistent` hits `0.5429` Overall / `0.5815` Held / `0.4803` Held `t>=1` / `0.4974` Held `para2+` / `0.5804` Active (`1.9653` Overall NLL / `1.7742` Held NLL) — significantly beating its own `Off` baseline on identical checkpoints (`Overall +0.65 pts` `p = 0.00781` `8/10`, `Held +1.98 pts` `p = 0.00781` `8/10`, `Held t>=1 +4.09 pts` `p = 0.00781` `8/10`, `Held para2+ +3.33 pts` `p = 0.0625` NS; `Episodic` `Held t>=1 0.4879`), beating `3b-RLS-Raw Persistent` on `Held para2+` (`+10.26 pts`, `0.4974` vs `0.3949`, `p = 0.01172` `8/10`) and `3a-Unfactored` / `3a-CausalTF` (`10/10` `p = 0.00195`), and tying `3b-Stable-ZeroMeta` (`Held +0.49 pts`, `p = 0.867` NS). Restores `mean ||m*|| = 1.0603` (`max 1.9999`, >15× Stage 3b's `0.023–0.067`), stays 100% contractive (`max|λ| = 0.8186`), and clears Stage 3b's 7/10 generic cluster collapse (`jacket/saliva/smaller piece`), while degrading Held NLL (`+0.1569` vs `Off`, `p = 0.00195`) and failing all-absent MDL AUROC (`0.4280 < 0.537`; `held_only 0.4679`, `para_mean 0.5756`). `3c-ObsRLS-EntMasked` with un-warmed `λ_nuc = 0.003` across `656` entities collapses `||m*||` to `0.1826` (`0.000–0.001` on seed 51), neutralizing RLS (`Held 0.5660` vs `Off 0.5673`, `p = 0.75`). RTX 3060 `352.34 s` (`311.51 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1858,7 +1864,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/99. branch `curso
 
 #### Stage 4b-Compositional-Readout — warmed nuclear-norm subspace & readout bottleneck test
 
-**PARTIAL**. Verify: CONFOUNDED.
+**PARTIAL**. Verify: CONFOUNDED. Version: `1.04`.
 
 [R3 AUDIT PARTIAL/CONFOUNDED: original ff=16 rival crippling; in Repaired R3 against un-crippled ff>=48 RoPE/GDN/TTT rivals, ObsRLS-Additive 0.4992 and MultOp-GN-RLS 0.4966 retain a real +18pt win (p<0.01), though both plateau below 0.70 on Held-NovelCombo.] Tests whether Stage 4a's rank-16 readout caused the `Held-NovelCombo` gap on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `y_test_scramble_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `85,872` non-emb, zero trait/rank oracle). Warmed nuclear norm (`λ_nuc = 0.0003`, 15-epoch linear warmup) isolates the exact 4D physics subspace without oracle: `4b-ObsFiltered-NucNorm` hits `M_train eff_rank = 4.57` / `W_phi eff_rank = 4.63` (`3.26× / 3.61×` drop after `σ_4`), and `4b-ObsFiltered-NucDrop` (plus `0.2` `m_e` dropout + warmed `0.01` L1) hits `M_train eff_rank = 4.72` / `W_phi eff_rank = 4.13` (`5.97×` drop on `W_phi`). Refutes rank bloat as the `Held-NovelCombo` bottleneck: neither `4b-NucNorm` (`0.4092`, `p = 0.432` vs `4a-ObsFiltered 0.4370`; `Held-Seen 0.7749`) nor `4b-NucDrop` (`0.4424`, `p = 0.824`; `p1_t2_5 0.4338` `p = 0.508`; `p2_t0 0.3852` `p = 0.801`; `Held-Seen 0.7841`) beats `4a-ObsFiltered`, and pooled trait-combo probe accuracy drops (`0.9250 → 0.7375 / 0.6000`). Both still crush `4a-CausalTF-ConcatICL` (`0.3065`): `4b-NucDrop +13.59 pts` (`p = 0.00195`, **10/10** wins, NLL `-0.7669` `p = 0.0488`) and `Held-Seen` `10/10` (`p = 0.00195`); `4b-NucNorm +10.27 pts` (`p = 0.00977`, `9/10`). MDL AUROC `0.8330` / `0.8249`. RTX 5070 `912.67 s` (`119.52 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1876,7 +1882,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/100. branch `curs
 
 #### Stage 4c-MLP-Readout — shared 2-layer MLP_out compositional readout test
 
-**FAIL**. Verify: none yet.
+**FAIL**. Verify: none yet. Version: `1.04`.
 
 Tests whether replacing `Linear(32, 8)` with a shared 2-layer `MLP_out` (`32 -> 64 -> GELU -> 8`, `ff_sig = 144`, `non_emb = 85,936`, `+0.20%` vs `CausalTF-ConcatICL 85,768`) unlocks `Held-NovelCombo` on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `y_test_scramble_gap = 0.0`, `mlp_train_eval_delta = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `max|λ| <= 0.8863`, zero trait/rank oracle). Refutes the nonlinear `MLP_out` fix: `4c-ObsFiltered-MLPOut` hits `0.4232` `Held-Novel p2_all` (`-0.0138` vs `4a-ObsFiltered 0.4370`, `p = 0.695` `4/10`; `-0.0193` vs `4b-NucDrop 0.4424`, `p = 0.695` `5/10`; `Held-Seen p2_all 0.7474`), and `4c-ObsFiltered-MLPOut-NucNorm` (`λ_nuc = 0.0003`, 15-ep warmup) hits `0.3811` (`p = 0.242` vs `4a`, `p = 0.232` vs `4b`; `Held-Seen 0.7065`). Both significantly degrade NLL calibration (`Held-Novel p2_all 3.3743 / 3.5162` vs `4a 2.2199`, `+1.154 / +1.296` nats `p = 0.064 / 0.037`; `Held-Seen 1.1014` vs `4a 0.5694`, `+0.532` `p = 0.0195`) and lower MDL AUROC (`0.8050 / 0.7707` vs `4a 0.8546`), because `ce_obs` trains `MLP_out(o_{t+1})` separately from affine `z_hat(m)`. Unregularized `M_train eff_rank = 9.79` (`W_phi 8.36`) confirms a quadratic pair-basis shortcut before `MLP_out`, while `NucNorm` still isolates the 4D cliff (`M_train 4.70`, `W_phi 4.70`, `σ_4/σ_5 = 4.06×/4.58×`) without improving `Held-Novel`. Both still beat `4a-CausalTF-ConcatICL` (`0.3065`): `+11.67 pts` (`p = 0.00195` `10/10`) and `+7.46 pts` (`p = 0.0488` `7/10`). RTX 5070 `923.00 s` (`119.52 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1894,7 +1900,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/103. branch `curs
 
 #### Stage 5a-FB15k237-Inductive — public FB15k-237 disjoint-entity / disjoint-session benchmark
 
-**FALSIFIED** (campaign said `PARTIAL`). Verify: FALSIFIED.
+**FALSIFIED** (campaign said `PARTIAL`). Verify: FALSIFIED. Version: `1.05`.
 
 [R4 AUDIT FALSIFIED: pooled train+valid+test candidate/marginal leak; in Repaired R4 under strict train.txt-only purity, 0-param Item-Ridge-CF 0.4519 and Cosine-kNN-CF 0.4386 beat SetObsRLS 0.3611, p=0.00195.] Public `FB15k-237` inductive entity-stream benchmark (`forward_plus_inverse`, `K=128` tails, `1,241 / 265 / 267` Train/Dev/Held-Test entities, `SHA c7693f30...`, zero entity overlap, strictly disjoint `S1(5)` and `S2(3)` relations per entity, 10 seeds `51–60` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `y_test_scramble_gap_max = 0.0`, `e_obs_full_clause_tokens = true`, matched `non_emb ~120k`: `CausalTF 120,192`, `Stable-ZeroMeta 120,008`, `ObsRLS 120,024`). `5a-ObsRLS (Persistent)` hits **`0.5373`** `S2 all` / `0.5715` `S2 t=0` / `0.5005` `S1 t=2..4` / `0.5196` `All` Filtered Top-1 (`1.8259` `S2 all` NLL; blind seed `8` `0.5493` `S2 all`), significantly beating every equal-parameter neural baseline on `S2 all`: `Off` (`0.5097`, `+2.76 pts` `p = 0.00195` `10/10`), `Episodic` (`0.5207`, `+1.66 pts` `p = 0.00195` `10/10`), `Stable-ZeroMeta` (`0.5182`, `+1.91 pts` `p = 0.00977` `8/10`), `CausalTF-SingleSession` (`0.4820`, `+5.53 pts` `p = 0.00195` `10/10`), and `CausalTF-ConcatICL` (`0.5045`, `+3.28 pts` `p = 0.00391` `9/10`, `-1.40` nats NLL `p = 0.00195` `10/10`). Prequential `MDL AUROC = 0.5780` (`birth 0.5393`, `FP 0.4318`, blind `0.5730`), warmed nuclear norm compresses `M_train` to `eff_rank 19.08` / `W_phi 8.16` (`89.9%` mixed operators `<0.90`), and Seed-51 `M_train` neighbors are domain-coherent (`Roger Meddows Taylor` -> `Imogen Heap/Robert Fripp/Fred Frith`, `The Wizard of Oz` -> `The Polar Express/Where the Wild Things Are/300`). Still trails hub-dominated `Relation-Marginal Oracle` on `S2 all` (`0.5605` Filt Top-1, `p = 0.00195`) and `All` (`0.5346`, `p = 0.00195`), while matching Oracle on `S1 t=2..4` Filt Top-1 (`p = 0.0527` NS) and beating Oracle on `S1` Exact Top-1 (`+1.02 pts`, `0.4559` vs `0.4457`, `p = 0.00391` `9/10`), with slight NLL cost vs `Off` (`+0.0443` `S2 all`, `p = 0.0273`). RTX 3060 `1038.54 s` (`223.39 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1913,7 +1919,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/102. branch `curs
 
 #### Stage 5b-FB15k237-DeHubbed-SetRLS-DeltaNet — de-hubbed FB15k-237 inductive Set-RLS, Bayesian Sigma_t calibration & Gated DeltaNet
 
-**FALSIFIED** (campaign said `PASS`). Verify: FALSIFIED.
+**FALSIFIED** (campaign said `PASS`). Verify: FALSIFIED. Version: `1.05`.
 
 [R4 AUDIT FALSIFIED: pooled train+valid+test candidate/marginal leak; in Repaired R4 under strict train.txt-only purity, 0-param Item-Ridge-CF 0.4519 and Cosine-kNN-CF 0.4386 beat SetObsRLS 0.3611, p=0.00195.] Public de-hubbed `FB15k-237` inductive entity-stream benchmark (`forward_plus_inverse`, `K=256` tails, top-1 tail `<=40%` -> `173` surviving relations, `min_rels=6` -> `1,432` entities: `1,002` Train / `214` Dev / `216` Held-Test, canonical split `SHA eaa57a28...`, zero entity overlap, strictly disjoint `S1(4)` and `S2(2)` relations per entity, `vocab_size=359`, `Relation-Marginal Oracle` `S2 all = 0.2269`, `All = 0.2353`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `order_inv_err_max = 0.0`, `y_test_scramble_gap_max = 0.0`, `max|Delta_acc(Point, BayesCal)| = 0.0`, `max|λ| = 0.9392`, matched `non_emb ~120k`: `CausalTF 120,064`, `GatedDeltaNet 120,080`, `SetObsRLS 120,056`). `5b-SetObsRLS (Persistent-BayesCal)` reaches **`0.3678`** `S2 all` Filt Top-1 / `0.3076` Exact Top-1 / `0.7076` Filt Top-5 / `2.5249` NLL (`All = 0.3370 / 2.6421`, `S1 t=2..3 = 0.3572 / 2.6246`, `S2 t=0 = 0.3444 / 2.5170`; blind seed `8` `S2 all = 0.3287 / 2.6119`), decisively beating `Relation-Marginal Oracle` (`0.2269`, **`+14.10 pts`**, `-0.2689` nats), `Off` (`0.2255`, **`+14.24 pts`**, `-0.2510` nats), `Episodic` (`0.2898`, **`+7.80 pts`**, `-0.2030` nats), `5b-CausalTF-ConcatICL` (`0.2618 / 5.9372` NLL, **`+10.60 pts`**, **`-3.412` nats**), `5b-GatedDeltaNet-ConcatICL` (`0.2257 / 5.4410` NLL, **`+14.21 pts`**, **`-2.916` nats**), and `5b-GatedDeltaNet-SingleSession` (`0.2164 / 4.4315` NLL, **`+15.14 pts`**, `-1.907` nats) on **`10/10` seeds (`p = 0.00195`)**. Prequential `MDL AUROC = 0.6908` (`0.7073` blind seed `8`, `birth_rate = 0.5593`, `fp_rate = 0.3005`), warmed nuclear norm yields `M_train eff_rank = 22.42` / `W_phi = 19.39` (`72.85%` mixed contractive `<0.90`), and `BayesCal` significantly improves `All` NLL (`-0.0163`, `p = 0.00195`, `10/10`) and `S1 t=2..3` NLL (`-0.0216`, `p = 0.00195`, `10/10`) over `Persistent-Point` with `0.0` accuracy drift (`S2 all` NLL `-0.0078`, `p = 0.23242` NS, `5/10`). RTX 5070 `384.44 s` (`210.99 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1932,7 +1938,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/105. branch `curs
 
 #### Stage 6a-Thought-To-Text — deterministic detached PrefixAR, FSQ(L=5) & E_obs verifier on Latent-Physics World
 
-**PARTIAL**. Verify: none yet.
+**PARTIAL**. Verify: none yet. Version: `1.06`.
 
 Deterministic thought-to-text decoding on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `frozen_core_drift = 0.0`, `y_test_scramble_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `max_eig_mag <= 0.9146`, `fsq_repeatability_pct = 100.0%`, `Core non_emb = 85,872`, `Decoder non_emb = 27,685` `Joint-PosMLP` / `27,547` `PrefixAR`). `6a-Detached-PrefixAR` preserves standalone `4a-ObsFiltered` core with exact **`0.0` delta** (`Held-Seen p2_all = 0.8092`, `Held-Novel p2_all = 0.4370`), attains **`0.9902`** (`HS`) / **`0.9836`** (`HN`) `p2_all` valid grammar (`0.9812 / 0.9703` `p2_t0`, `+8.29 / +12.97 pts` `p2_all` and `+10.55 / +22.19 pts` `p2_t0` vs `Joint-PosMLP`, `p = 0.00195` `10/10`), **`100.0%` `Perm A vs B` byte determinism**, **`+21.88 pts` `HN` cross-episode byte consistency** (`0.7000` vs `0.4812`, `p = 0.00195` `10/10`), and **`0.7862` `HS` E2E state acc** (`97.2%` of `0.8092` core; `0.4219` `HN`). `6a-Detached-PrefixAR-FSQ-Verified` (`FSQ(L=5) + B=4` beam + `E_obs` reranking) hits `0.9906` (`HS`) / `0.9773` (`HN`) `p2_t0` grammar (`0.9895 / 0.9841` `p2_all`, `+13.02 pts` `HN p2_all` vs `Joint`, `p = 0.00195` `10/10`), tightest latent L2 (`42.04` `HS` / `48.62` `HN`), and lifts `[MODE_INVERT]` held-template `4–5` `RT State Match` (`0.7865 -> 0.9340` `HN`, `0.8042 -> 0.9266` `HS`), while `FSQ(L=5)` hurts continuous precision (`0.7766` vs `0.7862` `HS` E2E state acc, `p = 0.275` NS; `0.4111` vs `0.4219` `HN`, `p = 0.129` NS). Surprisingly, `6a-Joint-PosMLP` lifted `Held-Novel` core dynamics (`0.5303` vs `0.4370`, **`+9.34 pts`**, `p = 0.0273` `7/10`; `p2_t0 0.4516` vs `0.3695`, `p = 0.0430`), train-template `0–3` invert (`0.9947`), and `[MODE_OUTCOME]` `RT Match` (`0.9072` `HS` / `0.8413` `HN`), at the cost of non-AR grammar breaks (`0.8758 / 0.7484` `p2_t0`). Held-template `4–5` full-clause token accuracy stays `<10%` across all arms (`0.0985 / 0.0972` `FSQ-Verified`, `0.0891 / 0.0901` `Detached-PrefixAR`, `0.0499 / 0.0526` `Joint-PosMLP`). RTX 3060 `2278.72 s` (`206.81 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1951,7 +1957,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/106. branch `curs
 
 #### Stage 4d-Sequential-Rivals-BayesCal — matched sequential fast-weight rivals (GatedDeltaNet & TTT-Linear) + Bayesian Sigma_t calibration
 
-**PARTIAL** (campaign said `PASS`). Verify: CONFOUNDED.
+**PARTIAL** (campaign said `PASS`). Verify: CONFOUNDED. Version: `1.04`.
 
 [R3 AUDIT PARTIAL/CONFOUNDED: original ff=16 rival crippling; in Repaired R3 against un-crippled ff>=48 RoPE/GDN/TTT rivals, ObsRLS-Additive 0.4992 and MultOp-GN-RLS 0.4966 retain a real +18pt win (p<0.01), though both plateau below 0.70 on Held-NovelCombo.] Matched `~85.8k` `non_emb` sequential fast-weight rivals on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0`, `affine_err_max = 0.0`, `y_test_scramble_gap = 0.0`, `max|Delta_acc(Persistent-Point, Persistent-BayesCal)| = 0.0`, `rls_point_vs_stage4a_max_acc_diff = 0.0`, matched `non_emb`: `4d-GatedDeltaNet 85,784`, `4d-TTT-Linear 85,904`, `4d-RLS-ObsFiltered-BayesCal 85,872`, `4a-CausalTF 85,768`, `4a-Stable-ZeroMeta 85,776`). Both sequential rivals memorize `Seen` near-100% (`1.0000 / 0.9952`; `4d-TTT-Linear` inner fast weights actively update under `eval()` with mean `||W_5-W_0||_F = [1.2509, 1.2494]`, `min = 0.9648`) and `4d-TTT-Linear-ConcatICL` achieves cross-paragraph persistence (`+0.1813` at `Held-Seen p2_t0`, `p = 0.00195`), while `4d-GatedDeltaNet-ConcatICL` gains `+0.0625` (`p = 0.03906`). Yet `4d-RLS-ObsFiltered (Persistent-BayesCal)` (`0.7312 p2_t0 / 0.8092 p2_all` `Held-Seen`, `0.3695 p2_t0 / 0.4370 p2_all` `Held-Novel`) decisively beats `4d-GatedDeltaNet-ConcatICL` (`+40.62 / +41.98 pts` `Held-Seen`, `+11.95 / +17.03 pts` `Held-Novel`, `10/10` `p = 0.00195`) and `4d-TTT-Linear-ConcatICL` (`+30.86 / +36.46 pts` `Held-Seen`, `+12.60 pts` `Held-Novel p2_all`, `p <= 0.00391`). Exact Ridge posterior covariance `Sigma_t = (G_t + gamma I)^{-1}` with validation-only `kappa = 25.0` (`BayesCal`) preserves exact `0.0` accuracy delta vs `Persistent-Point` while cutting NLL on `10/10` seeds across all 4 splits (`Seen -0.1251`, `Held-Seen -0.1420`, `Held-Novel -0.6577` / `p2_all 2.2199 -> 1.6336`, `Noise/Absent -1.0869`, all `p = 0.00195`). Blind seed `8` `Persistent-BayesCal` hits `Held-Seen p2_all = 0.8281 / 0.5401` and `Held-Novel p2_all = 0.4036 / 2.2542` (vs Point `3.5659`). RTX 3060 `2136.19 s` (`120.85 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1970,7 +1976,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/108. branch `curs
 
 #### Stage 6b-Joint-Prefix-Verified — joint PrefixAR + unquantized B=4 E_obs verifier on Latent-Physics World
 
-**PARTIAL**. Verify: none yet.
+**PARTIAL**. Verify: none yet. Version: `1.06`.
 
 Unquantized `PrefixAR` + `B=4` `E_obs` reranking (zero `FSQ`) on locked Latent-Physics World (`SHA 31af4fa3...`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `frozen_core_drift = 0.0`, `detached_internal_core_delta = 0.0`, `y_test_scramble_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0`, `max_eig_mag <= 0.9150`, `verified_repeatability_pct = 100.0%`, `Core non_emb = 85,872`, `PrefixAR non_emb = 27,547`, locked seed-209 sweep `lambda_dec = 0.25`, `p_tok_drop = 0.0`). Dropping `FSQ` in `6b-Detached Verified` strictly beats `6a-FSQ-Verified` on `RT Match` (`+5.65 pts` `HS p2_all` `p = 0.00391`, `+8.61 pts` `HN p2_all` `10/10` `p = 0.00195`), tightens `Latent L2` (`40.37 HS / 45.91 HN`, `10/10` `p = 0.00195`), recovers `Train (0–3)` inversion (`+10.38 pts` `p = 0.00195`), and hits **`0.7988`** `HS p2_all` `E2E State` (`0.4375 HN`, `+2.2 to +4.2 pts` vs `6a-FSQ-Verified` `p >= 0.20` NS) with `100.0%` `Perm A vs B` byte match. `6b-Joint Verified` (`lambda_dec = 0.25`) eliminates `6a-Joint-PosMLP`'s grammar failures (**`0.9962–0.9992`** valid grammar, `+25.08 pts` on `HN p2_t0` vs `Joint-PosMLP` `10/10` `p = 0.00195`), cuts `Latent L2` by `15–19 pts` (`p <= 0.00586`), triples `Held-Template (4–5)` inversion (`0.1531 HS / 0.1593 HN` vs `0.0499 / 0.0526`, `10/10` `p = 0.00195`; `RT State Match 0.9798 / 0.9772`), hits **`0.8614`** `MDL AUROC`, and reaches **`0.4831`** `HN p2_all` `E2E State` (`0.4156 p2_t0`, `+7.19 pts` vs `6a-Detached-PrefixAR` `p = 0.0371`; **`0.5508`** `HN` / `0.8633` `HS` on blind seed `8`), while `HN` core lift (`0.4858` vs `0.4370`, `+4.88 pts` `p = 0.160` NS) is non-significant and joint gradients raise `Latent L2` (`52.01 / 55.91`) and lower `HN` cross-episode byte match (`0.5844` vs `0.7000` `6a-Detached`, `p = 0.00391`). RTX 5070 `1755.07 s` (`206.58 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -1990,7 +1996,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/109. branch `curs
 
 #### Stage 7a-Code-Syntax-Exec — Dyck-JSON multi-bracket closure + PyTrace imperative execution
 
-**PARTIAL**. Verify: none yet.
+**PARTIAL**. Verify: none yet. Version: `1.07`.
 
 Matched `~100k` `non_emb` coding mechanics suite (`Dyck-JSON` multi-bracket closure + `PyTrace` end-only imperative execution; `gate_hash = cb96aa61...`, `world_sha = e9e4a8b5...`, `data_sha = bb8f1a8f...`, commit `dcfe5a2678a4de18e7f1789d6cd989e9bb4bf65f`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0` across all 6 models, `y_test_scramble_gap = 0.0` on seed `209`, `ring2d_comm_err_max = 5.96e-08`, `7a-IMM-StableMatrix` `max|lambda| <= 1.0 + 1e-5`, `7a-TTT-Linear` active eval updates `min ||W_T - W_0||_F > 0`, `pos_emb = 0`, `Dyck non_emb = 100,461–100,709`, `PyTrace non_emb = 98,576–98,824`). On `Dyck-JSON` ID (`d=1..4`, len `7–49`), `7a-IMM-StableMatrix` ranks #1 across every metric (**`0.9878`** closing acc, **`0.0382`** NLL, **`0.9520`** full-seq closing valid, **`0.9423`** full-seq struct valid, **`0.9647`** AR closing-tail exact, **`0.9532`** AR tail `len>=2`), significantly beating all 5 rivals (`+0.62 pts` vs `7a-Phase3-Ring2D` `p = 0.0156`, `+0.96 pts` vs `7a-DeltaProduct` `p = 0.00391`, `+1.93 pts` vs `7a-Mamba2-SSD`, `+2.14 pts` vs `7a-CausalTF-RoPE`, `+5.16 pts` vs `7a-TTT-Linear`, `p = 0.00195`). On `Dyck-JSON` OOD (`d=5..8`, len `65–95`), `7a-IMM-StableMatrix` (`0.8017` closing acc, `0.9911` NLL, `0.1542` AR tail exact) beats `7a-TTT-Linear` (`0.6286`, `+17.31 pts`), `7a-CausalTF-RoPE` (`0.7125`, `+8.92 pts`), and `7a-Mamba2-SSD` (`0.7875`, `+1.42 pts`, all `p <= 0.00391`), while trailing **`7a-DeltaProduct`** (`0.8465` closing acc, `0.2505` AR tail exact, `0.6044` NLL, `-4.49 pts`, `p = 0.00195`) and `7a-Phase3-Ring2D` (`0.8244`, `-2.27 pts`, `p = 0.00195`). On end-only `PyTrace` (`40–157` tokens, `S_6` swaps + `mod 8` + `if/else`, `3,000` train programs), all 6 models stay well below full execution (`0.1218–0.2652` ID vs `0.1250` chance); **`7a-Mamba2-SSD`** (`0.2652` ID / `0.2250` OOD), `7a-TTT-Linear` (`0.2585` ID / `0.2250` OOD, best NLL `1.8296 / 1.9703`), `7a-CausalTF-RoPE` (`0.2517` ID / `0.2217` OOD), and `7a-DeltaProduct` (`0.2205` ID / `0.2147` OOD) all beat `7a-IMM-StableMatrix` (`0.1600` ID / `0.1505` OOD, `p = 0.00195`), which only beats `7a-Phase3-Ring2D` (`0.1218` ID `p = 0.00391`, `0.1317` OOD `p = 0.0195`). Blind seed `8` `7a-IMM-StableMatrix` hits `Dyck ID/OOD/TailOOD = 0.9908 / 0.8148 / 0.1567` and `PyTrace ID/OOD = 0.1817 / 0.1600`. RTX 5070 `1020.93 s` (`707.55 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -2012,7 +2018,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/111. branch `curs
 
 #### Stage 7b-JSON-Schema-Invention — cross-session JSON schema invention & json.loads()-validated generation
 
-**VOID** (campaign said `PASS`). Verify: FALSIFIED.
+**VOID** (campaign said `PASS`). Verify: FALSIFIED. Version: `1.07`.
 
 [R5 AUDIT VOID/FALSIFIED: TRAIN_TEMPLATES == HELD_TEMPLATES == (0,1,2,3) template leak; in Repaired R5 under strict held Template 3, legacy IMM-Additive absolute pos_emb collapses to 0.0206 HN E2E.] Cross-session JSON schema invention and `json.loads()`-validated generation on locked `imm_json_schema_world` (`world_sha = fd9dd6d3...`, `gate_hash = 041af9e7...`, commit `1414fcad0a8c5c7762effb81578a448bbfab230c`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `affine_err_max = 0.0`, `future_peek_max = 0.0` across all 5 models, `max_eig_mag <= 0.9084`, `max|Delta_acc(Point, BayesCal)| = 0.0`, `TTT-Linear ||W_4-W_0||_F min = 0.8503 > 0` in `eval()`; matched `Core non_emb = 85,848–89,056` + `PrefixAR non_emb = 27,505–27,537`, `lambda_dec = 0.25`). On `Held-SeenSchema` (`S2 t=0 / S2 all`), `7b-IMM-v1` (`Persistent-BayesCal`) hits **`0.8336 / 0.8814`** state acc (`0.4082 / 0.3238` NLL) and **`0.8359 / 0.8792`** E2E valid+schema-correct JSON (`1.0000` `json.loads()` parse & closing-delim match with `Greedy`; `0.9984 / 0.9978` parse and `0.8281 / 0.8734` E2E with `B=4 E_obs Verified`), beating all 4 `ConcatICL` rivals (`CausalTF-RoPE 0.6042 / 0.6061`, `Mamba2-SSD 0.6111 / 0.6119`, `DeltaProduct 0.6153 / 0.6170`, `TTT-Linear 0.5956 / 0.5898`) by **`+26.2 to +28.9 pts`** on `10/10` seeds (`p = 0.00195`). On `Held-NovelSchema` (`S2 t=0 / S2 all`), `7b-IMM-v1` hits **`0.4070 / 0.4473`** state acc (`1.2142 / 1.4459` NLL) and `0.4023 / 0.4461` (`Greedy`) or `0.4148 / 0.4397` (`Verified`) E2E JSON (`+7 to +8 pts` state acc over `ConcatICL` rivals `0.3666–0.3773` on `S2 all`; significant vs `CausalTF-RoPE` `S1 t=2..4` `p = 0.01953` and `TTT-Linear` `S1 t=2..4` `p = 0.02148` & `S2 all` `p = 0.04297`, NS vs `DeltaProduct` `p = 0.13086` and `Mamba2-SSD` `p = 0.08398`; NLL beats `CausalTF-RoPE` `p <= 0.00586` and `Mamba2-SSD` `p = 0.00195`). `Sigma_t` `BayesCal` (`kappa = 25.0`) preserves exact `0.0` accuracy delta while cutting all-split NLL vs `Persistent-Point` (`Seen -0.0617 p=0.02734`, `HS -0.0755 p=0.00977`, `HN -0.6319 p=0.00195`, `Noise -1.1277 p=0.00195`). `B=4 E_obs Verified` lifts RT Thought Match (`+3.25 pts HS p=0.00391`, `+9.63 pts HN p=0.00195`) while `Greedy` edges E2E JSON by `~0.6%` (NS). `IMM-v1` attains **`0.8053`** MDL AUROC (`HS 0.9169`, `HN 0.6937`; birth rates `HS/HN/Noise-FP = 0.8742 / 0.3859 / 0.1852`), 4-rule schema probe `HS/HN` ep bit acc `0.9664 / 0.9287` (`combo 0.8727 / 0.7562`), **`1.0000` `Perm A vs B` byte-for-byte JSON determinism** on `HS` and `HN` (`perm_l2_diff_m = 2.85e-06`), and blind seed `8` `Persistent-BayesCal` `HS/HN S2 all = 0.8797 / 0.5312` state acc (`0.8453 / 0.4984` Verified E2E JSON). RTX 3060 `4355.16 s` (`225.90 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -2033,7 +2039,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/112. branch `curs
 
 #### Stage 8a-MQ-NIAH-HybridKV — verbatim MQ-NIAH (L=64->512) & causal gate-written KV tape
 
-**PARTIAL**. Verify: VERIFIED.
+**PARTIAL**. Verify: VERIFIED. Version: `1.08`.
 
 [R6A AUDIT VERIFIED: validated in Repaired R6A where 8r-IMM-HybridKV retains 0.9803 Adj OOD, 0.9623 NonAdj OOD, and 0.8229 Overflow 20p.] Matched `~100k` `non_emb` verbatim multi-query needle-in-a-haystack (`MQ-NIAH`, `L=64 -> 512`, trained strictly on `L=64`; `gate_hash = ea669f88...`, `world_sha = 0e8f7bca...`, `data_sha = a1241b3d...`, commit `236878e4c6c9741ee10900d3587dc263d1a3d32d`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_max = 0.0` across all 5 models, `pos_emb = 0` across all 5 models, `4/4` unit tests OK, `non_emb = 100,776–101,152`). Adding a causal `M_kv = 16` gate-written KV tape (`8a-IMM-HybridKV`, `100,858` `non_emb`, `max|λ| = 0.8829`, `gate_needle_mean = 0.9287–0.9352` vs `gate_filler_mean = 0.0002–0.0003`) resolves `8a-IMM-PureStable`'s contractive retrieval collapse (`0.1789` `L64` / `0.1630` `L128` / `0.1349` `L256` / `0.1060` `L512`, `0.0000` exact, `3.4694` NLL), achieving **`0.9956`** `L64` (`0.9836` exact, `0.0101` NLL), **`0.9909`** `L128` (`0.9660` exact, `0.0256` NLL), **`0.9841`** `L256` (`0.9450` exact, `0.0439` NLL), and **`0.9807`** `L512` (`0.9330` exact, `0.0527` NLL), plus **`1.0000`** acc / exact (`0.0001` NLL) across all 4 lengths on blind seed `8`. On paired 10-seed Wilcoxon tests, `8a-IMM-HybridKV` beats `8a-IMM-PureStable` (`+0.8168` to `+0.8748`, `10/10` `p = 0.00195`), crushes `8a-CausalTF-RoPE` on all OOD lengths (`+0.0994` `L128`, `+0.4859` `L256`, **`+0.8299`** `L512` where `CausalTF-RoPE` collapses to `0.1508` acc / `0.0012` exact / `7.9618` NLL, `10/10` `p = 0.00195`; `L64 -0.0030` `p = 0.29688` NS), beats `8a-Mamba2-SSD` across all 4 lengths (`+0.0163` `L64` `p = 0.00781`, `+0.0178` `L128` `p = 0.00391`, `+0.0530` `L256`, **`+0.2176`** `L512` vs `0.7631`, `10/10` `p = 0.00195`), and ties **`8a-DeltaProduct`** statistically across all 4 lengths (`0.9945` `L64`, `0.9951` `L128`, `0.9954` `L256`, `0.9923` `L512`; `p = 0.54102 / 0.43164 / 0.27539 / 0.49219` NS; `L512` NLL `+0.0242` `p = 0.62500` NS). Remaining engineering limitation: sequential Python-loop prefill at `L=512` (`B=64`) takes `639.90 ± 192.38 ms/batch` (`16.1×` slower than `DeltaProduct` `39.76 ms` and `49.3×` slower than `Mamba2-SSD` `12.97 ms`). RTX 5070 `3826.75 s` (`658.03 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -2054,7 +2060,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/115. branch `curs
 
 #### Stage 8b-Drift-Haystack-Routing — non-stationary regime flip (T=36), 160-clause MDL haystack & <IT> pronoun router
 
-**VOID** (campaign said `PARTIAL`). Verify: CONFOUNDED.
+**VOID** (campaign said `PARTIAL`). Verify: CONFOUNDED. Version: `1.08`.
 
 [R6B AUDIT VOID/CONFOUNDED: unmasked raw entity leak in P1/P2 + oracle slot_gt/[14,20] router in P3; replaced cleanly by Repaired R6B.] router in P3; replaced cleanly by Repaired R6B.] Three long-context failure-detection and closed-form routing protocols on locked Latent-Physics World (`world_sha = 31af4fa3...`, `gate_hash = e014053e...`, commit `7d3521e15fb6feae33c58da10ffc5cb17349fecb`, 10 seeds `51–60` + `51_repeat` + blind `8`, `repeat_gap = 0.0`, `future_peek_t36_max = 0.0`, `max_eig_mag = 0.9146`, `ttt_step5_delta_eval_min = 0.8205`, `y_test_scramble_gap = 0.0` on seed `209`, `5/5` unit tests OK; matched `non_emb` trained strictly on `T=6` `Seen`: `8b-GatedDeltaNet 85,784`, `8b-TTT-Linear 85,904`, `8b-IMM-ObsFiltered 85,872` + `384` train-only `entity_bank`). **Protocol 1** (`T=36`, flip 2 traits at `t=18`, `PARTIAL`): `8b-GatedDeltaNet` and `8b-TTT-Linear` collapse post-flip (`Seen 0.9999/0.9973 -> 0.1692/0.1701`; `Unseen` settled `0.4341/0.2913`) and `RLS-Static` freezes (`0.3486` `Unseen` settled); closed-form `RLS-SurpriseForget` (`Bonferroni Mahalanobis` + `E_obs` trigger; pre-flip false-trigger `0.0063` `Unseen` / `0.0094` `Seen`, post-flip trigger `0.7234` `Unseen`) preserves pre-flip precision over `RLS-FixedForget` (`0.7879` vs `0.7569` `Unseen`, `+3.10 pts` `10/10` `p = 0.00195`), beats `RLS-Static` post-flip settled (`+33.21 pts`, `0.6807` vs `0.3486`, `10/10` `p = 0.00195`), and wins blind seed `8` (`0.7741` vs `0.7669` settled), while trailing `RLS-FixedForget` on 10-seed settled mean (`0.6807` vs `0.7391`, `p = 0.02734`) due to conservative `alpha=0.05/36` triggering on low-SNR seeds (`54, 57, 60`). **Protocol 2** (`160`-clause MDL haystack, `needle_len=8`, `PASS` on false-alarm control): `Bonferroni-Mahalanobis-Manager` cuts false alarms **23.6×** vs `Naive-Stage4a-Manager` (**`0.0817`** vs `1.9314 / 160`, `p = 0.00781`), lifts precision (**`0.8957`** vs `0.6355`, `p = 0.01953`), preserves clean unfragmented streams (**`0.9344`** vs `0.4406`, `p = 0.01172`), clean transition retention (`0.9994` vs `0.9883`, `p = 0.00781`), AUROC (**`0.9141`** vs `0.8989`, `10/10` `p = 0.00195`), and clean follow-up NLL (`0.2661` vs `0.2704`, `p = 0.03711`) at conservative per-step recall (`0.3559` vs `0.5129`, `p = 0.00586`; `F1 0.4932` vs `0.4942`; blind seed `8` `prec=0.9048, rec=0.5195, f1=0.6600, auroc=0.9628, FA/160=0.0980, unfrag=0.9375`). **Protocol 3** (`<IT>` pronoun coreference router, `Unseen T=32`, `PASS`): closed-form `E_obs` Bayesian posterior routing achieves **`0.9883`** final `<IT>` routing accuracy (`t=15..19: 0.8766 -> 0.9539 -> 0.9758 -> 0.9875 -> 0.9883`; `1.0000` blind seed `8`), reaching `<IT> t=1..5` **`0.8303`** / `0.5626` NLL, distractor follow-up **`0.8533`** / `0.3799` NLL, referent follow-up **`0.8750`** / `0.3410` NLL, and post-intro **`0.8216`** / `0.4813` NLL, beating `RLS-RecencyHeuristic` (`+58.86 pts` `<IT> t=1..5`, `+22.66 pts` distractor, `+25.69 pts` post-intro), `RLS-NoRouter`, `8b-GatedDeltaNet`, and `8b-TTT-Linear` on `10/10` seeds (`p = 0.00195`). RTX 3060 `2118.60 s` (`524.83 MiB`). Soft talk: do not merge. This is not a public beat and not a general model.
 
@@ -2076,7 +2082,7 @@ Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/114. branch `curs
 
 #### Stage 10a-Wall1-Comp-Recon — compositional disentanglement, associative reconsolidation & mechanistic X-ray
 
-**PARTIAL**. Verify: VERIFIED_CLEAN.
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.10:1`.
 
 Tests Wall 1 on locked Latent-Physics World (world_sha 31af4fa327d3..., gate_hash 1fd5cc77d4ac..., 10 pooled seeds 51-60 + 51_repeat + blind seed 8, repeat_gap=0.0, future_peek_max=0.0, y_test_scramble_gap=0.0, ~86k non_emb parity, pool_wall=1031.94 s, max VRAM 399.25 MiB). Protocol A (Held-NovelCombo p2_all): 10a-MultOp-Disentangled (86127 non-emb) reaches 0.5866 +- 0.1510 (p2_t0 0.5828, Seen 0.8175, Held-Syntax 0.8202, Blind8 0.5898), statistically beating all 4 neural rivals and both 0p floors: 10a-MultOp-Unconstrained (0.4372, p=0.01953), 10a-CausalTF-RoPE-Fair (0.3224, p=0.00391), 10a-GatedDeltaNet-Fair (0.3178, p=0.00391), and 10a-ObsRLS-Additive (0.2915, p=0.00195), while matching the oracle-M ceiling (0.5822) with negligible multistart basin_escape_gain (+0.0012) and missing the >=0.65 gate (gates_passed=false). Protocol B (3-Episode Reconsolidation): 10a-MultOp-Reconsolidate (86127 non-emb) hits 0.7123 Core / 0.5365 Contextual (Blind8 0.3134), delivering +0.0903 transitive transfer over Isolated (0.4462, p=0.00195 10/10), keeping core_bleed at +0.0023 (<=0.03 PASS, p=0.25000), and beating 10a-GatedDeltaNet-Concat on Core (+0.3740 vs 0.3383, p=0.00195), while trailing DeltaNet on Contextual (0.6527, p=0.16016 NS) and missing >=0.65. X-Ray: WH deg1=0.9749, commutator_ratio=0.2104, jac_cond=16.78, eobs_snr=38.48. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
 
@@ -2100,7 +2106,7 @@ Links: branch `cursor/stage10a-wall1-comp-recon`. store `docs/stage10a-verdict.m
 
 #### Stage 10b-Wall2-Qwen-Text — frozen Qwen3-0.6B real-text grounding (ProPara + LongMemEval) & X-ray
 
-**FAIL**. Verify: VERIFIED_CLEAN.
+**FAIL**. Verify: VERIFIED_CLEAN. Version: `1.10:2`.
 
 Tests Wall 2 on frozen Qwen3-0.6B (gate_hash 4ff631736249..., 10 pooled seeds 51-60 + 51_repeat + blind seed 8, repeat_gap=0.0, zero_oracle_ast_violations_max=0, zero_prefix_ce_diff_max=0.022744, pool_wall=3294.2 s on RTX 3060, gates_passed=false: 4 PASS / 9 FAIL). Task B1 (ProPara R2 Next-State, ~88k trainable): 10b-Qwen3-IMMv2-Persistent (88,281) reaches 0.6599 +- 0.0128 Held Acc (NLL 0.8299, F1 0.4812, mdl_auroc=0.4807, Blind8 0.6975), beating 10b-Qwen3-CausalHead (0.6204, p=0.00391), 10b-Qwen3-GatedDeltaNet (0.6358, p=0.00781), and 0p-Majority-Present (0.6173, p=0.00195), yet losing -0.1673 to 0p-ActionStep-Empirical (0.8272, p=0.00195) and missing >=0.70 / mdl_auroc >=0.65. Task B2 (LongMemEval-Oracle 16 sessions, ~1.20M trainable, 8-token prefix): 10b-Qwen3-IMMv2-Hybrid (1,199,811) cuts stale_fact_intrusion to 7.04% (<=10% PASS vs TurnRAG-Top4 14.81%, p=0.00781), yet ties 10b-Qwen3-GatedDeltaNet-Adapter (1,199,138; sub_rec 0.0487 vs 0.0481, p=1.00000; F1 0.1323 vs 0.1397, p=0.92188), loses -0.0889 to TurnRAG-Top4 on substring_recall (0.1376, p=0.00195), and misses bal_abs (49.12% < 65%), abs_rec (24.55% < 25%), and GC PPL drift (-23.29%). X-Ray: h_mid_erank=1.0594 -> e_obs_erank=14.2730, cusum_recall=0.9444, online_em_prob=0.9661, hybridkv_gate_ratio=1.2650. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=1.776e-15). public_beat_claim=false. is_general_model=false.
 
@@ -2122,6 +2128,122 @@ Key numbers: b1_immv2_persistent_held_acc=0.659877, b1_immv2_persistent_held_std
 Code: `python/imm_stage10b_wall2_qwen_text/models.py` 1-1000 `Qwen3IMMv2 / IMMv2HybridAdapterB2` (cursor/stage10b-wall2-qwen-text); `python/imm_stage10b_wall2_qwen_text/task_b1_propara.py` 1-700 `run_task_b1` (cursor/stage10b-wall2-qwen-text); `python/imm_stage10b_wall2_qwen_text/task_b2_longmemeval.py` 1-1000 `run_task_b2` (cursor/stage10b-wall2-qwen-text).
 
 Links: branch `cursor/stage10b-wall2-qwen-text`. store `docs/stage10b-verdict.md`, `docs/stage10b-numbers.json`, `docs/stage10-walls-and-xray-synthesis.md`, `VERIFY_STAGE10.md`, `public/data/verify_stage10_prepool.json`, `public/data/verify_stage10_postpool.json`.
+
+#### Stage 1.11:1-Baseline-Stress — compound stress diagnosis across S1-S4 & mechanistic X-ray
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.11:1`.
+
+Compound-stress baseline on S1-S4 (gate_hash ec35b6f950f5..., 10 pooled seeds 51-60 + 51_repeat + blind seed 8, repeat_gap=0.0, max_recompute_err=0.0, prepool_1_11_1=PASS with 0 violations). 1.11-IMM-Baseline achieves S1_all=0.3035, S2_all=0.3369, S3_contextual=0.2203, S4_pytrace_query=0.1281, ece_overall=0.0478 (Blind8 S1/S2/S3/S4: 0.3071/0.3452/0.2448/0.2188). Statistically beats 1.11-GatedDeltaNet-Fair (S1=0.2734 p=0.00195, S2=0.3124 p=0.00195) and 1.11-CausalTF-RoPE-Fair (S1=0.2214, S2=0.2767, S3_ctx=0.1349), while exposing severe compound-stress failures on X-ray: blip_false_reset_rate=0.9885, pronoun_misroute_under_flip=0.8594, and buffered history dependence. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: imm_s1_all=0.303504, imm_s2_all=0.336913, imm_s3_contextual=0.220312, imm_s4_pytrace_query=0.128125, imm_ece_overall=0.047809, gdn_s1_all=0.273449, gdn_s2_all=0.31239, ctf_s1_all=0.22135, ctf_s2_all=0.276727, wilcoxon_vs_gdn_s1_p=0.001953125, wilcoxon_vs_gdn_s2_p=0.001953125, blip_false_reset_rate=0.988542, pronoun_misroute_under_flip_rate=0.859375, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 0p-Majority | SURVIVE | S1=0.1263, S2=0.1497, S3_ctx=0.1240, S4=0.1052 |
+| 0p-ActionMarginal | SURVIVE | S1=0.2683, S2=0.2940, S3_ctx=0.1453, S4=0.1052 |
+| 1.11-CausalTF-RoPE-Fair | FAIL | S1=0.2214, S2=0.2767, S3_ctx=0.1349, S4=0.1229, ECE=0.0355 |
+| 1.11-GatedDeltaNet-Fair | PARTIAL | S1=0.2734, S2=0.3124, S3_ctx=0.2099, S4=0.1292, ECE=0.0457 |
+| 1.11-IMM-Baseline | PARTIAL | S1=0.3035, S2=0.3369, S3_ctx=0.2203, S4=0.1281; beats GDN on S1/S2 p=0.00195; blip_false_reset=0.9979 |
+
+Code: `python/imm_v1_11_1_stress/worlds_stress.py` 1-600 `build_stress_suite` (cursor/v1.11-baseline-stress); `python/imm_v1_11_1_stress/managers.py` 1-700 `run_v111_manager` (cursor/v1.11-baseline-stress); `python/imm_v1_11_1_stress/run_stress.py` 1-500 `run_stress_suite` (cursor/v1.11-baseline-stress).
+
+Links: branch `cursor/v1.11-baseline-stress`. store `docs/v1_11_1-stress-verdict.md`, `docs/v1_11_1-stress-numbers.json`, `docs/v1.11-stress-and-prose-report.md`, `VERIFY_V1_11.md`, `public/data/verify_v1_11_1_prepool.json`, `public/data/verify_v1_11_2_postpool.json`.
+
+#### Stage 1.11:2-Prose-Invention — frozen Qwen3-0.6B unseen-chain P1/P2 prose & ProPara P3 X-ray
+
+**FAIL**. Verify: VERIFIED_CLEAN. Version: `1.11:2`.
+
+Frozen Qwen3-0.6B prose grounding baseline (gate_hash 32b6d4111d1a..., 10 pooled seeds 51-60 + 51_repeat + blind seed 8, pool_wall=3048.2s, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=false). 1.11-Qwen3-IMMv2-Hybrid (446242 trainable): P1 unseen-chain text_acc=0.1644 +- 0.0278 (NLL 2.0760, Blind8 0.1062, misses <=0p-Lexical-Empirical 0.1938), P2 composition text_acc=0.1469 +- 0.0288 (NLL 2.1053, gain +0.0013, Blind8 0.1562), zero_mem_ppl_drift=0.0000%, standalone_gen_chat_drift=0.0000%. Ties 1.11-Qwen3-GatedDeltaNet-Adapter (450785 trainable; P1=0.1431, P2=0.1456) while beating TurnRAG (0.1062/0.0000) and NoMemory (0.0500/0.0063). P3 ProPara: held_acc=0.6605 +- 0.0279, mdl_auroc=0.4982, snr=0.0398, e_obs_erank=7.7714. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: imm_p1_text_acc=0.164375, imm_p2_text_acc=0.146875, imm_p1_nll=2.075985, imm_p2_nll=2.105296, gdn_p1_text_acc=0.143125, gdn_p2_text_acc=0.145625, turnrag_p1_text_acc=0.10625, nomem_p1_text_acc=0.05, lex_p1_text_acc=0.19375, p3_held_acc=0.660494, p3_mdl_auroc=0.498207, p3_snr=0.0398, p3_e_obs_erank=7.77137, zero_mem_ppl_drift_pct=0.0, standalone_gen_chat_ppl_drift_pct=0.0, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 0p-Lexical-Empirical | SURVIVE | 0 trainable; P1=0.1938, P2=0.1313 |
+| 1.11-Qwen3-NoMemory | SURVIVE | 0 trainable; P1=0.0500, P2=0.0063 |
+| 1.11-Qwen3-TurnRAG-Top4 | FAIL | 0 trainable; P1=0.1062, P2=0.0000, stale_err=0.0813 |
+| 1.11-Qwen3-GatedDeltaNet-Adapter | FAIL | 450785 trainable; P1=0.1431, P2=0.1456 |
+| 1.11-Qwen3-IMMv2-Hybrid | FAIL | 446242 trainable; P1=0.1644, P2=0.1469, P3 held_acc=0.6605, mdl_auroc=0.4982; misses P1/P2/SNR/AUROC gates |
+
+Code: `python/imm_v1_11_2_prose/prose_tasks.py` 1-900 `run_prose_invention` (cursor/v1.11-prose-invention).
+
+Links: branch `cursor/v1.11-prose-invention`. store `docs/v1.11.2-prose-verdict.md`, `docs/v1.11.2-prose-numbers.json`, `docs/v1.11-stress-and-prose-report.md`, `VERIFY_V1_11.md`, `public/data/verify_v1_11_1_prepool.json`, `public/data/verify_v1_11_2_postpool.json`.
+
+#### Stage 1.12:1-Manager-Knockout — 17-config manager knockout & NatParam + Napkin N7 X-ray
+
+**PASS**. Verify: VERIFIED_CLEAN. Version: `1.12:1`.
+
+17-row controlled manager ablation on identical T0 checkpoint (gate_hash dd729423766a..., 10 pooled seeds 51-60 + 51_repeat + blind seed 8, repeat_gap=0.0, max_recompute_err=0.0, prepool_1_12_1=PASS with 0 violations). Isolates why K0 (Full 1.11 Manager: test_composite=0.2488, blip_false_reset=0.9979, ECE=0.0740) underperformed: dropping HardChi2 alone (K2=0.2488, p=1.00000) leaves CUSUM firing at 0.9979, dropping CUSUM alone (K1=0.2553, p=0.08398) hurts retention (0.8203), whereas removing BOTH CUSUM+HardChi2 (K6) lifts test_composite to 0.2623 (+0.0135, p=0.00977) with retention 0.9326; stripping all 5 heuristic patches (K9 Bare-RLS) reaches 0.2638 (+0.0149, p=0.00391). Napkin N7 (Student-t IRLS + Coherence Forgetting + Convex CI + MacKay pi/8, eliminating CUSUM/HardChi2/W_assoc/BayesCal) reaches 0.2616 (+0.0128 vs K0, p=0.00977), cuts blip_false_reset to 0.0052, keeps retention_12_in_8 at 0.9326, lowers ECE to the best 1.12:1 mark (0.0621), and unlocks T2..T4 in 1.12:2. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: k0_test_composite=0.248811, k3_no_online_em_test_composite=0.249152, k6_no_cusum_hardchi2_test_composite=0.262301, k9_bare_rls_test_composite=0.263754, n6_test_composite=0.253797, n7_test_composite=0.261646, n7_diff_vs_k0=0.012834, n7_p_vs_k0=0.009765625, k0_blip_false_reset_rate=0.997917, n7_blip_false_reset_rate=0.005208, k0_ece_overall=0.074029, n7_ece_overall=0.062146, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| K0 (Full 1.11 Manager) | PARTIAL | test_comp=0.2488, val=0.2477, blip_reset=0.9979, ECE=0.0740 |
+| K3 (No OnlineEM) | FAIL | test_comp=0.2492 (+0.0003, p=0.01172) |
+| K6 (No CUSUM, No HardChi2) | PASS | test_comp=0.2623 (+0.0135, p=0.00977), blip_reset=0.0000 |
+| K9 (Bare RLS) | PASS | test_comp=0.2638 (+0.0149, p=0.00391) |
+| N6 (BOCPD+Dir+NatPoE+MacKay) | PASS | test_comp=0.2538 (+0.0050, p=0.27539) |
+| N7 (Napkin Student-t+CohForget+CI+MacKay) | PASS | test_comp=0.2616 (+0.0128, p=0.00977), blip_reset=0.0052, ECE=0.0621 |
+
+Code: `python/imm_v1_12_tournament/managers_1_12.py` 1-629 `config_flags / run_o1_streaming_manager` (cursor/v1.12-knockout-tournament); `python/imm_v1_12_tournament/tournament.py` 1-386 `run_tournament` (cursor/v1.12-knockout-tournament).
+
+Links: branch `cursor/v1.12-knockout-tournament`. store `docs/v1_12-tournament-verdict.md`, `docs/v1_12-tournament-numbers.json`, `docs/v1.12-knockout-xray-atlas.md`, `VERIFY_V1_12.md`, `public/data/verify_v1_12_1_prepool.json`, `public/data/verify_v1_12_2_postpool.json`.
+
+#### Stage 1.12:2-Trunk-Permutations — 6x3 O(1) streaming core motion trunks (T0..T4 x K0/N6/N7)
+
+**PASS**. Verify: VERIFIED_CLEAN. Version: `1.12:2`.
+
+18-cell 6x3 factorial across trunks T0 (Buffered IMM), T1 (O(1) Streaming IEKF-3 IMM), T2/T3/T3b (Cartan-Lie), and T4 (Affine-Monoid + 4-Octant O(1) Filter) paired with managers K0/N6/N7 at ~88k-89k non-emb parity (gate_hash dd729423766a..., pool_wall=1921.02s, peak_vram=1597.12 MiB, repeat_gap=0.0, future_peek_max=0.0, y_test_scramble_gap=0.0). Streaming T1 matches buffered T0 (streaming_vs_buffered_gap=+0.000196). T2..T4 escape T0/T1's involution saddle (involution_step1_grad_norm 1.30 -> T2=11.54, T4=11.03) and activate non-commuting root generators (torus_alpha_frac 1.0000 -> 0.4163 in T4). T4+N7 (87988 non-emb, strict O(1) 1224 B/entity at T=12 and T=48) achieves test_composite=0.3206 vs T0+K0 0.2488 (+0.0718, p=0.00391), lifting S2_all=0.4119 (S2_swap_shift=0.2986), S3_contextual=0.4188, and ECE=0.0386. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: t0_k0_test_composite=0.248811, t1_k0_test_composite=0.249007, t2_n7_test_composite=0.303774, t3_n7_test_composite=0.277801, t3b_n7_test_composite=0.273375, t4_n7_test_composite=0.320599, t4_n7_diff_vs_t0_k0=0.071788, t4_n7_p_vs_t0_k0=0.00390625, streaming_vs_buffered_gap=0.000196, t4_state_bytes_per_entity=1224, t0_inv_step1_grad=1.296334, t4_inv_step1_grad=11.025058, t4_torus_alpha_frac=0.416289, t4_n7_ece_overall=0.038571, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| T0+K0 (Buffered IMM + Full 1.11 Mgr) | PARTIAL | 89,312 non-emb; val=0.2477, test=0.2488 |
+| T1+N7 (Streaming O(1) 220B IMM + N7) | PASS | 89,312 non-emb, 220 B/ent; test=0.2616 (p=0.00977) |
+| T2+N7 (Cartan-Lie mu=0 + N7) | PASS | 88,034 non-emb, 348 B/ent; test=0.3038 (p=0.00195) |
+| T3+N7 (Cartan-Lie mu=0.25 + N7) | PASS | 88,034 non-emb, 348 B/ent; test=0.2778 (p=0.00195) |
+| T3b+N7 (Cartan-Lie Damped + N7) | PASS | 87,942 non-emb, 348 B/ent; test=0.2734 (p=0.00586) |
+| T4+N7 (AffineMonoid 4-Octant + Napkin N7) | PASS | 87,988 non-emb, 1224 B/ent; val=0.3029, test=0.3206 (+0.0718, p=0.00391), ECE=0.0386 |
+
+Code: `python/imm_v1_12_tournament/trunks_1_12.py` 1-492 `CartanLieTrunkModel / AffineMonoidNapkinModel` (cursor/v1.12-knockout-tournament); `python/imm_v1_12_tournament/managers_1_12.py` 217-629 `run_o1_streaming_manager` (cursor/v1.12-knockout-tournament).
+
+Links: branch `cursor/v1.12-knockout-tournament`. store `docs/v1_12-tournament-verdict.md`, `docs/v1_12-tournament-numbers.json`, `docs/v1.12-knockout-xray-atlas.md`, `VERIFY_V1_12.md`, `public/data/verify_v1_12_1_prepool.json`, `public/data/verify_v1_12_2_postpool.json`.
+
+#### Stage 1.12:3-Promotion-Gate — pre-registered val-only selection & held-test promotion gate
+
+**PASS**. Verify: VERIFIED_CLEAN. Version: `1.12:3`.
+
+Pre-registered val-only selection gate across all 18 (trunk, manager) cells (gate_hash dd729423766a..., select_and_judge_val_only_ast_ok=True). Val-only selector picks T4+N7 (val_composite=0.3029). On held test: T4+N7 reaches 0.3206 vs T0+K0 0.2488 (+0.0718, Wilcoxon two-sided p=0.00391 <= 0.05), strictly positive across all 4 slices (S1_all +0.0107, S2_all +0.0739, S3_contextual +0.1932, S4_pytrace_query +0.0094; min_slice_diff=+0.009375), Blind seed 8 confirms 0.3053 vs 0.2815 (+0.0237), is_true_O1=True (1224 B/entity), patches_eliminated=4 -> decision=PROMOTE_CANDIDATE. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: decision=PROMOTE_CANDIDATE, val_selected_pair=T4+N7, val_composite_mean=0.302854, held_candidate_mean=0.320599, held_baseline_mean=0.248811, mean_diff=0.071788, wilcoxon_p=0.00390625, min_slice_diff=0.009375, blind_seed_8_winner=0.305262, blind_seed_8_baseline=0.281531, is_true_O1=True, patches_eliminated=4, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| T0+K0 (Baseline) | PARTIAL | val=0.2477, held_test=0.2488, blind8=0.2815 |
+| T4+N7 (Val-Selected Candidate) | PASS | val=0.3029, held_test=0.3206 (+0.0718, p=0.00391), min_slice=+0.009375, blind8=0.3053 -> PROMOTE_CANDIDATE |
+
+Code: `python/imm_v1_12_tournament/tournament.py` 315-386 `summarize_pool_verdict` (cursor/v1.12-knockout-tournament).
+
+Links: branch `cursor/v1.12-knockout-tournament`. store `docs/v1_12-tournament-verdict.md`, `docs/v1_12-tournament-numbers.json`, `docs/v1.12-knockout-xray-atlas.md`, `VERIFY_V1_12.md`, `public/data/verify_v1_12_1_prepool.json`, `public/data/verify_v1_12_2_postpool.json`.
+
+#### Stage 1.12:4-Prose-Verify — frozen Qwen3-0.6B real-text transfer check for T4+N7 vs 1.11 rivals
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.12:4`.
+
+Real-text transfer verification of promoted T4+N7 on frozen Qwen3-0.6B (10 pooled seeds 51-60 + 51_repeat + blind seed 8, pool_wall=4015.70s, O(1) state=12496 B/entity invariant, P1/P2 trainable=446850, P3 trainable=91410, actual_model_eval_repeat_gap=0.0 [raw timing omission note: 7.0515 s wall-clock diff]). Do-no-harm: zero_mem_ppl_drift=0.0000%, standalone_gen_chat_drift=0.0000%. On P1/P2 prose: P1=0.1494 +- 0.0433 (NLL 2.0798), P2=0.1388 +- 0.0193 (NLL 2.0920, Blind8 P1/P2=0.1875/0.1437); ties 1.11-Qwen3-IMMv2-Hybrid on P1/P2 acc (p=0.4961/0.6406 NS), beats IMMv2-Hybrid on P2 NLL (-0.0133, p=0.00977), ties GatedDeltaNet-Adapter (p>=0.5566), and beats TurnRAG/NoMemory (p<=0.02344) while trailing 0p-Lexical-Empirical on P1 (-0.0444, p=0.00391). On P3 ProPara: gains significantly on mdl_auroc (0.5385 vs 0.4982, +0.0403, p=0.04883) and snr (0.0610 vs 0.0398), yet loses held_acc (0.6099 vs 0.6605, -0.0506, p=0.00781). Combined verdict: SYMBOLIC_PROMOTE_1_12_3__TEXT_MIXED_KEEP_1_11_TEXT. POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: t4n7_p1_text_acc=0.149375, t4n7_p2_text_acc=0.13875, t4n7_p1_nll=2.079834, t4n7_p2_nll=2.092003, t4n7_p3_held_acc=0.609877, t4n7_p3_mdl_auroc=0.538508, t4n7_p3_snr=0.061047, t4n7_p3_e_obs_erank=4.382244, vs_111_p1_diff=-0.015, vs_111_p2_nll_diff=-0.013293, vs_111_p2_nll_p=0.009765625, vs_111_p3_held_acc_diff=-0.050617, vs_111_p3_held_acc_p=0.0078125, vs_111_p3_mdl_auroc_diff=0.040302, vs_111_p3_mdl_auroc_p=0.048828125, o1_state_bytes_per_entity=12496, zero_mem_ppl_drift_pct=0.0, standalone_gen_chat_ppl_drift_pct=0.0, actual_model_eval_repeat_gap=0.0, max_recompute_err=0.0, combined_status=SYMBOLIC_PROMOTE_1_12_3__TEXT_MIXED_KEEP_1_11_TEXT, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 1.12-Qwen3-T4N7-Hybrid (P1/P2) | PARTIAL | 446,850 trainable, 12,496 B/ent O(1); P1=0.1494, P2=0.1388, P2_NLL=2.0920 (beats 1.11 p=0.00977); 0.0% drift |
+| 1.12-Qwen3-T4N7-ProPara (P3) | PARTIAL | 91,410 trainable; mdl_auroc=0.5385 (+0.0403 vs 1.11 p=0.04883), SNR=0.0610; held_acc=0.6099 (-0.0506 vs 1.11 p=0.00781) |
+
+Code: `python/imm_v1_12_tournament/prose_1_12_4.py` 1-650 `run_prose_verify_1_12_4` (cursor/v1.12-knockout-tournament).
+
+Links: branch `cursor/v1.12-knockout-tournament`. store `docs/v1.12.4-prose-verdict.md`, `docs/v1.12.4-prose-numbers.json`, `docs/v1.12-knockout-xray-atlas.md`, `VERIFY_V1_12.md`, `public/data/verify_v1_12_1_prepool.json`, `public/data/verify_v1_12_2_postpool.json`.
 
 ## Repo RESULTS on main
 
