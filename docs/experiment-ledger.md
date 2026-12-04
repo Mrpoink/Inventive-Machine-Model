@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-03T23:59:00-05:00 (America/Indianapolis).
+Generated 2026-12-04T00:37:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **112** (112 finished, 0 pending).
+Store campaigns: **116** (116 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 18 |
-| FAIL | 20 |
-| PARTIAL | 41 |
+| FAIL | 21 |
+| PARTIAL | 44 |
 | SURVIVE | 7 |
 | FALSIFIED | 7 |
 | VOID | 7 |
@@ -32,7 +32,7 @@ Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 91 verdict notes, 41 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 92 verdict notes, 43 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -46,12 +46,13 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.12.2`)
+## Versioning (`v1.13.2`)
 
-- **Ledger Version:** `1.12.2` (`cursor/v1.11.0-ledger-sync`).
+- **Ledger Version:** `1.13.2` (`cursor/v1.13.0-ledger-sync`).
+- **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1432 / 12288 MiB`, `10476 MiB` free observed / `10.49 GiB` pre-flight); `Qwen/Qwen3-0.6B` (`qwen3`, `vocab=151936`, `28` layers, `hidden=1024`, tokenizer len `151669`) verified offline (`local_files_only=True`).
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11.92 GiB` free), GPU 1 `RTX 3060` (`1403 / 12288 MiB`, `10.63 GiB` free `>= 10.5 GiB`); `Qwen/Qwen3-0.6B` (`qwen3`, vocab `151669`) verified offline (`local_files_only=True`).
-- **Verification Stamps:** `1.11.1` pre-pool (`PASS`, `0` violations), `1.11.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap=0.0`), `1.12.1` pre-pool (`PASS`, `0` violations), `1.12.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap=0.0`; combined `SYMBOLIC_PROMOTE_1_12_3__TEXT_MIXED_KEEP_1_11_TEXT`).
-- **Scheme:** `1.00` (baseline modules & pre-Stage-1 geometry probes), `1.01` (`Stage 1/1e`), `1.02` (`Stage 2–2e`), `1.03` (`Stage 3–3c`), `1.04` (`Stage 4–4d`), `1.05` (`Stage 5a–5b`), `1.06` (`Stage 6a–6b`), `1.07` (`Stage 7a–7b`), `1.08` (`Stage 8a–8b`), `1.09` (`hostile-audits`; `1.09:R1`..`1.09:R6B` for repaired suites), `1.10:1` (`Stage 10a`), `1.10:2` (`Stage 10b`), `1.11.0` (sync/preflight), `1.11:1` (stress baseline), `1.11:2` (prose invention), `1.12:1` (manager knockout), `1.12:2` (6x3 trunk permutations), `1.12:3` (val-only promotion gate), `1.12:4` (real-text transfer check).
+- **Verification Stamps:** `1.11.1` pre-pool (`PASS`, `0` violations), `1.11.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap=0.0`), `1.12.1` pre-pool (`PASS`, `0` violations), `1.12.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap=0.0`; combined `SYMBOLIC_PROMOTE_1_12_3__TEXT_MIXED_KEEP_1_11_TEXT`), `1.13.0` pre-flight (`VERIFIED_CLEAN`), `1.13.1` pre-pool (`PASS`, `0` violations), `1.13.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, Track A/B `max_recompute_err=0.0`, `repeat_gap=0.0`; Track A `KEEP_T4_M0`).
+- **Scheme:** `1.00` (baseline modules & pre-Stage-1 geometry probes), `1.01` (`Stage 1/1e`), `1.02` (`Stage 2–2e`), `1.03` (`Stage 3–3c`), `1.04` (`Stage 4–4d`), `1.05` (`Stage 5a–5b`), `1.06` (`Stage 6a–6b`), `1.07` (`Stage 7a–7b`), `1.08` (`Stage 8a–8b`), `1.09` (`hostile-audits`; `1.09:R1`..`1.09:R6B` for repaired suites), `1.10:1` (`Stage 10a`), `1.10:2` (`Stage 10b`), `1.11.0` (sync/preflight), `1.11:1` (stress baseline), `1.11:2` (prose invention), `1.12:1` (manager knockout), `1.12:2` (6x3 trunk permutations), `1.12:3` (val-only promotion gate), `1.12:4` (real-text transfer check), `1.13.0` (pre-flight & ledger prep), `1.13:1` (filter refinement M0..M3), `1.13:2` (monoid trunks T4..T5c + KEEP_T4_M0), `1.13:3` (L14 vs L28 + ProPara P3), `1.13:4` (W_U sidecar R0..R4).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2244,6 +2245,84 @@ Key numbers: t4n7_p1_text_acc=0.149375, t4n7_p2_text_acc=0.13875, t4n7_p1_nll=2.
 Code: `python/imm_v1_12_tournament/prose_1_12_4.py` 1-650 `run_prose_verify_1_12_4` (cursor/v1.12-knockout-tournament).
 
 Links: branch `cursor/v1.12-knockout-tournament`. store `docs/v1.12.4-prose-verdict.md`, `docs/v1.12.4-prose-numbers.json`, `docs/v1.12-knockout-xray-atlas.md`, `VERIFY_V1_12.md`, `public/data/verify_v1_12_1_prepool.json`, `public/data/verify_v1_12_2_postpool.json`.
+
+#### Stage 1.13:1-Filter-Refinement — M0..M3 streaming filters on locked T4 (coref & martingale flip)
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.13:1`.
+
+Controlled 4-filter knockout (M0=N7 control, M1=+Decoupled Coreference, M2=+2-Step Martingale Flip, M3=Unified N8) on locked T4 across 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (gate_hash 9a83f9b15acb..., repeat_gap=0.0, max_recompute_err=0.0, prepool_1_13_1=PASS with 0 violations). M1 eliminates pronoun_misroute_under_flip_rate (0.9920 -> 0.0000; M3=0.0000) at 0.0000 blip_false_reset_rate and wins val M_best=M1, yet leaves overall test_composite unchanged (0.3204 vs M0 0.3206, diff=-0.0002, Wilcoxon p=0.37500 NS). M2 and M3 miss the true_flip_reset >= 0.50 capability gate (0.0000 on d_out=15.51 / c_null=0.38; test_composite M2=0.3216 p=0.76953, M3=0.3214 p=0.69531). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: m_best_pool_val=M1, m0_test_composite=0.320599, m1_test_composite=0.320429, m2_test_composite=0.321577, m3_test_composite=0.321394, m1_p_vs_m0=0.375, m0_pronoun_misroute=0.992014, m1_pronoun_misroute=0.0, m3_pronoun_misroute=0.0, m2_true_flip_reset=0.0, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| T4+M0 (N7 Control) | PASS | val=0.3029, test=0.3206, pronoun_misroute=0.9920 |
+| T4+M1 (+Decoupled Coref, Val M_best) | PARTIAL | val=0.3022, test=0.3204 (p=0.37500), pronoun_misroute=0.0000 |
+| T4+M2 (+Martingale Flip) | FAIL | val=0.3010, test=0.3216 (p=0.76953), true_flip_reset=0.0000 |
+| T4+M3 (Unified M1+M2 / N8) | FAIL | val=0.3003, test=0.3214 (p=0.69531), pronoun_misroute=0.0000, true_flip_reset=0.0000 |
+
+Code: `python/imm_v1_13_core/filters_1_13.py` 1-539 `filter_flags_1_13 / M0..M3` (cursor/v1.13-core-refinement).
+
+Links: branch `cursor/v1.13-core-refinement`. store `docs/v1_13-core-verdict.md`, `docs/v1_13-core-numbers.json`, `docs/v1.13-core-and-sidecar-atlas.md`, `VERIFY_V1_13.md`, `public/data/verify_v1_13_1_prepool.json`, `public/data/verify_v1_13_2_postpool.json`.
+
+#### Stage 1.13:2-Monoid-Trunks — T4..T5c Householder/z_cond/O(log L) scan trunks & KEEP_T4_M0 promotion gate
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.13:2`.
+
+Trunks T4 (Cartan Affine-Monoid) vs T5a (Householder), T5b (z_cond + 2-step assoc + O(log L) scan over T4 Cartan roots), and T5c (z_cond + O(log L) scan Householder) x {M0, M_best} at ~88k non-emb parity (1,345 B/entity strict O(1) at T=12/T=48), with rivals and 0p floors across 10 seeds 51-60 + 51_repeat + blind seed 8 (repeat_gap=0.0, future_peek_max=0.0, y_test_scramble_gap=0.0, peak_vram=2068.22 MiB). Kogge-Stone O(log L) scan achieves 2.12x +- 0.88x speedup (parallel_scan_eq_diff=4.77e-7). However, strict do-no-harm promotion gate selects T5b+M0 on val (0.3057 vs T4+M0 0.3029) and rejects promotion (KEEP_T4_M0): T5b+M0 held test=0.3119 vs T4+M0 0.3206 (diff=-0.0087, Wilcoxon p=0.32227, S3_contextual=-0.0253, Blind8 0.2899 vs 0.3053). T5a (0.2367, p=0.00195) and T5c (0.2176, p=0.00195) underperform T4+M0, while T4+M0 strongly beats 1.11-GatedDeltaNet-Fair (0.2253, p=0.00195), 1.11-CausalTF-RoPE-Fair (0.1818, p=0.00195), 0p-ActionMarginal (0.2032, p=0.00195), and 0p-Majority (0.1263, p=0.00195). POST_POOL_AUDIT=VERIFIED_CLEAN (max_recompute_err=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: decision=KEEP_T4_M0, t4_m0_test_composite=0.320599, t4_mbest_test_composite=0.321933, t5a_m0_test_composite=0.236672, t5b_m0_test_composite=0.311857, t5c_m0_test_composite=0.217643, t5b_m0_diff_vs_t4_m0=-0.008742, t5b_m0_p_vs_t4_m0=0.322265625, scan_speedup_x_mean=2.12422, gdn_fair_test_composite=0.225334, ctf_fair_test_composite=0.18179, action_marginal_test_composite=0.203211, majority_test_composite=0.126299, blind_seed_8_t4_m0=0.305262, blind_seed_8_t5b_m0=0.289879, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| T4+M0 (Incumbent Control) | PASS | 87,988 non-emb, 1,345 B/ent; test=0.3206, Blind8=0.3053; beats all rivals/0p p=0.00195 |
+| T4+M_best (M1) | PARTIAL | test=0.3219 (p=0.3750 NS vs T4+M0), pronoun_misroute=0.3976 |
+| T5a+M0 (Householder) | FAIL | 87,992 non-emb; test=0.2367 (-0.0839, p=0.00195) |
+| T5b+M0 (z_cond+Scan Cartan) | PARTIAL | 88,056 non-emb, 2.12x scan speedup; val=0.3057, test=0.3119 (-0.0087, p=0.32227) -> KEEP_T4_M0 |
+| T5c+M0 (z_cond+Scan Householder) | FAIL | 87,948 non-emb; test=0.2176 (-0.1030, p=0.00195) |
+| 1.11-GatedDeltaNet-Fair / CausalTF-RoPE-Fair | FAIL | GDN=0.2253, CausalTF=0.1818 (both lose to T4+M0 p=0.00195) |
+
+Code: `python/imm_v1_13_core/trunks_1_13.py` 1-604 `parallel_affine_scan / T5a..T5c` (cursor/v1.13-core-refinement); `python/imm_v1_13_core/core_1_13.py` 1-420 `run_core_1_13` (cursor/v1.13-core-refinement).
+
+Links: branch `cursor/v1.13-core-refinement`. store `docs/v1_13-core-verdict.md`, `docs/v1_13-core-numbers.json`, `docs/v1.13-core-and-sidecar-atlas.md`, `VERIFY_V1_13.md`, `public/data/verify_v1_13_1_prepool.json`, `public/data/verify_v1_13_2_postpool.json`.
+
+#### Stage 1.13:3-Layer-Diag-ProPara — frozen Qwen3-0.6B L14 vs L28 de-sinked SNR & ProPara P3
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.13:3`.
+
+Layer-depth representation diagnostic & unsegmented ProPara P3 on frozen Qwen3-0.6B across 10 seeds 51-60 + 51_repeat + blind seed 8 (gate_hash 37b420681ffd..., repeat_gap=0.0, max_recompute_err=0.0, train-only SVD de-sinking across 1,484 train uids with 0 val/test overlap and subspace min_sv >= 0.999). SVD de-sinking increases h_final effective rank (54.13 -> 78.65), yet raw layer-28 state/phrasing SNR falls well below layer-14 (raw_snr_l14=0.05369 vs raw_snr_l28_raw=0.01769, raw_snr_l28_desinked=0.00936). IMMSidecarProParaP3 (90421 trainable) lifts ProPara latent mdl_auroc to 0.5703 +- 0.0364 (up from 1.11:2 0.4982 and 1.12:4 0.5385) and e_obs SNR=0.05048 (erank=9.57), with held_acc=0.6512 +- 0.0202 (overall=0.5810, macro_f1=0.4381, Blind8 held_acc=0.6420). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: raw_snr_l14=0.053689, raw_snr_l28_raw=0.017687, raw_snr_l28_desinked=0.009358, h_final_raw_erank=54.127961, h_final_desinked_erank=78.648932, p3_held_acc=0.651235, p3_overall_acc=0.581048, p3_held_macro_f1=0.438145, p3_mdl_auroc=0.570253, p3_e_obs_snr=0.050478, p3_e_obs_erank=9.571691, p3_blind8_held_acc=0.641975, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 1.13-IMMSidecarProParaP3 (L28 De-sinked) | PARTIAL | 90421 trainable; held_acc=0.6512, mdl_auroc=0.5703, snr=0.05048, Blind8=0.6420 |
+
+Code: `python/imm_v1_13_wu_sidecar/cache_hfinal.py` 1-450 `train_only_svd_desink` (cursor/v1.13-wu-sidecar); `python/imm_v1_13_wu_sidecar/train_and_knockout.py` 1-1221 `run_p3_propara` (cursor/v1.13-wu-sidecar).
+
+Links: branch `cursor/v1.13-wu-sidecar`. store `docs/v1.13-wu-sidecar-numbers.json`, `docs/v1.13-core-and-sidecar-atlas.md`, `VERIFY_V1_13.md`, `public/data/verify_v1_13_1_prepool.json`, `public/data/verify_v1_13_2_postpool.json`.
+
+#### Stage 1.13:4-Wu-Sidecar-Readout — frozen Qwen3-0.6B W_U sidecar & 5-way R0..R4 knockout on P1/P2/P4/GenChat
+
+**FAIL**. Verify: VERIFIED_CLEAN. Version: `1.13:4`.
+
+Frozen Qwen3-0.6B unmasked 151,936-vocab W_U prototype sidecar (1.13-IMM-Sidecar 414,635 trainable, 12,264 B/entity strict O(1)) vs 1.13-GatedDeltaNet-Sidecar (414,322 trainable), NoMemory, TurnRAG-Top4, and 0p-Lexical-Empirical across R0..R4 on P1/P2/P4 & standalone GenChat (10 seeds 51-60 + 51_repeat + blind seed 8, pool_wall=3346.04s, repeat_gap=0.0, max_recompute_err=0.0). Under R0 (direct sidecar classifier), IMM-Sidecar-R0 reaches P1=0.1394, P2=0.1175, P4=0.1381, statistically tying GDN-Sidecar-R0 (0.1588/0.1187/0.1613; Wilcoxon p=0.3340/0.9512/0.1602 NS) and trailing 0p-Lexical-Empirical on P1 (0.1938). Under gated modes R1/R3/R4, val tuning sets tau_val=1.007 (up to 1.010) to hold standalone_gen_chat_ppl_drift=0.0000% (r3_abstention_precision=1.0000), causing near-total abstention (r3_mem_emit_rate=0.0633) so R1/R3/R4 collapse onto NoMemory (0.1331-0.1375 / 0.1375 / 0.0675-0.0688; Blind8 R0_P1=0.1125, R4_P4=0.0688). Removing the gate in always-on R2 poisons GenChat catastrophically (-17.7838%, TurnRAG=-31.1002%). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: imm_r0_p1=0.139375, imm_r0_p2=0.1175, imm_r0_p4=0.138125, gdn_r0_p1=0.15875, gdn_r0_p2=0.11875, gdn_r0_p4=0.16125, imm_r2_p4=0.08375, imm_r2_gen_chat_drift_pct=-17.783758, turnrag_gen_chat_drift_pct=-31.100244, imm_r1_r3_r4_gen_chat_drift_pct=0.0, imm_tau_val_mean=1.007, imm_r3_mem_emit_rate=0.063333, nomem_p1=0.1375, lex_p1=0.19375, repeat_gap=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| 0p-Lexical-Empirical | SURVIVE | 0 trainable; P1=0.1938, P2=0.1313 |
+| 1.13-Qwen3-NoMemory | SURVIVE | 0 trainable; P1=0.1375, P2=0.1375, P4=0.0688, GenChat drift=+0.0000% |
+| 1.13-Qwen3-TurnRAG-Top4 | FAIL | 0 trainable; P1=0.1625, P2=0.0563, P4=0.0500, GenChat drift=-31.1002% |
+| 1.13-GatedDeltaNet-Sidecar-R0/R1/R3 | FAIL | 414,322 trainable; R0 P1/P2/P4=0.1588/0.1187/0.1613; R1/R3 P1/P2/P4=0.1375/0.1375/0.0675-0.0688, drift=+0.0000% |
+| 1.13-IMM-Sidecar-R0 | FAIL | 414,635 trainable, 12,264 B/ent; P1/P2/P4=0.1394/0.1175/0.1381 (ties GDN-R0 p>=0.1602) |
+| 1.13-IMM-Sidecar-R2 (Always-On Tag) | FAIL | P1/P2/P4=0.1250/0.1369/0.0838, GenChat drift=-17.7838% (poison rate 1.0) |
+| 1.13-IMM-Sidecar-R1/R3/R4 (Gated) | FAIL | tau_val=1.007; drift=+0.0000%, mem_emit=0.0633; P1/P2/P4=0.1331-0.1375/0.1375/0.0675-0.0688 |
+
+Code: `python/imm_v1_13_wu_sidecar/models.py` 1-500 `IMMSidecar113 / GatedDeltaNetSidecar113` (cursor/v1.13-wu-sidecar); `python/imm_v1_13_wu_sidecar/train_and_knockout.py` 1015-1221 `_eval_readouts (R0..R4)` (cursor/v1.13-wu-sidecar).
+
+Links: branch `cursor/v1.13-wu-sidecar`. store `docs/v1.13-wu-sidecar-numbers.json`, `docs/v1.13-core-and-sidecar-atlas.md`, `VERIFY_V1_13.md`, `public/data/verify_v1_13_1_prepool.json`, `public/data/verify_v1_13_2_postpool.json`.
 
 ## Repo RESULTS on main
 
