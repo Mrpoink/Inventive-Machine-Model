@@ -1,0 +1,236 @@
+{
+  "stage": "v1_11_2_prose_invention",
+  "seed": 209,
+  "repeat": false,
+  "compute": {
+    "device": "cuda:0",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_visible_devices": "1",
+    "cublas_workspace_config": ":4096:8",
+    "cuda_device_index": 0,
+    "gpu_name": "NVIDIA GeForce RTX 3060"
+  },
+  "wall_clock_s": 248.44148466095794,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "tasks_p1_p2": {
+    "0p-Lexical-Empirical": {
+      "params": {
+        "trainable": 0
+      },
+      "p1": {
+        "text_acc": 0.19375
+      },
+      "p2": {
+        "text_acc": 0.13125
+      }
+    },
+    "1.11-Qwen3-NoMemory": {
+      "params": {
+        "trainable": 0
+      },
+      "p1": {
+        "text_acc": 0.05,
+        "logit_acc": 0.05625,
+        "nll": 9.457718170315008,
+        "stale_anecdote_err": 0.125,
+        "n": 160
+      },
+      "p2": {
+        "text_acc": 0.00625,
+        "logit_acc": 0.1125,
+        "nll": 4.567476172740416,
+        "stale_anecdote_err": 0.0,
+        "n": 160
+      },
+      "zero_mem_ppl_drift_pct": 0.0,
+      "standalone_gen_chat_ppl_drift_pct": 0.0,
+      "extra_context_tokens": 0.0,
+      "query_latency_ms": 9.345317224870087
+    },
+    "1.11-Qwen3-TurnRAG-Top4": {
+      "params": {
+        "trainable": 0
+      },
+      "p1": {
+        "text_acc": 0.10625,
+        "logit_acc": 0.10625,
+        "nll": 9.848979248403296,
+        "stale_anecdote_err": 0.08125,
+        "n": 160
+      },
+      "p2": {
+        "text_acc": 0.0,
+        "logit_acc": 0.1125,
+        "nll": 6.027073716102343,
+        "stale_anecdote_err": 0.0,
+        "n": 160
+      },
+      "zero_mem_ppl_drift_pct": 0.0,
+      "standalone_gen_chat_ppl_drift_pct": -0.09167626768700977,
+      "extra_context_tokens": 119.959375,
+      "query_latency_ms": 24.92894480637915
+    },
+    "1.11-Qwen3-GatedDeltaNet-Adapter": {
+      "params": {
+        "total": 450785,
+        "trainable": 450785
+      },
+      "tau_val": 0.15,
+      "temp_cal": 2.82842712474619,
+      "p1": {
+        "text_acc": 0.2,
+        "logit_acc": 0.2,
+        "nll": 2.117084462105177,
+        "stale_anecdote_err": 0.09375,
+        "n": 160
+      },
+      "p2": {
+        "text_acc": 0.10625,
+        "logit_acc": 0.10625,
+        "nll": 2.121585476375549,
+        "stale_anecdote_err": 0.0,
+        "n": 160
+      },
+      "zero_mem_ppl_drift_pct": 0.0,
+      "standalone_gen_chat_ppl_drift_pct": 0.0,
+      "extra_context_tokens": 0.0,
+      "query_latency_ms": 9.685983187591773,
+      "train_wall_clock_s": 67.36429480696097,
+      "peak_vram_bytes": 2172111360
+    },
+    "1.11-Qwen3-IMMv2-Hybrid": {
+      "params": {
+        "total": 446242,
+        "trainable": 446242
+      },
+      "tau_val": 0.15,
+      "temp_cal": 2.378414230005442,
+      "scan_cfg": {
+        "cusum_nu": 1.8,
+        "cusum_h": 4.0,
+        "chi2_thresh": 0.8
+      },
+      "p1": {
+        "text_acc": 0.1875,
+        "logit_acc": 0.1875,
+        "nll": 2.0539835807939086,
+        "stale_anecdote_err": 0.09375,
+        "n": 160
+      },
+      "p2": {
+        "text_acc": 0.16875,
+        "logit_acc": 0.16875,
+        "nll": 2.080674885609804,
+        "stale_anecdote_err": 0.0,
+        "n": 160
+      },
+      "zero_mem_ppl_drift_pct": 0.0,
+      "standalone_gen_chat_ppl_drift_pct": 0.0,
+      "extra_context_tokens": 0.0,
+      "query_latency_ms": 7.554610025181319,
+      "train_wall_clock_s": 100.26539148204029,
+      "peak_vram_bytes": 2349286400
+    }
+  },
+  "task_p3_propara": {
+    "params": {
+      "total": 90652,
+      "trainable": 90652
+    },
+    "wall_clock_s": 52.85221869801171,
+    "overall_acc": 0.5967741935483871,
+    "overall_nll": 0.9334177305572038,
+    "held_acc": 0.6666666666666666,
+    "held_nll": 0.8363035980649176,
+    "held_macro_f1": 0.4352393617021277,
+    "mdl_auroc": 0.5439252336448598,
+    "snr_state_over_phrasing": 0.03918968839496531,
+    "e_obs_erank": 8.126082459770291
+  },
+  "side_by_side_examples": [
+    {
+      "task": "P1",
+      "question": "Assuming a starting state of warm, after sequentially executing bleeding the intake line, switching the bypass gate, and switching the bypass gate, state only the single resulting qualitative state word.",
+      "gold_answer": "calibrated",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "warm",
+        "1.11-Qwen3-TurnRAG-Top4": "primed",
+        "1.11-Qwen3-GatedDeltaNet-Adapter": "dormant",
+        "1.11-Qwen3-IMMv2-Hybrid": "dormant"
+      }
+    },
+    {
+      "task": "P1",
+      "question": "Assuming a starting state of peaked, after sequentially executing switching the bypass gate, purging the vessel, and switching the bypass gate, state only the single resulting qualitative state word.",
+      "gold_answer": "primed",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "peaked",
+        "1.11-Qwen3-TurnRAG-Top4": "calibrated",
+        "1.11-Qwen3-GatedDeltaNet-Adapter": "dormant",
+        "1.11-Qwen3-IMMv2-Hybrid": "dormant"
+      }
+    },
+    {
+      "task": "P1",
+      "question": "Assuming a starting state of warm, after sequentially executing firing an inductive burst, firing an inductive burst, and bleeding the intake line, state only the single resulting qualitative state word.",
+      "gold_answer": "active",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "warm",
+        "1.11-Qwen3-TurnRAG-Top4": "warm",
+        "1.11-Qwen3-GatedDeltaNet-Adapter": "dormant",
+        "1.11-Qwen3-IMMv2-Hybrid": "dormant"
+      }
+    },
+    {
+      "task": "P2",
+      "question": "Upon first-contact pairing of Specimen Z-1 and Catalyst Q-1 initialized at warm, executing firing an inductive burst leads to which single qualitative state word?",
+      "gold_answer": "warm",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "The single qualitative state word is: **\"FIRE\"",
+        "1.11-Qwen3-TurnRAG-Top4": "Based on the logs:\n\n- **Log 2**: Initial",
+        "1.11-Qwen3-GatedDeltaNet-Adapter": "dormant",
+        "1.11-Qwen3-IMMv2-Hybrid": "active"
+      }
+    },
+    {
+      "task": "P2",
+      "question": "Upon first-contact pairing of Specimen Z-2 and Catalyst Q-1 initialized at active, executing switching the bypass gate leads to which single qualitative state word?",
+      "gold_answer": "primed",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "Upon first-contact pairing of Specimen Z-2 and Catalyst",
+        "1.11-Qwen3-TurnRAG-Top4": "Based on the relevant logs:\n\n- Log 2: Spec",
+        "1.11-Qwen3-GatedDeltaNet-Adapter": "dormant",
+        "1.11-Qwen3-IMMv2-Hybrid": "active"
+      }
+    },
+    {
+      "task": "P2",
+      "question": "Upon first-contact pairing of Specimen Z-3 and Catalyst Q-1 initialized at primed, executing firing an inductive burst leads to which single qualitative state word?",
+      "gold_answer": "locked",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "The single qualitative state word is: **\"fired\"",
+        "1.11-Qwen3-TurnRAG-Top4": "Based on the logs:\n\n- **Log 2** states",
+        "1.11-Qwen3-GatedDeltaNet-Adapter": "dormant",
+        "1.11-Qwen3-IMMv2-Hybrid": "active"
+      }
+    }
+  ],
+  "xray_diagnostics": {
+    "snr_state_over_phrasing": 0.03918968839496531,
+    "e_obs_erank": 8.126082459770291,
+    "active_cabs_per_stream": 1.0,
+    "propara_mdl_auroc": 0.5439252336448598,
+    "turnrag_stale_anecdote_err": 0.08125,
+    "imm_unseen_chain_acc": 0.1875,
+    "ab_composition_gain": 0.06250000000000001,
+    "zero_mem_ppl_drift_pct": 0.0,
+    "standalone_gen_chat_ppl_drift_pct": 0.0,
+    "lexical_shortcut_held_acc": 0.19375,
+    "future_peek_err": 0.0,
+    "y_test_scramble_gap": 0.0,
+    "zero_oracle_ast_violations": [],
+    "v112_purity_violations": []
+  }
+}
