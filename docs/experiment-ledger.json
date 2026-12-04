@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-04T00:37:00-05:00",
+  "generated_at": "2026-12-04T09:58:00-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,23 +17,23 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 116,
+    "campaigns": 120,
     "campaigns_by_verdict": {
       "PASS": 18,
       "FAIL": 21,
-      "PARTIAL": 44,
+      "PARTIAL": 48,
       "SURVIVE": 7,
       "FALSIFIED": 7,
       "VOID": 7,
       "PENDING": 0,
       "VERIFIED": 12
     },
-    "campaigns_excluding_pending": 116,
+    "campaigns_excluding_pending": 120,
     "arms_by_verdict": {
-      "PASS": 78,
-      "FAIL": 126,
-      "PARTIAL": 66,
-      "SURVIVE": 95,
+      "PASS": 81,
+      "FAIL": 130,
+      "PARTIAL": 78,
+      "SURVIVE": 96,
       "FALSIFIED": 54,
       "VOID": 6,
       "VERIFIED": 1
@@ -51,8 +51,8 @@
     }
   },
   "source_counts": {
-    "verdict_markdown": 92,
-    "verdict_json": 43,
+    "verdict_markdown": 93,
+    "verdict_json": 44,
     "results_markdown": 71,
     "verdict_markdown_files": [
       "adversarial-walks-leak-verdict.md",
@@ -146,7 +146,8 @@
       "v1.11.2-prose-verdict.md",
       "v1_12-tournament-verdict.md",
       "v1.12.4-prose-verdict.md",
-      "v1_13-core-verdict.md"
+      "v1_13-core-verdict.md",
+      "v1.14-native-verdict.md"
     ]
   },
   "modules": [
@@ -10067,6 +10068,336 @@
           "pr": null,
           "branch": "cursor/v1.13-wu-sidecar",
           "standing_note": "FAIL / verify VERIFIED_CLEAN. IMM-Sidecar-R0 ties GatedDeltaNet-Sidecar-R0 (p>=0.1602 NS) and trails 0p-Lexical-Empirical on P1; gated R1/R3/R4 over-abstain at tau_val~1.01 to hold 0.0% GenChat drift (collapsing onto NoMemory), while ungated R2 poisons GenChat -17.7838%. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-14-1-hazard-monitor",
+          "title": "Stage 1.14:1-Hazard-Monitor \u2014 read-only pre-failure hazard monitor on locked T4+F0",
+          "version_id": "1.14:1",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Read-only pre-failure hazard monitor on locked T4+F0 across 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (gate_hash 989436fef4d4..., readonly_logits_max_diff=0.0, prepool_1_14_1=PASS with 0 violations, eta_haz_val=1.7500 +- 1.3591). Lead-1 pooled AUROC reaches h_combined=0.5744 +- 0.0122 (h_fliplock=0.5207, h_amnesia=0.5270, h_octant_split=0.5550; S1=0.5353, S2=0.5858, S3=0.5691, S4=0.5191; Blind8 h_combined=0.5813). Hazard variance scaling consistently improves calibration (hazard_ece_delta=-0.0095 +- 0.0074, hazard_nll_delta=-0.0042 +- 0.0033, Blind8 ece_delta=-0.0160), while staying modest (<0.60 AUROC). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "readonly_logits_max_diff": 0.0,
+            "pooled_h_fliplock_auroc": 0.520727,
+            "pooled_h_amnesia_auroc": 0.527033,
+            "pooled_h_octant_split_auroc": 0.554986,
+            "pooled_h_combined_auroc": 0.574354,
+            "s2_h_combined_auroc": 0.585833,
+            "s3_h_combined_auroc": 0.569067,
+            "hazard_ece_delta": -0.009496,
+            "hazard_nll_delta": -0.004161,
+            "blind8_h_combined_auroc": 0.581345,
+            "blind8_hazard_ece_delta": -0.015967,
+            "repeat_gap": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "1.14:1-HazardMonitor (T4+F0 Read-Only)",
+              "verdict": "PARTIAL",
+              "note": "pooled h_combined AUROC=0.5744 (Blind8 0.5813), ece_delta=-0.0095, nll_delta=-0.0042, readonly_diff=0.0"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.14-native-verdict.md",
+            "docs/v1.14-native-numbers.json",
+            "docs/v1.14-hazard-and-native-core-atlas.md",
+            "VERIFY_V1_14.md",
+            "public/data/verify_v1_14_1_prepool.json",
+            "public/data/verify_v1_14_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_14_native/hazard_1_14_1.py",
+              "lines": "1-173",
+              "symbol": "run_hazard_monitor_1_14_1",
+              "ref": "cursor/v1.14-native-core-and-hazard",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.14-native-core-and-hazard",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. Read-only hazard monitor (readonly_logits_max_diff=0.0) yields pooled h_combined AUROC 0.5744 and improves calibration (ece_delta=-0.0095, nll_delta=-0.0042) yet stays <0.60 AUROC. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-14-2-cabinet-filters",
+          "title": "Stage 1.14:2-Cabinet-Filters \u2014 O(1) streaming filters F0..F6 on locked T4 (Sherman-Morrison, voting & lag)",
+          "version_id": "1.14:2",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Strict O(1) cabinet filter knockout F0..F6 on locked T4 (U0) across 10 seeds 51-60 + 51_repeat + blind seed 8 (1,708 B/entity invariant at T=1, 12, 48; Sherman-Morrison SPD min_eigval >= 0.2538, max_asymmetry=0.0, core_repeat_gap=0.0, max_recompute_err=0.0). F1+F2 shows super-additive s1_post_flip_gain synergy (F1=-0.0027, F2=+0.0021 -> F5=+0.0104, F6=+0.0124) and F6 (N9) wins pooled val (0.3119 vs F0 0.3029; s2_swap_shift_gain=+0.0024). However, no filter beats F0 on held test (F5=0.3224 p=0.5566 NS; F6=0.3141 p=0.3750 NS) and octant_wall_collision_rate stays 0.9646..0.9680. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "f_best_pool_val": "F6",
+            "f0_test_composite": 0.320599,
+            "f2_test_composite": 0.321904,
+            "f5_test_composite": 0.322434,
+            "f6_test_composite": 0.314121,
+            "f6_val_composite": 0.311859,
+            "f6_p_vs_f0": 0.375,
+            "f1_s1_post_flip_gain": -0.002673,
+            "f2_s1_post_flip_gain": 0.002055,
+            "f5_s1_post_flip_gain": 0.010357,
+            "f6_s1_post_flip_gain": 0.012379,
+            "f6_s2_swap_shift_gain": 0.002361,
+            "f6_octant_wall_collision_rate": 0.967979,
+            "repeat_gap": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "U0+F0",
+              "verdict": "PASS",
+              "note": "val=0.3029, test=0.3206 (+0.0000, p=1.0000), post_flip_gain=+0.0000, wall_coll=0.9646"
+            },
+            {
+              "name": "U0+F1",
+              "verdict": "PARTIAL",
+              "note": "val=0.3022, test=0.3204 (-0.0002, p=0.3750), post_flip_gain=-0.0027, wall_coll=0.9642"
+            },
+            {
+              "name": "U0+F2",
+              "verdict": "PARTIAL",
+              "note": "val=0.3050, test=0.3219 (+0.0013, p=0.6250), post_flip_gain=+0.0021, wall_coll=0.9662"
+            },
+            {
+              "name": "U0+F3",
+              "verdict": "PARTIAL",
+              "note": "val=0.2977, test=0.3209 (+0.0003, p=1.0000), post_flip_gain=+0.0046, wall_coll=0.9642"
+            },
+            {
+              "name": "U0+F4",
+              "verdict": "PARTIAL",
+              "note": "val=0.2999, test=0.3137 (-0.0069, p=0.2324), post_flip_gain=-0.0057, wall_coll=0.9670"
+            },
+            {
+              "name": "U0+F5",
+              "verdict": "PARTIAL",
+              "note": "val=0.3054, test=0.3224 (+0.0018, p=0.5566), post_flip_gain=+0.0104, wall_coll=0.9661"
+            },
+            {
+              "name": "U0+F6",
+              "verdict": "PARTIAL",
+              "note": "val=0.3119, test=0.3141 (-0.0065, p=0.3750), post_flip_gain=+0.0124, wall_coll=0.9680"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.14-native-verdict.md",
+            "docs/v1.14-native-numbers.json",
+            "docs/v1.14-hazard-and-native-core-atlas.md",
+            "VERIFY_V1_14.md",
+            "public/data/verify_v1_14_1_prepool.json",
+            "public/data/verify_v1_14_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_14_native/filters_1_14_2.py",
+              "lines": "1-792",
+              "symbol": "CabinetStateO1 / F0..F6",
+              "ref": "cursor/v1.14-native-core-and-hazard",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.14-native-core-and-hazard",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. F1+F2 shows super-additive s1_post_flip_gain (F5=+0.0104, F6=+0.0124) and F6 tops val (0.3119), yet none beats F0 on held test (p>=0.2324 NS) and wall_collision_rate stays ~0.965. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-14-3-native-trunks",
+          "title": "Stage 1.14:3-Native-Trunks \u2014 U0..U5 x {F0, F_best} native trunks & KEEP_U0_F0 promotion gate",
+          "version_id": "1.14:3",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "12-cell native trunk knockout U0..U5 x {F0, F_best=F6} + rivals/0p floors on RTX 5070 (87,888-88,024 non-emb parity, 1,708 B/entity strict O(1), peak_vram=2967.23 MiB, repeat_gap=0.0, max_recompute_err=0.0). U1 (Meta-Cluster Codebook) posts top raw held composite (U1+F0=0.3273, s2_irrev_cluster_entropy=0.922, p=0.7695 NS), while val-selected U3+F6 (0.3364) fails strict Do-No-Harm held-test promotion -> KEEP_U0_F0 (U3+F6=0.3228 vs U0+F0=0.3206, diff=+0.0022, p=1.0000, min_slice=-0.009375 on S4, Blind8 0.2952 vs 0.3053). U2 ticket_retention_norm=1.860, U4/U5 inverse_action_acc=0.1372/0.1393, and U0+F0 continues beating 1.11-GatedDeltaNet-Fair (0.2251, p=0.00195), CausalTF (0.1818, p=0.00195), ActionMarginal (0.2032, p=0.00195), and Majority (0.1263, p=0.00195). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "decision": "KEEP_U0_F0",
+            "u0_f0_test_composite": 0.320599,
+            "u1_f0_test_composite": 0.327337,
+            "u1_fbest_test_composite": 0.327166,
+            "u2_f0_test_composite": 0.304266,
+            "u3_fbest_val_composite": 0.33644,
+            "u3_fbest_test_composite": 0.322795,
+            "u3_fbest_diff_vs_u0_f0": 0.002196,
+            "u3_fbest_p_vs_u0_f0": 1.0,
+            "u4_fbest_test_composite": 0.32149,
+            "u5_fbest_test_composite": 0.311868,
+            "u4_inv_action_acc": 0.137192,
+            "u5_inv_action_acc": 0.139343,
+            "gdn_fair_test_composite": 0.225055,
+            "ctf_fair_test_composite": 0.18179,
+            "blind8_u0_f0": 0.305262,
+            "blind8_u3_fbest": 0.29518,
+            "repeat_gap": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "U0+F0 (Incumbent T4+N7)",
+              "verdict": "PASS",
+              "note": "87,988 non-emb; val=0.3029, test=0.3206, Blind8=0.3053; beats rivals/0p p=0.00195"
+            },
+            {
+              "name": "U1+F0 / U1+F6 (Meta-Cluster Codebook)",
+              "verdict": "PARTIAL",
+              "note": "test=0.3273/0.3272 (p=0.7695 NS), cluster_entropy=0.922"
+            },
+            {
+              "name": "U2+F0 / U2+F6 (Ticket Register)",
+              "verdict": "FAIL",
+              "note": "test=0.3043/0.3148, ticket_norm=1.860, ECE=0.0920/0.0760"
+            },
+            {
+              "name": "U3+F6 (1st-Order + Horizon, Val Winner)",
+              "verdict": "PARTIAL",
+              "note": "val=0.3364, test=0.3228 (+0.0022, p=1.0000 NS), Blind8=0.2952 -> KEEP_U0_F0"
+            },
+            {
+              "name": "U4+F6 / U5+F6 (Inverse-Detail / Unified)",
+              "verdict": "PARTIAL",
+              "note": "U4=0.3215, U5=0.3119; inv_acc=0.1372/0.1393"
+            },
+            {
+              "name": "1.11-GatedDeltaNet-Fair / CausalTF-RoPE-Fair",
+              "verdict": "FAIL",
+              "note": "GDN=0.2251, CausalTF=0.1818 (lose to U0+F0 p=0.00195)"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.14-native-verdict.md",
+            "docs/v1.14-native-numbers.json",
+            "docs/v1.14-hazard-and-native-core-atlas.md",
+            "VERIFY_V1_14.md",
+            "public/data/verify_v1_14_1_prepool.json",
+            "public/data/verify_v1_14_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_14_native/trunks_1_14_3.py",
+              "lines": "1-685",
+              "symbol": "U1..U5 / parallel_affine_scan",
+              "ref": "cursor/v1.14-native-core-and-hazard",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_14_native/runner_1_14.py",
+              "lines": "1-450",
+              "symbol": "run_core_1_14",
+              "ref": "cursor/v1.14-native-core-and-hazard",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.14-native-core-and-hazard",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. Val-selected U3+F6 fails strict Do-No-Harm held-test gate (+0.0022, p=1.0000, min_slice=-0.0094) -> KEEP_U0_F0; U1+F0 reaches 0.3273 (NS). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-14-4-active-s5",
+          "title": "Stage 1.14:4-Active-S5 \u2014 active EIG scientist-mode intervention sandbox (S5, budgets B=1..6)",
+          "version_id": "1.14:4",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Active Scientist-Mode S5 on RTX 3060 across 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (s5_repeat_gap=0.0, s5_future_peek_max=0.0, s5_scramble_gap=0.0, session2_torch_equal_all=True). At B=3 probes, 1.14-IMM-ActiveEIG reaches 0.2923 +- 0.0303 (curve B=1..6: 0.2849 -> 0.2882 -> 0.2923 -> 0.2958 -> 0.2978), matching PassiveRandom@B=6 (0.2901, diff=+0.0022, p=0.6719) at half probe budget, decisively beating CausalTF-EntropyExplore@B=3 (0.1707, diff=+0.1216, p=0.00195) and GatedDeltaNet-EntropyExplore@B=3 (0.1940, diff=+0.0983, p=0.00195), while trending +0.0129 over PassiveRandom@B=3 (0.2794, p=0.08398 NS; Blind8 0.3008 vs 0.2865, Passive@B6=0.3451) and trailing 0p-ActionMarginal@B=6 (0.3105). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "active_eig_b1_acc": 0.284896,
+            "active_eig_b2_acc": 0.288151,
+            "active_eig_b3_acc": 0.292318,
+            "active_eig_b4_acc": 0.295833,
+            "active_eig_b6_acc": 0.297786,
+            "passive_random_b3_acc": 0.279427,
+            "passive_random_b6_acc": 0.290104,
+            "causaltf_b3_acc": 0.170703,
+            "gdn_b3_acc": 0.19401,
+            "action_marginal_b3_acc": 0.263411,
+            "action_marginal_b6_acc": 0.310547,
+            "majority_b3_acc": 0.154036,
+            "eig_b3_vs_random_b3_diff": 0.012891,
+            "eig_b3_vs_random_b3_p": 0.083984375,
+            "eig_b3_vs_causaltf_b3_p": 0.001953125,
+            "eig_b3_vs_gdn_b3_p": 0.001953125,
+            "blind8_eig_b3": 0.300781,
+            "blind8_random_b3": 0.286458,
+            "s5_repeat_gap": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "0p-Majority",
+              "verdict": "SURVIVE",
+              "note": "B=1..6 constant 0.1540"
+            },
+            {
+              "name": "0p-ActionMarginal",
+              "verdict": "PASS",
+              "note": "B=3: 0.2634, B=6: 0.3105"
+            },
+            {
+              "name": "1.14-CausalTF-EntropyExplore",
+              "verdict": "FAIL",
+              "note": "B=3: 0.1707 (loses -0.1216 to ActiveEIG p=0.00195)"
+            },
+            {
+              "name": "1.14-GatedDeltaNet-EntropyExplore",
+              "verdict": "FAIL",
+              "note": "B=3: 0.1940 (loses -0.0983 to ActiveEIG p=0.00195)"
+            },
+            {
+              "name": "1.14-IMM-PassiveRandom",
+              "verdict": "PARTIAL",
+              "note": "B=3: 0.2794, B=6: 0.2901"
+            },
+            {
+              "name": "1.14-IMM-ActiveEIG",
+              "verdict": "PARTIAL",
+              "note": "B=3: 0.2923 (matches Random@B6 p=0.6719, +0.0129 vs Random@B3 p=0.0840 NS, Blind8=0.3008)"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.14-native-verdict.md",
+            "docs/v1.14-native-numbers.json",
+            "docs/v1.14-hazard-and-native-core-atlas.md",
+            "VERIFY_V1_14.md",
+            "public/data/verify_v1_14_1_prepool.json",
+            "public/data/verify_v1_14_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_14_native/active_s5.py",
+              "lines": "1-1176",
+              "symbol": "run_s5_sandbox",
+              "ref": "cursor/v1.14-native-core-and-hazard",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.14-native-core-and-hazard",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. ActiveEIG@B=3 (0.2923) matches PassiveRandom@B=6 (0.2901) at 2x sample efficiency and beats CausalTF/GDN (p=0.00195), while @B=3 lift over PassiveRandom (+0.0129) is p=0.0840 NS and ActionMarginal@B=6 reaches 0.3105. public_beat_claim=false. is_general_model=false."
         }
       ]
     }
@@ -10898,7 +11229,7 @@
     "docs/modular-imm-directory.md"
   ],
   "versioning_scheme": {
-    "ledger_version": "1.13.2",
+    "ledger_version": "1.14.2",
     "scheme": {
       "1.00": "Baseline IMM spine, query-k, invent-bind, CES/Hopfield/Delta, RLS-fused, public benchmarks, modular-imm, and pre-Stage-1 geometry-bank probes",
       "1.01": "Stage 1 / 1e orthogonal subspace encoder-bridge campaigns",
@@ -10923,7 +11254,12 @@
       "1.13:1": "Stage 1.13:1 M0..M3 streaming filters on locked T4 (coref & martingale flip)",
       "1.13:2": "Stage 1.13:2 T4..T5c Householder/z_cond/O(log L) scan trunks & KEEP_T4_M0 promotion gate",
       "1.13:3": "Stage 1.13:3 frozen Qwen3-0.6B L14 vs L28 de-sinked SNR & ProPara P3",
-      "1.13:4": "Stage 1.13:4 frozen Qwen3-0.6B W_U sidecar & 5-way R0..R4 knockout on P1/P2/P4/GenChat"
+      "1.13:4": "Stage 1.13:4 frozen Qwen3-0.6B W_U sidecar & 5-way R0..R4 knockout on P1/P2/P4/GenChat",
+      "1.14.0": "Stage 1.14 pre-flight, worktree setup, T4 checkpoint check, & ledger prep",
+      "1.14:1": "Stage 1.14:1 read-only pre-failure hazard monitor on locked T4+F0",
+      "1.14:2": "Stage 1.14:2 O(1) streaming cabinet filters F0..F6 on locked T4",
+      "1.14:3": "Stage 1.14:3 native core trunks U0..U5 x {F0, F_best} & KEEP_U0_F0 promotion gate",
+      "1.14:4": "Stage 1.14:4 active EIG scientist-mode intervention sandbox (S5, budgets B=1..6)"
     }
   },
   "v1_11_0_preflight": {
@@ -11029,6 +11365,37 @@
       "report": "VERIFY_V1_13.md",
       "json": "public/data/verify_v1_13_2_postpool.json",
       "sha256": "2791eba3559313dcf601535b4cf2c03bb3a81147399888e9203b599bfaf0ae75"
+    },
+    "1.14.0": {
+      "status": "VERIFIED_CLEAN",
+      "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.14.0-ledger-sync",
+      "ledger_branch": "cursor/v1.14.0-ledger-sync",
+      "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.14-native-core-and-hazard",
+      "exp_branch": "cursor/v1.14-native-core-and-hazard",
+      "locked_t4_ckpts_count": 13,
+      "locked_t4_ckpts_valid": true,
+      "gpu0_rtx_5070_util_pct": 0,
+      "gpu0_rtx_5070_used_mib": 25,
+      "campaigns": 116,
+      "pending": 0
+    },
+    "1.14.1": {
+      "status": "PASS",
+      "violations": 0,
+      "report": "VERIFY_V1_14.md",
+      "json": "public/data/verify_v1_14_1_prepool.json",
+      "sha256": "afb5dbfaa7c2ae45d96dd1f20cd6b4ecf02c88e4c79b63f3bb93536e6230386e"
+    },
+    "1.14.2": {
+      "status": "VERIFIED_CLEAN",
+      "failures": 0,
+      "max_recompute_err": 0.0,
+      "core_repeat_gap": 0.0,
+      "s5_repeat_gap": 0.0,
+      "promotion_decision": "KEEP_U0_F0",
+      "report": "VERIFY_V1_14.md",
+      "json": "public/data/verify_v1_14_2_postpool.json",
+      "sha256": "ba047686345e8a9661ef725afa8e9bbbd657b7ee3902ac0f77a486807be67696"
     }
   },
   "v1_13_0_preflight": {
@@ -11062,5 +11429,34 @@
       "num_hidden_layers": 28,
       "hidden_size": 1024
     }
+  },
+  "v1_14_0_preflight": {
+    "version_id": "1.14.0",
+    "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.14.0-ledger-sync",
+    "ledger_branch": "cursor/v1.14.0-ledger-sync",
+    "ledger_base_commit": "255c7aecff3bcc5970d8c231e5cf778a85ab9962",
+    "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.14-native-core-and-hazard",
+    "exp_branch": "cursor/v1.14-native-core-and-hazard",
+    "exp_base_commit": "a9129622473a5fd0766d3a839fdf1d693738848a",
+    "scratch_ckpt_dir": "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_14_native_ckpts",
+    "locked_t4_ckpts_dir": "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_12_trunks_ckpts",
+    "locked_t4_ckpts_count": 13,
+    "locked_t4_ckpts_valid": true,
+    "gpu_idle_check": {
+      "python_compute_processes": 0,
+      "gpu0_rtx_5070": {
+        "util_pct": 0,
+        "used_mib": 25,
+        "free_mib": 11749,
+        "total_mib": 12227
+      },
+      "gpu1_rtx_3060": {
+        "desktop_only": true,
+        "used_mib": 1329,
+        "free_mib": 10579,
+        "total_mib": 12288
+      }
+    },
+    "verified_at": "2026-12-04T06:16:00-05:00"
   }
 }
