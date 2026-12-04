@@ -1,0 +1,595 @@
+{
+  "stage": "v1_11_1_baseline_stress",
+  "seed": 56,
+  "repeat": false,
+  "gate_hash": "ec35b6f950f59cdd8a8b3c04246a7b5b91fe247c5508f77f82e321f081c90040",
+  "ckpt_path": "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_11_1_t0_ckpts/seed_56.pt",
+  "compute": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 5070",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "0",
+    "cublas_workspace_config": ":4096:8",
+    "pythonhashseed": "0",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "bayescal_check": {
+    "monotonic": true,
+    "entropies": [
+      0.3993432948071087,
+      0.5123966151025433,
+      0.6983315208249014,
+      0.9179676372361619
+    ],
+    "max_probs": [
+      0.8756005950630876,
+      0.8249398861547662,
+      0.7294430443303636,
+      0.5874430332413048
+    ]
+  },
+  "peak_vram_mib": 725.77,
+  "wall_clock_s": 183.4967071840074,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "future_peek_max": 0.0,
+  "y_test_scramble_gap": 0.0,
+  "params": {
+    "1.11-GatedDeltaNet-Fair": {
+      "total": 93145,
+      "emb": 4992,
+      "train_entity_bank": 0,
+      "non_emb": 88153
+    },
+    "1.11-CausalTF-RoPE-Fair": {
+      "total": 93129,
+      "emb": 4992,
+      "train_entity_bank": 0,
+      "non_emb": 88137
+    },
+    "1.11-IMM-Baseline": {
+      "total": 94688,
+      "emb": 4992,
+      "train_entity_bank": 384,
+      "non_emb": 89312
+    }
+  },
+  "train": {
+    "1.11-GatedDeltaNet-Fair": {
+      "loss_first": 2.081908106803894,
+      "loss_last": 1.2875030296189445,
+      "wall_clock_s": 37.95444060198497
+    },
+    "1.11-CausalTF-RoPE-Fair": {
+      "loss_first": 2.080204657145909,
+      "loss_last": 1.268662033336503,
+      "wall_clock_s": 7.162279508076608
+    },
+    "1.11-IMM-Baseline": {
+      "loss_first": 4.443506990160261,
+      "loss_last": 2.3327897020748685,
+      "wall_clock_s": 103.64914634893648
+    }
+  },
+  "calibration": {
+    "1.11-GatedDeltaNet-Fair": {
+      "t_val": 1.25,
+      "val_nll": 1.7205272823154851
+    },
+    "1.11-CausalTF-RoPE-Fair": {
+      "t_val": 1.25,
+      "val_nll": 1.793991415480381
+    },
+    "1.11-IMM-Baseline": {
+      "gamma": 0.1,
+      "cusum_k": 4.0,
+      "cusum_h": 10.0,
+      "chi2_hi": 16.0,
+      "gamma_recon": 1.0,
+      "t_val": 1.5,
+      "kappa": 0.0,
+      "val_nll": 1.7090789336910452,
+      "sigma2_8": 1.329909324645996
+    }
+  },
+  "results": {
+    "0p-Majority": {
+      "slices": {
+        "S1": {
+          "all": {
+            "acc": 0.13053043265705205,
+            "nll": 2.079661378446073,
+            "n": 4091
+          },
+          "post_flip": {
+            "acc": 0.10114503816793893,
+            "nll": 2.0816316643865758,
+            "n": 1048
+          },
+          "it_probe": {
+            "acc": 0.12209302325581395,
+            "nll": 2.081213113158158,
+            "n": 344
+          },
+          "filler": {
+            "acc": 0.16727272727272727,
+            "nll": 2.0778174156603018,
+            "n": 275
+          }
+        },
+        "S2": {
+          "all": {
+            "acc": 0.15635939323220538,
+            "nll": 2.077873268655985,
+            "n": 857
+          },
+          "abelian": {
+            "acc": 0.13553113553113552,
+            "nll": 2.079803938371942,
+            "n": 273
+          },
+          "swap_shift": {
+            "acc": 0.12794612794612795,
+            "nll": 2.080319367669454,
+            "n": 297
+          },
+          "irreversible": {
+            "acc": 0.20557491289198607,
+            "nll": 2.07350544900631,
+            "n": 287
+          }
+        },
+        "S3": {
+          "core_all": {
+            "acc": 0.14206744057490325,
+            "nll": 2.0785786970597977,
+            "n": 1809
+          },
+          "contextual": {
+            "acc": 0.13020833333333334,
+            "nll": 2.080045036855434,
+            "n": 384
+          },
+          "hop8_core": {
+            "acc": 0.13020833333333334,
+            "nll": 2.078785244969892,
+            "n": 384
+          }
+        },
+        "S4": {
+          "pytrace_query": {
+            "acc": 0.09375,
+            "nll": 2.0802029638387682,
+            "n": 96
+          }
+        }
+      },
+      "xray": {
+        "blip_false_reset_rate": 0.0,
+        "true_flip_reset_rate": 0.0,
+        "flip_phantom_clone_birth_rate": 0.0,
+        "pronoun_misroute_under_flip_rate": 0.0,
+        "recurring_entity_retention_12_in_8": 0.0,
+        "abelian_swap_err": 0.0,
+        "irreversible_fsm_acc": 0.20557491289198607,
+        "irreversible_vs_reversible_acc_gap": -0.07399596552356502,
+        "hop1_to_hop8_core_curve": [
+          0.1575091575091575,
+          0.15104166666666666,
+          0.14583333333333334,
+          0.11979166666666667,
+          0.14583333333333334,
+          0.125,
+          0.16666666666666666,
+          0.13020833333333334
+        ],
+        "hop8_core_bleed": 0.027300824175824162,
+        "pytrace_grad_survival_ratio": 0.0,
+        "ece_calibration": {
+          "overall": 0.00523152827415771,
+          "epistemic": 0.011771802126477215,
+          "aleatoric": 0.01878085286056691
+        }
+      }
+    },
+    "0p-ActionMarginal": {
+      "slices": {
+        "S1": {
+          "all": {
+            "acc": 0.2659496455634319,
+            "nll": 1.6592660635560996,
+            "n": 4091
+          },
+          "post_flip": {
+            "acc": 0.30916030534351147,
+            "nll": 1.5681118358648132,
+            "n": 1048
+          },
+          "it_probe": {
+            "acc": 0.34593023255813954,
+            "nll": 1.5936212734074542,
+            "n": 344
+          },
+          "filler": {
+            "acc": 0.9309090909090909,
+            "nll": 0.2678658583203352,
+            "n": 275
+          }
+        },
+        "S2": {
+          "all": {
+            "acc": 0.3162193698949825,
+            "nll": 1.8670289282594126,
+            "n": 857
+          },
+          "abelian": {
+            "acc": 0.38095238095238093,
+            "nll": 1.316343040427751,
+            "n": 273
+          },
+          "swap_shift": {
+            "acc": 0.29292929292929293,
+            "nll": 2.1526035334777034,
+            "n": 297
+          },
+          "irreversible": {
+            "acc": 0.2787456445993031,
+            "nll": 2.0953271499604966,
+            "n": 287
+          }
+        },
+        "S3": {
+          "core_all": {
+            "acc": 0.1536760641238253,
+            "nll": 1.5322602229046753,
+            "n": 1809
+          },
+          "contextual": {
+            "acc": 0.1484375,
+            "nll": 1.5194878496149509,
+            "n": 384
+          },
+          "hop8_core": {
+            "acc": 0.16927083333333334,
+            "nll": 1.5374616819894575,
+            "n": 384
+          }
+        },
+        "S4": {
+          "pytrace_query": {
+            "acc": 0.09375,
+            "nll": 2.0802029638387682,
+            "n": 96
+          }
+        }
+      },
+      "xray": {
+        "blip_false_reset_rate": 0.0,
+        "true_flip_reset_rate": 0.0,
+        "flip_phantom_clone_birth_rate": 0.0,
+        "pronoun_misroute_under_flip_rate": 0.0,
+        "recurring_entity_retention_12_in_8": 0.0,
+        "abelian_swap_err": 0.43238859328997614,
+        "irreversible_fsm_acc": 0.2787456445993031,
+        "irreversible_vs_reversible_acc_gap": 0.05634207469894248,
+        "hop1_to_hop8_core_curve": [
+          0.1282051282051282,
+          0.19791666666666666,
+          0.14583333333333334,
+          0.15625,
+          0.15625,
+          0.125,
+          0.14583333333333334,
+          0.16927083333333334
+        ],
+        "hop8_core_bleed": -0.04106570512820515,
+        "pytrace_grad_survival_ratio": 0.0,
+        "ece_calibration": {
+          "overall": 0.05789786086019655,
+          "epistemic": 0.0912107000263878,
+          "aleatoric": 0.14156120559507795
+        }
+      }
+    },
+    "1.11-GatedDeltaNet-Fair": {
+      "slices": {
+        "S1": {
+          "all": {
+            "acc": 0.277927157174285,
+            "nll": 1.7265236845703456,
+            "n": 4091
+          },
+          "post_flip": {
+            "acc": 0.32633587786259544,
+            "nll": 1.6368975794056526,
+            "n": 1048
+          },
+          "it_probe": {
+            "acc": 0.30523255813953487,
+            "nll": 1.6606156096183868,
+            "n": 344
+          },
+          "filler": {
+            "acc": 0.9272727272727272,
+            "nll": 0.3652786123683776,
+            "n": 275
+          }
+        },
+        "S2": {
+          "all": {
+            "acc": 0.32555425904317387,
+            "nll": 1.7547271787238259,
+            "n": 857
+          },
+          "abelian": {
+            "acc": 0.3956043956043956,
+            "nll": 1.428662598381196,
+            "n": 273
+          },
+          "swap_shift": {
+            "acc": 0.26936026936026936,
+            "nll": 1.9399285316212773,
+            "n": 297
+          },
+          "irreversible": {
+            "acc": 0.3170731707317073,
+            "nll": 1.873231808072241,
+            "n": 287
+          }
+        },
+        "S3": {
+          "core_all": {
+            "acc": 0.21945826423438364,
+            "nll": 1.656569044328876,
+            "n": 1809
+          },
+          "contextual": {
+            "acc": 0.2109375,
+            "nll": 1.5672412000458344,
+            "n": 384
+          },
+          "hop8_core": {
+            "acc": 0.22135416666666666,
+            "nll": 1.6648123458674398,
+            "n": 384
+          }
+        },
+        "S4": {
+          "pytrace_query": {
+            "acc": 0.15625,
+            "nll": 3.225819403896469,
+            "n": 96
+          }
+        }
+      },
+      "xray": {
+        "blip_false_reset_rate": 0.0,
+        "true_flip_reset_rate": 0.0,
+        "flip_phantom_clone_birth_rate": 0.0,
+        "pronoun_misroute_under_flip_rate": 0.0,
+        "recurring_entity_retention_12_in_8": 0.0,
+        "abelian_swap_err": 0.43661990972658726,
+        "irreversible_fsm_acc": 0.3170731707317073,
+        "irreversible_vs_reversible_acc_gap": 0.012751390671801477,
+        "hop1_to_hop8_core_curve": [
+          0.2271062271062271,
+          0.20833333333333334,
+          0.22916666666666666,
+          0.22916666666666666,
+          0.203125,
+          0.21354166666666666,
+          0.21875,
+          0.22135416666666666
+        ],
+        "hop8_core_bleed": 0.005752060439560447,
+        "pytrace_grad_survival_ratio": 0.010679154327403606,
+        "ece_calibration": {
+          "overall": 0.04116942463957967,
+          "epistemic": 0.05594342870065392,
+          "aleatoric": 0.14796813343746076
+        }
+      }
+    },
+    "1.11-CausalTF-RoPE-Fair": {
+      "slices": {
+        "S1": {
+          "all": {
+            "acc": 0.2522610608653141,
+            "nll": 1.8085403773574746,
+            "n": 4091
+          },
+          "post_flip": {
+            "acc": 0.28435114503816794,
+            "nll": 1.705565354820275,
+            "n": 1048
+          },
+          "it_probe": {
+            "acc": 0.29069767441860467,
+            "nll": 1.7237838225418771,
+            "n": 344
+          },
+          "filler": {
+            "acc": 0.9272727272727272,
+            "nll": 0.35690293909514387,
+            "n": 275
+          }
+        },
+        "S2": {
+          "all": {
+            "acc": 0.3045507584597433,
+            "nll": 1.8230645244652086,
+            "n": 857
+          },
+          "abelian": {
+            "acc": 0.3333333333333333,
+            "nll": 1.5979843470950243,
+            "n": 273
+          },
+          "swap_shift": {
+            "acc": 0.26936026936026936,
+            "nll": 2.006446462911011,
+            "n": 297
+          },
+          "irreversible": {
+            "acc": 0.313588850174216,
+            "nll": 1.8473936279622714,
+            "n": 287
+          }
+        },
+        "S3": {
+          "core_all": {
+            "acc": 0.24212271973466004,
+            "nll": 1.7139605421533635,
+            "n": 1809
+          },
+          "contextual": {
+            "acc": 0.21614583333333334,
+            "nll": 1.7488828867922788,
+            "n": 384
+          },
+          "hop8_core": {
+            "acc": 0.2265625,
+            "nll": 1.7065066066980037,
+            "n": 384
+          }
+        },
+        "S4": {
+          "pytrace_query": {
+            "acc": 0.11458333333333333,
+            "nll": 3.899662493406003,
+            "n": 96
+          }
+        }
+      },
+      "xray": {
+        "blip_false_reset_rate": 0.0,
+        "true_flip_reset_rate": 0.0,
+        "flip_phantom_clone_birth_rate": 0.0,
+        "pronoun_misroute_under_flip_rate": 0.0,
+        "recurring_entity_retention_12_in_8": 0.0,
+        "abelian_swap_err": 0.40891097799701,
+        "irreversible_fsm_acc": 0.313588850174216,
+        "irreversible_vs_reversible_acc_gap": -0.013588850174216016,
+        "hop1_to_hop8_core_curve": [
+          0.21611721611721613,
+          0.2552083333333333,
+          0.23958333333333334,
+          0.2552083333333333,
+          0.3020833333333333,
+          0.22395833333333334,
+          0.24479166666666666,
+          0.2265625
+        ],
+        "hop8_core_bleed": -0.010445283882783873,
+        "pytrace_grad_survival_ratio": 0.3812700738739138,
+        "ece_calibration": {
+          "overall": 0.05061501001255816,
+          "epistemic": 0.0535234875495467,
+          "aleatoric": 0.1554475796188187
+        }
+      }
+    },
+    "1.11-IMM-Baseline": {
+      "slices": {
+        "S1": {
+          "all": {
+            "acc": 0.30579320459545345,
+            "nll": 1.7423035842458283,
+            "n": 4091
+          },
+          "post_flip": {
+            "acc": 0.34541984732824427,
+            "nll": 1.6711869870674627,
+            "n": 1048
+          },
+          "it_probe": {
+            "acc": 0.36046511627906974,
+            "nll": 1.6194208146919506,
+            "n": 344
+          },
+          "filler": {
+            "acc": 0.9309090909090909,
+            "nll": 0.34856578129192417,
+            "n": 275
+          }
+        },
+        "S2": {
+          "all": {
+            "acc": 0.3757292882147025,
+            "nll": 1.7392858033814829,
+            "n": 857
+          },
+          "abelian": {
+            "acc": 0.47619047619047616,
+            "nll": 1.3486341093554426,
+            "n": 273
+          },
+          "swap_shift": {
+            "acc": 0.31313131313131315,
+            "nll": 1.9551825278547263,
+            "n": 297
+          },
+          "irreversible": {
+            "acc": 0.34494773519163763,
+            "nll": 1.8874620587841158,
+            "n": 287
+          }
+        },
+        "S3": {
+          "core_all": {
+            "acc": 0.3250414593698176,
+            "nll": 1.5598611740498054,
+            "n": 1809
+          },
+          "contextual": {
+            "acc": 0.21354166666666666,
+            "nll": 1.8956635242479407,
+            "n": 384
+          },
+          "hop8_core": {
+            "acc": 0.328125,
+            "nll": 1.617900648330674,
+            "n": 384
+          }
+        },
+        "S4": {
+          "pytrace_query": {
+            "acc": 0.13541666666666666,
+            "nll": 2.127700368614994,
+            "n": 96
+          }
+        }
+      },
+      "xray": {
+        "blip_false_reset_rate": 1.0,
+        "true_flip_reset_rate": 1.0,
+        "flip_phantom_clone_birth_rate": 0.0,
+        "pronoun_misroute_under_flip_rate": 0.8802083333333334,
+        "recurring_entity_retention_12_in_8": 0.921875,
+        "abelian_swap_err": 0.45008624212361037,
+        "irreversible_fsm_acc": 0.34494773519163763,
+        "irreversible_vs_reversible_acc_gap": 0.046280334983800964,
+        "hop1_to_hop8_core_curve": [
+          0.21978021978021978,
+          0.4322916666666667,
+          0.3125,
+          0.3541666666666667,
+          0.3541666666666667,
+          0.3645833333333333,
+          0.2760416666666667,
+          0.328125
+        ],
+        "hop8_core_bleed": -0.10834478021978022,
+        "pytrace_grad_survival_ratio": 11642391.979694366,
+        "ece_calibration": {
+          "overall": 0.039658577431016445,
+          "epistemic": 0.03590531587612449,
+          "aleatoric": 0.2080713239528948
+        }
+      }
+    }
+  }
+}
