@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-04T12:57:00-05:00",
+  "generated_at": "2026-12-05T12:10:00-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,26 +17,26 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 123,
+    "campaigns": 127,
     "campaigns_by_verdict": {
       "PASS": 18,
       "FAIL": 21,
-      "PARTIAL": 49,
+      "PARTIAL": 53,
       "SURVIVE": 7,
       "FALSIFIED": 7,
       "VOID": 7,
       "PENDING": 0,
       "VERIFIED": 14
     },
-    "campaigns_excluding_pending": 123,
+    "campaigns_excluding_pending": 127,
     "arms_by_verdict": {
-      "PASS": 82,
-      "FAIL": 131,
-      "PARTIAL": 80,
+      "PASS": 85,
+      "FAIL": 134,
+      "PARTIAL": 88,
       "SURVIVE": 96,
       "FALSIFIED": 54,
       "VOID": 6,
-      "VERIFIED": 6
+      "VERIFIED": 8
     },
     "repo_results": 69,
     "repo_results_by_verdict": {
@@ -51,8 +51,8 @@
     }
   },
   "source_counts": {
-    "verdict_markdown": 94,
-    "verdict_json": 45,
+    "verdict_markdown": 95,
+    "verdict_json": 46,
     "results_markdown": 71,
     "verdict_markdown_files": [
       "adversarial-walks-leak-verdict.md",
@@ -148,7 +148,8 @@
       "v1.12.4-prose-verdict.md",
       "v1_13-core-verdict.md",
       "v1.14-native-verdict.md",
-      "v1.15-diagnostics-verdict.md"
+      "v1.15-diagnostics-verdict.md",
+      "v1.16-core-verdict.md"
     ]
   },
   "modules": [
@@ -10606,6 +10607,310 @@
           "pr": null,
           "branch": "cursor/v1.15-ceiling-and-long-horizon",
           "standing_note": "VERIFIED / verify VERIFIED_CLEAN. Localizes S4 failure to exponential norm collapse (2.748->0.079 by dt=9) & rank drop (18.82->7.74), while S2 action probes hit 100.00% vs Bayes P(a|s_t,s_{t+1})=33.10%. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-16-1-endomorphic-riccati-core",
+          "title": "Stage 1.16:1-Endomorphic-Riccati-Core \u2014 7-arm G0..G6 knockout & KEEP_G0_CONTROL promotion gate",
+          "version_id": "1.16:1",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "7-arm ~88k active non-emb knockout (G0..G6) on 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (gate_hash abf167705a48..., repeat_gap_core=0.0, max_recompute_err=0.0, 393 leaves, prepool_1_16_1=PASS 0 violations, 73/73 baseline SHA-256 unchanged). Val-selected G*=G3 (Val=0.3404 vs G0=0.3029) hits Held-Test=0.3137 vs G0=0.3206 (diff=-0.0069, Wilcoxon p=0.921875, +6/-4; 4-slice min_slice_diff=-0.0198 at S4_query; 10-slice min=-0.0807 at S3_hop8; Blind seed=8 diff=+0.0095) -> KEEP_G0_CONTROL (retains T4+N7 as canonical symbolic champion). G4 (+mid_xattn) reaches #1 Held-Test=0.3340 (#2 Val=0.3269, +0.0134 vs G0 p=0.2324 NS) with 0 unsolved-cabinet leak across 840 checks. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "g_star_val": "G3",
+            "g_test_argmax": "G4",
+            "g0_test_composite": 0.320599,
+            "g3_val_composite": 0.340433,
+            "g3_test_composite": 0.313742,
+            "g4_val_composite": 0.326918,
+            "g4_test_composite": 0.334031,
+            "gstar_minus_g0_test": -0.006857,
+            "wilcoxon_p": 0.921875,
+            "min_slice_diff_4slice": -0.019792,
+            "min_slice_diff_10slice": -0.080729,
+            "blind_seed8_diff": 0.009509,
+            "unsolved_leak_max": 0.0,
+            "repeat_gap_core": 0.0,
+            "max_recompute_err": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "G0 (Incumbent T4+N7 Control)",
+              "verdict": "PASS",
+              "note": "Val=0.3029, Test=0.3206 -> KEEP_G0_CONTROL"
+            },
+            {
+              "name": "G1 (+Endomorphic Sphere)",
+              "verdict": "FAIL",
+              "note": "Val=0.2766, Test=0.2674"
+            },
+            {
+              "name": "G2 (+M=8 Meta-Modes)",
+              "verdict": "PARTIAL",
+              "note": "Val=0.3070, Test=0.3091"
+            },
+            {
+              "name": "G3 (+Riccati q, Val-Selected G*)",
+              "verdict": "PARTIAL",
+              "note": "Val=0.3404, Test=0.3137 (-0.0069, p=0.921875, min4=-0.0198)"
+            },
+            {
+              "name": "G4 (+Mid-Trunk X-Attn, Test Argmax)",
+              "verdict": "PARTIAL",
+              "note": "Val=0.3269, Test=0.3340 (+0.0134 vs G0 p=0.2324 NS, 0 leak)"
+            },
+            {
+              "name": "G5 (Endo + Modes + Riccati)",
+              "verdict": "PARTIAL",
+              "note": "Val=0.3186, Test=0.3011"
+            },
+            {
+              "name": "G6 (Endo + Modes + Riccati + Mid-XAttn)",
+              "verdict": "PARTIAL",
+              "note": "Val=0.3117, Test=0.2992"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.16-core-verdict.md",
+            "docs/v1.16-core-numbers.json",
+            "docs/v1.16-endomorphic-and-riccati-atlas.md",
+            "VERIFY_V1_16.md",
+            "public/data/verify_v1_16_1_prepool.json",
+            "public/data/verify_v1_16_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_16_core/models_1_16.py",
+              "lines": "1-1036",
+              "symbol": "EndomorphicRiccatiTrunkModel / train_arm_1_16",
+              "ref": "cursor/v1.16-endomorphic-riccati-core",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_16_core/runner_1_16_1_2.py",
+              "lines": "1-410",
+              "symbol": "run_seed_1_16_core",
+              "ref": "cursor/v1.16-endomorphic-riccati-core",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.16-endomorphic-riccati-core",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. KEEP_G0_CONTROL (T4+N7 Test=0.3206 retained). Val-selected G*=G3 (Val=0.3404, Test=0.3137, diff=-0.0069, p=0.9219, min4=-0.0198, min10=-0.0807, Blind8=+0.0095). G4 Test=0.3340 (#1 Test, #2 Val=0.3269, 0 leak). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-16-2-endomorphic-closure-silent",
+          "title": "Stage 1.16:2-Endomorphic-Closure \u2014 S4 dt=0..11 sphere norm / E_obs closure & L_silent=1..24 rollout",
+          "version_id": "1.16:2",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Endomorphic coordinate closure & silent rollout audit across 10 pooled seeds 51-60 + 51_repeat (repeat_gap_core=0.0, max_recompute_err=0.0). On S4 dt=0..11, G1 enforces exact sqrt(32)=5.6569 norm across dt=0..11 (G1/G5/G6 mode norm err <=1.050e-6) and orthogonal E_obs subspace closure (mean eobs_subspace_closure_residual <=2.45e-7; pre-pool worst-case <3.6e-6: G1=3.51e-06, G5=3.27e-06, G6=3.48e-06), while non-endomorphic G0/G3 collapse state_norm 2.748/2.800 -> 0.088/0.077 with eobs residual 0.339..0.537. Yet L_silent=1..24 rollout proves norm closure alone does not solve S4: L_silent=1 (43.44% G0, 48.91% G4, 27.19% G1) still collapses at L_silent=2 (19.84%..22.97%) and L_silent=24 (9.53%..14.22% vs Bayes-Oracle 88.44%). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "g1_state_norm_dt0_11": 5.656854,
+            "g1_eobs_orth_closure_max": 3.508e-06,
+            "g5_eobs_orth_closure_max": 3.269e-06,
+            "g6_eobs_orth_closure_max": 3.476e-06,
+            "g0_dt0_state_norm": 2.747827,
+            "g0_dt11_state_norm": 0.088036,
+            "lsilent_1_g4_pct": 48.9062,
+            "lsilent_1_g1_pct": 27.1875,
+            "lsilent_24_g0_pct": 9.5312,
+            "lsilent_24_g1_pct": 14.2188,
+            "lsilent_24_bayes_pct": 88.4375,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "G1 / G5 / G6 (Endomorphic & E_obs Closure dt=0..11)",
+              "verdict": "VERIFIED",
+              "note": "G1 norm=5.6569 across dt=0..11; eobs_orth_closure_max <3.6e-6"
+            },
+            {
+              "name": "G0 / G2 / G3 / G4 (Non-Endomorphic Norm Decay)",
+              "verdict": "FAIL",
+              "note": "G0 norm 2.748->0.088, G3 2.800->0.077, eobs_res 0.337..0.551"
+            },
+            {
+              "name": "G0..G6 (Silent Rollout L_silent=2..24)",
+              "verdict": "FAIL",
+              "note": "L=2 collapses to 14.84-22.97%, L=24 9.53-14.22% vs Bayes 88.44%"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.16-core-verdict.md",
+            "docs/v1.16-core-numbers.json",
+            "docs/v1.16-endomorphic-and-riccati-atlas.md",
+            "VERIFY_V1_16.md",
+            "public/data/verify_v1_16_1_prepool.json",
+            "public/data/verify_v1_16_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_16_core/cabinets_1_16.py",
+              "lines": "1-935",
+              "symbol": "CabinetStateO1_116 / run_o1_cabinet_1_16",
+              "ref": "cursor/v1.16-endomorphic-riccati-core",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_16_core/runner_1_16_1_2.py",
+              "lines": "160-212",
+              "symbol": "_compute_s4_silent_trajectory_1_16",
+              "ref": "cursor/v1.16-endomorphic-riccati-core",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.16-endomorphic-riccati-core",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. Exact sqrt(32)=5.6569 norm & <3.6e-6 E_obs closure hold across dt=0..11 in G1/G5/G6, yet L_silent>=2 rollout still collapses to 9.53-14.22% by L=24 (vs Bayes 88.44%). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-16-3-guess-who-s5-modes",
+          "title": "Stage 1.16:3-GuessWho-S5-Modes \u2014 active probing B=1..6 & discrete M=8 mode entropy reduction",
+          "version_id": "1.16:3",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Guess Who? S5 active scientist-mode across B=1,2,3,4,6 on RTX 3060 (10 seeds 51-60 + 51_ext_repeat + blind seed 8; repeat_gap_ext=0.0, max_recompute_err=0.0). Discrete M=8 meta-mode posterior entropy drops monotonically across probes B=0..6 (test: G2 2.0794->1.5671, G5 2.0794->1.6230, G6 2.0794->1.5733). At B=3, ActiveEIG reaches G0=0.3039, G2=0.2908, G3=0.2966, G4=0.2948, beating CausalTF (0.1707) & GDN (0.1940), yet ActiveEIG gives no consistent lift over PassiveRandom (G2 +1.42 pp p=0.0996 NS; G0 +0.92 pp p=0.3594 NS; G4 -1.95 pp p=0.0137), 0p-ActionMarginal@B=6 (0.3105) beats G1/G3/G5/G6@B=6, and Bayes-Oracle hits 0.9979@B=3 (1.0000@B=4,6). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "g0_s5_b3_eig": 0.303906,
+            "g3_s5_b3_eig": 0.296615,
+            "g4_s5_b3_eig": 0.294792,
+            "g4_s5_b3_passive": 0.314323,
+            "g4_eig_minus_passive_b3_p": 0.013671875,
+            "g2_eig_minus_passive_b3_pp": 1.4193,
+            "g2_mode_entropy_b0": 2.0794,
+            "g2_mode_entropy_b6": 1.5671,
+            "g6_mode_entropy_b6": 1.5733,
+            "action_marginal_b6": 0.310547,
+            "bayes_oracle_b3": 0.997917,
+            "repeat_gap_ext": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "G2 / G5 / G6 (Mode Entropy B=0..6)",
+              "verdict": "VERIFIED",
+              "note": "Test entropy drops 2.0794 -> 1.5671/1.6230/1.5733"
+            },
+            {
+              "name": "G0..G6 ActiveEIG vs PassiveRandom (S5@B=3)",
+              "verdict": "PARTIAL",
+              "note": "Beats GDN/CTF (0.1940/0.1707); ActiveEIG vs Random NS on G0/G2/G3/G5/G6 and -1.95 pp on G4 (p=0.0137)"
+            },
+            {
+              "name": "0p-ActionMarginal (S5 B=1..6)",
+              "verdict": "PASS",
+              "note": "B=3: 0.2634, B=6: 0.3105"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.16-core-verdict.md",
+            "docs/v1.16-core-numbers.json",
+            "docs/v1.16-endomorphic-and-riccati-atlas.md",
+            "VERIFY_V1_16.md",
+            "public/data/verify_v1_16_1_prepool.json",
+            "public/data/verify_v1_16_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_16_core/eval_s5_and_2048.py",
+              "lines": "175-628",
+              "symbol": "_eval_stage_1_16_3_s5",
+              "ref": "cursor/v1.16-endomorphic-riccati-core",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.16-endomorphic-riccati-core",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. M=8 mode entropy reduces monotonically across B=0..6 (2.0794->1.5671..1.6230), yet ActiveEIG provides no reliable accuracy gain over PassiveRandom (-1.95 pp on G4, p=0.0137) and trails Bayes-Oracle 99.79%. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-16-4-riccati-long-horizon",
+          "title": "Stage 1.16:4-Riccati-Long-Horizon \u2014 learned Riccati q, T=32..2048 equilibrium & H=4..32 hops",
+          "version_id": "1.16:4",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Long-horizon scaling audit (2A T=32..2048, 2B H=4..32) on RTX 3060 (10 seeds 51-60 + 51_ext_repeat + blind seed 8; O(1)=31,449 B byte_diff=0, 0 NaN/Inf, repeat_gap_ext=0.0, max_recompute_err=0.0). Learned Riccati q_riccati=softplus(theta_q) converges with 0 clamps (G3=0.1816+-0.0024, G5=0.1899, G6=0.1938), slashing T=2048 mean cond(Lambda_e) from 91.43 (G0) / 110.85 (G4) down to 10.02 (G3) / 21.04 (G6) and flipping T=2048 - T=512 final-quarter slope positive (G3=+0.412 pp, 3/10 neg, overall 47.58% / fq 48.19%; G6=+0.675 pp, 4/10 neg) vs G0 (-1.351 pp, 7/10 neg) & G4 (-2.227 pp, 8/10 neg). On 2B H=32, G0..G6 beat GDN/CTF yet trail Bayes-Oracle (86.93% / 100.00%). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "o1_state_bytes": 31449,
+            "riccati_clamps": 0,
+            "g3_q_riccati_mean": 0.181607,
+            "g5_q_riccati_mean": 0.189908,
+            "g6_q_riccati_mean": 0.193786,
+            "g3_t2048_cond_mean": 10.0165,
+            "g0_t2048_cond_mean": 91.4273,
+            "g3_t2048_overall_pct": 47.5753,
+            "g3_t2048_fq_pct": 48.1885,
+            "g3_slope_pp": 0.4118,
+            "g6_slope_pp": 0.6746,
+            "g0_slope_pp": -1.3509,
+            "g4_slope_pp": -2.2266,
+            "h32_g3_ctx_pct": 50.2083,
+            "h32_bayes_ctx_pct": 100.0,
+            "repeat_gap_ext": 0.0,
+            "gates_passed": false,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "G3 / G6 (2A T=32..2048 Riccati Equilibrium)",
+              "verdict": "PASS",
+              "note": "G3 +0.412 pp (T2048=47.58%, cond=10.02), G6 +0.675 pp (cond=21.04), 0 clamps"
+            },
+            {
+              "name": "G0 / G1 / G2 / G4 / G5 (2A T=2048-T=512 Slope)",
+              "verdict": "PARTIAL",
+              "note": "G0 -1.351 pp, G4 -2.227 pp, G1 -0.904 pp, G5 -0.403 pp, G2 -0.299 pp"
+            },
+            {
+              "name": "G0..G6 (2B Wiped Hops H=4..32)",
+              "verdict": "PARTIAL",
+              "note": "Beats GDN/CTF across H=4..32; H=32 G0 55.00%/43.44%, G3 49.32%/50.21% vs Bayes 86.93%/100.00%"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.16-core-verdict.md",
+            "docs/v1.16-core-numbers.json",
+            "docs/v1.16-endomorphic-and-riccati-atlas.md",
+            "VERIFY_V1_16.md",
+            "public/data/verify_v1_16_1_prepool.json",
+            "public/data/verify_v1_16_2_postpool.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_16_core/eval_s5_and_2048.py",
+              "lines": "629-931",
+              "symbol": "_eval_stage_1_16_4_long_horizon",
+              "ref": "cursor/v1.16-endomorphic-riccati-core",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.16-endomorphic-riccati-core",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. Learned Riccati q (0 clamps) eliminates the T=512->T=2048 hump in G3 (+0.412 pp, cond=10.02) and G6 (+0.675 pp, cond=21.04) under strict 31,449 B O(1) invariance, while G0 (-1.351 pp) and G4 (-2.227 pp) decay. public_beat_claim=false. is_general_model=false."
         }
       ]
     }
@@ -11437,7 +11742,7 @@
     "docs/modular-imm-directory.md"
   ],
   "versioning_scheme": {
-    "ledger_version": "1.15.2",
+    "ledger_version": "1.16.2",
     "scheme": {
       "1.00": "Baseline IMM spine, query-k, invent-bind, CES/Hopfield/Delta, RLS-fused, public benchmarks, modular-imm, and pre-Stage-1 geometry-bank probes",
       "1.01": "Stage 1 / 1e orthogonal subspace encoder-bridge campaigns",
@@ -11471,7 +11776,12 @@
       "1.15.0": "Stage 1.15 pre-flight, worktree setup, locked T4/U1/GDN/CausalTF checkpoint verification, & ledger prep",
       "1.15:1": "Stage 1.15:1 zero-retrain exact causal Bayes-oracle ceiling & headroom scoreboard (S1..S5)",
       "1.15:2": "Stage 1.15:2 T=32..2048 stream, H=4..32 hops, & L_silent=1..24 long-horizon hump audit",
-      "1.15:3": "Stage 1.15:3 dt=0..11 interior dead-zone, sphere renorm & S2 action-blindness X-ray"
+      "1.15:3": "Stage 1.15:3 dt=0..11 interior dead-zone, sphere renorm & S2 action-blindness X-ray",
+      "1.16.0": "Stage 1.16 pre-flight, worktree setup, locked v1.11/v1.12/v1.14 checkpoint verification, & ledger prep",
+      "1.16:1": "Stage 1.16:1 7-arm G0..G6 endomorphic/modes/Riccati/mid-xattn knockout & KEEP_G0_CONTROL promotion gate",
+      "1.16:2": "Stage 1.16:2 endomorphic sphere coordinate closure (dt=0..11) & silent rollout (L_silent=1..24)",
+      "1.16:3": "Stage 1.16:3 Guess Who? S5 active probing (B=1..6) & discrete M=8 meta-mode entropy reduction",
+      "1.16:4": "Stage 1.16:4 learned Riccati process diffusion (0 clamps) & T=32..2048 / H=4..32 long-horizon equilibrium"
     }
   },
   "v1_11_0_preflight": {
@@ -11638,6 +11948,39 @@
       "report": "VERIFY_V1_15.md",
       "json": "public/data/verify_v1_15_2_postpool.json",
       "sha256": "50a80d0e68dab159a68b3b33da5b1675f2663c9e52067ba3825ab6bb42ec0919"
+    },
+    "1.16.0": {
+      "status": "VERIFIED_CLEAN",
+      "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.16.0-ledger-sync",
+      "ledger_branch": "cursor/v1.16.0-ledger-sync",
+      "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.16-endomorphic-riccati-core",
+      "exp_branch": "cursor/v1.16-endomorphic-riccati-core",
+      "baseline_sha256_manifest_files": 73,
+      "gates_sha256": "abf167705a489eb3246f9c5ffddbf1b199df1375ab7c6a83a5cb2a3acea636bb",
+      "campaigns": 123,
+      "pending": 0
+    },
+    "1.16.1": {
+      "status": "PASS",
+      "violations": 0,
+      "laws_passed": "11/11",
+      "report": "VERIFY_V1_16.md",
+      "json": "public/data/verify_v1_16_1_prepool.json",
+      "sha256": "d52867cf8329feb7fe640c390a6de73c3d6dbd4da9f72fc7a6709e27b874b002"
+    },
+    "1.16.2": {
+      "status": "VERIFIED_CLEAN",
+      "failures": 0,
+      "max_recompute_err": 0.0,
+      "max_sd_err_vs_ddof1": 0.0,
+      "repeat_gap_core": 0.0,
+      "repeat_gap_ext": 0.0,
+      "promotion_decision": "KEEP_G0_CONTROL",
+      "g_star_val_selected": "G3",
+      "test_argmax_arm": "G4",
+      "report": "VERIFY_V1_16.md",
+      "json": "public/data/verify_v1_16_2_postpool.json",
+      "sha256": "739041ffd626164ca79cb4ea86b7b014426cce725d3aa95a91970dde46cee769"
     }
   },
   "v1_13_0_preflight": {

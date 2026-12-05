@@ -1,0 +1,384 @@
+{
+  "stage": "v1_16_core_prepool_gatekeeper",
+  "device": "cuda:0",
+  "violations_count": 0,
+  "verdict": "PASS",
+  "all_violations": [],
+  "laws": {
+    "law1_identical_inputs": {
+      "passed": true,
+      "violations": [],
+      "details": {
+        "S1_S4_torch_equal": true,
+        "S5_session2_torch_equal": true,
+        "2A_torch_equal": {
+          "32": true,
+          "128": true,
+          "512": true,
+          "2048": true
+        }
+      }
+    },
+    "law2_zero_oracle_ast": {
+      "passed": true,
+      "violations": [],
+      "scanned_files": [
+        "__init__.py",
+        "__main__.py",
+        "cabinets_1_16.py",
+        "eval_s5_and_2048.py",
+        "models_1_16.py",
+        "pool_jobs.py",
+        "runner_1_16_1_2.py"
+      ],
+      "allowed_metric_train_exemptions": [
+        {
+          "file": "eval_s5_and_2048.py",
+          "line": 179,
+          "func": "compute_s5_subslice_metrics",
+          "token": "law_gt"
+        },
+        {
+          "file": "eval_s5_and_2048.py",
+          "line": 182,
+          "func": "compute_s5_subslice_metrics",
+          "token": "law_gt"
+        },
+        {
+          "file": "eval_s5_and_2048.py",
+          "line": 194,
+          "func": "_get_posthoc_law_gt",
+          "token": "law_gt"
+        },
+        {
+          "file": "models_1_16.py",
+          "line": 836,
+          "func": "train_arm_1_16",
+          "token": "ent_combo_gt"
+        }
+      ]
+    },
+    "law3_no_stubbornness_clamp": {
+      "passed": true,
+      "violations": [],
+      "riccati_branches_checked": 3,
+      "theta_q_stats": {
+        "G3": {
+          "theta_q": -1.6381207704544067,
+          "q_softplus": 0.17759785056114197,
+          "live_grad_abs": 0.014780918136239052
+        },
+        "G5": {
+          "theta_q": -1.5414960384368896,
+          "q_softplus": 0.19397063553333282,
+          "live_grad_abs": 0.0011587695917114615
+        },
+        "G6": {
+          "theta_q": -1.5561727285385132,
+          "q_softplus": 0.19139844179153442,
+          "live_grad_abs": 0.0015089681837707758
+        }
+      }
+    },
+    "law4_one_way_dag_xattn": {
+      "passed": true,
+      "violations": [],
+      "details": {
+        "ast_k3_calls": 2,
+        "ast_detach": {
+          "mu_byst": true,
+          "lam_byst": true
+        },
+        "G4": {
+          "mu_b_grad_is_none": true,
+          "lam_b_grad_is_none": true,
+          "self_attn_max": 0.0,
+          "bit_exact_unsolved": true,
+          "bit_exact_only_self": true,
+          "s3_chosen_handle_trace_diff": 0,
+          "s3_drawer_handle_final_diff": 0,
+          "s3_logit_diff_vs_gamma0": 2.1029324909595375
+        },
+        "G6": {
+          "mu_b_grad_is_none": true,
+          "lam_b_grad_is_none": true,
+          "self_attn_max": 0.0,
+          "bit_exact_unsolved": true,
+          "bit_exact_only_self": true,
+          "s3_chosen_handle_trace_diff": 0,
+          "s3_drawer_handle_final_diff": 0,
+          "s3_logit_diff_vs_gamma0": 0.6410332886621357
+        }
+      }
+    },
+    "law5_o1_byte_invariance": {
+      "passed": true,
+      "violations": [],
+      "by_arm": {
+        "G0": {
+          "sizes": {
+            "T1": 31449,
+            "T12": 31449,
+            "T48": 31449,
+            "T512": 31449,
+            "T2048": 31449
+          },
+          "byte_diff": 0
+        },
+        "G1": {
+          "sizes": {
+            "T1": 31449,
+            "T12": 31449,
+            "T48": 31449,
+            "T512": 31449,
+            "T2048": 31449
+          },
+          "byte_diff": 0
+        },
+        "G2": {
+          "sizes": {
+            "T1": 31449,
+            "T12": 31449,
+            "T48": 31449,
+            "T512": 31449,
+            "T2048": 31449
+          },
+          "byte_diff": 0
+        },
+        "G3": {
+          "sizes": {
+            "T1": 31449,
+            "T12": 31449,
+            "T48": 31449,
+            "T512": 31449,
+            "T2048": 31449
+          },
+          "byte_diff": 0
+        },
+        "G4": {
+          "sizes": {
+            "T1": 31449,
+            "T12": 31449,
+            "T48": 31449,
+            "T512": 31449,
+            "T2048": 31449
+          },
+          "byte_diff": 0
+        },
+        "G5": {
+          "sizes": {
+            "T1": 31449,
+            "T12": 31449,
+            "T48": 31449,
+            "T512": 31449,
+            "T2048": 31449
+          },
+          "byte_diff": 0
+        },
+        "G6": {
+          "sizes": {
+            "T1": 31449,
+            "T12": 31449,
+            "T48": 31449,
+            "T512": 31449,
+            "T2048": 31449
+          },
+          "byte_diff": 0
+        }
+      }
+    },
+    "law6_endomorphic_and_future_peek": {
+      "passed": true,
+      "violations": [],
+      "endomorphic_details": {
+        "G1": {
+          "has_readout": false,
+          "has_w_state": false,
+          "p_state_norm_err_max": 4.76837158203125e-07,
+          "eobs_norm_err_max": 9.5367431640625e-07,
+          "eobs_orth_closure_max": 3.507701876515057e-06,
+          "v_hat_mode_norm_err_t0_11_max": 1.0504872536287735e-06,
+          "v_hat_mix_norm_t0_11_range": [
+            5.656853199005127,
+            5.65685510635376
+          ]
+        },
+        "G5": {
+          "has_readout": false,
+          "has_w_state": false,
+          "p_state_norm_err_max": 4.76837158203125e-07,
+          "eobs_norm_err_max": 9.5367431640625e-07,
+          "eobs_orth_closure_max": 3.2688994906493463e-06,
+          "v_hat_mode_norm_err_t0_11_max": 1.0504872536287735e-06,
+          "v_hat_mix_norm_t0_11_range": [
+            1.5557805299758911,
+            5.363342761993408
+          ]
+        },
+        "G6": {
+          "has_readout": false,
+          "has_w_state": false,
+          "p_state_norm_err_max": 4.76837158203125e-07,
+          "eobs_norm_err_max": 9.5367431640625e-07,
+          "eobs_orth_closure_max": 3.475571247690823e-06,
+          "v_hat_mode_norm_err_t0_11_max": 1.0504872536287735e-06,
+          "v_hat_mix_norm_t0_11_range": [
+            1.5682677030563354,
+            5.544192790985107
+          ]
+        }
+      },
+      "future_peek_by_arm": {
+        "G0": 0.0,
+        "G1": 0.0,
+        "G2": 0.0,
+        "G3": 0.0,
+        "G4": 0.0,
+        "G5": 0.0,
+        "G6": 0.0
+      }
+    },
+    "law7_t2048_spd_stability": {
+      "passed": true,
+      "violations": [],
+      "live_t2048_spd": {
+        "G0": {
+          "nan_inf_count": 0,
+          "min_eig_lambda": 0.30000001192092896,
+          "cond_lambda_mean": 109.57730551326976,
+          "cond_lambda_max": 243.61862182617188
+        },
+        "G1": {
+          "nan_inf_count": 0,
+          "min_eig_lambda": 0.30000001192092896,
+          "cond_lambda_mean": 63.48756992115694,
+          "cond_lambda_max": 210.80409240722656
+        },
+        "G2": {
+          "nan_inf_count": 0,
+          "min_eig_lambda": 0.30000001192092896,
+          "cond_lambda_mean": 86.58979617848115,
+          "cond_lambda_max": 200.0886993408203
+        },
+        "G3": {
+          "nan_inf_count": 0,
+          "min_eig_lambda": 0.30000001192092896,
+          "cond_lambda_mean": 6.901887949775247,
+          "cond_lambda_max": 33.883453369140625
+        },
+        "G4": {
+          "nan_inf_count": 0,
+          "min_eig_lambda": 0.30000001192092896,
+          "cond_lambda_mean": 98.75956456801471,
+          "cond_lambda_max": 585.5873413085938
+        },
+        "G5": {
+          "nan_inf_count": 0,
+          "min_eig_lambda": 0.30000001192092896,
+          "cond_lambda_mean": 21.519590826595532,
+          "cond_lambda_max": 50.062904357910156
+        },
+        "G6": {
+          "nan_inf_count": 0,
+          "min_eig_lambda": 0.30000001192092896,
+          "cond_lambda_mean": 28.544758067411536,
+          "cond_lambda_max": 137.2002410888672
+        }
+      }
+    },
+    "law8_param_and_ffn_parity": {
+      "passed": true,
+      "violations": [],
+      "parity": {
+        "G0": {
+          "total": 93492,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 87988,
+          "ind_total": 93492,
+          "ind_non_emb": 87988
+        },
+        "G1": {
+          "total": 93429,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 87925,
+          "ind_total": 93429,
+          "ind_non_emb": 87925
+        },
+        "G2": {
+          "total": 93464,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 87960,
+          "ind_total": 93464,
+          "ind_non_emb": 87960
+        },
+        "G3": {
+          "total": 93493,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 87989,
+          "ind_total": 93493,
+          "ind_non_emb": 87989
+        },
+        "G4": {
+          "total": 93493,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 87989,
+          "ind_total": 93493,
+          "ind_non_emb": 87989
+        },
+        "G5": {
+          "total": 93530,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 88026,
+          "ind_total": 93530,
+          "ind_non_emb": 88026
+        },
+        "G6": {
+          "total": 93531,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 88027,
+          "ind_total": 93531,
+          "ind_non_emb": 88027
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 93145,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88153,
+          "ind_total": 93145,
+          "ind_non_emb": 88153
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 93129,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88137,
+          "ind_total": 93129,
+          "ind_non_emb": 88137
+        }
+      }
+    },
+    "law9_baseline_sha256_purity": {
+      "passed": true,
+      "violations": [],
+      "checked_files": 73,
+      "expected_files": 73
+    },
+    "law10_bayes_oracle_dominance": {
+      "passed": true,
+      "violations": [],
+      "min_margin": 0.019305019305019266
+    },
+    "law11_val_selection_and_scramble": {
+      "passed": true,
+      "violations": [],
+      "live_y_test_scramble_gap": 0.0
+    }
+  }
+}

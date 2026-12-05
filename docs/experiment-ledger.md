@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-04T12:57:00-05:00 (America/Indianapolis).
+Generated 2026-12-05T12:10:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **123** (123 finished, 0 pending).
+Store campaigns: **127** (127 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 18 |
 | FAIL | 21 |
-| PARTIAL | 49 |
+| PARTIAL | 53 |
 | SURVIVE | 7 |
 | FALSIFIED | 7 |
 | VOID | 7 |
@@ -32,7 +32,7 @@ Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 94 verdict notes, 45 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 95 verdict notes, 46 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -46,15 +46,16 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.15.2`)
+## Versioning (`v1.16.2`)
 
-- **Ledger Version:** `1.15.2` (`cursor/v1.15.0-ledger-sync` from `719be8e`).
+- **Ledger Version:** `1.16.2` (`cursor/v1.16.0-ledger-sync` from `aa7943f`).
+- **Verification Stamps (`1.16`):** `1.16.0` (`VERIFIED_CLEAN`, `73/73` baseline SHA-256 unchanged, `gates_sha256=abf167705a489eb3...`), `1.16.1` pre-pool (`PASS`, `0` violations, `11/11` laws), `1.16.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_ext=0.0`, `KEEP_G0_CONTROL`).
 - **Pre-Flight Check (`1.15.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1344 / 12288 MiB`, `10564 MiB` free); experiment worktree `.worktrees/v1.15-ceiling-and-long-horizon` (`cursor/v1.15-ceiling-and-long-horizon` from `f9600ec`); `13/13` locked `v1_12_trunks_ckpts` (`T4`) & `13/13` `v1_14_native_ckpts` (`U1`, `GatedDeltaNet-Fair`, `CausalTF-RoPE-Fair`) verified on CPU.
 - **Pre-Flight Check (`1.14.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1329 / 12288 MiB`, `10579 MiB` free); `13/13` locked `T4` checkpoints verified.
 - **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
-- **Verification Stamps:** `1.11.1`..`1.14.2` (`VERIFIED_CLEAN`, `0` failures); `1.15.0` (`VERIFIED_CLEAN`), `1.15.1` pre-pool (`PASS`, `0` violations), `1.15.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap=0.0`, `dominance_passed_all=True`).
-- **Scheme:** `1.00`..`1.14:4` historical; `1.15.0` (pre-flight & prep), `1.15:1` (exact causal Bayes-oracle ceiling & headroom), `1.15:2` (T=32..2048, H=4..32, L_silent=1..24 hump audit), `1.15:3` (interior dead-zone & action-blindness X-ray).
+- **Verification Stamps (`1.11`–`1.15`):** `1.11.1`..`1.15.2` (`VERIFIED_CLEAN`, `0` failures).
+- **Scheme:** `1.00`..`1.15:3` historical; `1.16.0` (pre-flight & prep), `1.16:1` (G0..G6 core knockout & `KEEP_G0_CONTROL`), `1.16:2` (endomorphic closure & `L_silent=1..24`), `1.16:3` (`S5` active probing & `M=8` mode entropy), `1.16:4` (learned Riccati `q` & `T=32..2048` / `H=4..32`).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2459,6 +2460,82 @@ Key numbers: dt0_state_norm=2.747827, dt9_state_norm=0.078575, dt11_eff_rank=7.7
 Code: `python/imm_v1_15_diagnostics/deadzone_1_15_3.py` 1-550 `run_deadzone_and_action_xray_1_15_3` (cursor/v1.15-ceiling-and-long-horizon).
 
 Links: branch `cursor/v1.15-ceiling-and-long-horizon`. store `docs/v1.15-diagnostics-verdict.md`, `docs/v1.15-diagnostics-numbers.json`, `docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md`, `VERIFY_V1_15.md`, `public/data/verify_v1_15_1_prepool.json`, `public/data/verify_v1_15_2_postpool.json`.
+
+#### Stage 1.16:1-Endomorphic-Riccati-Core — 7-arm G0..G6 knockout & KEEP_G0_CONTROL promotion gate
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.16:1`.
+
+7-arm ~88k active non-emb knockout (G0..G6) on 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (gate_hash abf167705a48..., repeat_gap_core=0.0, max_recompute_err=0.0, 393 leaves, prepool_1_16_1=PASS 0 violations, 73/73 baseline SHA-256 unchanged). Val-selected G*=G3 (Val=0.3404 vs G0=0.3029) hits Held-Test=0.3137 vs G0=0.3206 (diff=-0.0069, Wilcoxon p=0.921875, +6/-4; 4-slice min_slice_diff=-0.0198 at S4_query; 10-slice min=-0.0807 at S3_hop8; Blind seed=8 diff=+0.0095) -> KEEP_G0_CONTROL (retains T4+N7 as canonical symbolic champion). G4 (+mid_xattn) reaches #1 Held-Test=0.3340 (#2 Val=0.3269, +0.0134 vs G0 p=0.2324 NS) with 0 unsolved-cabinet leak across 840 checks. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: g_star_val=G3, g_test_argmax=G4, g0_test_composite=0.320599, g3_val_composite=0.340433, g3_test_composite=0.313742, g4_val_composite=0.326918, g4_test_composite=0.334031, gstar_minus_g0_test=-0.006857, wilcoxon_p=0.921875, min_slice_diff_4slice=-0.019792, min_slice_diff_10slice=-0.080729, blind_seed8_diff=0.009509, unsolved_leak_max=0.0, repeat_gap_core=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| G0 (Incumbent T4+N7 Control) | PASS | Val=0.3029, Test=0.3206 -> KEEP_G0_CONTROL |
+| G1 (+Endomorphic Sphere) | FAIL | Val=0.2766, Test=0.2674 |
+| G2 (+M=8 Meta-Modes) | PARTIAL | Val=0.3070, Test=0.3091 |
+| G3 (+Riccati q, Val-Selected G*) | PARTIAL | Val=0.3404, Test=0.3137 (-0.0069, p=0.921875, min4=-0.0198) |
+| G4 (+Mid-Trunk X-Attn, Test Argmax) | PARTIAL | Val=0.3269, Test=0.3340 (+0.0134 vs G0 p=0.2324 NS, 0 leak) |
+| G5 (Endo + Modes + Riccati) | PARTIAL | Val=0.3186, Test=0.3011 |
+| G6 (Endo + Modes + Riccati + Mid-XAttn) | PARTIAL | Val=0.3117, Test=0.2992 |
+
+Code: `python/imm_v1_16_core/models_1_16.py` 1-1036 `EndomorphicRiccatiTrunkModel / train_arm_1_16` (cursor/v1.16-endomorphic-riccati-core); `python/imm_v1_16_core/runner_1_16_1_2.py` 1-410 `run_seed_1_16_core` (cursor/v1.16-endomorphic-riccati-core).
+
+Links: branch `cursor/v1.16-endomorphic-riccati-core`. store `docs/v1.16-core-verdict.md`, `docs/v1.16-core-numbers.json`, `docs/v1.16-endomorphic-and-riccati-atlas.md`, `VERIFY_V1_16.md`, `public/data/verify_v1_16_1_prepool.json`, `public/data/verify_v1_16_2_postpool.json`.
+
+#### Stage 1.16:2-Endomorphic-Closure — S4 dt=0..11 sphere norm / E_obs closure & L_silent=1..24 rollout
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.16:2`.
+
+Endomorphic coordinate closure & silent rollout audit across 10 pooled seeds 51-60 + 51_repeat (repeat_gap_core=0.0, max_recompute_err=0.0). On S4 dt=0..11, G1 enforces exact sqrt(32)=5.6569 norm across dt=0..11 (G1/G5/G6 mode norm err <=1.050e-6) and orthogonal E_obs subspace closure (mean eobs_subspace_closure_residual <=2.45e-7; pre-pool worst-case <3.6e-6: G1=3.51e-06, G5=3.27e-06, G6=3.48e-06), while non-endomorphic G0/G3 collapse state_norm 2.748/2.800 -> 0.088/0.077 with eobs residual 0.339..0.537. Yet L_silent=1..24 rollout proves norm closure alone does not solve S4: L_silent=1 (43.44% G0, 48.91% G4, 27.19% G1) still collapses at L_silent=2 (19.84%..22.97%) and L_silent=24 (9.53%..14.22% vs Bayes-Oracle 88.44%). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: g1_state_norm_dt0_11=5.656854, g1_eobs_orth_closure_max=3.508e-06, g5_eobs_orth_closure_max=3.269e-06, g6_eobs_orth_closure_max=3.476e-06, g0_dt0_state_norm=2.747827, g0_dt11_state_norm=0.088036, lsilent_1_g4_pct=48.9062, lsilent_1_g1_pct=27.1875, lsilent_24_g0_pct=9.5312, lsilent_24_g1_pct=14.2188, lsilent_24_bayes_pct=88.4375, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| G1 / G5 / G6 (Endomorphic & E_obs Closure dt=0..11) | VERIFIED | G1 norm=5.6569 across dt=0..11; eobs_orth_closure_max <3.6e-6 |
+| G0 / G2 / G3 / G4 (Non-Endomorphic Norm Decay) | FAIL | G0 norm 2.748->0.088, G3 2.800->0.077, eobs_res 0.337..0.551 |
+| G0..G6 (Silent Rollout L_silent=2..24) | FAIL | L=2 collapses to 14.84-22.97%, L=24 9.53-14.22% vs Bayes 88.44% |
+
+Code: `python/imm_v1_16_core/cabinets_1_16.py` 1-935 `CabinetStateO1_116 / run_o1_cabinet_1_16` (cursor/v1.16-endomorphic-riccati-core); `python/imm_v1_16_core/runner_1_16_1_2.py` 160-212 `_compute_s4_silent_trajectory_1_16` (cursor/v1.16-endomorphic-riccati-core).
+
+Links: branch `cursor/v1.16-endomorphic-riccati-core`. store `docs/v1.16-core-verdict.md`, `docs/v1.16-core-numbers.json`, `docs/v1.16-endomorphic-and-riccati-atlas.md`, `VERIFY_V1_16.md`, `public/data/verify_v1_16_1_prepool.json`, `public/data/verify_v1_16_2_postpool.json`.
+
+#### Stage 1.16:3-GuessWho-S5-Modes — active probing B=1..6 & discrete M=8 mode entropy reduction
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.16:3`.
+
+Guess Who? S5 active scientist-mode across B=1,2,3,4,6 on RTX 3060 (10 seeds 51-60 + 51_ext_repeat + blind seed 8; repeat_gap_ext=0.0, max_recompute_err=0.0). Discrete M=8 meta-mode posterior entropy drops monotonically across probes B=0..6 (test: G2 2.0794->1.5671, G5 2.0794->1.6230, G6 2.0794->1.5733). At B=3, ActiveEIG reaches G0=0.3039, G2=0.2908, G3=0.2966, G4=0.2948, beating CausalTF (0.1707) & GDN (0.1940), yet ActiveEIG gives no consistent lift over PassiveRandom (G2 +1.42 pp p=0.0996 NS; G0 +0.92 pp p=0.3594 NS; G4 -1.95 pp p=0.0137), 0p-ActionMarginal@B=6 (0.3105) beats G1/G3/G5/G6@B=6, and Bayes-Oracle hits 0.9979@B=3 (1.0000@B=4,6). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: g0_s5_b3_eig=0.303906, g3_s5_b3_eig=0.296615, g4_s5_b3_eig=0.294792, g4_s5_b3_passive=0.314323, g4_eig_minus_passive_b3_p=0.013671875, g2_eig_minus_passive_b3_pp=1.4193, g2_mode_entropy_b0=2.0794, g2_mode_entropy_b6=1.5671, g6_mode_entropy_b6=1.5733, action_marginal_b6=0.310547, bayes_oracle_b3=0.997917, repeat_gap_ext=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| G2 / G5 / G6 (Mode Entropy B=0..6) | VERIFIED | Test entropy drops 2.0794 -> 1.5671/1.6230/1.5733 |
+| G0..G6 ActiveEIG vs PassiveRandom (S5@B=3) | PARTIAL | Beats GDN/CTF (0.1940/0.1707); ActiveEIG vs Random NS on G0/G2/G3/G5/G6 and -1.95 pp on G4 (p=0.0137) |
+| 0p-ActionMarginal (S5 B=1..6) | PASS | B=3: 0.2634, B=6: 0.3105 |
+
+Code: `python/imm_v1_16_core/eval_s5_and_2048.py` 175-628 `_eval_stage_1_16_3_s5` (cursor/v1.16-endomorphic-riccati-core).
+
+Links: branch `cursor/v1.16-endomorphic-riccati-core`. store `docs/v1.16-core-verdict.md`, `docs/v1.16-core-numbers.json`, `docs/v1.16-endomorphic-and-riccati-atlas.md`, `VERIFY_V1_16.md`, `public/data/verify_v1_16_1_prepool.json`, `public/data/verify_v1_16_2_postpool.json`.
+
+#### Stage 1.16:4-Riccati-Long-Horizon — learned Riccati q, T=32..2048 equilibrium & H=4..32 hops
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.16:4`.
+
+Long-horizon scaling audit (2A T=32..2048, 2B H=4..32) on RTX 3060 (10 seeds 51-60 + 51_ext_repeat + blind seed 8; O(1)=31,449 B byte_diff=0, 0 NaN/Inf, repeat_gap_ext=0.0, max_recompute_err=0.0). Learned Riccati q_riccati=softplus(theta_q) converges with 0 clamps (G3=0.1816+-0.0024, G5=0.1899, G6=0.1938), slashing T=2048 mean cond(Lambda_e) from 91.43 (G0) / 110.85 (G4) down to 10.02 (G3) / 21.04 (G6) and flipping T=2048 - T=512 final-quarter slope positive (G3=+0.412 pp, 3/10 neg, overall 47.58% / fq 48.19%; G6=+0.675 pp, 4/10 neg) vs G0 (-1.351 pp, 7/10 neg) & G4 (-2.227 pp, 8/10 neg). On 2B H=32, G0..G6 beat GDN/CTF yet trail Bayes-Oracle (86.93% / 100.00%). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: o1_state_bytes=31449, riccati_clamps=0, g3_q_riccati_mean=0.181607, g5_q_riccati_mean=0.189908, g6_q_riccati_mean=0.193786, g3_t2048_cond_mean=10.0165, g0_t2048_cond_mean=91.4273, g3_t2048_overall_pct=47.5753, g3_t2048_fq_pct=48.1885, g3_slope_pp=0.4118, g6_slope_pp=0.6746, g0_slope_pp=-1.3509, g4_slope_pp=-2.2266, h32_g3_ctx_pct=50.2083, h32_bayes_ctx_pct=100.0, repeat_gap_ext=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| G3 / G6 (2A T=32..2048 Riccati Equilibrium) | PASS | G3 +0.412 pp (T2048=47.58%, cond=10.02), G6 +0.675 pp (cond=21.04), 0 clamps |
+| G0 / G1 / G2 / G4 / G5 (2A T=2048-T=512 Slope) | PARTIAL | G0 -1.351 pp, G4 -2.227 pp, G1 -0.904 pp, G5 -0.403 pp, G2 -0.299 pp |
+| G0..G6 (2B Wiped Hops H=4..32) | PARTIAL | Beats GDN/CTF across H=4..32; H=32 G0 55.00%/43.44%, G3 49.32%/50.21% vs Bayes 86.93%/100.00% |
+
+Code: `python/imm_v1_16_core/eval_s5_and_2048.py` 629-931 `_eval_stage_1_16_4_long_horizon` (cursor/v1.16-endomorphic-riccati-core).
+
+Links: branch `cursor/v1.16-endomorphic-riccati-core`. store `docs/v1.16-core-verdict.md`, `docs/v1.16-core-numbers.json`, `docs/v1.16-endomorphic-and-riccati-atlas.md`, `VERIFY_V1_16.md`, `public/data/verify_v1_16_1_prepool.json`, `public/data/verify_v1_16_2_postpool.json`.
 
 ## Repo RESULTS on main
 
