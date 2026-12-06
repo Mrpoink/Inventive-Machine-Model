@@ -1,0 +1,340 @@
+{
+  "stage": "v1_19_ext_prepool_gatekeeper",
+  "device_main": "cuda:0",
+  "gpu_name_0": "NVIDIA GeForce RTX 5070",
+  "gpu_name_1": "NVIDIA GeForce RTX 3060",
+  "overall_status": "PASS",
+  "verdict": "PASS",
+  "violations_count": 0,
+  "all_violations": [],
+  "laws": {
+    "law1_dataset_sha256_and_split_firewall": {
+      "passed": true,
+      "violations": [],
+      "verified_dataset_files": 449,
+      "expected_dataset_files": 449,
+      "tokenizer_sha256": "89b4e26d95f48a3ada7fffac2b08b32da76188b6766f23cb7d72dcd01714e82a",
+      "manifest_sha256": "9ffa0e0d05a2cd6f449313365b33cffac13fbce5c7bc461a0d3ca1fbf6908b09",
+      "statebench_overlaps": {
+        "source_instance_id": 0,
+        "source_example_id": 0,
+        "token_hash": 0,
+        "raw_text_hash": 0
+      },
+      "babilong_overlaps": {
+        "token_hash": 0,
+        "raw_input_question_hash": 0,
+        "substr_128char": 0
+      }
+    },
+    "law2_zero_regex_and_raw_token_identity": {
+      "passed": true,
+      "violations": [],
+      "scanned_files": [
+        "__init__.py",
+        "__main__.py",
+        "datasets_1_19.py",
+        "eval_ext_cuda_1_19.py",
+        "models_1_19.py",
+        "pool_jobs.py",
+        "train_1_19.py"
+      ],
+      "live_emb_torch_equal_babilong": {
+        "CausalTF-RoPE-Fair": true,
+        "GatedDeltaNet-Fair": true,
+        "IMM-Control": true,
+        "IMM-ZeroScaffold": true
+      },
+      "live_emb_torch_equal_sb_prefix": {
+        "CausalTF-RoPE-Fair": true,
+        "GatedDeltaNet-Fair": true,
+        "IMM-Control": true,
+        "IMM-ZeroScaffold": true
+      },
+      "live_emb_torch_equal_sb_choices": {
+        "CausalTF-RoPE-Fair": true,
+        "GatedDeltaNet-Fair": true,
+        "IMM-Control": true,
+        "IMM-ZeroScaffold": true
+      }
+    },
+    "law3_haystack_query_causality_and_scramble": {
+      "passed": true,
+      "violations": [],
+      "live_future_peek_by_arm": {
+        "CausalTF-RoPE-Fair": 0.0,
+        "GatedDeltaNet-Fair": 0.0,
+        "IMM-Control": 0.0,
+        "IMM-ZeroScaffold": 0.0
+      },
+      "live_scramble_gap": 0.0,
+      "live_scramble_acc_sb": 0.1775,
+      "live_scramble_acc_bb": 0.15666666666666668,
+      "eval_smoke_y_test_scramble": {
+        "y_test_scramble_gap": 0.0,
+        "scramble_acc_sb": 0.195,
+        "chance_sb": 0.2,
+        "scramble_acc_bb": 0.15666666666666668,
+        "chance_bb": 0.16666666666666666
+      }
+    },
+    "law4_zeroshot_length_extrapolation_firewall": {
+      "passed": true,
+      "violations": [],
+      "max_train_seq_len_gate": 512,
+      "statebench_max_len": {
+        "train": 512,
+        "val": 512,
+        "test_1x": 512,
+        "test_4x": 3952,
+        "test_16x": 14448
+      },
+      "babilong_max_len": {
+        "train": 512,
+        "val": 504,
+        "test_0k": 888,
+        "test_1k": 1944,
+        "test_4k": 10112,
+        "test_16k": 43032,
+        "test_32k": 84696
+      }
+    },
+    "law5_o1_cabinet_byte_invariance_32k": {
+      "passed": true,
+      "violations": [],
+      "live_rtx3060_o1_bytes": {
+        "IMM-Control": {
+          "sizes": {
+            "Ttok64": 25896,
+            "Ttok512": 25896,
+            "Ttok4096": 25896,
+            "Ttok16384": 25896,
+            "Ttok32768": 25896
+          },
+          "byte_diff": 0
+        },
+        "IMM-ZeroScaffold": {
+          "sizes": {
+            "Ttok64": 25896,
+            "Ttok512": 25896,
+            "Ttok4096": 25896,
+            "Ttok16384": 25896,
+            "Ttok32768": 25896
+          },
+          "byte_diff": 0
+        }
+      },
+      "eval_smoke_o1_bytes": {
+        "IMM-Control": {
+          "sizes": {
+            "Ttok64": 25896,
+            "Ttok512": 25896,
+            "Ttok4096": 25896,
+            "Ttok16384": 25896,
+            "Ttok32768": 25896
+          },
+          "byte_diff": 0
+        },
+        "IMM-ZeroScaffold": {
+          "sizes": {
+            "Ttok64": 25896,
+            "Ttok512": 25896,
+            "Ttok4096": 25896,
+            "Ttok16384": 25896,
+            "Ttok32768": 25896
+          },
+          "byte_diff": 0
+        }
+      }
+    },
+    "law6_cuda_vs_eager_parity_rtx3060": {
+      "passed": true,
+      "violations": [],
+      "live_rtx3060": {
+        "gpu_name": "NVIDIA GeForce RTX 3060",
+        "allow_tf32_matmul": false,
+        "allow_tf32_cudnn": false,
+        "cuda_parity": {
+          "IMM-Control": {
+            "statebench_val16": {
+              "mean_logit_diff": 7.167458534240723e-07,
+              "max_logit_diff": 2.2649765014648438e-06,
+              "acc_cuda": 0.25,
+              "acc_ref": 0.25,
+              "acc_diff": 0.0,
+              "repeat_gap_cuda": 0.0,
+              "nan_inf_count": 0,
+              "min_eig_lam_eff": 0.30000001192092896
+            },
+            "babilong_val32": {
+              "mean_logit_diff": 9.064485008517901e-07,
+              "max_logit_diff": 1.2159347534179688e-05,
+              "acc_cuda": 0.53125,
+              "acc_ref": 0.53125,
+              "acc_diff": 0.0,
+              "repeat_gap_cuda": 0.0,
+              "nan_inf_count": 0,
+              "min_eig_lam_eff": 0.30000001192092896
+            }
+          },
+          "IMM-ZeroScaffold": {
+            "statebench_val16": {
+              "mean_logit_diff": 1.4640390872955322e-06,
+              "max_logit_diff": 5.0067901611328125e-06,
+              "acc_cuda": 0.25,
+              "acc_ref": 0.25,
+              "acc_diff": 0.0,
+              "repeat_gap_cuda": 0.0,
+              "nan_inf_count": 0,
+              "min_eig_lam_eff": 0.30000001192092896
+            },
+            "babilong_val32": {
+              "mean_logit_diff": 9.487169639517864e-07,
+              "max_logit_diff": 4.291534423828125e-06,
+              "acc_cuda": 0.53125,
+              "acc_ref": 0.53125,
+              "acc_diff": 0.0,
+              "repeat_gap_cuda": 0.0,
+              "nan_inf_count": 0,
+              "min_eig_lam_eff": 0.30000001192092896
+            }
+          }
+        },
+        "cuda_causality_future_peek": {
+          "IMM-Control": 0.0,
+          "IMM-ZeroScaffold": 0.0
+        }
+      },
+      "eval_smoke_cuda_parity": {
+        "IMM-Control": {
+          "statebench_val16": {
+            "mean_logit_diff": 7.167458534240723e-07,
+            "max_logit_diff": 2.2649765014648438e-06,
+            "acc_cuda": 0.25,
+            "acc_ref": 0.25,
+            "acc_diff": 0.0,
+            "nan_inf_count": 0,
+            "min_eig_lam_eff": 0.30000001192092896
+          },
+          "babilong_val32": {
+            "mean_logit_diff": 9.064485008517901e-07,
+            "max_logit_diff": 1.2159347534179688e-05,
+            "acc_cuda": 0.53125,
+            "acc_ref": 0.53125,
+            "acc_diff": 0.0,
+            "nan_inf_count": 0,
+            "min_eig_lam_eff": 0.30000001192092896
+          },
+          "future_peek_max": 0.0,
+          "repeat_gap_cuda": 0.0
+        },
+        "IMM-ZeroScaffold": {
+          "statebench_val16": {
+            "mean_logit_diff": 1.4640390872955322e-06,
+            "max_logit_diff": 5.0067901611328125e-06,
+            "acc_cuda": 0.25,
+            "acc_ref": 0.25,
+            "acc_diff": 0.0,
+            "nan_inf_count": 0,
+            "min_eig_lam_eff": 0.30000001192092896
+          },
+          "babilong_val32": {
+            "mean_logit_diff": 9.487169639517864e-07,
+            "max_logit_diff": 4.291534423828125e-06,
+            "acc_cuda": 0.53125,
+            "acc_ref": 0.53125,
+            "acc_diff": 0.0,
+            "nan_inf_count": 0,
+            "min_eig_lam_eff": 0.30000001192092896
+          },
+          "future_peek_max": 0.0,
+          "repeat_gap_cuda": 0.0
+        }
+      }
+    },
+    "law7_matched_non_emb_param_parity": {
+      "passed": true,
+      "violations": [],
+      "parity": {
+        "CausalTF-RoPE-Fair": {
+          "total": 381000,
+          "emb": 131072,
+          "non_emb": 249928,
+          "pos_emb": 0,
+          "min_d_ff": 128,
+          "min_d_ff_kv": 0
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 381032,
+          "emb": 131072,
+          "non_emb": 249960,
+          "pos_emb": 0,
+          "min_d_ff": 128,
+          "min_d_ff_kv": 0
+        },
+        "IMM-Control": {
+          "total": 379327,
+          "emb": 131072,
+          "non_emb": 248255,
+          "pos_emb": 0,
+          "min_d_ff": 128,
+          "min_d_ff_kv": 64
+        },
+        "IMM-ZeroScaffold": {
+          "total": 381420,
+          "emb": 131072,
+          "non_emb": 250348,
+          "pos_emb": 0,
+          "min_d_ff": 128,
+          "min_d_ff_kv": 64
+        }
+      }
+    },
+    "law8_zero_scaffold_ast": {
+      "passed": true,
+      "violations": [],
+      "scanned_files": [
+        "__init__.py",
+        "__main__.py",
+        "datasets_1_19.py",
+        "eval_ext_cuda_1_19.py",
+        "models_1_19.py",
+        "pool_jobs.py",
+        "train_1_19.py"
+      ],
+      "allowed_local_stem_pad_masked_fill_hits": 3,
+      "use_vec_riccati_branches": 3
+    },
+    "law9_baseline_sha256_immutability": {
+      "passed": true,
+      "violations": [],
+      "checked_files": 129,
+      "expected_files": 129,
+      "persistent_cabinet_cuda_verified": true
+    },
+    "law10_honesty_ddof1_allownan_repeat_keys": {
+      "passed": true,
+      "violations": [],
+      "pool_jobs_std_ddof1_calls": 1,
+      "pool_jobs_json_dumps_allow_nan_false_calls": 5,
+      "repeat_ignore_keys_count": 34,
+      "perturbed_train_smoke_diff": 0.0,
+      "perturbed_eval_smoke_diff": 0.0,
+      "bayescal_dir_monotonicity_probe": {
+        "monotonic": true,
+        "entropies": [
+          0.3993432948071087,
+          0.5123966151025433,
+          0.6983315208249014,
+          0.9179676372361619
+        ],
+        "max_probs": [
+          0.8756005950630876,
+          0.8249398861547662,
+          0.7294430443303636,
+          0.5874430332413048
+        ]
+      }
+    }
+  }
+}
