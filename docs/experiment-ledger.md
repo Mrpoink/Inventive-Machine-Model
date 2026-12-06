@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-05T14:32:00-05:00 (America/Indianapolis).
+Generated 2026-12-06T03:18:00-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,18 +8,18 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **130** (130 finished, 0 pending).
+Store campaigns: **133** (133 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 18 |
 | FAIL | 21 |
-| PARTIAL | 55 |
+| PARTIAL | 57 |
 | SURVIVE | 7 |
 | FALSIFIED | 7 |
 | VOID | 7 |
 | PENDING | 0 |
-| VERIFIED | 15 |
+| VERIFIED | 16 |
 
 Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 
@@ -32,7 +32,7 @@ Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 96 verdict notes, 47 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 97 verdict notes, 48 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -46,9 +46,10 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.17.2`)
+## Versioning (`v1.18.2`)
 
-- **Ledger Version:** `1.17.2` (`cursor/v1.17.0-ledger-sync` from `53c7e90`).
+- **Ledger Version:** `1.18.2` (`cursor/v1.18.0-ledger-sync` from `ad69b2e`).
+- **Verification Stamps (`1.18`):** `1.18.0` (`VERIFIED_CLEAN`, `104/104` baseline SHA-256 unchanged, `gates_sha256=9080d449503a0234...`), `1.18.1` pre-pool (`PASS`, `0` violations, `11/11` laws), `1.18.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_cuda_deterministic=0.0`, `KEEP_H0_CONTROL`).
 - **Verification Stamps (`1.17`):** `1.17.0` (`VERIFIED_CLEAN`, `94/94` baseline SHA-256 unchanged, `gates_sha256=632361b4cfb6ab0e...`), `1.17.1` pre-pool (`PASS`, `0` violations, `11/11` laws), `1.17.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_cuda_deterministic=0.0`, `KEEP_H0_CONTROL`).
 - **Verification Stamps (`1.16`):** `1.16.0` (`VERIFIED_CLEAN`, `73/73` baseline SHA-256 unchanged, `gates_sha256=abf167705a489eb3...`), `1.16.1` pre-pool (`PASS`, `0` violations, `11/11` laws), `1.16.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_ext=0.0`, `KEEP_G0_CONTROL`).
 - **Pre-Flight Check (`1.15.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util (`25 / 12227 MiB`, `11749 MiB` free), GPU 1 `RTX 3060` desktop-only (`1344 / 12288 MiB`, `10564 MiB` free); experiment worktree `.worktrees/v1.15-ceiling-and-long-horizon` (`cursor/v1.15-ceiling-and-long-horizon` from `f9600ec`); `13/13` locked `v1_12_trunks_ckpts` (`T4`) & `13/13` `v1_14_native_ckpts` (`U1`, `GatedDeltaNet-Fair`, `CausalTF-RoPE-Fair`) verified on CPU.
@@ -56,7 +57,7 @@ Standing rules used while labeling:
 - **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
 - **Verification Stamps (`1.11`–`1.15`):** `1.11.1`..`1.15.2` (`VERIFIED_CLEAN`, `0` failures).
-- **Scheme:** `1.00`..`1.16:4` historical; `1.17.0` (pre-flight & prep), `1.17:1` (H0..H5 zero-scaffold knockout & `KEEP_H0_CONTROL`), `1.17:2` (Congruent SPD CI, 8D vector Riccati `Q`, `L_silent=1..24`, `2A`/`2B`), `1.17:3` (persistent warp-group CUDA C++ kernel parity & RTX 3060 speed).
+- **Scheme:** `1.00`..`1.17:3` historical; `1.18.0` (pre-flight & prep), `1.18:1` (I0..I4 uncollapsed octants & bilinear coupling knockout, `KEEP_H0_CONTROL`), `1.18:2` (S4 silent norm trajectory, `L_silent=1..24`, Congruent SPD CI, `2A`/`2B`), `1.18:3` (persistent CUDA C++ kernel I1/I4 parity & `T=4096` RTX 3060 crossover).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2597,6 +2598,63 @@ Code: `python/imm_kernels/persistent_cabinet_cuda.py` 54-2968 `persistent_cabine
 
 Links: branch `cursor/v1.17-scaffold-free-and-cuda`. store `docs/v1.17-core-verdict.md`, `docs/v1.17-core-numbers.json`, `docs/v1.17-zero-scaffold-and-cuda-atlas.md`, `VERIFY_V1_17.md`, `public/data/verify_v1_17_1_prepool.json`, `public/data/verify_v1_17_2_postpool.json`.
 
+#### Stage 1.18:1-Bilinear-And-Uncollapsed — 5-arm I0..I4 knockout & KEEP_H0_CONTROL promotion gate
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.18:1`.
+
+5-arm ~88k active non-emb zero-scaffold knockout (I0..I4) on 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (gate_hash 9080d449503a..., repeat_gap_core=0.0, max_recompute_err=0.0, 6315 leaves, prepool_1_18_1=PASS 0 violations 11/11 laws, Law 3 AST 0 scaffolds, 104/104 baseline SHA-256 unchanged, O(1)=26,201 B byte_diff=0). Val-selected I*=I1 (Val=0.3430 vs I0=0.3029) hits Held-Test=0.3378 vs I0=0.3207 (diff=+0.0171, Wilcoxon p=0.193359, +7/-3; 4-slice & 10-slice min_slice_diff=-0.0125 at S4_query; Blind seed=8 diff=+0.0173) -> KEEP_H0_CONTROL (retains T4+N7). Bilinear I3 (Test argmax=0.3388, +0.0181 vs I0 p=0.2754 +8/-2, +0.0010 vs I1 p=1.0 +4/-6, 27.89% pooled Bayes-Oracle headroom) lifts S2_swap_shift to 0.3331 (+3.38 pp vs I0 / +2.85 pp vs I1) and S3_hop8 to 0.6826 (+10.18 pp vs I0 / +5.49 pp vs I1), while uncollapsed I2 (0.2989) and I4 (0.2941) trail. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: i_star_val=I1, i_test_argmax=I3, i0_test_composite=0.320715, i1_val_composite=0.342988, i1_test_composite=0.337785, i2_test_composite=0.298937, i3_val_composite=0.341998, i3_test_composite=0.338792, i4_test_composite=0.294066, istar_minus_i0_test=0.01707, i3_minus_i0_test=0.018077, i3_minus_i1_test=0.001006, wilcoxon_p=0.193359375, i3_vs_i0_wilcoxon_p=0.275390625, min_slice_diff_4slice=-0.012499999999999997, min_slice_diff_10slice=-0.012499999999999997, i3_s2_swap_shift=0.333148, i3_s3_hop8=0.682552, blind_seed8_diff=0.017296, i1_pooled_headroom_pct=25.9224, i3_pooled_headroom_pct=27.8907, o1_state_bytes=26201, law3_ast_violations=0, repeat_gap_core=0.0, max_recompute_err=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| I0 (Incumbent T4+N7 Control) | PASS | Val=0.3029, Test=0.3207 -> KEEP_H0_CONTROL; legacy CI min_eig_eff=-0.9204 |
+| I1 (v1.17 H5 Ref, Val-Selected I*) | PARTIAL | Val=0.3430, Test=0.3378 (+0.0171 vs I0, p=0.1934, min4=-0.0125) |
+| I2 (I1 + Uncollapsed Octants) | PARTIAL | Val=0.2973, Test=0.2989; min_eig_eff=0.2998 |
+| I3 (I1 + Bilinear Coupling, Test Argmax) | PARTIAL | Val=0.3420, Test=0.3388 (+0.0181 vs I0, S2_swap=0.3331, S3_hop8=0.6826; +0.0010 vs I1, p=1.0) |
+| I4 (I1 + Uncollapsed + Bilinear) | PARTIAL | Val=0.3080, Test=0.2941; min_eig_eff=0.2996 |
+
+Code: `python/imm_v1_18_core/models_1_18.py` 182-1288 `ZeroScaffoldTrunkModel118 / train_arm_1_18` (cursor/v1.18-bilinear-and-silent-rollout); `python/imm_v1_18_core/runner_1_18.py` 404-867 `run_seed_1_18_core` (cursor/v1.18-bilinear-and-silent-rollout).
+
+Links: branch `cursor/v1.18-bilinear-and-silent-rollout`. store `docs/v1.18-core-verdict.md`, `docs/v1.18-core-numbers.json`, `docs/v1.18-bilinear-and-silent-rollout-atlas.md`, `VERIFY_V1_18.md`, `public/data/verify_v1_18_1_prepool.json`, `public/data/verify_v1_18_2_postpool.json`.
+
+#### Stage 1.18:2-Silent-Rollout-And-Horizon — S4 norm preservation, L_silent=1..24, 2A (T=32..2048) & 2B (H=4..32)
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.18:2`.
+
+Silent rollout (dt=0..11 & L_silent=1..24), 2A (T=32..2048), and 2B (H=4..32) audits across 10 pooled seeds 51-60 + 51_repeat + blind seed 8 (O(1)=26,201 B byte_diff=0, 0 NaN/Inf, repeat_gap_core=0.0, max_recompute_err=0.0). Uncollapsed spherical RMS transport in I2/I4 preserves S4 silent per-octant norm across dt=0..11 (I2 4.0074->4.0019, I4 4.0327->4.0361; seed 209 4.0473->4.0378 / 4.0126->4.0111) vs exponential collapse in I0/I1/I3 (2.7477->0.0880 / 3.0394->0.1206 / 3.1973->0.1207), yet does not prevent semantic collapse at L_silent>=2 (L=1: I3 55.78%, I1 54.22%, I2 32.50%, I4 38.75%; L=2: 15.31-26.72%; L=24: 9.53-13.12% vs Bayes-Oracle 87.19%). On 2A (T=32..2048), I3 leads at T=2048 (51.47% overall / 51.64% fq, +0.466 pp, 1/10 neg, cond=19.27), while I2 (+2.323 pp, cond=18.89) and I4 (+2.218 pp, cond=16.54) show the steepest positive T=512->T=2048 slopes vs I0 (-3.831 pp, 10/10 neg, cond=91.58). Congruent SPD CI holds min_eig_lam_eff>=0.2984 across all splits vs I0 (-0.9204 / -1.2327). On 2B H=32, I3 (54.40% all, 58.91%/49.90%) and I1 (53.78% all, 53.80%/53.75%) beat GDN (26.17%) & CTF (15.55%) yet trail Bayes-Oracle (93.41%). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: o1_state_bytes=26201, i0_min_eig_lam_eff_s1_s4=-0.920432, i0_min_eig_lam_eff_2b_h32=-1.232696, i1_i4_min_eig_lam_eff_floor=0.298351, i2_dt0_per_oct_norm=4.0074, i2_dt11_per_oct_norm=4.0019, i4_dt0_per_oct_norm=4.0327, i4_dt11_per_oct_norm=4.0361, i0_dt0_per_oct_norm=2.7477, i0_dt11_per_oct_norm=0.088, i1_dt0_per_oct_norm=3.0394, i1_dt11_per_oct_norm=0.1206, i3_t2048_overall_pct=51.4742, i3_t2048_fq_pct=51.6382, i1_t2048_overall_pct=49.9776, i3_t2048_cond_mean=19.2671, i4_t2048_cond_mean=16.5407, i0_t2048_cond_mean=91.5838, i0_slope_pp=-3.8306, i1_slope_pp=0.0553, i2_slope_pp=2.3234, i3_slope_pp=0.4663, i4_slope_pp=2.2184, lsilent_1_i3_pct=55.7813, lsilent_24_i1_pct=12.9688, lsilent_24_bayes_pct=87.1875, h32_i3_all_pct=54.401, h32_i1_ctx_pct=53.75, h32_bayes_all_pct=93.4115, repeat_gap_core=0.0, gates_passed=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Silent Norm Preservation (I2 / I4 vs I0 / I1 / I3) | PASS | S4 dt=0..11 per-octant norm preserved [4.01->4.00 / 4.03->4.04] vs collapse [2.75->0.09 / 3.04->0.12] |
+| I1..I4 (2A T=32..2048 & Slope) | PASS | I3 T2048=51.47%/51.64% (+0.466 pp), I2 +2.323 pp, I4 +2.218 pp, I1 +0.055 pp vs I0 -3.831 pp (10/10 neg) |
+| I0..I4 (Silent Rollout L_silent=2..24) | FAIL | L=1 32.50-55.78%, L=2 15.31-26.72%, L=24 9.53-13.12% vs Bayes 87.19% |
+| I0..I4 (2B Wiped Hops H=4..32) | PARTIAL | Beats GDN/CTF; H=32 I3 54.40% (58.91%/49.90%) & I1 53.78% (53.80%/53.75%) vs Bayes 93.41% |
+| Congruent SPD CI (I1..I4 vs I0) | PASS | min_eig_lam_eff >=0.2984 across S1..S4/2A/2B vs I0 -0.9204/-1.2327 |
+
+Code: `python/imm_v1_18_core/cabinets_1_18.py` 42-784 `CabinetStateO1_118 / run_o1_cabinet_1_18` (cursor/v1.18-bilinear-and-silent-rollout); `python/imm_v1_18_core/runner_1_18.py` 646-867 `run_seed_1_18_core (1.18:2 L_silent/2A/2B)` (cursor/v1.18-bilinear-and-silent-rollout).
+
+Links: branch `cursor/v1.18-bilinear-and-silent-rollout`. store `docs/v1.18-core-verdict.md`, `docs/v1.18-core-numbers.json`, `docs/v1.18-bilinear-and-silent-rollout-atlas.md`, `VERIFY_V1_18.md`, `public/data/verify_v1_18_1_prepool.json`, `public/data/verify_v1_18_2_postpool.json`.
+
+#### Stage 1.18:3-Persistent-CUDA-T4096 — Strict FP32 CUDA parity (I1 & I4) & T=4096 RTX 3060 crossover
+
+**VERIFIED**. Verify: VERIFIED_CLEAN. Version: `1.18:3`.
+
+Persistent warp-group-per-stream CUDA C++ kernel extended to I1 & I4 (uncollapsed RMS transport + bilinear coupling, NVRTC libnvrtc.so.13 CUBIN + CUDA Driver API, strict IEEE FP32 allow_tf32=False, no --use_fast_math, chunked cuBLAS encode, 1 launch for t=0..T-1, O(1)=26,201 B byte_diff=0) audited across 10 seeds 51-60 + 51_repeat + blind seed 8 + smoke 209 on RTX 3060 (repeat_gap_cuda_deterministic=0.0, builder_cuda_repeat_gap=0.0, 0 NaN/Inf). All parity gates pass with zero accuracy drop: 10-seed max_mean_logit_diff=8.537e-05 (<=1e-4), worst per-seed acc_diff=+0.000e+00 (11 tie-breaks across 12 pool + 1 smoke logged), chol8 & monoid unit tests <=1.025e-05. At 2A_T4096 (RTX 3060), I1_cuda crosses over CausalTF-RoPE-Fair in BOTH speed and VRAM: I1_cuda=574.16+-10.19 ms (0.91x of CausalTF 629.68+-11.31 ms, 6.82x faster than GDN 3904.48 ms, 270.83x vs eager) at 1977.14 MiB (0.318x / 3.14x less VRAM than CausalTF 6217.46 MiB); I4_cuda=748.56+-16.18 ms (1.19x CTF, 5.24x vs GDN, 283.91x vs eager) at 1897.16 MiB (0.305x / 3.28x less VRAM than CTF). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: o1_state_bytes=26201, max_mean_logit_diff=8.537e-05, worst_seed_acc_diff=0.0, tie_break_rows=11, nan_inf_count_total=0, chol8_inv_max_diff=7.868e-06, i1_j_max_diff=6.676e-06, i4_j_max_diff=1.0252e-05, i1_cuda_s1_s4_ms=56.315, i4_cuda_s1_s4_ms=68.57, i1_cuda_2a_t512_ms=75.071, i4_cuda_2a_t512_ms=96.101, i1_cuda_2a_t2048_ms=289.946, i4_cuda_2a_t2048_ms=377.929, i1_cuda_2a_t4096_ms=574.162, i4_cuda_2a_t4096_ms=748.564, ctf_2a_t4096_ms=629.681, gdn_2a_t4096_ms=3904.479, i1_cuda_t4096_vram_mib=1977.14, i4_cuda_t4096_vram_mib=1897.16, ctf_t4096_vram_mib=6217.46, gdn_t4096_vram_mib=1201.96, i1_ratio_vs_ctf_t4096=0.9121, i1_vram_ratio_vs_ctf_t4096=0.318, i1_speedup_vs_gdn_t4096=6.816, i4_ratio_vs_ctf_t4096=1.189, i4_vram_ratio_vs_ctf_t4096=0.3051, repeat_gap_cuda_deterministic=0.0, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| I1_cuda (RTX 3060 Persistent Kernel, T=4096 Crossover) | VERIFIED | T4096=574.16+-10.19 ms (0.91x CTF 629.68 ms, 6.82x GDN, 270.83x eager), 1977.14 MiB (0.318x CTF 6217.46 MiB) |
+| I4_cuda (RTX 3060 Persistent Kernel, Uncollapsed+Bilinear) | VERIFIED | T4096=748.56+-16.18 ms (1.19x CTF, 5.24x GDN, 283.91x eager), 1897.16 MiB (0.305x CTF); max mean_logit_diff=8.537e-05 |
+| Monoid & Chol8 Unit Parity + Strict Zero Acc Drop | VERIFIED | chol8_inv=7.868e-06, I1_j=6.676e-06, I4_j=1.025e-05; worst seed acc_diff=+0.000e+00; 11 tie-breaks; repeat_gap_det=0.0 |
+
+Code: `python/imm_kernels/persistent_cabinet_cuda.py` 54-3813 `persistent_cabinet_kernel / run_o1_cabinet_cuda` (cursor/v1.18-bilinear-and-silent-rollout); `python/imm_v1_18_core/bench_cuda_1_18_3.py` 180-475 `run_cuda_bench_seed_1_18` (cursor/v1.18-bilinear-and-silent-rollout).
+
+Links: branch `cursor/v1.18-bilinear-and-silent-rollout`. store `docs/v1.18-core-verdict.md`, `docs/v1.18-core-numbers.json`, `docs/v1.18-bilinear-and-silent-rollout-atlas.md`, `VERIFY_V1_18.md`, `public/data/verify_v1_18_1_prepool.json`, `public/data/verify_v1_18_2_postpool.json`.
 ## Repo RESULTS on main
 
 These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.
