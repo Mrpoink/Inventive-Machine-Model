@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-06T03:18:00-05:00",
+  "generated_at": "2026-12-06T09:01:06-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,26 +17,26 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 133,
+    "campaigns": 135,
     "campaigns_by_verdict": {
       "PASS": 18,
       "FAIL": 21,
-      "PARTIAL": 57,
+      "PARTIAL": 59,
       "SURVIVE": 7,
       "FALSIFIED": 7,
       "VOID": 7,
       "PENDING": 0,
       "VERIFIED": 16
     },
-    "campaigns_excluding_pending": 133,
+    "campaigns_excluding_pending": 135,
     "arms_by_verdict": {
-      "PASS": 92,
+      "PASS": 94,
       "FAIL": 136,
-      "PARTIAL": 100,
+      "PARTIAL": 109,
       "SURVIVE": 96,
       "FALSIFIED": 54,
       "VOID": 6,
-      "VERIFIED": 14
+      "VERIFIED": 15
     },
     "repo_results": 69,
     "repo_results_by_verdict": {
@@ -51,8 +51,8 @@
     }
   },
   "source_counts": {
-    "verdict_markdown": 97,
-    "verdict_json": 48,
+    "verdict_markdown": 98,
+    "verdict_json": 49,
     "results_markdown": 71,
     "verdict_markdown_files": [
       "adversarial-walks-leak-verdict.md",
@@ -151,7 +151,8 @@
       "v1.15-diagnostics-verdict.md",
       "v1.16-core-verdict.md",
       "v1.17-core-verdict.md",
-      "v1.18-core-verdict.md"
+      "v1.18-core-verdict.md",
+      "v1.19-ext-verdict.md"
     ]
   },
   "modules": [
@@ -11467,6 +11468,238 @@
           "pr": null,
           "branch": "cursor/v1.18-bilinear-and-silent-rollout",
           "standing_note": "VERIFIED / verify VERIFIED_CLEAN. Strict IEEE FP32 NVRTC CUBIN persistent kernel matches eager reference across I1 & I4 (max mean_logit_diff=8.537e-05, worst acc_diff=+0.000e+00, 0 NaN/Inf, O(1)=26,201 B) and crosses over CausalTF at T=4096 on RTX 3060 (I1_cuda 574.16 ms / 1977.14 MiB vs CausalTF 629.68 ms / 6217.46 MiB = 0.91x time, 0.318x VRAM). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-19-1-external-statebench",
+          "title": "Stage 1.19:1-External-StateBench \u2014 Upstream StateBench (1x -> 4x -> 16x) zero-shot length extrapolation",
+          "version_id": "1.19:1",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "External allenai/state-bench (8 configs: 4 integer-code-modular structured + 4 spreadsheet-cells-modular prose; 1840 train / 400 val / 400 test_1x / 400 test_4x / 400 test_16x; max BPE len 512->3952->14448; 0 overlaps) evaluated across N=6 seeds 51..56 + 51_repeat + blind seed 8 + smoke 209 (449/449 dataset SHA-256, 129/129 baseline SHA-256, prepool 10/10 PASS, repeat_gap_train=0.0, repeat_gap_eval_deterministic=0.0, max_recompute_err=0.0 across 3413 leaves, O(1)=25,896 B byte_diff=0, ~250k active non-emb with identical E_tok=131,072). At test_1x, CausalTF-RoPE-Fair (0.2287+-0.0331) leads neural arms and beats IMM-ZeroScaffold (0.1888+-0.0237, p=0.03125), while 0p-LastMention hits 0.2725 and 0p-Majority 0.2475. At test_4x: GatedDeltaNet-Fair 0.1967, IMM-Control 0.1954, IMM-ZeroScaffold 0.1933 (p=0.84375 vs IMM-Control), CausalTF 0.1792, 0p-Majority 0.2150, 0p-LastMention 0.1800. At test_16x: 0p-LastMention (0.2125) & 0p-Majority (0.2050) lead all neural ~250k arms (IMM-Control 0.1842 at 17.90 ms/q / 3298.0 MiB, IMM-ZeroScaffold 0.1771 at 19.97 ms/q / 3776.6 MiB, GatedDeltaNet-Fair 0.1754 at 57.73 ms/q, CausalTF-RoPE-Fair 0.1687 at 9.30 ms/q bs=1). Blind seed=8 16x: IMM-ZeroScaffold 0.2050, IMM-Control 0.1950, CausalTF 0.2000, GDN 0.1775. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "sb_1x_0p_majority": 0.2475,
+            "sb_1x_0p_lastmention": 0.2725,
+            "sb_1x_causaltf": 0.22875,
+            "sb_1x_gdn": 0.19875,
+            "sb_1x_imm_ctrl": 0.212917,
+            "sb_1x_imm_zs": 0.18875,
+            "sb_4x_0p_majority": 0.215,
+            "sb_4x_0p_lastmention": 0.18,
+            "sb_4x_causaltf": 0.179167,
+            "sb_4x_gdn": 0.196667,
+            "sb_4x_imm_ctrl": 0.195417,
+            "sb_4x_imm_zs": 0.193333,
+            "sb_16x_0p_majority": 0.205,
+            "sb_16x_0p_lastmention": 0.2125,
+            "sb_16x_causaltf": 0.16875,
+            "sb_16x_gdn": 0.175417,
+            "sb_16x_imm_ctrl": 0.184167,
+            "sb_16x_imm_zs": 0.177083,
+            "sb_16x_imm_zs_structured": 0.190833,
+            "sb_16x_imm_zs_prose": 0.163333,
+            "sb_16x_imm_ctrl_ms_q": 17.8981,
+            "sb_16x_imm_zs_ms_q": 19.9698,
+            "sb_16x_gdn_ms_q": 57.7318,
+            "sb_16x_ctf_ms_q": 9.2951,
+            "sb_16x_imm_zs_vram_mib": 3776.62,
+            "o1_state_bytes": 25896,
+            "wilcoxon_p_1x_zs_vs_ctf": 0.03125,
+            "wilcoxon_p_16x_zs_vs_ctrl": 0.9375,
+            "wilcoxon_p_16x_zs_vs_lastmention": 0.03125,
+            "repeat_gap_train": 0.0,
+            "repeat_gap_eval_deterministic": 0.0,
+            "max_recompute_err": 0.0,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "0p-Majority",
+              "verdict": "PARTIAL",
+              "note": "1x=0.2475, 4x=0.2150, 16x=0.2050"
+            },
+            {
+              "name": "0p-LastMention",
+              "verdict": "PASS",
+              "note": "1x=0.2725, 4x=0.1800, 16x=0.2125 (beats neural at 16x, p=0.03125)"
+            },
+            {
+              "name": "CausalTF-RoPE-Fair",
+              "verdict": "PARTIAL",
+              "note": "1x=0.2287 (beats IMM-ZS p=0.03125), 4x=0.1792, 16x=0.1687 (9.30 ms/q bs=1)"
+            },
+            {
+              "name": "GatedDeltaNet-Fair",
+              "verdict": "PARTIAL",
+              "note": "1x=0.1988, 4x=0.1967, 16x=0.1754 (57.73 ms/q)"
+            },
+            {
+              "name": "IMM-Control",
+              "verdict": "PARTIAL",
+              "note": "1x=0.2129, 4x=0.1954, 16x=0.1842 (17.90 ms/q, O(1)=25896 B)"
+            },
+            {
+              "name": "IMM-ZeroScaffold",
+              "verdict": "PARTIAL",
+              "note": "1x=0.1888, 4x=0.1933, 16x=0.1771 (struct 0.1908 / prose 0.1633, 19.97 ms/q, O(1)=25896 B)"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.19-ext-verdict.md",
+            "docs/v1.19-ext-numbers.json",
+            "docs/v1.19-external-statebench-and-babilong-atlas.md",
+            "VERIFY_V1_19.md",
+            "public/data/verify_v1_19_1_prepool.json",
+            "public/data/verify_v1_19_2_postpool.json",
+            "public/data/v1_19_ext/dataset_manifest_sha256.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_19_ext/datasets_1_19.py",
+              "lines": "102-645",
+              "symbol": "verify_dataset_integrity / load_v1_19_datasets",
+              "ref": "cursor/v1.19-external-statebench-babilong",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_19_ext/models_1_19.py",
+              "lines": "364-1530",
+              "symbol": "IMMCabinetExt / IMMControlExt / IMMZeroScaffoldExt",
+              "ref": "cursor/v1.19-external-statebench-babilong",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_19_ext/eval_ext_cuda_1_19.py",
+              "lines": "555-645",
+              "symbol": "eval_imm_statebench_cuda / _summarize_sb_metrics_ext",
+              "ref": "cursor/v1.19-external-statebench-babilong",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.19-external-statebench-babilong",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. On upstream StateBench (1x->4x->16x, N=6), 0p-LastMention (0.2725/0.1800/0.2125) and 0p-Majority (0.2475/0.2150/0.2050) outperform all ~250k neural models at 16x (IMM-Control 0.1842, IMM-ZeroScaffold 0.1771, GDN 0.1754, CausalTF 0.1687; 1x CausalTF 0.2287 beats IMM-ZS 0.1888 p=0.03125). IMM maintains O(1)=25,896 B state at 17.90-19.97 ms/q (vs GDN 57.73 ms/q). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-19-2-external-babilong-cuda",
+          "title": "Stage 1.19:2-External-BABILong-CUDA \u2014 Upstream BABILong (0k -> 32k, qa1/qa2/qa3) & persistent FP32 CUDA parity",
+          "version_id": "1.19:2",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "External RMT-team/babilong (qa1/qa2/qa3; 4500 train / 600 val / 300 per split 0k..32k; max BPE len 512->84696; 0 overlaps) and persistent IEEE FP32 CUDA kernel parity on RTX 3060 across N=6 seeds 51..56 + 51_repeat + blind seed 8 + smoke 209. At 0k: GatedDeltaNet-Fair 0.3506, CausalTF-RoPE-Fair 0.3450, IMM-ZeroScaffold 0.3167, IMM-Control 0.3017, 0p-LastMention 0.3467. At 4k: IMM-ZeroScaffold wins all neural rivals at 0.2039+-0.0129 (qa1=0.1950, qa2=0.1967, qa3=0.2200), beating IMM-Control (0.1544, p=0.03125, +6/-0), GDN (0.1700, p=0.06250, +5/-1), and CausalTF (0.1856, p=0.31250), while trailing 0p-LastMention (0.3067, p=0.03125). By 16k/32k, all ~250k neural models decay to near-chance floor (32k: IMM-Control 0.1717, CausalTF 0.1706, IMM-ZeroScaffold 0.1678, GDN 0.1500 vs 0p-LastMention 0.2533). On 32k RTX 3060 throughput, IMM-Control runs at 51.07 ms/q (3175.9 MiB, bs=128) and IMM-ZeroScaffold at 63.08 ms/q (3667.9 MiB, bs=128) \u2014 8.89x-10.98x faster than GDN (560.76 ms/q, 2605.7 MiB, bs=16). Strict IEEE FP32 CUDA parity across 8 eval + smoke: max_mean_logit_diff=2.072e-05, max_logit_diff=2.575e-04, min_acc_diff=+0.000000e+00, future_peek_max=0.0, o1_state_bytes=25896 (diff=0), min_eig_lam_eff_zs=0.299826, nan_inf=0. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "bb_0k_0p_lastmention": 0.346667,
+            "bb_0k_causaltf": 0.345,
+            "bb_0k_gdn": 0.350556,
+            "bb_0k_imm_ctrl": 0.301667,
+            "bb_0k_imm_zs": 0.316667,
+            "bb_1k_imm_zs": 0.205556,
+            "bb_4k_0p_lastmention": 0.306667,
+            "bb_4k_causaltf": 0.185556,
+            "bb_4k_gdn": 0.17,
+            "bb_4k_imm_ctrl": 0.154444,
+            "bb_4k_imm_zs": 0.203889,
+            "bb_16k_imm_zs": 0.179444,
+            "bb_32k_0p_lastmention": 0.253333,
+            "bb_32k_causaltf": 0.170556,
+            "bb_32k_gdn": 0.15,
+            "bb_32k_imm_ctrl": 0.171667,
+            "bb_32k_imm_zs": 0.167778,
+            "bb_32k_imm_ctrl_ms_q": 51.0742,
+            "bb_32k_imm_zs_ms_q": 63.0839,
+            "bb_32k_ctf_ms_q": 59.364,
+            "bb_32k_gdn_ms_q": 560.7632,
+            "bb_32k_imm_ctrl_vram_mib": 3175.87,
+            "bb_32k_imm_zs_vram_mib": 3667.89,
+            "bb_32k_gdn_vram_mib": 2605.66,
+            "bb_32k_ctf_vram_mib": 183.79,
+            "wilcoxon_p_4k_zs_vs_ctrl": 0.03125,
+            "wilcoxon_p_4k_zs_vs_gdn": 0.0625,
+            "wilcoxon_p_32k_zs_vs_ctrl": 0.90625,
+            "max_mean_logit_diff": 2.072392962872982e-05,
+            "max_logit_diff": 0.0002575218677520752,
+            "min_acc_diff": 0.0,
+            "min_eig_lam_eff_zs": 0.29982614517211914,
+            "o1_state_bytes": 25896,
+            "nan_inf_count_total": 0,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "IMM-ZeroScaffold (BABILong 0k..32k)",
+              "verdict": "PARTIAL",
+              "note": "0k=0.3167, 1k=0.2056, 4k=0.2039 (neural best, p=0.03125 vs Ctrl), 16k=0.1794, 32k=0.1678 (63.08 ms/q, 8.89x GDN)"
+            },
+            {
+              "name": "IMM-Control (BABILong 0k..32k)",
+              "verdict": "PARTIAL",
+              "note": "0k=0.3017, 4k=0.1544, 32k=0.1717 (51.07 ms/q, 10.98x GDN)"
+            },
+            {
+              "name": "CausalTF-RoPE-Fair (BABILong 0k..32k)",
+              "verdict": "PARTIAL",
+              "note": "0k=0.3450, 4k=0.1856, 32k=0.1706 (59.36 ms/q bs=1)"
+            },
+            {
+              "name": "GatedDeltaNet-Fair (BABILong 0k..32k)",
+              "verdict": "PARTIAL",
+              "note": "0k=0.3506, 4k=0.1700, 32k=0.1500 (560.76 ms/q bs=16)"
+            },
+            {
+              "name": "0p-LastMention (BABILong 0k..32k)",
+              "verdict": "PASS",
+              "note": "0k=0.3467, 4k=0.3067, 32k=0.2533 (beats neural 1k..32k, p=0.03125)"
+            },
+            {
+              "name": "Persistent IEEE FP32 CUDA Parity (RTX 3060)",
+              "verdict": "VERIFIED",
+              "note": "max_mean_logit_diff=2.072e-05, min_acc_diff=+0.000000e+00, future_peek=0.0, O(1)=25896 B (diff=0), min_eig_zs=0.299826"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.19-ext-verdict.md",
+            "docs/v1.19-ext-numbers.json",
+            "docs/v1.19-external-statebench-and-babilong-atlas.md",
+            "VERIFY_V1_19.md",
+            "public/data/verify_v1_19_1_prepool.json",
+            "public/data/verify_v1_19_2_postpool.json",
+            "public/data/v1_19_ext/dataset_manifest_sha256.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_kernels/persistent_cabinet_cuda.py",
+              "lines": "54-3813",
+              "symbol": "persistent_cabinet_kernel / run_o1_cabinet_cuda",
+              "ref": "cursor/v1.19-external-statebench-babilong",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_19_ext/eval_ext_cuda_1_19.py",
+              "lines": "473-1156",
+              "symbol": "run_ext_cabinet_cuda / run_seed_1_19_eval_cuda",
+              "ref": "cursor/v1.19-external-statebench-babilong",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_19_ext/pool_jobs.py",
+              "lines": "189-523",
+              "symbol": "run_pool / aggregate_and_judge",
+              "ref": "cursor/v1.19-external-statebench-babilong",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.19-external-statebench-babilong",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. On upstream BABILong (0k->32k, N=6), IMM-ZeroScaffold wins neural 4k at 0.2039 (p=0.03125 vs IMM-Control 0.1544, p=0.0625 vs GDN 0.1700), while all ~250k neural models decay to ~0.15-0.17 by 32k (trailing 0p-LastMention 0.2533). Persistent FP32 CUDA parity passes strictly (max_mean_logit_diff=2.072e-05, min_acc_diff=0.0, O(1)=25,896 B) with 8.89x-10.98x 32k speedup over GDN (51.07 / 63.08 vs 560.76 ms/q). public_beat_claim=false. is_general_model=false."
         }
       ]
     }
@@ -12298,7 +12531,7 @@
     "docs/modular-imm-directory.md"
   ],
   "versioning_scheme": {
-    "ledger_version": "1.18.2",
+    "ledger_version": "1.19.2",
     "scheme": {
       "1.00": "Baseline IMM spine, query-k, invent-bind, CES/Hopfield/Delta, RLS-fused, public benchmarks, modular-imm, and pre-Stage-1 geometry-bank probes",
       "1.01": "Stage 1 / 1e orthogonal subspace encoder-bridge campaigns",
@@ -12345,7 +12578,12 @@
       "1.18.0": "Stage 1.18 pre-flight, worktree setup, locked v1.11/v1.12/v1.14/v1.17 checkpoint & 104-file SHA-256 verification, & ledger prep",
       "1.18:1": "Stage 1.18:1 5-arm I0..I4 knockout (uncollapsed 4-octant RMS transport, rank-2 bilinear action-state coupling) & KEEP_H0_CONTROL promotion gate",
       "1.18:2": "Stage 1.18:2 S4 silent norm trajectory (dt=0..11), L_silent=1..24 rollout, Congruent SPD CI, & T=32..2048 / H=4..32 long-horizon audits",
-      "1.18:3": "Stage 1.18:3 persistent warp-group-per-stream strict IEEE FP32 CUDA C++ kernel (I1 & I4) 10-seed RTX 3060 parity & T=4096 latency/VRAM crossover"
+      "1.18:3": "Stage 1.18:3 persistent warp-group-per-stream strict IEEE FP32 CUDA C++ kernel (I1 & I4) 10-seed RTX 3060 parity & T=4096 latency/VRAM crossover",
+      "1.19.0": "Stage 1.19 pre-flight, worktree setup, upstream SHA-256 dataset staging (449/449 files) & 129-file baseline SHA-256 verification",
+      "1.19:1": "Stage 1.19:1 external StateBench (1x -> 4x -> 16x) zero-shot length extrapolation across 6 arms (N=6 seeds 51..56 + blind 8 + smoke 209)",
+      "1.19:2": "Stage 1.19:2 external BABILong (0k -> 32k, qa1/qa2/qa3) zero-shot extrapolation, RTX 3060 ms/query & VRAM, and persistent IEEE FP32 CUDA parity",
+      "1.19.1": "Stage 1.19:1 pre-pool 10-law gatekeeper verification (PASS 10/10, 0 violations)",
+      "1.19.2": "Stage 1.19:2 post-pool independent verifier (VERIFIED_CLEAN, failures=0, 3413 leaves recomputed)"
     }
   },
   "v1_11_0_preflight": {
@@ -12613,6 +12851,42 @@
       "report": "VERIFY_V1_18.md",
       "json": "public/data/verify_v1_18_2_postpool.json",
       "sha256": "4a3e1f9471163d069f3c5279dd253bf6b78830066291eab839d96784548dd29d"
+    },
+    "1.19.0": {
+      "status": "VERIFIED_CLEAN",
+      "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.19.0-ledger-sync",
+      "ledger_branch": "cursor/v1.19.0-ledger-sync",
+      "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.19-external-statebench-babilong",
+      "exp_branch": "cursor/v1.19-external-statebench-babilong",
+      "baseline_sha256_manifest_files": 129,
+      "dataset_raw_files": 449,
+      "dataset_manifest_sha256": "9ffa0e0d05a2cd6f449313365b33cffac13fbce5c7bc461a0d3ca1fbf6908b09",
+      "tokenizer_sha256": "89b4e26d95f48a3ada7fffac2b08b32da76188b6766f23cb7d72dcd01714e82a",
+      "gates_sha256": "71a5ff267f2f6af2a5adfa5180e274c80f04ea85d2f5bc00415633a5f7c953b6",
+      "campaigns": 133,
+      "pending": 0
+    },
+    "1.19.1": {
+      "status": "PASS",
+      "violations": 0,
+      "laws_passed": "10/10",
+      "report": "VERIFY_V1_19.md",
+      "json": "public/data/verify_v1_19_1_prepool.json",
+      "sha256": "044e3bec24139be007295272ff5daa98a5fb3a279a86a9f74ea86c83447b03d2"
+    },
+    "1.19.2": {
+      "status": "VERIFIED_CLEAN",
+      "failures": 0,
+      "max_recompute_err": 0.0,
+      "max_sd_err_vs_ddof1": 0.0,
+      "repeat_gap_train": 0.0,
+      "repeat_gap_eval_deterministic": 0.0,
+      "builder_repeat_diff_train": 0.0,
+      "builder_repeat_diff_eval": 0.0,
+      "v118_status": "KEEP_H0_CONTROL (I*=I1)",
+      "report": "VERIFY_V1_19.md",
+      "json": "public/data/verify_v1_19_2_postpool.json",
+      "sha256": "db87e0dfdb9dc8262ba7cd8818e0a6de0e3d339ddba3993f257c17b9c60b1ba2"
     }
   },
   "v1_13_0_preflight": {
