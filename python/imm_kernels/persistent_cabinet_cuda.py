@@ -110,6 +110,22 @@ union __align__(16) StepWork {
     KVScratch kv;
 };
 
+struct XAttnSharedData {
+    float k[8][16];       // 512 B
+    float v[8][32];       // 1024 B
+    int valid[8];         // 32 B
+    int occ[8];           // 32 B
+    float attn[4][8];     // 128 B
+};
+
+union __align__(16) MatOrXAttn {
+    struct {
+        float mat[4][8][8];   // 1024 B
+        float mat2[4][8][8];  // 1024 B
+    } m;
+    XAttnSharedData xa;       // 1728 B <= 2048 B
+};
+
 struct SharedState {
     // Cabinet state (~11.0 KB)
     float mu_slots[8][4][8];        // 1024 B
@@ -130,28 +146,28 @@ struct SharedState {
     float kv_filled[2][16];         // 128 B
     float kv_ptr[2][16];            // 128 B
 
-    // Filter carries (~1.7 KB)
-    float v_in_prev[32];            // 128 B
-    float v_pred_prev[32];          // 128 B
-    float jac_prev[8][32];          // 1024 B
-    float hinv_prev[8][8];          // 256 B
+    // Filter carries (~6.2 KB; index 0 used when !use_uncollapsed_octants)
+    float v_in_oct_prev[4][32];     // 512 B
+    float v_oct_prev[4][32];        // 512 B
+    float jac_oct_prev[4][8][32];   // 4096 B
+    float hinv_oct_prev[4][8][8];   // 1024 B
     float alpha_prev[8];            // 32 B
 
     // Step buffers & warp scratch (~2.6 KB)
     float v_obs[32];                // 128 B
     float mu_cur[8];                // 32 B
     float w_norm[8];                // 32 B
-    float warp_mat[4][8][8];        // 1024 B (warp_mat[1]=lam_eff, warp_mat[2]=lam_cur in Phase 3)
-    float warp_mat2[4][8][8];       // 1024 B
+    MatOrXAttn mx;                  // 2048 B
     float warp_vec[4][8];           // 128 B
     float warp_vec2[4][8];          // 128 B
     float g_hat_save[8];            // 32 B
+    float oct_w_save[4];            // 16 B
     float l_raw[8];                 // 32 B
     float l_var[8];                 // 32 B
 
     StepWork work;                  // 4608 B
 
-    // Scalars (~64 B)
+    // Scalars (~80 B)
     int active_drawer;
     int last_explicit_drawer;
     int in_it_prev;
@@ -164,13 +180,14 @@ struct SharedState {
     int prim;
     int n_cl;
     int best_h;
+    int best_h_prev;
     int any_valid_xattn;
     int any_unsolved_xattn;
     float step_w;
     float leak_f;
 };
 
-static_assert(sizeof(SharedState) <= 28672, "SharedState must remain under 28 KB");
+static_assert(sizeof(SharedState) <= 34048, "SharedState must fit 3 blocks/SM on sm_86");
 
 // ------------------------------------------------------------------------------------------------
 // Warp primitives (strict IEEE FP32, deterministic butterfly reduction)
@@ -183,6 +200,14 @@ __device__ __forceinline__ float warp_sum32(float val) {
     val += __shfl_xor_sync(0xffffffffu, val, 2);
     val += __shfl_xor_sync(0xffffffffu, val, 1);
     return val;
+}
+
+__device__ __forceinline__ double shfl_xor_f64(unsigned mask, double val, int offset) {
+    int lo = __double2loint(val);
+    int hi = __double2hiint(val);
+    lo = __shfl_xor_sync(mask, lo, offset);
+    hi = __shfl_xor_sync(mask, hi, offset);
+    return __hiloint2double(hi, lo);
 }
 
 // Warp-cooperative 8x8 Cholesky: decomposes A[8][8] (symmetric positive definite) into lower-triangular L[8][8].
@@ -712,6 +737,317 @@ __device__ __forceinline__ void warp_monoid_stages(
     }
 }
 
+__device__ __forceinline__ void monoid_eval_gate_bilinear(
+    int k,
+    const float* __restrict__ m_vec,
+    const float* __restrict__ phi_p,
+    const float* __restrict__ psi_p,
+    const float* __restrict__ erase_logit_p,
+    const float* __restrict__ p_anc,
+    const float* __restrict__ c_cb,
+    const float* __restrict__ p_cb,
+    int use_cluster,
+    int final_sphere,
+    int lane,
+    float& thk,
+    float& p_eff,
+    float& dp,
+    float& gate_base,
+    float& dgate,
+    float& egk,
+    float& rho_s,
+    float& ck
+) {
+    float mk = m_vec[k];
+    float el = __ldg(&erase_logit_p[k]);
+    float phi_dot = 0.0f;
+    float psi_dot = 0.0f;
+    #pragma unroll
+    for (int l = 0; l < K_STAGES; ++l) {
+        float ml = m_vec[l];
+        phi_dot = fmaf(__ldg(&phi_p[k * K_STAGES + l]), ml, phi_dot);
+        psi_dot = fmaf(__ldg(&psi_p[k * K_STAGES + l]), ml, psi_dot);
+    }
+    thk = phi_dot;
+    egk = 1.0f / (1.0f + expf(-(el + psi_dot)));
+
+    float pak = __ldg(&p_anc[k * D_STATE + lane]);
+    float th = tanhf(mk);
+    float dth = 1.0f - th * th;
+
+    if (use_cluster) {
+        float ccb = __ldg(&c_cb[k]);
+        float pcb = __ldg(&p_cb[k * D_STATE + lane]);
+        p_eff = pak + 0.5f * th * pcb;
+        dp = 0.5f * dth * pcb;
+        float dot_p_pcb = warp_sum32(p_eff * pcb);
+        float dot_pcb_dp = warp_sum32(pcb * dp);
+        float sig = 1.0f / (1.0f + expf(-(ccb + dot_p_pcb * 0.125f)));
+        float dsig = sig * (1.0f - sig) * (dot_pcb_dp * 0.125f);
+        gate_base = 0.25f * sig + 0.75f * (th * th);
+        dgate = 0.25f * dsig + 1.5f * th * dth;
+    } else {
+        p_eff = pak;
+        dp = 0.0f;
+        gate_base = th * th;
+        dgate = 2.0f * th * dth;
+    }
+
+    float rho = egk * gate_base;
+    if (final_sphere) {
+        rho_s = 0.7f * rho;
+        ck = sqrtf(1.0f - rho_s * rho_s + 1e-6f);
+    } else {
+        rho_s = rho;
+        ck = 1.0f - rho;
+    }
+}
+
+template<int K, int UC, int FS>
+__device__ __forceinline__ void monoid_torus_stage_bilinear(
+    float x_sh[9][32],
+    const float* __restrict__ m_vec,
+    const float* __restrict__ phi_p,
+    const float* __restrict__ psi_p,
+    const float* __restrict__ erase_logit_p,
+    const float* __restrict__ p_anc,
+    const float* __restrict__ c_cb,
+    const float* __restrict__ p_cb,
+    const float* __restrict__ torus_w,
+    int lane
+) {
+    const int hd = lane >> 1;
+    const int is_odd = lane & 1;
+    float thk, p_eff, dp, gate_base, dgate, egk, rho_s, ck;
+    monoid_eval_gate_bilinear(
+        K, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb,
+        UC, FS, lane,
+        thk, p_eff, dp, gate_base, dgate, egk, rho_s, ck
+    );
+
+    float tw = __ldg(&torus_w[K * 16 + hd]);
+    float ang = thk * tw;
+    float ca = cosf(ang);
+    float sa = sinf(ang);
+
+    float v = x_sh[0][lane];
+    float vp = __shfl_xor_sync(0xffffffffu, v, 1);
+    float rk_v = is_odd ? (sa * vp + ca * v) : (ca * v - sa * vp);
+    float rkp = __shfl_xor_sync(0xffffffffu, rk_v, 1);
+    float uk = is_odd ? (tw * rkp) : (-tw * rkp);
+    float degk = egk * (1.0f - egk);
+
+    float j_out[8];
+    #pragma unroll
+    for (int l = 0; l < 8; ++l) {
+        float jc = x_sh[1 + l][lane];
+        float jp = __shfl_xor_sync(0xffffffffu, jc, 1);
+        float rjc = is_odd ? (sa * jp + ca * jc) : (ca * jc - sa * jp);
+        float phi_kl = __ldg(&phi_p[K * 8 + l]);
+        float psi_kl = __ldg(&psi_p[K * 8 + l]);
+        float drho_l = degk * psi_kl * gate_base + ((l == K) ? (egk * dgate) : 0.0f);
+        if (!FS) {
+            j_out[l] = ck * rjc + ck * uk * phi_kl + (p_eff - rk_v) * drho_l + ((l == K) ? (rho_s * dp) : 0.0f);
+        } else {
+            float drho_sl = 0.7f * drho_l;
+            float dck_l = -(rho_s * drho_sl) / ck;
+            j_out[l] = ck * rjc + ck * uk * phi_kl + dck_l * rk_v + drho_sl * p_eff + ((l == K) ? (rho_s * dp) : 0.0f);
+        }
+    }
+    x_sh[0][lane] = ck * rk_v + rho_s * p_eff;
+    #pragma unroll
+    for (int l = 0; l < 8; ++l) x_sh[1 + l][lane] = j_out[l];
+    __syncwarp(0xffffffffu);
+}
+
+template<int K, int UC, int FS>
+__device__ __forceinline__ void schur_step_in_coords_bilinear(
+    const float y[9],
+    float x_sh[9][32],
+    const float* __restrict__ m_vec,
+    const float* __restrict__ phi_p,
+    const float* __restrict__ psi_p,
+    const float* __restrict__ erase_logit_p,
+    const float* __restrict__ p_anc,
+    const float* __restrict__ c_cb,
+    const float* __restrict__ p_cb,
+    const float* __restrict__ root_w,
+    int lane
+) {
+    const int hd = lane >> 1;
+    const int is_odd = lane & 1;
+    float thk, p_eff, dp, gate_base, dgate, egk, rho_s, ck;
+    monoid_eval_gate_bilinear(
+        K, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb,
+        UC, FS, lane,
+        thk, p_eff, dp, gate_base, dgate, egk, rho_s, ck
+    );
+
+    const int jr = K - 4;
+    float rw = __ldg(&root_w[jr * 16 + hd]);
+    float ang = thk * rw;
+    float ca = cosf(ang);
+    float sa = sinf(ang);
+
+    float yv = y[0];
+    float yvp = __shfl_xor_sync(0xffffffffu, yv, 1);
+    float ryv = is_odd ? (-sa * yvp + ca * yv) : (ca * yv + sa * yvp);
+    float ryvp = __shfl_xor_sync(0xffffffffu, ryv, 1);
+    float uk = is_odd ? (-rw * ryvp) : (rw * ryvp);
+    float degk = egk * (1.0f - egk);
+
+    x_sh[0][lane] = ck * ryv + rho_s * p_eff;
+    #pragma unroll
+    for (int l = 0; l < 8; ++l) {
+        float yjc = y[1 + l];
+        float yjcp = __shfl_xor_sync(0xffffffffu, yjc, 1);
+        float ryjc = is_odd ? (-sa * yjcp + ca * yjc) : (ca * yjc + sa * yjcp);
+        float phi_kl = __ldg(&phi_p[K * 8 + l]);
+        float psi_kl = __ldg(&psi_p[K * 8 + l]);
+        float drho_l = degk * psi_kl * gate_base + ((l == K) ? (egk * dgate) : 0.0f);
+        if (!FS) {
+            x_sh[1 + l][lane] = ck * ryjc + ck * uk * phi_kl + (p_eff - ryv) * drho_l + ((l == K) ? (rho_s * dp) : 0.0f);
+        } else {
+            float drho_sl = 0.7f * drho_l;
+            float dck_l = -(rho_s * drho_sl) / ck;
+            x_sh[1 + l][lane] = ck * ryjc + ck * uk * phi_kl + dck_l * ryv + drho_sl * p_eff + ((l == K) ? (rho_s * dp) : 0.0f);
+        }
+    }
+    __syncwarp(0xffffffffu);
+}
+
+template<int UC, int FS>
+__device__ __noinline__ void warp_monoid_torus_bilinear_t(
+    float x_sh[9][32],
+    const float* __restrict__ m_vec,
+    const float* __restrict__ phi_p,
+    const float* __restrict__ psi_p,
+    const float* __restrict__ erase_logit_p,
+    const float* __restrict__ p_anc,
+    const float* __restrict__ c_cb,
+    const float* __restrict__ p_cb,
+    const float* __restrict__ torus_w,
+    int lane
+) {
+    monoid_torus_stage_bilinear<0, UC, FS>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+    monoid_torus_stage_bilinear<1, UC, FS>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+    monoid_torus_stage_bilinear<2, UC, FS>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+    monoid_torus_stage_bilinear<3, UC, FS>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+}
+
+template<int UC, int FS>
+__device__ __noinline__ void warp_monoid_schur_bilinear_t(
+    float x_sh[9][32],
+    const float* __restrict__ m_vec,
+    const float* __restrict__ phi_p,
+    const float* __restrict__ psi_p,
+    const float* __restrict__ erase_logit_p,
+    const float* __restrict__ p_anc,
+    const float* __restrict__ c_cb,
+    const float* __restrict__ p_cb,
+    const float* __restrict__ root_chain,
+    const float* __restrict__ root_w,
+    int lane
+) {
+    float y[9];
+    schur_matvec_cols<9>(x_sh, root_chain + 0 * 1024, y, lane);
+    schur_step_in_coords_bilinear<4, UC, FS>(y, x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_w, lane);
+
+    schur_matvec_cols<9>(x_sh, root_chain + 1 * 1024, y, lane);
+    schur_step_in_coords_bilinear<5, UC, FS>(y, x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_w, lane);
+
+    schur_matvec_cols<9>(x_sh, root_chain + 2 * 1024, y, lane);
+    schur_step_in_coords_bilinear<6, UC, FS>(y, x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_w, lane);
+
+    schur_matvec_cols<9>(x_sh, root_chain + 3 * 1024, y, lane);
+    schur_step_in_coords_bilinear<7, UC, FS>(y, x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_w, lane);
+
+    float x_out[9];
+    schur_matvec_cols<9>(x_sh, root_chain + 4 * 1024, x_out, lane);
+    #pragma unroll
+    for (int c = 0; c < 9; ++c) x_sh[c][lane] = x_out[c];
+    __syncwarp(0xffffffffu);
+
+    if (FS) {
+        float v = x_sh[0][lane];
+        float r = fmaxf(sqrtf(warp_sum32(v * v)), 1e-6f);
+        float u = v / r;
+        float sq = sqrtf((float)D_STATE);
+        float scale = sq / r;
+        x_sh[0][lane] = sq * u;
+        #pragma unroll
+        for (int c = 1; c <= K_STAGES; ++c) {
+            float jc = x_sh[c][lane];
+            float uj = warp_sum32(u * jc);
+            x_sh[c][lane] = scale * (jc - u * uj);
+        }
+        __syncwarp(0xffffffffu);
+    }
+}
+
+__device__ __forceinline__ void warp_monoid_stages_v118(
+    float x_sh[9][32],
+    const float* __restrict__ m_vec,
+    const float* __restrict__ alpha,
+    const float* __restrict__ erase_g,
+    const float* __restrict__ p_anc,
+    const float* __restrict__ c_cb,
+    const float* __restrict__ p_cb,
+    const float* __restrict__ phi_p,
+    const float* __restrict__ psi_p,
+    const float* __restrict__ erase_logit_p,
+    const float* __restrict__ torus_w,
+    const float* __restrict__ root_z,
+    const float* __restrict__ root_zt,
+    const float* __restrict__ root_w,
+    int k0,
+    int k1,
+    int use_cluster,
+    int final_sphere,
+    int use_bilinear,
+    int use_rms_transport,
+    float r_in,
+    int lane
+) {
+    if (!use_bilinear) {
+        warp_monoid_stages(
+            x_sh, m_vec, alpha, erase_g, p_anc, c_cb, p_cb,
+            torus_w, root_z, root_zt, root_w,
+            k0, k1, use_cluster, final_sphere, lane
+        );
+    } else if (use_cluster) {
+        if (final_sphere) {
+            if (k0 == 0) warp_monoid_torus_bilinear_t<1, 1>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+            if (k1 == K_STAGES) warp_monoid_schur_bilinear_t<1, 1>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_z, root_w, lane);
+        } else {
+            if (k0 == 0) warp_monoid_torus_bilinear_t<1, 0>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+            if (k1 == K_STAGES) warp_monoid_schur_bilinear_t<1, 0>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_z, root_w, lane);
+        }
+    } else {
+        if (final_sphere) {
+            if (k0 == 0) warp_monoid_torus_bilinear_t<0, 1>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+            if (k1 == K_STAGES) warp_monoid_schur_bilinear_t<0, 1>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_z, root_w, lane);
+        } else {
+            if (k0 == 0) warp_monoid_torus_bilinear_t<0, 0>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, torus_w, lane);
+            if (k1 == K_STAGES) warp_monoid_schur_bilinear_t<0, 0>(x_sh, m_vec, phi_p, psi_p, erase_logit_p, p_anc, c_cb, p_cb, root_z, root_w, lane);
+        }
+    }
+    if (k1 == K_STAGES && use_rms_transport) {
+        float v_raw = x_sh[0][lane];
+        float z_norm = sqrtf(warp_sum32(v_raw * v_raw) + 1e-6f);
+        float scale = r_in / z_norm;
+        float z_hat = v_raw / z_norm;
+        x_sh[0][lane] = scale * v_raw;
+        #pragma unroll
+        for (int c = 1; c <= K_STAGES; ++c) {
+            float jc = x_sh[c][lane];
+            float proj_c = warp_sum32(z_hat * jc);
+            x_sh[c][lane] = scale * (jc - z_hat * proj_c);
+        }
+        __syncwarp(0xffffffffu);
+    }
+}
+
 // Helper: v0 = a0 @ v_in where a0_T is stored as [32_col, 32_row]
 __device__ __forceinline__ float warp_matvec32_T(const float* __restrict__ a0_T, float v_in, int lane) {
     float acc = 0.0f;
@@ -729,6 +1065,22 @@ __device__ __forceinline__ float warp_matvec32_T_sh(const float* __restrict__ a0
         acc = fmaf(__ldg(&a0_T[s * 32 + lane]), s_vec[s], acc);
     }
     return acc;
+}
+
+__device__ __forceinline__ float warp_apply_base_op_sh(
+    const float* __restrict__ a0_T,
+    const float* __restrict__ s_vec,
+    int use_rms_transport,
+    int lane
+) {
+    float v0 = warp_matvec32_T_sh(a0_T, s_vec, lane);
+    if (use_rms_transport) {
+        float vin = s_vec[lane];
+        float r_in = sqrtf(warp_sum32(vin * vin) + 1e-6f);
+        float r_v0 = sqrtf(warp_sum32(v0 * v0) + 1e-6f);
+        v0 *= (r_in / r_v0);
+    }
+    return v0;
 }
 
 // Helper: drawer reset (called by thread 0 or cooperatively across block; here fast warp0/block helper)
@@ -825,7 +1177,7 @@ __device__ __forceinline__ int assign_drawer_serial(
 // ------------------------------------------------------------------------------------------------
 
 extern "C" __global__ void persistent_cabinet_kernel(
-    // Dimensions & flags (11 ints)
+    // Dimensions & flags (14 ints)
     int B,
     int T,
     int n_iters,
@@ -837,7 +1189,10 @@ extern "C" __global__ void persistent_cabinet_kernel(
     int xattn_unmasked, // 1=v1.17 scaffold-free unmasked softmax, 0=v1.16 masked
     int use_congruent_ci, // 1=v1.17 congruent SPD CI, 0=legacy block CI
     int final_sphere,
-    // Scalar floats (9 floats)
+    int use_uncollapsed_octants, // 1=v1.18 I2/I4, 0=v1.17/I1/I3
+    int use_bilinear_coupling,   // 1=v1.18 I3/I4, 0=v1.17/I1/I2
+    int use_rms_transport,       // 1=v1.18 RMS-preserving transport, 0=off
+    // Scalar floats (10 floats)
     float gamma,
     float damping,
     float sig2_8,
@@ -847,7 +1202,8 @@ extern "C" __global__ void persistent_cabinet_kernel(
     float gamma_attn,
     float kv_mix_b,
     float ci_omega,
-    // Precomputed per-(B, T) stream inputs & features (14 ptrs)
+    float eps_w,
+    // Precomputed per-(B, T) stream inputs & features (17 ptrs)
     const signed char* __restrict__ rst_all,     // [B, T]
     const signed char* __restrict__ has_obs_all, // [B, T]
     const signed char* __restrict__ has_it_all,  // [B, T]
@@ -862,6 +1218,9 @@ extern "C" __global__ void persistent_cabinet_kernel(
     const float* __restrict__ panc_all,          // [B, T, 8, 32]
     const float* __restrict__ ccb_all,           // [B, T, 8] or nullptr
     const float* __restrict__ pcb_all,           // [B, T, 8, 32] or nullptr
+    const float* __restrict__ phi_all,           // [B, T, 8, 8] or nullptr
+    const float* __restrict__ psi_all,           // [B, T, 8, 8] or nullptr
+    const float* __restrict__ erase_logit_all,   // [B, T, 8] or nullptr
     // Model constants (14 ptrs)
     const float* __restrict__ init_anchors,      // [4, 8]
     const float* __restrict__ torus_w,           // [4, 16]
@@ -926,16 +1285,19 @@ extern "C" __global__ void persistent_cabinet_kernel(
     if (tid < 64) {
         int r = tid >> 3, c = tid & 7;
         S.w_assoc[r][c] = 0.0f;
-        S.hinv_prev[r][c] = (r == c) ? (1.0f / fmaxf(gamma, 1e-4f)) : 0.0f;
+        float hinv_init = (r == c) ? (1.0f / fmaxf(gamma, 1e-4f)) : 0.0f;
+        for (int m = 0; m < 4; ++m) S.hinv_oct_prev[m][r][c] = hinv_init;
     }
     if (tid < 8) {
         S.it_loglik[tid] = 0.0;
         S.alpha_prev[tid] = 0.0f;
     }
     if (tid < 32) {
-        S.v_in_prev[tid] = 0.0f;
-        S.v_pred_prev[tid] = 0.0f;
-        for (int k = 0; k < 8; ++k) S.jac_prev[k][tid] = 0.0f;
+        for (int m = 0; m < 4; ++m) {
+            S.v_in_oct_prev[m][tid] = 0.0f;
+            S.v_oct_prev[m][tid] = 0.0f;
+            for (int k = 0; k < 8; ++k) S.jac_oct_prev[m][k][tid] = 0.0f;
+        }
         for (int li = 0; li < 2; ++li) {
             S.kv_x_prev[li][tid] = 0.0f;
             if (tid < 16) {
@@ -957,6 +1319,7 @@ extern "C" __global__ void persistent_cabinet_kernel(
         S.last_explicit_drawer = 0;
         S.active_drawer = 0;
         S.was_it_prev = 0;
+        S.best_h_prev = 0;
     }
     __syncthreads();
 
@@ -990,7 +1353,8 @@ extern "C" __global__ void persistent_cabinet_kernel(
         // ========================================================================================
         if (t > 0 && !rst && has_obs) {
             const int bt_prev = bt - 1;
-            float err_c = S.v_obs[lane] - S.v_pred_prev[lane];
+            const int bhp = use_uncollapsed_octants ? S.best_h_prev : 0;
+            float err_c = S.v_obs[lane] - S.v_oct_prev[bhp][lane];
 
             // Compute e8 [8], j8 [8][8], g_hat [8] across 4 warps in parallel
             if (warp_id < 2) {
@@ -1000,7 +1364,7 @@ extern "C" __global__ void persistent_cabinet_kernel(
                 #pragma unroll 4
                 for (int step = 0; step < 32; ++step) {
                     int d = (lane + step) & 31;
-                    acc = fmaf(__ldg(&p_out[s * 32 + d]), S.jac_prev[k][d], acc);
+                    acc = fmaf(__ldg(&p_out[s * 32 + d]), S.jac_oct_prev[bhp][k][d], acc);
                 }
                 S.work.p1.j8[s][k] = acc;
             } else if (warp_id == 2) {
@@ -1010,7 +1374,7 @@ extern "C" __global__ void persistent_cabinet_kernel(
                 }
             } else {
                 for (int s = 0; s < 8; ++s) {
-                    float gs = warp_sum32(S.jac_prev[s][lane] * err_c);
+                    float gs = warp_sum32(S.jac_oct_prev[bhp][s][lane] * err_c);
                     if (lane == 0) S.work.p1.g_hat[s] = gs;
                 }
             }
@@ -1030,26 +1394,26 @@ extern "C" __global__ void persistent_cabinet_kernel(
                     for (int l = 0; l < 8; ++l) {
                         float acc = 0.0f;
                         for (int k = 0; k < 8; ++k) {
-                            acc = fmaf(S.work.p1.j8[lane][k], S.hinv_prev[k][l], acc);
+                            acc = fmaf(S.work.p1.j8[lane][k], S.hinv_oct_prev[bhp][k][l], acc);
                         }
-                        S.warp_mat2[0][lane][l] = acc;
+                        S.mx.m.mat2[0][lane][l] = acc;
                     }
                     for (int u = 0; u < 8; ++u) {
                         float acc = 0.0f;
                         for (int l = 0; l < 8; ++l) {
-                            acc = fmaf(S.warp_mat2[0][lane][l], S.work.p1.j8[u][l], acc);
+                            acc = fmaf(S.mx.m.mat2[0][lane][l], S.work.p1.j8[u][l], acc);
                         }
                         if (lane == u) acc += 1.0f;
-                        S.warp_mat[0][lane][u] = sig2_8 * acc;
+                        S.mx.m.mat[0][lane][u] = sig2_8 * acc;
                     }
                 }
                 __syncwarp(0xffffffffu);
                 if (use_congruent_ci) {
-                    warp_chol8(S.warp_mat[0], S.warp_mat2[0], lane);
-                    warp_chol8_solve_vec(S.warp_mat2[0], S.work.p1.e8, S.warp_vec[0], lane);
+                    warp_chol8(S.mx.m.mat[0], S.mx.m.mat2[0], lane);
+                    warp_chol8_solve_vec(S.mx.m.mat2[0], S.work.p1.e8, S.warp_vec[0], lane);
                 } else {
-                    warp_ldlt8(S.warp_mat[0], S.warp_mat2[0], S.warp_vec2[0], lane);
-                    warp_ldlt8_solve_vec(S.warp_mat2[0], S.warp_vec2[0], S.work.p1.e8, S.warp_vec[0], lane);
+                    warp_ldlt8(S.mx.m.mat[0], S.mx.m.mat2[0], S.warp_vec2[0], lane);
+                    warp_ldlt8_solve_vec(S.mx.m.mat2[0], S.warp_vec2[0], S.work.p1.e8, S.warp_vec[0], lane);
                 }
                 if (lane == 0) {
                     float maha = 0.0f;
@@ -1061,9 +1425,13 @@ extern "C" __global__ void persistent_cabinet_kernel(
                     S.d_prev = S.active_drawer;
                 }
             } else if (warp_id == 1) {
-                S.v_pred_prev[lane] = warp_matvec32_T_sh(&a0_T_all[bt_prev * 1024], S.v_in_prev, lane);
+                S.v_oct_prev[bhp][lane] = warp_apply_base_op_sh(&a0_T_all[bt_prev * 1024], S.v_in_oct_prev[bhp], use_rms_transport, lane);
             }
             __syncthreads();
+
+            const float* phi_p = use_bilinear_coupling ? &phi_all[bt_prev * 64] : nullptr;
+            const float* psi_p = use_bilinear_coupling ? &psi_all[bt_prev * 64] : nullptr;
+            const float* el_p = use_bilinear_coupling ? &erase_logit_all[bt_prev * 8] : nullptr;
 
             // Optional IT log-likelihood drawer re-evaluation across occupied drawers (4 warps parallel)
             if (!use_salience && S.was_it_prev) {
@@ -1090,14 +1458,17 @@ extern "C" __global__ void persistent_cabinet_kernel(
                                 }
                             }
                             if (lane < 8) S.warp_vec[warp_id][lane] = S.mu_slots[d][bh][lane];
-                            S.work.monoid_x[warp_id][0][lane] = S.v_pred_prev[lane];
+                            float v0_it = S.v_oct_prev[bhp][lane];
+                            float r_in_it = sqrtf(warp_sum32(v0_it * v0_it) + 1e-6f);
+                            S.work.monoid_x[warp_id][0][lane] = v0_it;
                             for (int k = 1; k <= 8; ++k) S.work.monoid_x[warp_id][k][lane] = 0.0f;
                             __syncwarp(0xffffffffu);
-                            warp_monoid_stages(
+                            warp_monoid_stages_v118(
                                 S.work.monoid_x[warp_id], S.warp_vec[warp_id],
                                 al_p, eg_p, pa_p, ccb_p, pcb_p,
+                                phi_p, psi_p, el_p,
                                 torus_w, root_z, root_zt, root_w,
-                                0, K_STAGES, use_cluster, final_sphere, lane
+                                0, K_STAGES, use_cluster, final_sphere, use_bilinear_coupling, use_rms_transport, r_in_it, lane
                             );
                             float ec = S.v_obs[lane] - S.work.monoid_x[warp_id][0][lane];
                             for (int s = 0; s < 8; ++s) {
@@ -1106,7 +1477,7 @@ extern "C" __global__ void persistent_cabinet_kernel(
                                 if (lane == 0) S.warp_vec[warp_id][s] = e8v;
                                 for (int k = 0; k < 8; ++k) {
                                     float jv = warp_sum32(ps * S.work.monoid_x[warp_id][1 + k][lane]);
-                                    if (lane == 0) S.warp_mat[warp_id][s][k] = jv;
+                                    if (lane == 0) S.mx.m.mat[warp_id][s][k] = jv;
                                 }
                             }
                             __syncwarp(0xffffffffu);
@@ -1114,23 +1485,23 @@ extern "C" __global__ void persistent_cabinet_kernel(
                                 for (int l = 0; l < 8; ++l) {
                                     float v = S.lam_slots[d][bh][lane][l];
                                     if (lane == l) v += damping;
-                                    S.warp_mat2[warp_id][lane][l] = v;
+                                    S.mx.m.mat2[warp_id][lane][l] = v;
                                 }
                             }
                             __syncwarp(0xffffffffu);
                             float jc8_row[8];
                             if (lane < 8) {
-                                for (int k = 0; k < 8; ++k) jc8_row[k] = S.warp_mat[warp_id][lane][k];
+                                for (int k = 0; k < 8; ++k) jc8_row[k] = S.mx.m.mat[warp_id][lane][k];
                             }
-                            warp_chol8(S.warp_mat2[warp_id], S.warp_mat[warp_id], lane);
-                            warp_chol8_inv(S.warp_mat[warp_id], S.warp_mat2[warp_id], lane);
+                            warp_chol8(S.mx.m.mat2[warp_id], S.mx.m.mat[warp_id], lane);
+                            warp_chol8_inv(S.mx.m.mat[warp_id], S.mx.m.mat2[warp_id], lane);
                             if (lane < 8) {
                                 for (int l = 0; l < 8; ++l) {
                                     float acc = 0.0f;
                                     for (int k = 0; k < 8; ++k) {
-                                        acc = fmaf(jc8_row[k], S.warp_mat2[warp_id][k][l], acc);
+                                        acc = fmaf(jc8_row[k], S.mx.m.mat2[warp_id][k][l], acc);
                                     }
-                                    S.warp_mat[warp_id][lane][l] = acc;
+                                    S.mx.m.mat[warp_id][lane][l] = acc;
                                 }
                             }
                             __syncwarp(0xffffffffu);
@@ -1140,16 +1511,16 @@ extern "C" __global__ void persistent_cabinet_kernel(
                                     float acc = 0.0f;
                                     for (int l = 0; l < 8; ++l) {
                                         float jc_ul = __shfl_sync(0x000000ffu, jc8_row[l], u);
-                                        acc = fmaf(S.warp_mat[warp_id][lane][l], jc_ul, acc);
+                                        acc = fmaf(S.mx.m.mat[warp_id][lane][l], jc_ul, acc);
                                     }
                                     if (lane == u) acc += 1.0f;
                                     sc_row[u] = sig2_8 * acc;
                                 }
-                                for (int u = 0; u < 8; ++u) S.warp_mat2[warp_id][lane][u] = sc_row[u];
+                                for (int u = 0; u < 8; ++u) S.mx.m.mat2[warp_id][lane][u] = sc_row[u];
                             }
                             __syncwarp(0xffffffffu);
-                            warp_chol8(S.warp_mat2[warp_id], S.warp_mat[warp_id], lane);
-                            warp_chol8_solve_vec(S.warp_mat[warp_id], S.warp_vec[warp_id], S.warp_vec2[warp_id], lane);
+                            warp_chol8(S.mx.m.mat2[warp_id], S.mx.m.mat[warp_id], lane);
+                            warp_chol8_solve_vec(S.mx.m.mat[warp_id], S.warp_vec[warp_id], S.warp_vec2[warp_id], lane);
                             if (lane == 0) {
                                 float mh = 0.0f;
                                 for (int s = 0; s < 8; ++s) mh += S.warp_vec[warp_id][s] * S.warp_vec2[warp_id][s];
@@ -1170,10 +1541,6 @@ extern "C" __global__ void persistent_cabinet_kernel(
                                     found = 1;
                                 }
                             }
-                        }
-                        if (best_d != S.d_prev) {
-                            // Note: if d_prev changed after it_loglik, g_bar was already updated above only if !use_riccati!
-                            // Actually in reference, g_bar is updated for best_d AFTER it_loglik!
                         }
                         S.d_prev = best_d;
                     }
@@ -1201,13 +1568,13 @@ extern "C" __global__ void persistent_cabinet_kernel(
                     for (int l = 0; l < 8; ++l) {
                         float g_ij = (lane == l) ? gamma : 0.0f;
                         float u = g_ij + lam_coh * (S.lam_slots[dp][warp_id][lane][l] - g_ij);
-                        S.warp_mat[warp_id][lane][l] = u;
+                        S.mx.m.mat[warp_id][lane][l] = u;
                     }
                 }
                 __syncwarp(0xffffffffu);
                 if (lane < 8) {
                     for (int l = 0; l < 8; ++l) {
-                        S.lam_slots[dp][warp_id][lane][l] = 0.5f * (S.warp_mat[warp_id][lane][l] + S.warp_mat[warp_id][l][lane]);
+                        S.lam_slots[dp][warp_id][lane][l] = 0.5f * (S.mx.m.mat[warp_id][lane][l] + S.mx.m.mat[warp_id][l][lane]);
                     }
                 }
                 __syncwarp(0xffffffffu);
@@ -1224,8 +1591,8 @@ extern "C" __global__ void persistent_cabinet_kernel(
                 warp_riccati_full8(
                     S.lam_slots[dp][warp_id],
                     q_lane,
-                    S.warp_mat[warp_id],
-                    S.warp_mat2[warp_id],
+                    S.mx.m.mat[warp_id],
+                    S.mx.m.mat2[warp_id],
                     lane
                 );
             }
@@ -1239,13 +1606,12 @@ extern "C" __global__ void persistent_cabinet_kernel(
             const float* ccb_p = use_cluster ? &ccb_all[bt_prev * 8] : nullptr;
             const float* pcb_p = use_cluster ? &pcb_all[bt_prev * 8 * 32] : nullptr;
             const float step_w = S.step_w;
-            const float sq_uw = sqrtf(step_w);
 
             float lam_prior_row[8];
             float mu_prior_lane = 0.0f;
             if (lane < 8) {
                 for (int l = 0; l < 8; ++l) {
-                    lam_prior_row[l] = use_riccati ? S.warp_mat[warp_id][lane][l] : S.lam_slots[dp][warp_id][lane][l];
+                    lam_prior_row[l] = use_riccati ? S.mx.m.mat[warp_id][lane][l] : S.lam_slots[dp][warp_id][lane][l];
                 }
                 mu_prior_lane = S.mu_slots[dp][warp_id][lane];
                 S.warp_vec[warp_id][lane] = mu_prior_lane; // mu_cur
@@ -1253,17 +1619,21 @@ extern "C" __global__ void persistent_cabinet_kernel(
             __syncwarp(0xffffffffu);
 
             float v_tgt = S.v_obs[lane];
-            float v0_val = S.v_pred_prev[lane];
+            float v0_val = use_uncollapsed_octants
+                ? warp_apply_base_op_sh(&a0_T_all[bt_prev * 1024], S.v_in_oct_prev[warp_id], use_rms_transport, lane)
+                : S.v_oct_prev[0][lane];
+            float r_in_iekf = sqrtf(warp_sum32(v0_val * v0_val) + 1e-6f);
 
             for (int it = 0; it < n_iters; ++it) {
                 S.work.monoid_x[warp_id][0][lane] = v0_val;
                 for (int k = 1; k <= 8; ++k) S.work.monoid_x[warp_id][k][lane] = 0.0f;
                 __syncwarp(0xffffffffu);
-                warp_monoid_stages(
+                warp_monoid_stages_v118(
                     S.work.monoid_x[warp_id], S.warp_vec[warp_id],
                     al_p, eg_p, pa_p, ccb_p, pcb_p,
+                    phi_p, psi_p, el_p,
                     torus_w, root_z, root_zt, root_w,
-                    0, K_STAGES, use_cluster, final_sphere, lane
+                    0, K_STAGES, use_cluster, final_sphere, use_bilinear_coupling, use_rms_transport, r_in_iekf, lane
                 );
                 S.work.monoid_x[warp_id][0][lane] = (v_tgt - S.work.monoid_x[warp_id][0][lane]) * step_w;
                 __syncwarp(0xffffffffu);
@@ -1283,8 +1653,8 @@ extern "C" __global__ void persistent_cabinet_kernel(
                         acc0 = fmaf(S.work.monoid_x[warp_id][1 + r0][d], S.work.monoid_x[warp_id][1 + c0][d], acc0);
                     }
                     float v0 = acc0 * step_w;
-                    S.warp_mat[warp_id][r0][c0] = v0;
-                    S.warp_mat[warp_id][c0][r0] = v0;
+                    S.mx.m.mat[warp_id][r0][c0] = v0;
+                    S.mx.m.mat[warp_id][c0][r0] = v0;
 
                     if (lane < 12) {
                         int r1 = (lane < 4) ? (5 + lane) : (lane - 3);
@@ -1296,7 +1666,7 @@ extern "C" __global__ void persistent_cabinet_kernel(
                             acc1 = fmaf(S.work.monoid_x[warp_id][r1][d], S.work.monoid_x[warp_id][c1][d], acc1);
                         }
                         if (lane < 4) {
-                            S.warp_mat[warp_id][4 + lane][4 + lane] = acc1 * step_w;
+                            S.mx.m.mat[warp_id][4 + lane][4 + lane] = acc1 * step_w;
                         } else {
                             S.warp_vec2[warp_id][lane - 4] = acc1;
                         }
@@ -1309,16 +1679,15 @@ extern "C" __global__ void persistent_cabinet_kernel(
                         float mu_l = S.warp_vec[warp_id][l];
                         float mu_pl = __shfl_sync(0x000000ffu, mu_prior_lane, l);
                         diff_m = fmaf(lam_prior_row[l], mu_l - mu_pl, diff_m);
-                        float lv = lam_prior_row[l] + S.warp_mat[warp_id][lane][l];
+                        float lv = lam_prior_row[l] + S.mx.m.mat[warp_id][lane][l];
                         if (lane == l) lv += damping;
-                        S.warp_mat[warp_id][lane][l] = lv;
+                        S.mx.m.mat[warp_id][lane][l] = lv;
                     }
                     S.warp_vec2[warp_id][lane] -= diff_m;
                 }
                 __syncwarp(0xffffffffu);
-                warp_chol8(S.warp_mat[warp_id], S.warp_mat2[warp_id], lane);
-                // Solve into S.work.monoid_x[warp_id][0][0..7] (free!) then update S.warp_vec[warp_id]
-                warp_chol8_solve_vec(S.warp_mat2[warp_id], S.warp_vec2[warp_id], S.work.monoid_x[warp_id][0], lane);
+                warp_chol8(S.mx.m.mat[warp_id], S.mx.m.mat2[warp_id], lane);
+                warp_chol8_solve_vec(S.mx.m.mat2[warp_id], S.warp_vec2[warp_id], S.work.monoid_x[warp_id][0], lane);
                 if (lane < 8) {
                     float mu_next = S.warp_vec[warp_id][lane] + S.work.monoid_x[warp_id][0][lane];
                     S.warp_vec[warp_id][lane] = fminf(fmaxf(mu_next, -8.0f), 8.0f);
@@ -1330,11 +1699,12 @@ extern "C" __global__ void persistent_cabinet_kernel(
             S.work.monoid_x[warp_id][0][lane] = v0_val;
             for (int k = 1; k <= 8; ++k) S.work.monoid_x[warp_id][k][lane] = 0.0f;
             __syncwarp(0xffffffffu);
-            warp_monoid_stages(
+            warp_monoid_stages_v118(
                 S.work.monoid_x[warp_id], S.warp_vec[warp_id],
                 al_p, eg_p, pa_p, ccb_p, pcb_p,
+                phi_p, psi_p, el_p,
                 torus_w, root_z, root_zt, root_w,
-                0, K_STAGES, use_cluster, final_sphere, lane
+                0, K_STAGES, use_cluster, final_sphere, use_bilinear_coupling, use_rms_transport, r_in_iekf, lane
             );
             S.work.monoid_x[warp_id][0][lane] = v_tgt - S.work.monoid_x[warp_id][0][lane];
             __syncwarp(0xffffffffu);
@@ -1353,8 +1723,8 @@ extern "C" __global__ void persistent_cabinet_kernel(
                     acc0 = fmaf(S.work.monoid_x[warp_id][1 + r0][d], S.work.monoid_x[warp_id][1 + c0][d], acc0);
                 }
                 float v0 = acc0 * step_w;
-                S.warp_mat[warp_id][r0][c0] = v0;
-                S.warp_mat[warp_id][c0][r0] = v0;
+                S.mx.m.mat[warp_id][r0][c0] = v0;
+                S.mx.m.mat[warp_id][c0][r0] = v0;
 
                 if (lane < 5) {
                     int r1 = (lane < 4) ? (5 + lane) : 0;
@@ -1366,7 +1736,7 @@ extern "C" __global__ void persistent_cabinet_kernel(
                         acc1 = fmaf(xv, xv, acc1);
                     }
                     if (lane < 4) {
-                        S.warp_mat[warp_id][4 + lane][4 + lane] = acc1 * step_w;
+                        S.mx.m.mat[warp_id][4 + lane][4 + lane] = acc1 * step_w;
                     } else {
                         res_f = acc1;
                     }
@@ -1377,17 +1747,30 @@ extern "C" __global__ void persistent_cabinet_kernel(
             if (lane < 8) {
                 S.mu_slots[dp][warp_id][lane] = S.warp_vec[warp_id][lane];
                 for (int l = 0; l < 8; ++l) {
-                    S.warp_mat[warp_id][lane][l] += lam_prior_row[l];
+                    S.mx.m.mat[warp_id][lane][l] += lam_prior_row[l];
                 }
             }
             __syncwarp(0xffffffffu);
             if (lane < 8) {
                 for (int l = 0; l < 8; ++l) {
-                    S.lam_slots[dp][warp_id][lane][l] = 0.5f * (S.warp_mat[warp_id][lane][l] + S.warp_mat[warp_id][l][lane]);
+                    S.lam_slots[dp][warp_id][lane][l] = 0.5f * (S.mx.m.mat[warp_id][lane][l] + S.mx.m.mat[warp_id][l][lane]);
                 }
             }
             if (lane == 0) {
                 S.log_w_slots[dp][warp_id] -= 0.5f * res_f / fmaxf(sig2_8, 1e-3f);
+            }
+            __syncthreads();
+            if (use_uncollapsed_octants && tid < 4) {
+                float lw = S.log_w_slots[dp][tid];
+                float mx_lw = lw;
+                mx_lw = fmaxf(mx_lw, __shfl_xor_sync(0x0000000fu, mx_lw, 2));
+                mx_lw = fmaxf(mx_lw, __shfl_xor_sync(0x0000000fu, mx_lw, 1));
+                float ex = expf(lw - mx_lw);
+                float sex = ex;
+                sex += __shfl_xor_sync(0x0000000fu, sex, 2);
+                sex += __shfl_xor_sync(0x0000000fu, sex, 1);
+                float w_post = ex / sex;
+                S.log_w_slots[dp][tid] = logf((w_post + 0.25f * eps_w) / (1.0f + eps_w));
             }
             __syncthreads();
         }
@@ -1508,52 +1891,49 @@ extern "C" __global__ void persistent_cabinet_kernel(
         // Phase 3: Reconsolidate (Congruent SPD CI omega=0.5) & Predict
         // ========================================================================================
         const int act = S.active_drawer;
+        const float* al_t = &alpha_all[bt * 8];
+        const float* eg_t = &erase_all[bt * 8];
+        const float* pa_t = &panc_all[bt * 8 * 32];
+        const float* ccb_t = use_cluster ? &ccb_all[bt * 8] : nullptr;
+        const float* pcb_t = use_cluster ? &pcb_all[bt * 8 * 32] : nullptr;
+        const float* phi_t = use_bilinear_coupling ? &phi_all[bt * 64] : nullptr;
+        const float* psi_t = use_bilinear_coupling ? &psi_all[bt * 64] : nullptr;
+        const float* el_t = use_bilinear_coupling ? &erase_logit_all[bt * 8] : nullptr;
 
-        // Warp 0: softmax(log_w_slots[act]), w_norm, mu_cur, lam_eff, CI solve
-        if (warp_id == 0) {
-            if (lane < 8) {
-                float wt = (float)S.w_assoc[act][lane];
-                float wsum = wt;
-                wsum += __shfl_xor_sync(0x000000ffu, wsum, 4);
-                wsum += __shfl_xor_sync(0x000000ffu, wsum, 2);
-                wsum += __shfl_xor_sync(0x000000ffu, wsum, 1);
-                S.w_norm[lane] = wt / fmaxf(wsum, 1.0f);
-                if (lane == 0) S.has_assoc = (wsum > 0.0f) ? 1 : 0;
-            }
-            if (lane < 4) {
-                float lw = S.log_w_slots[act][lane];
-                float mx = lw;
-                mx = fmaxf(mx, __shfl_xor_sync(0x0000000fu, mx, 2));
-                mx = fmaxf(mx, __shfl_xor_sync(0x0000000fu, mx, 1));
-                float ex = expf(lw - mx);
-                float sex = ex;
-                sex += __shfl_xor_sync(0x0000000fu, sex, 2);
-                sex += __shfl_xor_sync(0x0000000fu, sex, 1);
-                float ow = ex / sex;
-                S.warp_vec[0][lane] = ow; // oct_w
-                if (lane == 0) {
-                    int bh = 0;
-                    float bw = S.warp_vec[0][0];
-                    for (int h = 1; h < 4; ++h) {
-                        if (S.warp_vec[0][h] > bw) { bw = S.warp_vec[0][h]; bh = h; }
-                    }
-                    S.best_h = bh;
-                }
-            }
-            __syncwarp(0xffffffffu);
-            int bh = S.best_h;
-            if (lane < 8) {
-                int k = lane;
-                float mc = 0.0f;
-                for (int h = 0; h < 4; ++h) mc += S.warp_vec[0][h] * S.mu_slots[act][h][k];
-                S.mu_cur[k] = mc;
-                for (int l = 0; l < 8; ++l) {
-                    S.warp_mat[2][k][l] = S.lam_slots[act][bh][k][l]; // lam_cur in warp_mat[2]
-                }
-            }
-            __syncwarp(0xffffffffu);
-            if (S.has_assoc) {
+        if (use_uncollapsed_octants) {
+            // Warp 0: w_norm, has_assoc, oct_w, best_h, plus lam_x_agg/eta_x_agg into monoid_x[0]
+            if (warp_id == 0) {
                 if (lane < 8) {
+                    float wt = (float)S.w_assoc[act][lane];
+                    float wsum = wt;
+                    wsum += __shfl_xor_sync(0x000000ffu, wsum, 4);
+                    wsum += __shfl_xor_sync(0x000000ffu, wsum, 2);
+                    wsum += __shfl_xor_sync(0x000000ffu, wsum, 1);
+                    S.w_norm[lane] = wt / fmaxf(wsum, 1.0f);
+                    if (lane == 0) S.has_assoc = (wsum > 0.0f) ? 1 : 0;
+                }
+                if (lane < 4) {
+                    float lw = S.log_w_slots[act][lane];
+                    float mx_lw = lw;
+                    mx_lw = fmaxf(mx_lw, __shfl_xor_sync(0x0000000fu, mx_lw, 2));
+                    mx_lw = fmaxf(mx_lw, __shfl_xor_sync(0x0000000fu, mx_lw, 1));
+                    float ex = expf(lw - mx_lw);
+                    float sex = ex;
+                    sex += __shfl_xor_sync(0x0000000fu, sex, 2);
+                    sex += __shfl_xor_sync(0x0000000fu, sex, 1);
+                    float ow = ex / sex;
+                    S.oct_w_save[lane] = ow; // oct_w
+                    if (lane == 0) {
+                        int bh = 0;
+                        float bw = S.oct_w_save[0];
+                        for (int h = 1; h < 4; ++h) {
+                            if (S.oct_w_save[h] > bw) { bw = S.oct_w_save[h]; bh = h; }
+                        }
+                        S.best_h = bh;
+                    }
+                }
+                __syncwarp(0xffffffffu);
+                if (S.has_assoc && lane < 8) {
                     int k = lane;
                     float lam_x[8];
                     for (int l = 0; l < 8; ++l) lam_x[l] = 0.0f;
@@ -1568,346 +1948,696 @@ extern "C" __global__ void persistent_cabinet_kernel(
                         }
                         eta_x += wn * eta_d;
                     }
-                    int pk = (k == 4 || k == 5) ? 1 : 0;
-                    float d_k = (use_congruent_ci && pk) ? sqrtf(1.0f - ci_omega) : 1.0f;
-                    for (int l = 0; l < 8; ++l) {
-                        float lc = S.warp_mat[2][k][l];
-                        int pl = (l == 4 || l == 5) ? 1 : 0;
-                        float le;
-                        if (use_congruent_ci) {
-                            float d_l = pl ? sqrtf(1.0f - ci_omega) : 1.0f;
-                            le = d_k * lc * d_l + ((pk && pl) ? (ci_omega * lam_x[l]) : 0.0f);
-                        } else {
-                            float pm = (pk && pl) ? 0.5f : 0.0f;
-                            le = lc * (1.0f - (pk && pl ? 1.0f : 0.0f)) + pm * (lc + lam_x[l]);
-                        }
-                        S.warp_mat[1][k][l] = le; // lam_eff in warp_mat[1]
-                    }
-                    S.warp_vec2[0][k] = eta_x;
+                    for (int l = 0; l < 8; ++l) S.work.monoid_x[0][k][l] = lam_x[l];
+                    S.work.monoid_x[0][8][k] = eta_x;
                 }
-                __syncwarp(0xffffffffu);
+            }
+            __syncthreads();
+
+            // Check-step SPD recording for o_lamd (lam_drawer = lam_slots[act][best_h])
+            if (o_lamd != nullptr) {
+                int slot = check_slot[t];
+                if (slot >= 0 && tid < 64) {
+                    int r = tid >> 3, c = tid & 7;
+                    o_lamd[(slot * B + b) * 64 + tid] = S.lam_slots[act][S.best_h][r][c];
+                }
+            }
+
+            // All 4 warps run Congruent SPD CI & hinv_oct_prev[warp_id] in parallel (m = warp_id)
+            {
+                int m = warp_id;
                 if (lane < 8) {
                     int k = lane;
-                    float eta_c = 0.0f;
+                    float mc = S.mu_slots[act][m][k];
+                    S.warp_vec[m][k] = mc;
                     for (int l = 0; l < 8; ++l) {
-                        eta_c += S.warp_mat[2][k][l] * S.mu_cur[l];
+                        S.mx.m.mat[m][k][l] = S.lam_slots[act][m][k][l];
+                    }
+                }
+                __syncwarp(0xffffffffu);
+                if (S.has_assoc) {
+                    if (lane < 8) {
+                        int k = lane;
+                        float eta_c = 0.0f;
+                        for (int l = 0; l < 8; ++l) {
+                            eta_c += S.mx.m.mat[m][k][l] * S.warp_vec[m][l];
+                        }
+                        int pk = (k == 4 || k == 5) ? 1 : 0;
+                        float d_k = (use_congruent_ci && pk) ? sqrtf(1.0f - ci_omega) : 1.0f;
+                        float lam_eff_row[8];
+                        for (int l = 0; l < 8; ++l) {
+                            float lc = S.mx.m.mat[m][k][l];
+                            int pl = (l == 4 || l == 5) ? 1 : 0;
+                            float lam_xl = S.work.monoid_x[0][k][l];
+                            if (use_congruent_ci) {
+                                float d_l = pl ? sqrtf(1.0f - ci_omega) : 1.0f;
+                                lam_eff_row[l] = d_k * lc * d_l + ((pk && pl) ? (ci_omega * lam_xl) : 0.0f);
+                            } else {
+                                float pm = (pk && pl) ? 0.5f : 0.0f;
+                                lam_eff_row[l] = lc * (1.0f - (pk && pl ? 1.0f : 0.0f)) + pm * (lc + lam_xl);
+                            }
+                        }
+                        for (int l = 0; l < 8; ++l) S.mx.m.mat2[m][k][l] = lam_eff_row[l];
+                        float eta_xm = S.work.monoid_x[0][8][k];
                         if (use_congruent_ci) {
-                            float sym_le = 0.5f * (S.warp_mat[1][k][l] + S.warp_mat[1][l][k]);
-                            S.warp_mat[0][k][l] = sym_le + ((k == l) ? damping : 0.0f);
+                            S.warp_vec2[m][k] = d_k * eta_c + (pk ? (ci_omega * eta_xm) : 0.0f);
                         } else {
-                            S.warp_mat[0][k][l] = S.warp_mat[1][k][l] + ((k == l) ? damping : 0.0f);
+                            float p_f = pk ? 1.0f : 0.0f;
+                            S.warp_vec2[m][k] = eta_c * (1.0f - p_f) + 0.5f * (eta_c + eta_xm) * p_f;
                         }
                     }
-                    int pk = (k == 4 || k == 5) ? 1 : 0;
+                    __syncwarp(0xffffffffu);
+                    if (lane < 8) {
+                        int k = lane;
+                        for (int l = 0; l < 8; ++l) {
+                            float sym_le = use_congruent_ci
+                                ? (0.5f * (S.mx.m.mat2[m][k][l] + S.mx.m.mat2[m][l][k]))
+                                : S.mx.m.mat2[m][k][l];
+                            S.mx.m.mat[m][k][l] = sym_le + ((k == l) ? damping : 0.0f);
+                        }
+                    }
+                    __syncwarp(0xffffffffu);
                     if (use_congruent_ci) {
-                        float d_k = pk ? sqrtf(1.0f - ci_omega) : 1.0f;
-                        S.warp_vec2[0][k] = d_k * eta_c + (pk ? (ci_omega * S.warp_vec2[0][k]) : 0.0f);
+                        warp_chol8(S.mx.m.mat[m], S.mx.m.mat2[m], lane);
+                        warp_chol8_solve_vec(S.mx.m.mat2[m], S.warp_vec2[m], S.warp_vec[m], lane);
                     } else {
-                        float p_f = pk ? 1.0f : 0.0f;
-                        S.warp_vec2[0][k] = eta_c * (1.0f - p_f) + 0.5f * (eta_c + S.warp_vec2[0][k]) * p_f;
+                        warp_ldlt8(S.mx.m.mat[m], S.mx.m.mat2[m], S.warp_vec2[1], lane);
+                        warp_ldlt8_solve_vec(S.mx.m.mat2[m], S.warp_vec2[1], S.warp_vec2[m], S.warp_vec[m], lane);
                     }
-                }
-                __syncwarp(0xffffffffu);
-                if (use_congruent_ci && lane < 8) {
-                    for (int l = 0; l < 8; ++l) {
-                        S.warp_mat[1][lane][l] = S.warp_mat[0][lane][l] - ((lane == l) ? damping : 0.0f);
-                    }
-                }
-                __syncwarp(0xffffffffu);
-                if (use_congruent_ci) {
-                    warp_chol8(S.warp_mat[0], S.warp_mat2[0], lane);
-                    warp_chol8_solve_vec(S.warp_mat2[0], S.warp_vec2[0], S.mu_cur, lane);
+                    __syncwarp(0xffffffffu);
                 } else {
-                    warp_ldlt8(S.warp_mat[0], S.warp_mat2[0], S.warp_vec[1], lane);
-                    warp_ldlt8_solve_vec(S.warp_mat2[0], S.warp_vec[1], S.warp_vec2[0], S.mu_cur, lane);
+                    if (lane < 8) {
+                        for (int l = 0; l < 8; ++l) {
+                            S.mx.m.mat[m][lane][l] += ((lane == l) ? damping : 0.0f);
+                        }
+                    }
+                    __syncwarp(0xffffffffu);
                 }
-                if (lane < 8) {
-                    for (int l = 0; l < 8; ++l) S.warp_mat[2][lane][l] = S.warp_mat[1][lane][l];
+                if (lane < 8 && !use_salience) {
+                    int first_it = has_it && (t == 0 || !S.was_it_prev);
+                    if (first_it) S.warp_vec[m][lane] = 0.0f;
                 }
+                if (use_congruent_ci || !S.has_assoc) {
+                    warp_chol8(S.mx.m.mat[m], S.mx.m.mat2[m], lane);
+                    warp_chol8_inv(S.mx.m.mat2[m], S.hinv_oct_prev[m], lane);
+                } else {
+                    warp_ldlt8(S.mx.m.mat[m], S.mx.m.mat2[m], S.warp_vec2[1], lane);
+                    warp_ldlt8_inv(S.mx.m.mat2[m], S.warp_vec2[1], S.hinv_oct_prev[m], lane);
+                }
+            }
+            __syncthreads();
+
+            // Select v_in_oct[m] & populate S.mx.xa if use_mid_xattn (S.mx.m is now free!)
+            {
+                int m = warp_id;
+                float vin = (t == 0 || has_obs || rst) ? S.v_obs[lane] : S.v_oct_prev[m][lane];
+                S.v_in_oct_prev[m][lane] = vin;
                 __syncwarp(0xffffffffu);
+                S.work.monoid_x[m][0][lane] = warp_apply_base_op_sh(&a0_T_all[bt * 1024], S.v_in_oct_prev[m], use_rms_transport, lane);
+                for (int k = 1; k <= 8; ++k) S.work.monoid_x[m][k][lane] = 0.0f;
             }
-            if (lane < 8 && !use_salience) {
-                int first_it = has_it && (t == 0 || !S.was_it_prev);
-                if (first_it) S.mu_cur[lane] = 0.0f;
-            }
-            // Stash lam_cur into S.hinv_prev temporarily so Warp 1 computes hinv_cur in parallel with p3_monoid
-            if (lane < 8) {
-                for (int l = 0; l < 8; ++l) S.hinv_prev[lane][l] = S.warp_mat[2][lane][l];
-            }
-            // Select v_in_t, store directly into S.v_in_prev (now dead from Phase 1!), compute v0 -> monoid_x[0][0]
-            float vin = (t == 0 || has_obs || rst) ? S.v_obs[lane] : S.v_pred_prev[lane];
-            S.v_in_prev[lane] = vin;
-            __syncwarp(0xffffffffu);
-            S.work.monoid_x[0][0][lane] = warp_matvec32_T_sh(&a0_T_all[bt * 1024], S.v_in_prev, lane);
-            for (int k = 1; k <= 8; ++k) S.work.monoid_x[0][k][lane] = 0.0f;
-        }
-        __syncthreads();
-
-        // Check-step SPD recording for o_lamd
-        if (o_lamd != nullptr) {
-            int slot = check_slot[t];
-            if (slot >= 0 && tid < 64) {
-                int r = tid >> 3, c = tid & 7;
-                int bh = S.best_h;
-                o_lamd[(slot * B + b) * 64 + tid] = use_congruent_ci ? S.warp_mat[2][r][c] : S.lam_slots[act][bh][r][c];
-            }
-        }
-
-        // If use_mid_xattn: Warps 0..3 prepare x-attn in S.work.xa_wrap.xa (monoid_x[1..3], disjoint from monoid_x[0]!)
-        if (use_mid_xattn) {
-            if (xattn_unmasked) {
+            if (use_mid_xattn) {
                 for (int base = 0; base < K_CAB; base += 4) {
                     int d = base + warp_id;
                     if (d < K_CAB) {
                         if (lane == 0) {
-                            S.work.xa_wrap.xa.occ[d] = (S.drawer_handle[d] >= 0) ? 1 : 0;
-                            S.work.xa_wrap.xa.valid[d] = 1;
+                            S.mx.xa.occ[d] = (S.drawer_handle[d] >= 0) ? 1 : 0;
+                            S.mx.xa.valid[d] = 1;
                         }
                         if (lane < 16) {
                             float acc = 0.0f;
                             #pragma unroll
                             for (int k = 0; k < 8; ++k) acc = fmaf(__ldg(&xattn_wk[lane * 8 + k]), S.mu_slots[d][0][k], acc);
-                            S.work.xa_wrap.xa.k[d][lane] = acc;
+                            S.mx.xa.k[d][lane] = acc;
                         }
                         float accv = 0.0f;
                         #pragma unroll
                         for (int k = 0; k < 8; ++k) accv = fmaf(__ldg(&xattn_wv[lane * 8 + k]), S.mu_slots[d][0][k], accv);
-                        S.work.xa_wrap.xa.v[d][lane] = accv;
-                    }
-                }
-            } else {
-                const float ld0 = 8.0f * logf(gamma);
-                for (int base = 0; base < K_CAB; base += 4) {
-                    int d = base + warp_id;
-                    if (d < K_CAB) {
-                        int occ = (S.drawer_handle[d] >= 0) ? 1 : 0;
-                        int is_self = (d == act) ? 1 : 0;
-                        if (lane == 0) S.work.xa_wrap.xa.occ[d] = occ;
-                        int val = 0;
-                        if (occ && !is_self) {
-                            if (lane < 8) {
-                                for (int l = 0; l < 8; ++l) {
-                                    S.warp_mat[warp_id][lane][l] = 0.5f * (S.lam_slots[d][0][lane][l] + S.lam_slots[d][0][l][lane]);
-                                }
-                            }
-                            __syncwarp(0xffffffffu);
-                            float tr_exc = 0.0f;
-                            if (lane < 8) tr_exc = S.warp_mat[warp_id][lane][lane] - gamma;
-                            float tr_sum = tr_exc;
-                            tr_sum += __shfl_xor_sync(0x000000ffu, tr_sum, 4);
-                            tr_sum += __shfl_xor_sync(0x000000ffu, tr_sum, 2);
-                            tr_sum += __shfl_xor_sync(0x000000ffu, tr_sum, 1);
-                            warp_chol8(S.warp_mat[warp_id], S.warp_mat2[warp_id], lane);
-                            float ld_part = (lane < 8) ? 2.0f * logf(fmaxf(S.warp_mat2[warp_id][lane][lane], 1e-12f)) : 0.0f;
-                            float ld_sum = ld_part;
-                            ld_sum += __shfl_xor_sync(0x000000ffu, ld_sum, 4);
-                            ld_sum += __shfl_xor_sync(0x000000ffu, ld_sum, 2);
-                            ld_sum += __shfl_xor_sync(0x000000ffu, ld_sum, 1);
-                            if (tr_sum > 1e-4f && (ld_sum - ld0) > 1e-4f) val = 1;
-                        }
-                        if (lane == 0) S.work.xa_wrap.xa.valid[d] = val;
-                        if (lane < 16) {
-                            float acc = 0.0f;
-                            for (int k = 0; k < 8; ++k) acc = fmaf(__ldg(&xattn_wk[lane * 8 + k]), S.mu_slots[d][0][k], acc);
-                            S.work.xa_wrap.xa.k[d][lane] = acc;
-                        }
-                        {
-                            float acc = 0.0f;
-                            for (int k = 0; k < 8; ++k) acc = fmaf(__ldg(&xattn_wv[lane * 8 + k]), S.mu_slots[d][0][k], acc);
-                            S.work.xa_wrap.xa.v[d][lane] = acc;
-                        }
+                        S.mx.xa.v[d][lane] = accv;
                     }
                 }
             }
             __syncthreads();
-        }
 
-        // Run Monoid on Warp 0 (with midpoint x-attn hook at stage 4 if use_mid_xattn)
-        const float* al_t = &alpha_all[bt * 8];
-        const float* eg_t = &erase_all[bt * 8];
-        const float* pa_t = &panc_all[bt * 8 * 32];
-        const float* ccb_t = use_cluster ? &ccb_all[bt * 8] : nullptr;
-        const float* pcb_t = use_cluster ? &pcb_all[bt * 8 * 32] : nullptr;
-
-        if (warp_id == 0) {
-            if (!use_mid_xattn) {
-                warp_monoid_stages(
-                    S.work.monoid_x[0], S.mu_cur,
-                    al_t, eg_t, pa_t, ccb_t, pcb_t,
-                    torus_w, root_z, root_zt, root_w,
-                    0, K_STAGES, use_cluster, final_sphere, lane
-                );
-            } else {
-                warp_monoid_stages(
-                    S.work.monoid_x[0], S.mu_cur,
-                    al_t, eg_t, pa_t, ccb_t, pcb_t,
-                    torus_w, root_z, root_zt, root_w,
-                    0, 4, use_cluster, 0, lane
-                );
-                // Midpoint Cross-Attention over mu_slots[:, 0, :]
-                {
-                    float vh_mid = S.work.monoid_x[0][0][lane];
+            // All 4 warps run monoid_x[warp_id] in parallel!
+            {
+                int m = warp_id;
+                float r_in_m = sqrtf(warp_sum32(S.work.monoid_x[m][0][lane] * S.work.monoid_x[m][0][lane]) + 1e-6f);
+                if (!use_mid_xattn) {
+                    warp_monoid_stages_v118(
+                        S.work.monoid_x[m], S.warp_vec[m],
+                        al_t, eg_t, pa_t, ccb_t, pcb_t,
+                        phi_t, psi_t, el_t,
+                        torus_w, root_z, root_zt, root_w,
+                        0, K_STAGES, use_cluster, final_sphere, use_bilinear_coupling, use_rms_transport, r_in_m, lane
+                    );
+                } else {
+                    warp_monoid_stages_v118(
+                        S.work.monoid_x[m], S.warp_vec[m],
+                        al_t, eg_t, pa_t, ccb_t, pcb_t,
+                        phi_t, psi_t, el_t,
+                        torus_w, root_z, root_zt, root_w,
+                        0, 4, use_cluster, 0, use_bilinear_coupling, 0, r_in_m, lane
+                    );
+                    float vh_mid = S.work.monoid_x[m][0][lane];
                     float qv = 0.0f;
                     int l16 = lane & 15;
                     for (int s = 0; s < 32; ++s) {
                         float vs = __shfl_sync(0xffffffffu, vh_mid, s);
                         qv = fmaf(__ldg(&xattn_wq_T[s * 16 + l16]), vs, qv);
                     }
-                    if (lane < 16) S.work.xa_wrap.xa.q[lane] = qv;
-                }
-                __syncwarp(0xffffffffu);
-                if (lane < 8) {
-                    int d = lane;
-                    int val = S.work.xa_wrap.xa.valid[d];
-                    float sc = -1e9f;
-                    if (val) {
-                        float dot = 0.0f;
-                        for (int j = 0; j < 16; ++j) dot = fmaf(S.work.xa_wrap.xa.q[j], S.work.xa_wrap.xa.k[d][j], dot);
-                        sc = dot * 0.25f;
+                    float dot_d = 0.0f;
+                    for (int j = 0; j < 16; ++j) {
+                        float qj = __shfl_sync(0xffffffffu, qv, j);
+                        if (lane < 8) dot_d = fmaf(qj, S.mx.xa.k[lane][j], dot_d);
                     }
-                    float mx = sc;
-                    mx = fmaxf(mx, __shfl_xor_sync(0x000000ffu, mx, 4));
-                    mx = fmaxf(mx, __shfl_xor_sync(0x000000ffu, mx, 2));
-                    mx = fmaxf(mx, __shfl_xor_sync(0x000000ffu, mx, 1));
-                    float ex = expf(sc - mx);
-                    float sex = ex;
-                    sex += __shfl_xor_sync(0x000000ffu, sex, 4);
-                    sex += __shfl_xor_sync(0x000000ffu, sex, 2);
-                    sex += __shfl_xor_sync(0x000000ffu, sex, 1);
-                    int any_v = __any_sync(0x000000ffu, val != 0);
-                    float aw = (any_v && val) ? (ex / sex) : 0.0f;
-                    S.work.xa_wrap.xa.attn[d] = aw;
-                    if (d == 0) {
-                        float l_sum = 0.0f, t_sum = 0.0f;
-                        int any_u = 0;
-                        for (int i = 0; i < 8; ++i) {
-                            float a_i = S.work.xa_wrap.xa.attn[i];
-                            t_sum += a_i;
-                            if (!S.work.xa_wrap.xa.valid[i] && S.work.xa_wrap.xa.occ[i]) {
-                                any_u = 1;
-                                l_sum += a_i;
+                    if (lane < 8) {
+                        int d = lane;
+                        int val = S.mx.xa.valid[d];
+                        float sc = val ? (dot_d * 0.25f) : -1e9f;
+                        float mx_s = sc;
+                        mx_s = fmaxf(mx_s, __shfl_xor_sync(0x000000ffu, mx_s, 4));
+                        mx_s = fmaxf(mx_s, __shfl_xor_sync(0x000000ffu, mx_s, 2));
+                        mx_s = fmaxf(mx_s, __shfl_xor_sync(0x000000ffu, mx_s, 1));
+                        float ex = expf(sc - mx_s);
+                        float sex = ex;
+                        sex += __shfl_xor_sync(0x000000ffu, sex, 4);
+                        sex += __shfl_xor_sync(0x000000ffu, sex, 2);
+                        sex += __shfl_xor_sync(0x000000ffu, sex, 1);
+                        int any_v = __any_sync(0x000000ffu, val != 0);
+                        float aw = (any_v && val) ? (ex / sex) : 0.0f;
+                        S.mx.xa.attn[m][d] = aw;
+                        if (d == 0 && m == 0 && o_leak_num != nullptr) {
+                            float l_sum = 0.0f, t_sum = 0.0f;
+                            int any_u = 0;
+                            for (int i = 0; i < 8; ++i) {
+                                float a_i = S.mx.xa.attn[m][i];
+                                t_sum += a_i;
+                                if (!S.mx.xa.valid[i] && S.mx.xa.occ[i]) {
+                                    any_u = 1;
+                                    l_sum += a_i;
+                                }
                             }
-                        }
-                        if (o_leak_num != nullptr) {
                             o_leak_num[t * B + b] = l_sum;
                             o_leak_den[t * B + b] = t_sum;
                             o_has_unsolved[t * B + b] = any_u ? 1 : 0;
                         }
                     }
-                }
-                __syncwarp(0xffffffffu);
-                if (lane < 16) {
-                    float kb = 0.0f;
-                    for (int d = 0; d < 8; ++d) kb = fmaf(S.work.xa_wrap.xa.attn[d], S.work.xa_wrap.xa.k[d][lane], kb);
-                    S.work.xa_wrap.xa.kbar[lane] = kb;
-                }
-                __syncwarp(0xffffffffu);
-                float ctx_v = 0.0f;
-                for (int d = 0; d < 8; ++d) ctx_v = fmaf(S.work.xa_wrap.xa.attn[d], S.work.xa_wrap.xa.v[d][lane], ctx_v);
-                S.work.monoid_x[0][0][lane] += gamma_attn * ctx_v;
-                for (int k = 0; k < 4; ++k) {
-                    float jk = S.work.monoid_x[0][1 + k][lane];
-                    float dq_k = 0.0f;
-                    int l16 = lane & 15;
-                    for (int s = 0; s < 32; ++s) {
-                        float js = __shfl_sync(0xffffffffu, jk, s);
-                        dq_k = fmaf(__ldg(&xattn_wq_T[s * 16 + l16]), js, dq_k);
+                    __syncwarp(0xffffffffu);
+                    float kbar_l = 0.0f;
+                    if (lane < 16) {
+                        for (int d = 0; d < 8; ++d) kbar_l = fmaf(S.mx.xa.attn[m][d], S.mx.xa.k[d][lane], kbar_l);
                     }
-                    if (lane >= 16) dq_k = 0.0f;
-                    float d_ctx = 0.0f;
-                    for (int d = 0; d < 8; ++d) {
-                        float dk_lane = (lane < 16) ? (S.work.xa_wrap.xa.k[d][lane] - S.work.xa_wrap.xa.kbar[lane]) : 0.0f;
-                        float ds_part = (lane < 16) ? (dq_k * dk_lane) : 0.0f;
-                        ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 8);
-                        ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 4);
-                        ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 2);
-                        ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 1);
-                        float ds = __shfl_sync(0xffffffffu, ds_part, 0) * 0.25f;
-                        float dw = ds * S.work.xa_wrap.xa.attn[d];
-                        d_ctx = fmaf(dw, S.work.xa_wrap.xa.v[d][lane], d_ctx);
+                    float ctx_v = 0.0f;
+                    for (int d = 0; d < 8; ++d) ctx_v = fmaf(S.mx.xa.attn[m][d], S.mx.xa.v[d][lane], ctx_v);
+                    S.work.monoid_x[m][0][lane] += gamma_attn * ctx_v;
+                    int n_jcols = use_bilinear_coupling ? 8 : 4;
+                    for (int k = 0; k < n_jcols; ++k) {
+                        float jk = S.work.monoid_x[m][1 + k][lane];
+                        float dq_k = 0.0f;
+                        for (int s = 0; s < 32; ++s) {
+                            float js = __shfl_sync(0xffffffffu, jk, s);
+                            dq_k = fmaf(__ldg(&xattn_wq_T[s * 16 + l16]), js, dq_k);
+                        }
+                        if (lane >= 16) dq_k = 0.0f;
+                        float d_ctx = 0.0f;
+                        for (int d = 0; d < 8; ++d) {
+                            float dk_lane = (lane < 16) ? (S.mx.xa.k[d][lane] - kbar_l) : 0.0f;
+                            float ds_part = (lane < 16) ? (dq_k * dk_lane) : 0.0f;
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 8);
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 4);
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 2);
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 1);
+                            float ds = __shfl_sync(0xffffffffu, ds_part, 0) * 0.25f;
+                            float dw = ds * S.mx.xa.attn[m][d];
+                            d_ctx = fmaf(dw, S.mx.xa.v[d][lane], d_ctx);
+                        }
+                        S.work.monoid_x[m][1 + k][lane] = jk + gamma_attn * d_ctx;
                     }
-                    S.work.monoid_x[0][1 + k][lane] = jk + gamma_attn * d_ctx;
+                    __syncwarp(0xffffffffu);
+                    warp_monoid_stages_v118(
+                        S.work.monoid_x[m], S.warp_vec[m],
+                        al_t, eg_t, pa_t, ccb_t, pcb_t,
+                        phi_t, psi_t, el_t,
+                        torus_w, root_z, root_zt, root_w,
+                        4, K_STAGES, use_cluster, final_sphere, use_bilinear_coupling, use_rms_transport, r_in_m, lane
+                    );
+                }
+
+                float vh = S.work.monoid_x[m][0][lane];
+                S.v_oct_prev[m][lane] = vh;
+                for (int k = 0; k < 8; ++k) S.jac_oct_prev[m][k][lane] = S.work.monoid_x[m][1 + k][lane];
+                int all_fin_m = __all_sync(0xffffffffu, isfinite(vh) != 0);
+                if (lane == 0) S.warp_vec[0][m] = all_fin_m ? 1.0f : 0.0f;
+            }
+            __syncthreads();
+
+            // Mixture v_hat_mix -> S.v_obs, w_eff -> S.oct_w_save[0..3], per-octant readout + MacKay var
+            if (warp_id == 0) {
+                if (lane < 4) {
+                    S.oct_w_save[lane] = (S.oct_w_save[lane] + 0.25f * eps_w) / (1.0f + eps_w);
                 }
                 __syncwarp(0xffffffffu);
-
-                warp_monoid_stages(
-                    S.work.monoid_x[0], S.mu_cur,
-                    al_t, eg_t, pa_t, ccb_t, pcb_t,
-                    torus_w, root_z, root_zt, root_w,
-                    4, K_STAGES, use_cluster, final_sphere, lane
-                );
-            }
-
-            float vh = S.work.monoid_x[0][0][lane];
-            S.v_pred_prev[lane] = vh;
-            for (int k = 0; k < 8; ++k) S.jac_prev[k][lane] = S.work.monoid_x[0][1 + k][lane];
-            if (o_vhat_seq != nullptr) o_vhat_seq[bt * D_STATE + lane] = vh;
-
-            float vhn = sqrtf(warp_sum32(vh * vh));
-            int all_fin = __all_sync(0xffffffffu, isfinite(vh) != 0);
-            if (lane == 0) {
-                o_vhat_norm[bt] = vhn;
-                o_vhat_fin[bt] = all_fin ? 1 : 0;
-            }
-            float vh_unit = vh / fmaxf(vhn, 1e-6f);
-            float max_cos = -1e30f;
-            for (int c = 0; c < 8; ++c) {
-                float cs = warp_sum32(vh_unit * __ldg(&proto_c[c * 32 + lane]));
-                if (cs > max_cos) max_cos = cs;
-            }
-            if (lane == 0) {
-                o_wall[bt] = (fmaxf(2.0f - 2.0f * max_cos, 0.0f) > 0.45f) ? 1 : 0;
-            }
-        } else if (warp_id == 1) {
-            // Compute hinv_prev = (lam_cur + damping * I)^{-1} in parallel with Warp 0 p3_monoid
-            if (lane < 8) {
-                for (int l = 0; l < 8; ++l) {
-                    S.warp_mat[1][lane][l] = S.hinv_prev[lane][l] + ((lane == l) ? damping : 0.0f);
-                }
-            }
-            __syncwarp(0xffffffffu);
-            if (use_congruent_ci) {
-                warp_chol8(S.warp_mat[1], S.warp_mat2[1], lane);
-                warp_chol8_inv(S.warp_mat2[1], S.hinv_prev, lane);
-            } else {
-                warp_ldlt8(S.warp_mat[1], S.warp_mat2[1], S.warp_vec[1], lane);
-                warp_ldlt8_inv(S.warp_mat2[1], S.warp_vec[1], S.hinv_prev, lane);
-            }
-        }
-        __syncthreads();
-
-        // ----------------------------------------------------------------------------------------
-        // Readout + 2-layer HybridKV + MacKay pi/8 calibration
-        // ----------------------------------------------------------------------------------------
-        if (warp_id == 0) {
-            S.work.kv.h[lane] = warp_matvec32_T_sh(kv_in_wT, S.v_pred_prev, lane);
-        } else if (warp_id == 1) {
-            float vh = S.v_pred_prev[lane];
-            for (int c = 0; c < 8; ++c) {
-                float lg = warp_sum32(__ldg(&readout_w[c * 32 + lane]) * vh);
-                if (lane == 0) S.l_raw[c] = lg + __ldg(&readout_b[c]);
-            }
-            float mg = warp_sum32(__ldg(&kv_mix_w[lane]) * vh) + kv_mix_b;
-            if (lane == 0) S.leak_f = 1.0f / (1.0f + expf(-mg));
-        } else {
-            int w_off = (warp_id - 2) * 4;
-            for (int r = 0; r < 4; ++r) {
-                int c = w_off + r;
-                float wc = __ldg(&w_out_eff[c * 32 + lane]);
-                float jl[8];
-                for (int k = 0; k < 8; ++k) jl[k] = warp_sum32(wc * S.jac_prev[k][lane]);
+                float v_mix = 0.0f;
+                for (int m = 0; m < 4; ++m) v_mix += S.oct_w_save[m] * S.v_oct_prev[m][lane];
+                S.v_obs[lane] = v_mix;
+                if (o_vhat_seq != nullptr) o_vhat_seq[bt * D_STATE + lane] = v_mix;
+                float vhn = sqrtf(warp_sum32(v_mix * v_mix));
+                int all_fin = (S.warp_vec[0][0] > 0.5f && S.warp_vec[0][1] > 0.5f && S.warp_vec[0][2] > 0.5f && S.warp_vec[0][3] > 0.5f) ? 1 : 0;
                 if (lane == 0) {
-                    float lv = 0.0f;
-                    for (int k = 0; k < 8; ++k) {
-                        float row_dot = 0.0f;
-                        for (int l = 0; l < 8; ++l) row_dot = fmaf(S.hinv_prev[k][l], jl[l], row_dot);
-                        lv = fmaf(jl[k], row_dot, lv);
-                    }
-                    S.l_var[c] = fmaxf(lv, 0.0f);
+                    o_vhat_norm[bt] = vhn;
+                    o_vhat_fin[bt] = all_fin ? 1 : 0;
+                }
+                float vh_unit = v_mix / fmaxf(vhn, 1e-6f);
+                float max_cos = -1e30f;
+                for (int c = 0; c < 8; ++c) {
+                    float cs = warp_sum32(vh_unit * __ldg(&proto_c[c * 32 + lane]));
+                    if (cs > max_cos) max_cos = cs;
+                }
+                if (lane == 0) {
+                    o_wall[bt] = (fmaxf(2.0f - 2.0f * max_cos, 0.0f) > 0.45f) ? 1 : 0;
                 }
             }
+            __syncthreads();
+
+            // Parallel Readout + MacKay variance for all 4 octants (warp_id = m = 0..3)
+            {
+                int m = warp_id;
+                float vhm = S.v_oct_prev[m][lane];
+                for (int c = 0; c < 8; ++c) {
+                    float lg = warp_sum32(__ldg(&readout_w[c * 32 + lane]) * vhm);
+                    if (lane == 0) S.mx.m.mat[0][m][c] = lg + __ldg(&readout_b[c]);
+                    float wc = __ldg(&w_out_eff[c * 32 + lane]);
+                    float jl[8];
+                    for (int k = 0; k < 8; ++k) jl[k] = warp_sum32(wc * S.jac_oct_prev[m][k][lane]);
+                    if (lane == 0) {
+                        float lv = 0.0f;
+                        for (int k = 0; k < 8; ++k) {
+                            float row_dot = 0.0f;
+                            for (int l = 0; l < 8; ++l) row_dot = fmaf(S.hinv_oct_prev[m][k][l], jl[l], row_dot);
+                            lv = fmaf(jl[k], row_dot, lv);
+                        }
+                        S.mx.m.mat[1][m][c] = fmaxf(lv, 0.0f);
+                    }
+                }
+                if (m == 0) {
+                    S.work.kv.h[lane] = warp_matvec32_T_sh(kv_in_wT, S.v_obs, lane);
+                    float mg = warp_sum32(__ldg(&kv_mix_w[lane]) * S.v_obs[lane]) + kv_mix_b;
+                    if (lane == 0) S.leak_f = 1.0f / (1.0f + expf(-mg));
+                }
+            }
+            __syncthreads();
+        } else {
+            // Warp 0: softmax(log_w_slots[act]), w_norm, mu_cur, lam_eff, CI solve
+            if (warp_id == 0) {
+                if (lane < 8) {
+                    float wt = (float)S.w_assoc[act][lane];
+                    float wsum = wt;
+                    wsum += __shfl_xor_sync(0x000000ffu, wsum, 4);
+                    wsum += __shfl_xor_sync(0x000000ffu, wsum, 2);
+                    wsum += __shfl_xor_sync(0x000000ffu, wsum, 1);
+                    S.w_norm[lane] = wt / fmaxf(wsum, 1.0f);
+                    if (lane == 0) S.has_assoc = (wsum > 0.0f) ? 1 : 0;
+                }
+                if (lane < 4) {
+                    float lw = S.log_w_slots[act][lane];
+                    float mx = lw;
+                    mx = fmaxf(mx, __shfl_xor_sync(0x0000000fu, mx, 2));
+                    mx = fmaxf(mx, __shfl_xor_sync(0x0000000fu, mx, 1));
+                    float ex = expf(lw - mx);
+                    float sex = ex;
+                    sex += __shfl_xor_sync(0x0000000fu, sex, 2);
+                    sex += __shfl_xor_sync(0x0000000fu, sex, 1);
+                    float ow = ex / sex;
+                    S.warp_vec[0][lane] = ow; // oct_w
+                    if (lane == 0) {
+                        int bh = 0;
+                        float bw = S.warp_vec[0][0];
+                        for (int h = 1; h < 4; ++h) {
+                            if (S.warp_vec[0][h] > bw) { bw = S.warp_vec[0][h]; bh = h; }
+                        }
+                        S.best_h = bh;
+                    }
+                }
+                __syncwarp(0xffffffffu);
+                int bh = S.best_h;
+                if (lane < 8) {
+                    int k = lane;
+                    float mc = 0.0f;
+                    for (int h = 0; h < 4; ++h) mc += S.warp_vec[0][h] * S.mu_slots[act][h][k];
+                    S.mu_cur[k] = mc;
+                    for (int l = 0; l < 8; ++l) {
+                        S.mx.m.mat[2][k][l] = S.lam_slots[act][bh][k][l]; // lam_cur in mat[2]
+                    }
+                }
+                __syncwarp(0xffffffffu);
+                if (S.has_assoc) {
+                    if (lane < 8) {
+                        int k = lane;
+                        float lam_x[8];
+                        for (int l = 0; l < 8; ++l) lam_x[l] = 0.0f;
+                        float eta_x = 0.0f;
+                        for (int d = 0; d < 8; ++d) {
+                            float wn = S.w_norm[d];
+                            float eta_d = 0.0f;
+                            for (int l = 0; l < 8; ++l) {
+                                float lam_dkl = S.lam_slots[d][0][k][l];
+                                lam_x[l] += wn * lam_dkl;
+                                eta_d += lam_dkl * S.mu_slots[d][0][l];
+                            }
+                            eta_x += wn * eta_d;
+                        }
+                        int pk = (k == 4 || k == 5) ? 1 : 0;
+                        float d_k = (use_congruent_ci && pk) ? sqrtf(1.0f - ci_omega) : 1.0f;
+                        for (int l = 0; l < 8; ++l) {
+                            float lc = S.mx.m.mat[2][k][l];
+                            int pl = (l == 4 || l == 5) ? 1 : 0;
+                            float le;
+                            if (use_congruent_ci) {
+                                float d_l = pl ? sqrtf(1.0f - ci_omega) : 1.0f;
+                                le = d_k * lc * d_l + ((pk && pl) ? (ci_omega * lam_x[l]) : 0.0f);
+                            } else {
+                                float pm = (pk && pl) ? 0.5f : 0.0f;
+                                le = lc * (1.0f - (pk && pl ? 1.0f : 0.0f)) + pm * (lc + lam_x[l]);
+                            }
+                            S.mx.m.mat[1][k][l] = le; // lam_eff in mat[1]
+                        }
+                        S.warp_vec2[0][k] = eta_x;
+                    }
+                    __syncwarp(0xffffffffu);
+                    if (lane < 8) {
+                        int k = lane;
+                        float eta_c = 0.0f;
+                        for (int l = 0; l < 8; ++l) {
+                            eta_c += S.mx.m.mat[2][k][l] * S.mu_cur[l];
+                            if (use_congruent_ci) {
+                                float sym_le = 0.5f * (S.mx.m.mat[1][k][l] + S.mx.m.mat[1][l][k]);
+                                S.mx.m.mat[0][k][l] = sym_le + ((k == l) ? damping : 0.0f);
+                            } else {
+                                S.mx.m.mat[0][k][l] = S.mx.m.mat[1][k][l] + ((k == l) ? damping : 0.0f);
+                            }
+                        }
+                        int pk = (k == 4 || k == 5) ? 1 : 0;
+                        if (use_congruent_ci) {
+                            float d_k = pk ? sqrtf(1.0f - ci_omega) : 1.0f;
+                            S.warp_vec2[0][k] = d_k * eta_c + (pk ? (ci_omega * S.warp_vec2[0][k]) : 0.0f);
+                        } else {
+                            float p_f = pk ? 1.0f : 0.0f;
+                            S.warp_vec2[0][k] = eta_c * (1.0f - p_f) + 0.5f * (eta_c + S.warp_vec2[0][k]) * p_f;
+                        }
+                    }
+                    __syncwarp(0xffffffffu);
+                    if (use_congruent_ci && lane < 8) {
+                        for (int l = 0; l < 8; ++l) {
+                            S.mx.m.mat[1][lane][l] = S.mx.m.mat[0][lane][l] - ((lane == l) ? damping : 0.0f);
+                        }
+                    }
+                    __syncwarp(0xffffffffu);
+                    if (use_congruent_ci) {
+                        warp_chol8(S.mx.m.mat[0], S.mx.m.mat2[0], lane);
+                        warp_chol8_solve_vec(S.mx.m.mat2[0], S.warp_vec2[0], S.mu_cur, lane);
+                    } else {
+                        warp_ldlt8(S.mx.m.mat[0], S.mx.m.mat2[0], S.warp_vec[1], lane);
+                        warp_ldlt8_solve_vec(S.mx.m.mat2[0], S.warp_vec[1], S.warp_vec2[0], S.mu_cur, lane);
+                    }
+                    if (lane < 8) {
+                        for (int l = 0; l < 8; ++l) S.mx.m.mat[2][lane][l] = S.mx.m.mat[1][lane][l];
+                    }
+                    __syncwarp(0xffffffffu);
+                }
+                if (lane < 8 && !use_salience) {
+                    int first_it = has_it && (t == 0 || !S.was_it_prev);
+                    if (first_it) S.mu_cur[lane] = 0.0f;
+                }
+                // Stash lam_cur into S.hinv_oct_prev[0] temporarily so Warp 1 computes hinv_cur in parallel with p3_monoid
+                if (lane < 8) {
+                    for (int l = 0; l < 8; ++l) S.hinv_oct_prev[0][lane][l] = S.mx.m.mat[2][lane][l];
+                }
+                float vin = (t == 0 || has_obs || rst) ? S.v_obs[lane] : S.v_oct_prev[0][lane];
+                S.v_in_oct_prev[0][lane] = vin;
+                __syncwarp(0xffffffffu);
+                S.work.monoid_x[0][0][lane] = warp_apply_base_op_sh(&a0_T_all[bt * 1024], S.v_in_oct_prev[0], use_rms_transport, lane);
+                for (int k = 1; k <= 8; ++k) S.work.monoid_x[0][k][lane] = 0.0f;
+            }
+            __syncthreads();
+
+            if (o_lamd != nullptr) {
+                int slot = check_slot[t];
+                if (slot >= 0 && tid < 64) {
+                    int r = tid >> 3, c = tid & 7;
+                    int bh = S.best_h;
+                    o_lamd[(slot * B + b) * 64 + tid] = use_congruent_ci ? S.mx.m.mat[2][r][c] : S.lam_slots[act][bh][r][c];
+                }
+            }
+
+            if (use_mid_xattn) {
+                if (xattn_unmasked) {
+                    for (int base = 0; base < K_CAB; base += 4) {
+                        int d = base + warp_id;
+                        if (d < K_CAB) {
+                            if (lane == 0) {
+                                S.work.xa_wrap.xa.occ[d] = (S.drawer_handle[d] >= 0) ? 1 : 0;
+                                S.work.xa_wrap.xa.valid[d] = 1;
+                            }
+                            if (lane < 16) {
+                                float acc = 0.0f;
+                                #pragma unroll
+                                for (int k = 0; k < 8; ++k) acc = fmaf(__ldg(&xattn_wk[lane * 8 + k]), S.mu_slots[d][0][k], acc);
+                                S.work.xa_wrap.xa.k[d][lane] = acc;
+                            }
+                            float accv = 0.0f;
+                            #pragma unroll
+                            for (int k = 0; k < 8; ++k) accv = fmaf(__ldg(&xattn_wv[lane * 8 + k]), S.mu_slots[d][0][k], accv);
+                            S.work.xa_wrap.xa.v[d][lane] = accv;
+                        }
+                    }
+                } else {
+                    const float ld0 = 8.0f * logf(gamma);
+                    for (int base = 0; base < K_CAB; base += 4) {
+                        int d = base + warp_id;
+                        if (d < K_CAB) {
+                            int occ = (S.drawer_handle[d] >= 0) ? 1 : 0;
+                            int is_self = (d == act) ? 1 : 0;
+                            if (lane == 0) S.work.xa_wrap.xa.occ[d] = occ;
+                            int val = 0;
+                            if (occ && !is_self) {
+                                if (lane < 8) {
+                                    for (int l = 0; l < 8; ++l) {
+                                        S.mx.m.mat[warp_id][lane][l] = 0.5f * (S.lam_slots[d][0][lane][l] + S.lam_slots[d][0][l][lane]);
+                                    }
+                                }
+                                __syncwarp(0xffffffffu);
+                                float tr_exc = 0.0f;
+                                if (lane < 8) tr_exc = S.mx.m.mat[warp_id][lane][lane] - gamma;
+                                float tr_sum = tr_exc;
+                                tr_sum += __shfl_xor_sync(0x000000ffu, tr_sum, 4);
+                                tr_sum += __shfl_xor_sync(0x000000ffu, tr_sum, 2);
+                                tr_sum += __shfl_xor_sync(0x000000ffu, tr_sum, 1);
+                                warp_chol8(S.mx.m.mat[warp_id], S.mx.m.mat2[warp_id], lane);
+                                float ld_part = (lane < 8) ? 2.0f * logf(fmaxf(S.mx.m.mat2[warp_id][lane][lane], 1e-12f)) : 0.0f;
+                                float ld_sum = ld_part;
+                                ld_sum += __shfl_xor_sync(0x000000ffu, ld_sum, 4);
+                                ld_sum += __shfl_xor_sync(0x000000ffu, ld_sum, 2);
+                                ld_sum += __shfl_xor_sync(0x000000ffu, ld_sum, 1);
+                                if (tr_sum > 1e-4f && (ld_sum - ld0) > 1e-4f) val = 1;
+                            }
+                            if (lane == 0) S.work.xa_wrap.xa.valid[d] = val;
+                            if (lane < 16) {
+                                float acc = 0.0f;
+                                for (int k = 0; k < 8; ++k) acc = fmaf(__ldg(&xattn_wk[lane * 8 + k]), S.mu_slots[d][0][k], acc);
+                                S.work.xa_wrap.xa.k[d][lane] = acc;
+                            }
+                            {
+                                float acc = 0.0f;
+                                for (int k = 0; k < 8; ++k) acc = fmaf(__ldg(&xattn_wv[lane * 8 + k]), S.mu_slots[d][0][k], acc);
+                                S.work.xa_wrap.xa.v[d][lane] = acc;
+                            }
+                        }
+                    }
+                }
+                __syncthreads();
+            }
+
+            if (warp_id == 0) {
+                float r_in_c = sqrtf(warp_sum32(S.work.monoid_x[0][0][lane] * S.work.monoid_x[0][0][lane]) + 1e-6f);
+                if (!use_mid_xattn) {
+                    warp_monoid_stages_v118(
+                        S.work.monoid_x[0], S.mu_cur,
+                        al_t, eg_t, pa_t, ccb_t, pcb_t,
+                        phi_t, psi_t, el_t,
+                        torus_w, root_z, root_zt, root_w,
+                        0, K_STAGES, use_cluster, final_sphere, use_bilinear_coupling, use_rms_transport, r_in_c, lane
+                    );
+                } else {
+                    warp_monoid_stages_v118(
+                        S.work.monoid_x[0], S.mu_cur,
+                        al_t, eg_t, pa_t, ccb_t, pcb_t,
+                        phi_t, psi_t, el_t,
+                        torus_w, root_z, root_zt, root_w,
+                        0, 4, use_cluster, 0, use_bilinear_coupling, 0, r_in_c, lane
+                    );
+                    {
+                        float vh_mid = S.work.monoid_x[0][0][lane];
+                        float qv = 0.0f;
+                        int l16 = lane & 15;
+                        for (int s = 0; s < 32; ++s) {
+                            float vs = __shfl_sync(0xffffffffu, vh_mid, s);
+                            qv = fmaf(__ldg(&xattn_wq_T[s * 16 + l16]), vs, qv);
+                        }
+                        if (lane < 16) S.work.xa_wrap.xa.q[lane] = qv;
+                    }
+                    __syncwarp(0xffffffffu);
+                    if (lane < 8) {
+                        int d = lane;
+                        int val = S.work.xa_wrap.xa.valid[d];
+                        float sc = -1e9f;
+                        if (val) {
+                            float dot = 0.0f;
+                            for (int j = 0; j < 16; ++j) dot = fmaf(S.work.xa_wrap.xa.q[j], S.work.xa_wrap.xa.k[d][j], dot);
+                            sc = dot * 0.25f;
+                        }
+                        float mx = sc;
+                        mx = fmaxf(mx, __shfl_xor_sync(0x000000ffu, mx, 4));
+                        mx = fmaxf(mx, __shfl_xor_sync(0x000000ffu, mx, 2));
+                        mx = fmaxf(mx, __shfl_xor_sync(0x000000ffu, mx, 1));
+                        float ex = expf(sc - mx);
+                        float sex = ex;
+                        sex += __shfl_xor_sync(0x000000ffu, sex, 4);
+                        sex += __shfl_xor_sync(0x000000ffu, sex, 2);
+                        sex += __shfl_xor_sync(0x000000ffu, sex, 1);
+                        int any_v = __any_sync(0x000000ffu, val != 0);
+                        float aw = (any_v && val) ? (ex / sex) : 0.0f;
+                        S.work.xa_wrap.xa.attn[d] = aw;
+                        if (d == 0) {
+                            float l_sum = 0.0f, t_sum = 0.0f;
+                            int any_u = 0;
+                            for (int i = 0; i < 8; ++i) {
+                                float a_i = S.work.xa_wrap.xa.attn[i];
+                                t_sum += a_i;
+                                if (!S.work.xa_wrap.xa.valid[i] && S.work.xa_wrap.xa.occ[i]) {
+                                    any_u = 1;
+                                    l_sum += a_i;
+                                }
+                            }
+                            if (o_leak_num != nullptr) {
+                                o_leak_num[t * B + b] = l_sum;
+                                o_leak_den[t * B + b] = t_sum;
+                                o_has_unsolved[t * B + b] = any_u ? 1 : 0;
+                            }
+                        }
+                    }
+                    __syncwarp(0xffffffffu);
+                    if (lane < 16) {
+                        float kb = 0.0f;
+                        for (int d = 0; d < 8; ++d) kb = fmaf(S.work.xa_wrap.xa.attn[d], S.work.xa_wrap.xa.k[d][lane], kb);
+                        S.work.xa_wrap.xa.kbar[lane] = kb;
+                    }
+                    __syncwarp(0xffffffffu);
+                    float ctx_v = 0.0f;
+                    for (int d = 0; d < 8; ++d) ctx_v = fmaf(S.work.xa_wrap.xa.attn[d], S.work.xa_wrap.xa.v[d][lane], ctx_v);
+                    S.work.monoid_x[0][0][lane] += gamma_attn * ctx_v;
+                    int n_jcols = use_bilinear_coupling ? 8 : 4;
+                    for (int k = 0; k < n_jcols; ++k) {
+                        float jk = S.work.monoid_x[0][1 + k][lane];
+                        float dq_k = 0.0f;
+                        int l16 = lane & 15;
+                        for (int s = 0; s < 32; ++s) {
+                            float js = __shfl_sync(0xffffffffu, jk, s);
+                            dq_k = fmaf(__ldg(&xattn_wq_T[s * 16 + l16]), js, dq_k);
+                        }
+                        if (lane >= 16) dq_k = 0.0f;
+                        float d_ctx = 0.0f;
+                        for (int d = 0; d < 8; ++d) {
+                            float dk_lane = (lane < 16) ? (S.work.xa_wrap.xa.k[d][lane] - S.work.xa_wrap.xa.kbar[lane]) : 0.0f;
+                            float ds_part = (lane < 16) ? (dq_k * dk_lane) : 0.0f;
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 8);
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 4);
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 2);
+                            ds_part += __shfl_xor_sync(0xffffffffu, ds_part, 1);
+                            float ds = __shfl_sync(0xffffffffu, ds_part, 0) * 0.25f;
+                            float dw = ds * S.work.xa_wrap.xa.attn[d];
+                            d_ctx = fmaf(dw, S.work.xa_wrap.xa.v[d][lane], d_ctx);
+                        }
+                        S.work.monoid_x[0][1 + k][lane] = jk + gamma_attn * d_ctx;
+                    }
+                    __syncwarp(0xffffffffu);
+
+                    warp_monoid_stages_v118(
+                        S.work.monoid_x[0], S.mu_cur,
+                        al_t, eg_t, pa_t, ccb_t, pcb_t,
+                        phi_t, psi_t, el_t,
+                        torus_w, root_z, root_zt, root_w,
+                        4, K_STAGES, use_cluster, final_sphere, use_bilinear_coupling, use_rms_transport, r_in_c, lane
+                    );
+                }
+
+                float vh = S.work.monoid_x[0][0][lane];
+                S.v_oct_prev[0][lane] = vh;
+                for (int k = 0; k < 8; ++k) S.jac_oct_prev[0][k][lane] = S.work.monoid_x[0][1 + k][lane];
+                if (o_vhat_seq != nullptr) o_vhat_seq[bt * D_STATE + lane] = vh;
+
+                float vhn = sqrtf(warp_sum32(vh * vh));
+                int all_fin = __all_sync(0xffffffffu, isfinite(vh) != 0);
+                if (lane == 0) {
+                    o_vhat_norm[bt] = vhn;
+                    o_vhat_fin[bt] = all_fin ? 1 : 0;
+                }
+                float vh_unit = vh / fmaxf(vhn, 1e-6f);
+                float max_cos = -1e30f;
+                for (int c = 0; c < 8; ++c) {
+                    float cs = warp_sum32(vh_unit * __ldg(&proto_c[c * 32 + lane]));
+                    if (cs > max_cos) max_cos = cs;
+                }
+                if (lane == 0) {
+                    o_wall[bt] = (fmaxf(2.0f - 2.0f * max_cos, 0.0f) > 0.45f) ? 1 : 0;
+                }
+            } else if (warp_id == 1) {
+                if (lane < 8) {
+                    for (int l = 0; l < 8; ++l) {
+                        S.mx.m.mat[1][lane][l] = S.hinv_oct_prev[0][lane][l] + ((lane == l) ? damping : 0.0f);
+                    }
+                }
+                __syncwarp(0xffffffffu);
+                if (use_congruent_ci) {
+                    warp_chol8(S.mx.m.mat[1], S.mx.m.mat2[1], lane);
+                    warp_chol8_inv(S.mx.m.mat2[1], S.hinv_oct_prev[0], lane);
+                } else {
+                    warp_ldlt8(S.mx.m.mat[1], S.mx.m.mat2[1], S.warp_vec[1], lane);
+                    warp_ldlt8_inv(S.mx.m.mat2[1], S.warp_vec[1], S.hinv_oct_prev[0], lane);
+                }
+            }
+            __syncthreads();
+
+            if (warp_id == 0) {
+                S.work.kv.h[lane] = warp_matvec32_T_sh(kv_in_wT, S.v_oct_prev[0], lane);
+            } else if (warp_id == 1) {
+                float vh = S.v_oct_prev[0][lane];
+                for (int c = 0; c < 8; ++c) {
+                    float lg = warp_sum32(__ldg(&readout_w[c * 32 + lane]) * vh);
+                    if (lane == 0) S.l_raw[c] = lg + __ldg(&readout_b[c]);
+                }
+                float mg = warp_sum32(__ldg(&kv_mix_w[lane]) * vh) + kv_mix_b;
+                if (lane == 0) S.leak_f = 1.0f / (1.0f + expf(-mg));
+            } else {
+                int w_off = (warp_id - 2) * 4;
+                for (int r = 0; r < 4; ++r) {
+                    int c = w_off + r;
+                    float wc = __ldg(&w_out_eff[c * 32 + lane]);
+                    float jl[8];
+                    for (int k = 0; k < 8; ++k) jl[k] = warp_sum32(wc * S.jac_oct_prev[0][k][lane]);
+                    if (lane == 0) {
+                        float lv = 0.0f;
+                        for (int k = 0; k < 8; ++k) {
+                            float row_dot = 0.0f;
+                            for (int l = 0; l < 8; ++l) row_dot = fmaf(S.hinv_oct_prev[0][k][l], jl[l], row_dot);
+                            lv = fmaf(jl[k], row_dot, lv);
+                        }
+                        S.l_var[c] = fmaxf(lv, 0.0f);
+                    }
+                }
+            }
+            __syncthreads();
         }
-        __syncthreads();
 
         // 2-layer HybridKV pointer-tape update
         for (int li = 0; li < 2; ++li) {
@@ -2037,20 +2767,65 @@ extern "C" __global__ void persistent_cabinet_kernel(
                 int c = warp_id * 2 + r;
                 float ko = warp_sum32(__ldg(&kv_out_w[c * 32 + lane]) * h_l);
                 if (lane == 0) {
-                    S.l_raw[c] += mix_t * (ko + __ldg(&kv_out_b[c]));
+                    if (use_uncollapsed_octants) {
+                        S.l_raw[c] = ko + __ldg(&kv_out_b[c]);
+                    } else {
+                        S.l_raw[c] += mix_t * (ko + __ldg(&kv_out_b[c]));
+                    }
                 }
             }
         }
         __syncthreads();
-        if (tid < 8) {
-            double z_bar = 0.0;
-            for (int c = 0; c < 8; ++c) z_bar += (double)S.l_raw[c];
-            z_bar *= 0.125;
-            double zc = (double)S.l_raw[tid];
-            double var_c = fmax((double)S.l_var[tid], 0.0);
-            double scale = sqrt(1.0 + 0.39269908169872415481 * var_c); // pi / 8
-            o_logits[bt * 8 + tid] = z_bar + (zc - z_bar) / scale;
-            S.alpha_prev[tid] = __ldg(&al_t[tid]);
+        if (use_uncollapsed_octants) {
+            if (warp_id == 0) {
+                int m = lane >> 3;
+                int c = lane & 7;
+                double zc = (double)S.mx.m.mat[0][m][c] + (double)S.leak_f * (double)S.l_raw[c];
+                double z_sum = zc;
+                z_sum += shfl_xor_f64(0xffffffffu, z_sum, 4);
+                z_sum += shfl_xor_f64(0xffffffffu, z_sum, 2);
+                z_sum += shfl_xor_f64(0xffffffffu, z_sum, 1);
+                double z_bar = z_sum * 0.125;
+                double var_c = fmax((double)S.mx.m.mat[1][m][c], 0.0);
+                double scale = sqrt(1.0 + 0.39269908169872415481 * var_c); // pi / 8
+                double l_oct = z_bar + (zc - z_bar) / scale;
+
+                double mx_l = l_oct;
+                mx_l = fmax(mx_l, shfl_xor_f64(0xffffffffu, mx_l, 4));
+                mx_l = fmax(mx_l, shfl_xor_f64(0xffffffffu, mx_l, 2));
+                mx_l = fmax(mx_l, shfl_xor_f64(0xffffffffu, mx_l, 1));
+                double ex = exp(l_oct - mx_l);
+                double sex = ex;
+                sex += shfl_xor_f64(0xffffffffu, sex, 4);
+                sex += shfl_xor_f64(0xffffffffu, sex, 2);
+                sex += shfl_xor_f64(0xffffffffu, sex, 1);
+                double lp = (l_oct - mx_l) - log(sex) + log((double)S.oct_w_save[m]);
+
+                double* lp_sh = reinterpret_cast<double*>(S.work.monoid_x[0]);
+                lp_sh[m * 8 + c] = lp;
+                __syncwarp(0xffffffffu);
+                if (lane < 8) {
+                    double a0 = lp_sh[0 * 8 + lane];
+                    double a1 = lp_sh[1 * 8 + lane];
+                    double a2 = lp_sh[2 * 8 + lane];
+                    double a3 = lp_sh[3 * 8 + lane];
+                    double mxa = fmax(fmax(a0, a1), fmax(a2, a3));
+                    o_logits[bt * 8 + lane] = mxa + log(exp(a0 - mxa) + exp(a1 - mxa) + exp(a2 - mxa) + exp(a3 - mxa));
+                }
+            }
+            if (tid < 8) S.alpha_prev[tid] = __ldg(&al_t[tid]);
+            if (tid == 0) S.best_h_prev = S.best_h;
+        } else {
+            if (tid < 8) {
+                double z_bar = 0.0;
+                for (int c = 0; c < 8; ++c) z_bar += (double)S.l_raw[c];
+                z_bar *= 0.125;
+                double zc = (double)S.l_raw[tid];
+                double var_c = fmax((double)S.l_var[tid], 0.0);
+                double scale = sqrt(1.0 + 0.39269908169872415481 * var_c); // pi / 8
+                o_logits[bt * 8 + tid] = z_bar + (zc - z_bar) / scale;
+                S.alpha_prev[tid] = __ldg(&al_t[tid]);
+            }
         }
         if (tid == 0) S.was_it_prev = has_it;
         __syncthreads();
@@ -2133,6 +2908,59 @@ extern "C" __global__ void test_monoid_batch_kernel(
         use_cluster ? &pcb_in[idx * 8 * 32] : nullptr,
         torus_w, root_z, root_zt, root_w,
         0, K_STAGES, use_cluster, final_sphere, lane
+    );
+    v_out[idx * 32 + lane] = x_sh[0][lane];
+    for (int k = 0; k < 8; ++k) {
+        j_out[idx * 256 + lane * 8 + k] = x_sh[1 + k][lane];
+    }
+}
+
+extern "C" __global__ void test_monoid_bilinear_batch_kernel(
+    int N,
+    int use_cluster,
+    int final_sphere,
+    int use_bilinear,
+    int use_rms_transport,
+    const float* __restrict__ v0_in,          // [N, 32]
+    const float* __restrict__ m_in,           // [N, 8]
+    const float* __restrict__ alpha_in,       // [N, 8]
+    const float* __restrict__ erase_in,       // [N, 8]
+    const float* __restrict__ panc_in,        // [N, 8, 32]
+    const float* __restrict__ ccb_in,         // [N, 8] or nullptr
+    const float* __restrict__ pcb_in,         // [N, 8, 32] or nullptr
+    const float* __restrict__ phi_in,         // [N, 8, 8] or nullptr
+    const float* __restrict__ psi_in,         // [N, 8, 8] or nullptr
+    const float* __restrict__ erase_logit_in, // [N, 8] or nullptr
+    const float* __restrict__ torus_w,        // [4, 16]
+    const float* __restrict__ root_z,         // [5, 32, 32]
+    const float* __restrict__ root_zt,        // [4, 32, 32]
+    const float* __restrict__ root_w,         // [4, 16]
+    float* __restrict__ v_out,                // [N, 32]
+    float* __restrict__ j_out                 // [N, 32, 8]
+) {
+    int idx = blockIdx.x;
+    if (idx >= N) return;
+    int lane = threadIdx.x & 31;
+    __shared__ float m_s[8];
+    __shared__ __align__(16) float x_sh[9][32];
+    if (lane < 8) m_s[lane] = m_in[idx * 8 + lane];
+    float v0_l = v0_in[idx * 32 + lane];
+    float r_in = sqrtf(warp_sum32(v0_l * v0_l) + 1e-6f);
+    x_sh[0][lane] = v0_l;
+    for (int k = 1; k <= 8; ++k) x_sh[k][lane] = 0.0f;
+    __syncwarp(0xffffffffu);
+    warp_monoid_stages_v118(
+        x_sh, m_s,
+        &alpha_in[idx * 8],
+        &erase_in[idx * 8],
+        &panc_in[idx * 8 * 32],
+        use_cluster ? &ccb_in[idx * 8] : nullptr,
+        use_cluster ? &pcb_in[idx * 8 * 32] : nullptr,
+        use_bilinear ? &phi_in[idx * 64] : nullptr,
+        use_bilinear ? &psi_in[idx * 64] : nullptr,
+        use_bilinear ? &erase_logit_in[idx * 8] : nullptr,
+        torus_w, root_z, root_zt, root_w,
+        0, K_STAGES, use_cluster, final_sphere, use_bilinear, use_rms_transport, r_in, lane
     );
     v_out[idx * 32 + lane] = x_sh[0][lane];
     for (int k = 0; k < 8; ++k) {
@@ -2239,23 +3067,24 @@ void launch_persistent_cabinet(
     const std::vector<float>& f_args,
     const std::vector<int64_t>& p_args
 ) {
-    if (i_args.size() != 11 || f_args.size() != 9 || p_args.size() != 58) {
+    if (i_args.size() != 14 || f_args.size() != 10 || p_args.size() != 61) {
         throw std::runtime_error("Unexpected arg count for persistent_cabinet_kernel");
     }
-    int i0=i_args[0], i1=i_args[1], i2=i_args[2], i3=i_args[3], i4=i_args[4], i5=i_args[5], i6=i_args[6], i7=i_args[7], i8=i_args[8], i9=i_args[9], i10=i_args[10];
-    float f0=f_args[0], f1=f_args[1], f2=f_args[2], f3=f_args[3], f4=f_args[4], f5=f_args[5], f6=f_args[6], f7=f_args[7], f8=f_args[8];
-    void* ptrs[58];
-    for (int k = 0; k < 58; ++k) ptrs[k] = reinterpret_cast<void*>(p_args[k]);
+    int i0=i_args[0], i1=i_args[1], i2=i_args[2], i3=i_args[3], i4=i_args[4], i5=i_args[5], i6=i_args[6], i7=i_args[7], i8=i_args[8], i9=i_args[9], i10=i_args[10], i11=i_args[11], i12=i_args[12], i13=i_args[13];
+    float f0=f_args[0], f1=f_args[1], f2=f_args[2], f3=f_args[3], f4=f_args[4], f5=f_args[5], f6=f_args[6], f7=f_args[7], f8=f_args[8], f9=f_args[9];
+    void* ptrs[61];
+    for (int k = 0; k < 61; ++k) ptrs[k] = reinterpret_cast<void*>(p_args[k]);
 
-    void* args[78] = {
-        &i0, &i1, &i2, &i3, &i4, &i5, &i6, &i7, &i8, &i9, &i10,
-        &f0, &f1, &f2, &f3, &f4, &f5, &f6, &f7, &f8,
+    void* args[85] = {
+        &i0, &i1, &i2, &i3, &i4, &i5, &i6, &i7, &i8, &i9, &i10, &i11, &i12, &i13,
+        &f0, &f1, &f2, &f3, &f4, &f5, &f6, &f7, &f8, &f9,
         &ptrs[0], &ptrs[1], &ptrs[2], &ptrs[3], &ptrs[4], &ptrs[5], &ptrs[6], &ptrs[7], &ptrs[8], &ptrs[9],
         &ptrs[10], &ptrs[11], &ptrs[12], &ptrs[13], &ptrs[14], &ptrs[15], &ptrs[16], &ptrs[17], &ptrs[18], &ptrs[19],
         &ptrs[20], &ptrs[21], &ptrs[22], &ptrs[23], &ptrs[24], &ptrs[25], &ptrs[26], &ptrs[27], &ptrs[28], &ptrs[29],
         &ptrs[30], &ptrs[31], &ptrs[32], &ptrs[33], &ptrs[34], &ptrs[35], &ptrs[36], &ptrs[37], &ptrs[38], &ptrs[39],
         &ptrs[40], &ptrs[41], &ptrs[42], &ptrs[43], &ptrs[44], &ptrs[45], &ptrs[46], &ptrs[47], &ptrs[48], &ptrs[49],
-        &ptrs[50], &ptrs[51], &ptrs[52], &ptrs[53], &ptrs[54], &ptrs[55], &ptrs[56], &ptrs[57]
+        &ptrs[50], &ptrs[51], &ptrs[52], &ptrs[53], &ptrs[54], &ptrs[55], &ptrs[56], &ptrs[57], &ptrs[58], &ptrs[59],
+        &ptrs[60]
     };
     chk_cu(cuLaunchKernel(
         reinterpret_cast<CUfunction>(fn_ptr),
@@ -2298,11 +3127,31 @@ void launch_test_monoid(
         N, 1, 1, 32, 1, 1, 0, reinterpret_cast<CUstream>(stream_ptr), args, nullptr
     ), "cuLaunchKernel(test_monoid)");
 }
+
+void launch_test_monoid_bilinear(
+    int64_t fn_ptr, int64_t stream_ptr, int N, int use_cluster, int final_sphere,
+    int use_bilinear, int use_rms_transport,
+    const std::vector<int64_t>& ptrs_v
+) {
+    void* p[16];
+    for (int k = 0; k < 16; ++k) p[k] = reinterpret_cast<void*>(ptrs_v[k]);
+    void* args[21] = {
+        &N, &use_cluster, &final_sphere, &use_bilinear, &use_rms_transport,
+        &p[0], &p[1], &p[2], &p[3], &p[4], &p[5], &p[6], &p[7], &p[8], &p[9], &p[10], &p[11], &p[12], &p[13], &p[14], &p[15]
+    };
+    chk_cu(cuLaunchKernel(
+        reinterpret_cast<CUfunction>(fn_ptr),
+        N, 1, 1, 32, 1, 1, 0, reinterpret_cast<CUstream>(stream_ptr), args, nullptr
+    ), "cuLaunchKernel(test_monoid_bilinear)");
+}
 """
     _CPP_EXT = load_inline(
-        name="imm_persistent_cabinet_v117_ext",
+        name="imm_persistent_cabinet_v118b_ext",
         cpp_sources=[cpp_src],
-        functions=["load_cubin_module", "get_kernel_func", "launch_persistent_cabinet", "launch_test_chol8", "launch_test_monoid"],
+        functions=[
+            "load_cubin_module", "get_kernel_func", "launch_persistent_cabinet",
+            "launch_test_chol8", "launch_test_monoid", "launch_test_monoid_bilinear",
+        ],
         extra_include_paths=[inc_path],
         extra_ldflags=["-lcuda"],
         with_cuda=False,
@@ -2310,15 +3159,15 @@ void launch_test_monoid(
     return _CPP_EXT
 
 
-def _get_kernels(dev: torch.device) -> tuple[Any, int, int, int]:
+def _get_kernels(dev: torch.device) -> tuple[Any, int, int, int, int]:
     maj, min_ = torch.cuda.get_device_capability(dev)
     arch = f"sm_{maj}{min_}"
     full_src = _CUDA_KERNEL_SRC + "\n" + _TEST_KERNELS_SRC
     hsh = hashlib.sha256(full_src.encode("utf-8")).hexdigest()[:16]
     key = (arch, hsh)
     if key in _MOD_CACHE:
-        mod_ptr, fn_cab, fn_chol, fn_mon, _ = _MOD_CACHE[key]
-        return _get_cpp_ext(), fn_cab, fn_chol, fn_mon
+        mod_ptr, fn_cab, fn_chol, fn_mon, fn_mon_bi = _MOD_CACHE[key]
+        return _get_cpp_ext(), fn_cab, fn_chol, fn_mon, fn_mon_bi
 
     # Ensure primary CUDA context is initialized on `dev` before loading module
     _ = torch.empty(1, device=dev)
@@ -2328,8 +3177,9 @@ def _get_kernels(dev: torch.device) -> tuple[Any, int, int, int]:
     fn_cab = ext.get_kernel_func(mod_ptr, "persistent_cabinet_kernel")
     fn_chol = ext.get_kernel_func(mod_ptr, "test_chol8_batch_kernel")
     fn_mon = ext.get_kernel_func(mod_ptr, "test_monoid_batch_kernel")
-    _MOD_CACHE[key] = (mod_ptr, fn_cab, fn_chol, fn_mon, 0)
-    return ext, fn_cab, fn_chol, fn_mon
+    fn_mon_bi = ext.get_kernel_func(mod_ptr, "test_monoid_bilinear_batch_kernel")
+    _MOD_CACHE[key] = (mod_ptr, fn_cab, fn_chol, fn_mon, fn_mon_bi)
+    return ext, fn_cab, fn_chol, fn_mon, fn_mon_bi
 
 
 # ------------------------------------------------------------------------------------------------
@@ -2519,10 +3369,42 @@ def get_model_plan(model: Any) -> dict[str, Any]:
         riccati_q_vec = torch.zeros(K_STAGES, device=dev, dtype=dt)
         riccati_q_scalar = 0.0
 
+    # Optional v1.18 uncollapsed octant mixing, RMS transport, & bilinear coupling parameters
+    use_uncollapsed = bool(getattr(model, "use_uncollapsed_octants", False))
+    use_rms_transport = bool(getattr(model, "use_rms_transport", use_uncollapsed))
+    eps_w = float(F.softplus(model.theta_w.detach().to(device=dev, dtype=dt)).item()) if hasattr(model, "theta_w") else 0.0
+    use_bilinear = bool(getattr(model, "use_bilinear_coupling", False))
+    if use_bilinear:
+        if hasattr(model, "phi_u") and hasattr(model, "phi_v"):
+            phi_mat = torch.einsum(
+                "rka,ral->rkl",
+                model.phi_u.detach().to(device=dev, dtype=dt),
+                model.phi_v.detach().to(device=dev, dtype=dt),
+            )
+            psi_mat = torch.einsum(
+                "rka,ral->rkl",
+                model.psi_u.detach().to(device=dev, dtype=dt),
+                model.psi_v.detach().to(device=dev, dtype=dt),
+            )
+            phi_bank_flat = phi_mat.reshape(N_OPS, K_STAGES * K_STAGES).contiguous()
+            psi_bank_flat = psi_mat.reshape(N_OPS, K_STAGES * K_STAGES).contiguous()
+        else:
+            phi_bank_flat = model.phi_bank.detach().to(device=dev, dtype=dt).view(N_OPS, K_STAGES * K_STAGES).contiguous()
+            psi_bank_flat = model.psi_bank.detach().to(device=dev, dtype=dt).view(N_OPS, K_STAGES * K_STAGES).contiguous()
+    else:
+        phi_bank_flat = None
+        psi_bank_flat = None
+
     plan = {
         "dev": dev,
         "use_endomorphic": use_endomorphic,
         "use_cluster": use_cluster,
+        "use_uncollapsed": use_uncollapsed,
+        "use_rms_transport": use_rms_transport,
+        "eps_w": eps_w,
+        "use_bilinear": use_bilinear,
+        "phi_bank_flat": phi_bank_flat,
+        "psi_bank_flat": psi_bank_flat,
         "xattn_unmasked_default": xattn_unmasked_default,
         "base_ops_flat": base_ops.view(N_OPS, D_STATE * D_STATE).contiguous(),
         "base_ops_T_flat": base_ops_T_flat,
@@ -2616,7 +3498,7 @@ def parse_surface_gpu(tok: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, to
     return has_obs, has_it, primary_h, n_clauses, clause_hs
 
 
-def _resolve_arm_cfg(cfg_or_arm: dict[str, Any] | str, arm_or_gates: str | dict[str, Any] | None, gates: dict[str, Any] | None) -> tuple[str, dict[str, Any], bool]:
+def _resolve_arm_cfg(cfg_or_arm: dict[str, Any] | str, arm_or_gates: str | dict[str, Any] | None, gates: dict[str, Any] | None) -> tuple[str, dict[str, Any], bool, bool]:
     if isinstance(cfg_or_arm, str):
         arm_name = cfg_or_arm
         gates_d = arm_or_gates if isinstance(arm_or_gates, dict) else {}
@@ -2626,7 +3508,10 @@ def _resolve_arm_cfg(cfg_or_arm: dict[str, Any] | str, arm_or_gates: str | dict[
         gates_d = gates if gates is not None else {}
 
     is_v117 = arm_name.startswith("H")
-    if is_v117:
+    is_v118 = arm_name.startswith("I")
+    if is_v118:
+        from imm_v1_18_core.cabinets_1_18 import _arm_cfg_dict as cfg_fn
+    elif is_v117:
         from imm_v1_17_core.cabinets_1_17 import _arm_cfg_dict as cfg_fn
     else:
         from imm_v1_16_core.cabinets_1_16 import _arm_cfg_dict as cfg_fn
@@ -2635,11 +3520,12 @@ def _resolve_arm_cfg(cfg_or_arm: dict[str, Any] | str, arm_or_gates: str | dict[
         for k_over in (
             "gamma", "damping", "n_iters", "k_cab", "ci_omega",
             "use_salience", "use_riccati", "use_vec_riccati", "use_mid_xattn",
-            "use_congruent_ci", "lambda_rec", "beta_cos",
+            "use_congruent_ci", "use_uncollapsed_octants", "use_bilinear_coupling",
+            "use_rms_transport", "lambda_rec", "beta_cos",
         ):
             if k_over in cfg_or_arm:
                 cfg[k_over] = cfg_or_arm[k_over]
-    return arm_name, cfg, is_v117
+    return arm_name, cfg, is_v117, is_v118
 
 
 @torch.no_grad()
@@ -2660,8 +3546,8 @@ def run_o1_cabinet_cuda(
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
 
-    arm_name, cfg, is_v117 = _resolve_arm_cfg(cfg_or_arm, arm_or_gates, gates)
-    assert not bool(cfg.get("use_meta_modes", False)), "Persistent v1.17 kernel targets 4-octant full-SPD arms (H1/H5)"
+    arm_name, cfg, is_v117, is_v118 = _resolve_arm_cfg(cfg_or_arm, arm_or_gates, gates)
+    assert not bool(cfg.get("use_meta_modes", False)), "Persistent v1.17/v1.18 kernel targets 4-octant full-SPD arms"
 
     dev = stream_tokens.device
     assert dev.type == "cuda", "Persistent CUDA kernel requires CUDA tensors"
@@ -2678,13 +3564,17 @@ def run_o1_cabinet_cuda(
     use_salience = int(bool(cfg["use_salience"]))
     use_riccati = int(bool(cfg.get("use_vec_riccati", cfg.get("use_riccati", False))))
     use_mid_xattn = int(bool(cfg["use_mid_xattn"]))
-    use_congruent_ci = int(bool(cfg.get("use_congruent_ci", is_v117)))
+    use_congruent_ci = int(bool(cfg.get("use_congruent_ci", is_v117 or is_v118)))
 
     plan = get_model_plan(model)
     use_cluster = int(plan["use_cluster"])
     final_sphere = int(plan["use_endomorphic"])
     riccati_mode = int(plan["riccati_mode_default"]) if use_riccati else 0
-    xattn_unmasked = int(plan["xattn_unmasked_default"]) if is_v117 else 0
+    xattn_unmasked = int(plan["xattn_unmasked_default"]) if (is_v117 or is_v118) else 0
+    use_uncollapsed = int(bool(cfg.get("use_uncollapsed_octants", plan["use_uncollapsed"])))
+    use_bilinear = int(bool(cfg.get("use_bilinear_coupling", plan["use_bilinear"])))
+    use_rms_transport = int(bool(cfg.get("use_rms_transport", plan["use_rms_transport"] if use_uncollapsed else False)))
+    eps_w = float(plan["eps_w"]) if use_uncollapsed else 0.0
 
     p_out = qout_stats["p_out"].to(device=dev, dtype=dt).contiguous()
     sig2_8 = float(qout_stats.get("sigma2_8", 0.25))
@@ -2716,7 +3606,8 @@ def run_o1_cabinet_cuda(
     # Direct flat cuBLAS GEMM into [B, T, 32_col, 32_row] (zero transpose copy!)
     a0_T_all = torch.matmul(bw, plan["base_ops_T_flat"]).view(b, t_len, D_STATE, D_STATE)
     alpha_all = torch.sigmoid(model.w_gate(u_flat)).view(b, t_len, K_STAGES).contiguous()
-    erase_all = torch.sigmoid(model.w_erase(u_flat)).view(b, t_len, K_STAGES).contiguous()
+    erase_logit_raw = model.w_erase(u_flat)
+    erase_all = torch.sigmoid(erase_logit_raw).view(b, t_len, K_STAGES).contiguous()
     aw = torch.softmax(model.w_anchor(u_flat), dim=-1)
     panc_all = torch.matmul(aw, plan["anchor_bank_schur_flat"]).view(b, t_len, K_STAGES, D_STATE).contiguous()
 
@@ -2730,6 +3621,20 @@ def run_o1_cabinet_cuda(
         ccb_all = pcb_all = None
         ccb_ptr = 0
         pcb_ptr = 0
+
+    if use_bilinear:
+        phi_mix = torch.softmax(model.w_phi_mix(u_flat), dim=-1)
+        phi_base = torch.matmul(phi_mix, plan["phi_bank_flat"]).view(b, t_len, K_STAGES, K_STAGES)
+        phi_all = (torch.diag_embed(alpha_all) + phi_base).contiguous()
+        psi_mix = torch.softmax(model.w_psi_mix(u_flat), dim=-1)
+        psi_all = torch.matmul(psi_mix, plan["psi_bank_flat"]).view(b, t_len, K_STAGES, K_STAGES).contiguous()
+        erase_logit_all = erase_logit_raw.view(b, t_len, K_STAGES).contiguous()
+        phi_ptr = int(phi_all.data_ptr())
+        psi_ptr = int(psi_all.data_ptr())
+        erase_logit_ptr = int(erase_logit_all.data_ptr())
+    else:
+        phi_all = psi_all = erase_logit_all = None
+        phi_ptr = psi_ptr = erase_logit_ptr = 0
 
     # Check-step slots
     check_idx = [t for t in range(t_len) if (t % max(1, t_len // 16) == 0 or t == t_len - 1)]
@@ -2775,16 +3680,18 @@ def run_o1_cabinet_cuda(
         vhat_seq_ptr = 0
 
     # ---------------- Stage 2: Launch Single Persistent CUDA C++ Kernel ----------------
-    ext, fn_cab, _, _ = _get_kernels(dev)
+    ext, fn_cab, _, _, _ = _get_kernels(dev)
     stream_ptr = int(torch.cuda.current_stream(dev).cuda_stream)
 
     i_args = [
         b, t_len, n_iters, use_salience, use_cluster, use_riccati, riccati_mode,
         use_mid_xattn, xattn_unmasked, use_congruent_ci, final_sphere,
+        use_uncollapsed, use_bilinear, use_rms_transport,
     ]
     f_args = [
         gamma, damping, sig2_8, lam_rec, beta_cos,
         float(plan["riccati_q_scalar"]), float(plan["gamma_attn"]), float(plan["kv_mix_b"]), ci_omega,
+        eps_w,
     ]
     p_args = [
         int(rst_t.data_ptr()), int(has_obs_t.data_ptr()), int(has_it_t.data_ptr()),
@@ -2792,6 +3699,7 @@ def run_o1_cabinet_cuda(
         int(v_all.data_ptr()), int(q_ref_all.data_ptr()), int(a0_T_all.data_ptr()),
         int(alpha_all.data_ptr()), int(erase_all.data_ptr()), int(panc_all.data_ptr()),
         ccb_ptr, pcb_ptr,
+        phi_ptr, psi_ptr, erase_logit_ptr,
         int(plan["init_anchors"].data_ptr()), int(plan["torus_w"].data_ptr()),
         int(plan["root_chain"].data_ptr()), int(plan["root_zt"].data_ptr()), int(plan["root_w"].data_ptr()),
         int(p_out.data_ptr()), int(plan["w_out_eff"].data_ptr()),
@@ -2839,7 +3747,7 @@ def run_o1_cabinet_cuda(
 
     # O(1) recurrent state bytes (matching reference CabinetStateO1 + StreamingKVStateO1 accounting)
     kv_bytes = 2 * (D_KV * 4 + M_KV * D_KV * 4 * 2 + M_KV * 4 * 2)
-    if is_v117:
+    if is_v118 or is_v117:
         o1_state_bytes = (
             k_cab * 4 * K_STAGES * 4
             + k_cab * 4 * K_STAGES * K_STAGES * 4
@@ -2854,6 +3762,8 @@ def run_o1_cabinet_cuda(
             + 8 * 2
             + kv_bytes
         )
+        if is_v118:
+            o1_state_bytes += 4 * D_STATE * 4 * 2 + 4 * D_STATE * K_STAGES * 4 + 4 * K_STAGES * K_STAGES * 4
     else:
         o1_state_bytes = (
             k_cab * 8 * K_STAGES * 4
@@ -2908,7 +3818,7 @@ def unit_test_chol8(a_mat: torch.Tensor, b_vec: torch.Tensor) -> tuple[torch.Ten
     n = a_c.shape[0]
     inv_out = torch.empty_like(a_c)
     sol_out = torch.empty_like(b_c)
-    ext, _, fn_chol, _ = _get_kernels(dev)
+    ext, _, fn_chol, _, _ = _get_kernels(dev)
     stream_ptr = int(torch.cuda.current_stream(dev).cuda_stream)
     ext.launch_test_chol8(fn_chol, stream_ptr, n, int(a_c.data_ptr()), int(b_c.data_ptr()), int(inv_out.data_ptr()), int(sol_out.data_ptr()))
     return inv_out, sol_out
@@ -2924,7 +3834,13 @@ def unit_test_monoid(
     p_anc: torch.Tensor,
     c_cb: torch.Tensor | None = None,
     p_cb: torch.Tensor | None = None,
+    theta_0: torch.Tensor | None = None,
+    phi: torch.Tensor | None = None,
+    psi: torch.Tensor | None = None,
+    erase_logit: torch.Tensor | None = None,
+    use_rms_transport: bool | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
+    del theta_0
     dev = v0.device
     plan = get_model_plan(model)
     n = v0.shape[0]
@@ -2946,16 +3862,37 @@ def unit_test_monoid(
         pcb_ptr = 0
     v_out = torch.empty_like(v0_c)
     j_out = torch.empty((n, D_STATE, K_STAGES), device=dev, dtype=torch.float32)
-    ext, _, _, fn_mon = _get_kernels(dev)
+    ext, _, _, fn_mon, fn_mon_bi = _get_kernels(dev)
     stream_ptr = int(torch.cuda.current_stream(dev).cuda_stream)
-    ptrs = [
-        int(v0_c.data_ptr()), int(m_c.data_ptr()), int(al_c.data_ptr()), int(eg_c.data_ptr()),
-        int(pa_c.data_ptr()), ccb_ptr, pcb_ptr,
-        int(plan["torus_w"].data_ptr()), int(plan["root_chain"].data_ptr()),
-        int(plan["root_zt"].data_ptr()), int(plan["root_w"].data_ptr()),
-        int(v_out.data_ptr()), int(j_out.data_ptr()),
-    ]
-    ext.launch_test_monoid(fn_mon, stream_ptr, n, use_c, int(plan["use_endomorphic"]), ptrs)
+    is_bi = int(plan["use_bilinear"] and phi is not None and psi is not None and erase_logit is not None)
+    use_rms = int(plan["use_rms_transport"] if use_rms_transport is None else use_rms_transport)
+    if is_bi or use_rms:
+        if is_bi:
+            assert phi is not None and psi is not None and erase_logit is not None
+            phi_c = phi.float().contiguous()
+            psi_c = psi.float().contiguous()
+            el_c = erase_logit.float().contiguous()
+            phi_ptr, psi_ptr, el_ptr = int(phi_c.data_ptr()), int(psi_c.data_ptr()), int(el_c.data_ptr())
+        else:
+            phi_ptr = psi_ptr = el_ptr = 0
+        ptrs = [
+            int(v0_c.data_ptr()), int(m_c.data_ptr()), int(al_c.data_ptr()), int(eg_c.data_ptr()),
+            int(pa_c.data_ptr()), ccb_ptr, pcb_ptr,
+            phi_ptr, psi_ptr, el_ptr,
+            int(plan["torus_w"].data_ptr()), int(plan["root_chain"].data_ptr()),
+            int(plan["root_zt"].data_ptr()), int(plan["root_w"].data_ptr()),
+            int(v_out.data_ptr()), int(j_out.data_ptr()),
+        ]
+        ext.launch_test_monoid_bilinear(fn_mon_bi, stream_ptr, n, use_c, int(plan["use_endomorphic"]), is_bi, use_rms, ptrs)
+    else:
+        ptrs = [
+            int(v0_c.data_ptr()), int(m_c.data_ptr()), int(al_c.data_ptr()), int(eg_c.data_ptr()),
+            int(pa_c.data_ptr()), ccb_ptr, pcb_ptr,
+            int(plan["torus_w"].data_ptr()), int(plan["root_chain"].data_ptr()),
+            int(plan["root_zt"].data_ptr()), int(plan["root_w"].data_ptr()),
+            int(v_out.data_ptr()), int(j_out.data_ptr()),
+        ]
+        ext.launch_test_monoid(fn_mon, stream_ptr, n, use_c, int(plan["use_endomorphic"]), ptrs)
     return v_out, j_out
 
 
