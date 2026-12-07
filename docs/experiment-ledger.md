@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-07T02:33:26-05:00 (America/Indianapolis).
+Generated 2026-12-07T12:47:17-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,15 +8,15 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **140** (140 finished, 0 pending).
+Store campaigns: **144** (144 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 18 |
-| FAIL | 21 |
-| PARTIAL | 62 |
+| FAIL | 22 |
+| PARTIAL | 64 |
 | SURVIVE | 7 |
-| FALSIFIED | 7 |
+| FALSIFIED | 8 |
 | VOID | 7 |
 | PENDING | 0 |
 | VERIFIED | 18 |
@@ -46,9 +46,11 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.21.2`)
+## Versioning (`v1.23.1`)
 
-- **Ledger Version:** `1.21.2` (`cursor/v1.21.0-ledger-sync` from `731d0f8`).
+- **Ledger Version:** `1.23.1` (`cursor/v1.23.0-ledger-sync` from `c8ca314`).
+- **Verification Stamps (`1.23`):** `1.23.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `gate_sha256=0e492fc0f546af8b...`, `v1.22` PRs `#142/#143` OPEN negative control), `1.23:1` (Stage 0 Napkin Probes 1–3 `PASS` + Stage 1 `N=10` micro-pools `1A` `FAIL`, `1A_d256` `FAIL`, `1B` `PASS`, `1C` `FAIL`), `1.23.1` (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_strict_max=0.0`, `892` leaves, `27/27` Wilcoxon, **`KILL_SWITCH_1_HARD_STOP`** — Stages 2 & 3 skipped).
+- **Verification Stamps (`1.22` [OPEN Negative Control `#142/#143`]):** `1.22.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `449/449` dataset files SHA-256 verified, `2,465/435` PG-19 zero-overlap distractors, `gate_sha256=1b182da0a1d4665c...`), `1.22.1` pre-pool (`PASS`, `0` violations, `8/8` laws), `1.22.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap_train=0.0`, `max_repeat_gap_eval=0.0`, `scaling_law_verified=False`, `9,989` leaves, `144/144` Wilcoxon).
 - **Verification Stamps (`1.21`):** `1.21.0` (`VERIFIED_CLEAN`, `336/336` baseline SHA-256 unchanged, `449/449` dataset files SHA-256 verified, `2,465/435` PG-19 zero-overlap distractors, `gate_sha256=694476d05f1d3994...`), `1.21.1` pre-pool (`PASS`, `0` violations, `10/10` laws), `1.21.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval=0.0`, `val_selected_j_star=J2`, `4,444` leaves, `35/35` Wilcoxon).
 - **Verification Stamps (`1.20`):** `1.20.0` (`VERIFIED_CLEAN`, PRs `#132..#137` merged bottom-up, `148/148` baseline SHA-256 unchanged, `449/449` dataset files SHA-256 verified, `2,465/435` PG-19 zero-overlap distractors, `gates_sha256=c6251465be2936d7...`), `1.20.1` pre-pool (`PASS`, `0` violations, `12/12` laws), `1.20.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval_deterministic=0.0`, `v118_status=KEEP_H0_CONTROL (I*=I1)`).
 - **Verification Stamps (`1.19`):** `1.19.0` (`VERIFIED_CLEAN`, `449/449` dataset files SHA-256 verified, `129/129` baseline SHA-256 unchanged, `gates_sha256=71a5ff267f2f6af2...`), `1.19.1` pre-pool (`PASS`, `0` violations, `10/10` laws), `1.19.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval_deterministic=0.0`, `v118_status=KEEP_H0_CONTROL (I*=I1)`).
@@ -60,7 +62,7 @@ Standing rules used while labeling:
 - **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
 - **Verification Stamps (`1.11`–`1.15`):** `1.11.1`..`1.15.2` (`VERIFIED_CLEAN`, `0` failures).
-- **Scheme:** `1.00`..`1.20.2` historical; `1.21.0` (`336/336` baseline SHA-256 & `449/449` dataset + PG-19 staging), `1.21:1` (4-arm `J0..J3` Cayley-Schur / Congruent SPD / Josephson `ST4` core knockout + fused `GatedDeltaNet` C++ across `N=10` & `RTX 3060` step sweep), `1.21:2` (dedicated 60-epoch `StateBench 1x->16x` & distractor-aware `BABILong 0k->32k` across `N=6`), `1.21.1` (pre-pool 10-law gatekeeper `PASS`), `1.21.2` (post-pool `VERIFIED_CLEAN`).
+- **Scheme:** `1.00`..`1.21.2` historical; `1.22.0` (`370/370` baseline SHA-256 & `449/449` dataset + PG-19 staging), `1.22:1` (IMM-Snap 7 Hard Scaling Proof Gates `S1..S7` across `250k -> 10M`), `1.22:2` (6-arm `250k -> 10M` multi-scale campaign on expanded `StateBench 1x->16x` & `BABILong 0k->32k` across `N=6`), `1.22.1` (pre-pool 8-law gatekeeper `PASS`), `1.22.2` (post-pool `VERIFIED_CLEAN`, `scaling_law_verified=False`). `1.23.0` (`370/370` baseline SHA-256 & `v1.22` `#142/#143` OPEN negative control), `1.23:1` (Napkin Probes 1–3 `PASS`, Gate `1A` `FAIL`, Gate `1B` `PASS`, Gate `1C` `FAIL`), `1.23.1` (Worker V `VERIFIED_CLEAN`, `892` leaves, `27/27` Wilcoxon, `KILL_SWITCH_1_HARD_STOP` — Stages 2 & 3 skipped).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2793,6 +2795,83 @@ Key numbers: sb_1x_imm_snap=0.210417, sb_1x_imm_analog=0.205, sb_4x_imm_snap=0.1
 Code: `python/imm_v1_21_snap/models_1_21.py` 1234-1667 `IMMSnapExtModel / GatedDeltaNetFairExt / build_ext_model_1_21` (cursor/v1.21-discrete-snap-and-algebra); `python/imm_v1_21_snap/ext_1_21_2.py` 700-1339 `run_ext_train_seed / extract_beta_diagnostic / run_ext_eval_seed` (cursor/v1.21-discrete-snap-and-algebra); `python/verify_v1_21_2_postpool.py` 1-1462 `Worker V external post-pool audit (4,444 leaves)` (cursor/v1.21-discrete-snap-and-algebra).
 
 Links: branch `cursor/v1.21-discrete-snap-and-algebra`. store `docs/v1.21-discrete-snap-and-algebra-atlas.md`, `VERIFY_V1_21.md`, `public/data/verify_v1_21_1_prepool.json`, `public/data/verify_v1_21_2_postpool.json`, `public/data/v1_21_snap/v1_21_summary.json`, `public/data/v1_21_snap/kernel_self_test_snap.json`, `public/data/v1_21_snap/kernel_self_test_gdn.json`.
+#### Stage 1.22:1-IMM-Snap-Scaling-Proof — 7 Hard Scaling Gates (S1..S7) across 250k -> 1M -> 4M -> 10M (N=6, RTX 3060)
+
+**FALSIFIED**. Verify: VERIFIED_CLEAN. Version: `1.22:1`.
+
+Hard scaling-law proof audit for IMM-Snap across 250k -> 1M -> 4M -> 10M active non-emb tiers (H_cab=1->2->4->8, N=6 seeds 51..56 + 51_repeat + blind seed 8 + smoke 209; 370/370 baseline SHA-256 unchanged, 8/8 prepool PASS, max_recompute_err=0.0 across 9,989 leaves, repeat_gap_train=0.0, repeat_gap_eval=0.0, 144/144 Wilcoxon verified). Gates S1 (param parity -0.25%..+1.76%, pos_emb=0, identical E_tok), S2 (449/449 dataset SHA-256, 4,775 SB + 13,650 BB + 2,465/435 PG-19, <=512 BPE cap, 0 overlaps), and S7 (allow_tf32=False, min_eig>=0.2960, 0 AST violations, honest flags) PASS. Hard scaling gates S3..S6 FALSIFY the IMM-Snap scaling claim (scaling_law_verified=False): S3 fails because IMM-Snap composite Cal-NLL is non-monotonic (1.6907 -> 1.7046 -> 1.6804 -> 1.6916; alpha=+0.00111, R^2=0.0942 < 0.90); S4 fails because IMM-Snap trails 0p-LastMention significantly on all 5 required splits at both 4M and 10M (p=0.03125, +0/-6/0); S5 fails because IMM-Snap 32k accuracy slope is negative (-0.00867/dec: 0.1744 -> 0.1756 -> 0.1744 -> 0.1606, vs CausalTF +0.04265, GDN +0.01734, IMM-Analog +0.00832) and trails CausalTF (0.2422, p=0.03125) and GDN (0.2483, p=0.03125) on 10M BABILong 32k; S6 passes O(1) invariance (12,705 -> 25,410 -> 50,820 -> 101,640 B, byte_diff=0) and 10M 32k B=1 VRAM (1111.0 < 1299.2 MiB) yet fails 32k latency vs GatedDeltaNet-Fair C++ (B=1: 669.37 vs 109.03 ms/q; bs=4: 244.30 vs 94.33 ms/q). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: scaling_law_verified=False, s1_param_parity_pass=True, s2_zero_leak_pass=True, s3_power_law_cal_nll_pass=False, s4_beats_0p_lastmention_pass=False, s5_beats_rivals_and_32k_slope_pass=False, s6_strict_o1_vram_speed_pass=False, s7_determinism_audits_pass=True, imm_snap_comp_cal_nll_250k=1.690735, imm_snap_comp_cal_nll_1m=1.704612, imm_snap_comp_cal_nll_4m=1.680364, imm_snap_comp_cal_nll_10m=1.691602, imm_snap_comp_alpha=0.001114, imm_snap_comp_r2=0.094229, imm_snap_32k_acc_250k=0.174444, imm_snap_32k_acc_10m=0.160556, imm_snap_32k_slope_per_dec=-0.008669, xl_10m_32k_b1_snap_ms_q=669.366, xl_10m_32k_b1_gdn_ms_q=109.0267, xl_10m_32k_b1_snap_vram_mib=1110.9546, xl_10m_32k_b1_ctf_vram_mib=1299.2437, xl_10m_o1_state_bytes=101640, o1_byte_diff_max=0, repeat_gap_train=0.0, repeat_gap_eval=0.0, max_recompute_err=0.0, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Gates S1, S2 & S7 (Parity, Zero-Leak <=512, Determinism & Honesty) | PASS | All 4 tiers in [-0.25%, +1.76%], pos_emb=0, 449/449 dataset SHA-256, 0 PG-19 overlaps, repeat_gap=0.0, min_eig>=0.2960, 0 AST violations |
+| Gate S3 (Power-Law Cal-NLL alpha>0, R^2>=0.90) & Gate S4 (vs 0p-LastMention) | FALSIFIED | IMM-Snap Cal-NLL non-monotonic (1.6907->1.7046->1.6804->1.6916, R^2=0.0942); negative diff vs 0p-LastMention on all 5 splits at 4M/10M (p=0.03125) |
+| Gate S5 (10M IMM-Snap vs Rivals & Positive 32k Slope) | FALSIFIED | IMM-Snap 32k slope=-0.00867/dec (< CTF +0.04265, GDN +0.01734, Analog +0.00832); loses to CTF & GDN on 10M BB 32k (p=0.03125) |
+| Gate S6 (O(1) State, 10M 32k VRAM < CausalTF, ms/q < GDN C++) | PARTIAL | PASS O(1) (12,705..101,640 B, diff=0) & B=1 VRAM (1111.0 < 1299.2 MiB); FAIL speed vs GDN C++ (B=1: 669.37 vs 109.03 ms/q; bs=4: 244.30 vs 94.33 ms/q) |
+| Post-Pool Worker V Independent Audit (1.22.2) | VERIFIED | 9,989 summary leaves max_recompute_err=0.0, 144/144 exact Wilcoxon agreement, scaling_law_verified=False |
+
+Code: `python/imm_v1_22_scale/models_1_22.py` 526-1283 `IMMMultiHeadScaleModel / CausalTFRoPEFairScale / GatedDeltaNetFairScale / build_scale_model` (cursor/v1.22-multiscale-10m-scaling); `python/imm_v1_22_scale/aggregate_1_22.py` 206-597 `_aggregate_tier / aggregate_and_judge` (cursor/v1.22-multiscale-10m-scaling); `python/verify_v1_22_2_postpool.py` 1-1900 `Worker V strict post-pool audit (9,989 leaves, 144 Wilcoxon, S1..S7)` (cursor/v1.22-multiscale-10m-scaling).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/142. branch `cursor/v1.22-multiscale-10m-scaling`. store `docs/v1.22-multiscale-10m-scaling-law-atlas.md`, `VERIFY_V1_22.md`, `public/data/verify_v1_22_1_prepool.json`, `public/data/verify_v1_22_2_postpool.json`, `public/data/v1_22_scale/v1_22_summary.json`, `public/data/v1_22_scale/v1_22_smoke_summary.json`.
+
+#### Stage 1.22:2-MultiScale-10M-Campaign — 6-Arm Scaling Across StateBench (1x->16x) & BABILong (0k->32k, N=6)
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.22:2`.
+
+Full 4-tier (S_250k, M_1M, L_4M, XL_10M) x 6-arm scaling comparison on expanded zero-leak StateBench (4,775 train + 0..7 BPE jitter, 10 epochs) & PG-19 distractor-mixed BABILong (13,650 train + 2,465/435 PG-19 at p=0.75, 7 epochs, <=512 BPE) across N=6 seeds 51..56 + 51_repeat + blind seed 8 + smoke 209 (RTX 5070 train -> RTX 3060 IEEE FP32 CUDA eval). GatedDeltaNet-Fair (C++) scales strongly across all BABILong lengths from 250k -> 10M (0k: 0.3967 -> 0.4400; 1k: 0.4033 -> 0.4389; 4k: 0.3300 -> 0.3928; 16k: 0.2572 -> 0.2956; 32k: 0.2206 -> 0.2506 [4M] / 0.2483 [10M], slope +0.01734/dec, comp Cal-NLL 1.6606 -> 1.5750) at 94.33 ms/q (bs=4, 4332.1 MiB) / 109.03 ms/q (B=1). CausalTF-RoPE-Fair scales monotonically in composite Cal-NLL (1.8112 -> 1.6314, alpha=+0.02588, R^2=0.8821) and 32k acc (0.1739 -> 0.2422, +0.04265/dec). IMM-Analog-Base scales positively on BABILong 0k (0.3144 -> 0.3856), 1k (0.2517 -> 0.3422), and 32k (0.1856 -> 0.1989, +0.00832/dec) while keeping positive beta_t fact-vs-distractor separation (+0.0648 -> +0.1320 -> +0.1456 -> +0.1038), whereas IMM-Snap loses beta_t separation as H_cab scales 1->2->4->8 (+0.1103 -> +0.0834 -> -0.0108 -> +0.0150; distractor write 0.4392 -> 0.5946; kappa_ek 0.1291 -> 0.1326) and decays to 0.1606 at 10M 32k. On StateBench 1x/16x, 0p-LastMention (0.2725 / 0.2125) and 0p-Majority (16x=0.2675) still lead all neural arms. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: gdn_bb_0k_10m=0.44, gdn_bb_1k_10m=0.438889, gdn_bb_4k_10m=0.392778, gdn_bb_16k_10m=0.295556, gdn_bb_32k_4m=0.250556, gdn_bb_32k_10m=0.248333, gdn_32k_slope_per_dec=0.017339, gdn_comp_cal_nll_250k=1.660636, gdn_comp_cal_nll_10m=1.574962, ctf_bb_32k_250k=0.173889, ctf_bb_32k_10m=0.242222, ctf_32k_slope_per_dec=0.042653, ctf_comp_cal_nll_250k=1.81116, ctf_comp_cal_nll_10m=1.631414, imm_analog_bb_0k_10m=0.385556, imm_analog_bb_1k_10m=0.342222, imm_analog_bb_32k_10m=0.198889, imm_analog_32k_slope_per_dec=0.008323, imm_analog_beta_diff_10m=0.103836, imm_snap_beta_diff_250k=0.110277, imm_snap_beta_diff_1m=0.083402, imm_snap_beta_diff_4m=-0.010835, imm_snap_beta_diff_10m=0.014991, imm_snap_kappa_ek_10m=0.132644, eval_max_mean_logit_diff=2.0968914031982423e-05, blind8_10m_gdn_32k=0.296667, blind8_10m_snap_32k=0.19, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| GatedDeltaNet-Fair (C++, 250k -> 10M) | PARTIAL | Scales on BABILong 0k..32k to 0.4400/0.4389/0.3928/0.2956/0.2483 (4M 32k=0.2506, +0.01734/dec, comp Cal-NLL 1.6606->1.5750); 10M 32k=94.33 ms/q (bs=4); trails 0p-Majority on SB 16x |
+| CausalTF-RoPE-Fair (250k -> 10M) | PARTIAL | Monotonic comp Cal-NLL (1.8112->1.6314, alpha=+0.02588, R^2=0.8821) & 32k acc (0.1739->0.2422, +0.04265/dec); 10M 32k=568.78 ms/q (B=1) |
+| IMM-Analog-Base (Sigmoid Control, 250k -> 10M) | PARTIAL | Positive scaling on BB 0k (0.3144->0.3856), 1k (0.2517->0.3422), 32k (0.1856->0.1989, +0.00832/dec); beta_diff=+0.0648..+0.1456; O(1)=12,705..101,640 B |
+| IMM-Snap (Multi-Head Cayley-Schur + ST4, 250k -> 10M) | FALSIFIED | Fails S3..S5 & S6 speed; beta_diff fades at 4M/10M (+0.1103->+0.0834->-0.0108->+0.0150); BB 32k=0.1744->0.1606 (-0.00867/dec); SB 16x=0.1675 (10M) |
+| 0p-LastMention & 0p-Majority (Zero-Param Floors) | PASS | 0p-LastMention SB 1x/16x=0.2725/0.2125, BB 0k..32k=0.3467/0.3500/0.3067/0.2667/0.2533; 0p-Majority SB 16x=0.2675 |
+| 1.22.1 Pre-Pool (8/8) & 1.22.2 Post-Pool (9,989 leaves) | VERIFIED | mld<=2.097e-05, min_acc_diff=0.0, future_peek=0.0, O(1) diff=0, repeat_gap=0.0, max_recompute_err=0.0, 144/144 Wilcoxon |
+
+Code: `python/imm_v1_22_scale/datasets_1_22.py` 77-545 `_load_expanded_statebench_train / _load_expanded_babilong_train / load_v1_22_datasets` (cursor/v1.22-multiscale-10m-scaling); `python/imm_v1_22_scale/train_1_22.py` 354-985 `_train_dedicated_sb / _train_dedicated_bb / run_train_tier_seed` (cursor/v1.22-multiscale-10m-scaling); `python/imm_v1_22_scale/eval_1_22.py` 150-622 `extract_beta_diagnostic / _bench_single_query_32k / run_eval_tier_seed` (cursor/v1.22-multiscale-10m-scaling).
+
+Links: https://github.com/Mrpoink/Inventive-Machine-Model/pull/142. branch `cursor/v1.22-multiscale-10m-scaling`. store `docs/v1.22-multiscale-10m-scaling-law-atlas.md`, `VERIFY_V1_22.md`, `public/data/verify_v1_22_1_prepool.json`, `public/data/verify_v1_22_2_postpool.json`, `public/data/v1_22_scale/v1_22_summary.json`, `public/data/v1_22_scale/v1_22_smoke_summary.json`.
+
+#### Stage 1.23:1-Stat-Funnel-MicroPools — Napkin Probes 1–3 & N=10 Micro-Pools (1A, 1A_d256, 1B, 1C)
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.23:1`.
+
+Statistical funnel Stage 0 (Napkin Probes 1–3) + Stage 1 (N=10 seeds 51..60 + 51_repeat, RTX 3060 IEEE FP32 CUDA) testing 3 interventions over v1.21 J2: (A) muP width-invariant s_t^2 write-hazard gate, (B) coarse block_size=32, and (C) causal next-token LM aux (weight=0.2). Probe 1 PASS (width spreads 1.28%..7.08% < 15%, 0/1000 locked, 0 saturated heads); Probe 2 PASS (bs=32 gives 3.233x B=1 [93.60 vs 302.60 ms/q] and 2.928x B=4 [36.09 vs 105.66 ms/q] vs v122 bs=8, >=2.2x); Probe 3 PASS (future_peek_max=0.0, all 3 arms LM loss dropped). Gate 1B PASS: IMM-v123-bs32 beats IMM-v123-bs8 on 10/10 seeds (0.2423 vs 0.2086, +0.0337, exact Wilcoxon p=0.001953). Gate 1A FAIL: on S_250k BABILong 0k..32k, IMM-v123 (0.2397) beats IMM-v122-Snap (0.1965, +0.0432, p=0.001953) yet loses on all 10/10 seeds to GatedDeltaNet-Fair (0.3297, -0.0899), 0p-LastMention (0.3047, -0.0649), and CausalTF-RoPE-Fair (0.2889, -0.0491) (all p=0.001953); on L_4M 1A_d256 (H_cab=4), hard_gate_1a_pass=False (only 1/10 seeds beta_diff>=0.15, mean +0.0719+-0.0877; 1k..32k acc p=0.1113..0.5098 vs v122). Gate 1C FAIL: on S_250k StateBench 1x..16x, IMM-v123-LM (0.1864) shows no gain vs NoLM (0.1892, -0.0028, p=0.539062) and trails 0p-Majority (0.2292) & 0p-LastMention (0.2217) (p=0.001953). public_beat_claim=false. is_general_model=false.
+
+Key numbers: chosen_block_size=32, probe1_max_spread_pct=7.080662301759055, probe1_locked_total=0, probe2_speedup_b1=3.232861385660053, probe2_speedup_b4=2.9277084469560726, probe3_future_peek_max=0.0, pool_1a_imm_v123_comp=0.23973333333333335, pool_1a_imm_v122_comp=0.19653333333333334, pool_1a_gdn_comp=0.32966666666666666, pool_1a_ctf_comp=0.28886666666666666, pool_1a_0p_lastmention_comp=0.30466666666666675, pool_1a_d256_hard_gate_pass=False, pool_1a_d256_beta_diff_mean=0.07191457392802167, pool_1a_d256_beta_ge_015_count=1, pool_1b_bs32_comp=0.2422666666666667, pool_1b_bs8_comp=0.20859999999999998, pool_1b_diff=0.03366666666666668, pool_1b_p=0.001953125, pool_1c_lm_comp=0.18641666666666662, pool_1c_nolm_comp=0.18916666666666665, pool_1c_diff=-0.0027500000000000163, pool_1c_p=0.5390625, o1_bytes_s250k=12705, o1_bytes_l4m=50820, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Stage 0 Napkin Probes 1–3 (muP beta_t, 32k Speedup, LM Aux Zero-Leak) | PASS | Spreads 1.28%..7.08% (<15%), 0/1000 locked, bs=32 3.233x B=1 / 2.928x B=4 (>=2.2x), future_peek=0.0 |
+| Gate 1A (Pool 1A S_250k + Pool 1A_d256 L_4M, N=10) | FAIL | S_250k 0.2397 trails GDN 0.3297 / 0p-LastMention 0.3047 / CTF 0.2889 (p=0.001953); L_4M hard_gate_1a_pass=False (1/10 beta_diff>=0.15, mean +0.0719) |
+| Gate 1B (Pool 1B S_250k bs=32 vs bs=8, N=10) | PASS | IMM-v123-bs32 0.2423 vs bs8 0.2086 (+0.0337, p=0.001953, 10/10 seeds) + 3.233x/2.928x 32k speedup |
+| Gate 1C (Pool 1C S_250k StateBench LM Aux vs NoLM, N=10) | FAIL | IMM-v123-LM 0.1864 vs NoLM 0.1892 (-0.0028, p=0.539062); trails 0p-Majority 0.2292 & 0p-LastMention 0.2217 |
+
+Code: `python/imm_v1_23_funnel/models_1_23.py` 623-1532 `IMMMultiHeadV123Model / build_mup_optimizer / build_v123_model` (cursor/v1.23-stat-funnel-and-mup-scale); `python/imm_v1_23_funnel/napkin_probes_1_23.py` 64-450 `run_probe1_mup_beta / run_probe2_32k_latency / run_probe3_lm_aux` (cursor/v1.23-stat-funnel-and-mup-scale); `python/imm_v1_23_funnel/micro_pools_1_23.py` 614-824 `run_pool_seed / aggregate_pool` (cursor/v1.23-stat-funnel-and-mup-scale); `python/imm_v1_23_funnel/micro_pool_1a_d256_1_23.py` 481-666 `run_seed_1a_d256 / aggregate_1a_d256` (cursor/v1.23-stat-funnel-and-mup-scale).
+
+Links: branch `cursor/v1.23-stat-funnel-and-mup-scale`. store `docs/v1.23-stat-funnel-and-mup-scaling-atlas.md`, `VERIFY_V1_23.md`, `public/data/verify_v1_23_1_micropool.json`, `public/data/v1_23_funnel/napkin_probes_1_23.json`, `public/data/v1_23_funnel/micro_pool_1A_summary.json`, `public/data/v1_23_funnel/micro_pool_1A_d256_summary.json`, `public/data/v1_23_funnel/micro_pool_1B_summary.json`, `public/data/v1_23_funnel/micro_pool_1C_summary.json`.
+
+#### Stage 1.23.1-Kill-Switch-1-Audit — Worker V Independent Micro-Pool Audit & Hard Stop (Stages 2 & 3 Skipped)
+
+**FAIL**. Verify: VERIFIED_CLEAN. Version: `1.23.1`.
+
+Independent Worker V audit (verify_v1_23_1_micropool.py) across all 49 JSONs (40 main seeds 51..60 + 4 repeats + 4 summaries + napkin_probes_1_23.json): POST_POOL_AUDIT=VERIFIED_CLEAN (failures=0, max_recompute_err=0.0 across 892 summary leaves, exact 2^10 Wilcoxon agreement 27/27, repeat_gap_strict_max=0.0, repeat_gap_builder_max=0.0, 370/370 baseline SHA-256 manifest intact, 0 AST violations across 6 files, nan_inf_count=0, oom_hits=0, future_peek_max=0.0, y_test_scramble_gap=0.0, O(1)=12,705 B [1A/1B/1C] & 50,820 B [1A_d256]). Funnel promotion gates score Gate 1A=FAIL, Gate 1B=PASS, Gate 1C=FAIL -> funnel_decision=KILL_SWITCH_1_HARD_STOP. Stages 2 & 3 were skipped as pre-registered, preserving v1.22 (PR #142/#143 OPEN, scaling_law_verified=false) as negative control. public_beat_claim=false. is_general_model=false.
+
+Key numbers: post_pool_audit_failures=0, max_recompute_err=0.0, summary_leaves_compared=892, wilcoxon_impl_checks=27, wilcoxon_impl_mismatches=0, repeat_gap_strict_max=0.0, repeat_gap_builder_max=0.0, baseline_verified=370, baseline_expected=370, ast_violations=0, nan_inf_count=0, oom_hits=0, future_peek_max=0.0, y_test_scramble_gap=0.0, stages_2_3_skipped=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Kill-Switch 1 Promotion Gate (1A=FAIL, 1B=PASS, 1C=FAIL) | FAIL | funnel_decision=KILL_SWITCH_1_HARD_STOP; Stages 2 & 3 skipped without post-hoc rescue |
+| Worker V Independent Audit (892 leaves, 27/27 Wilcoxon, 370/370 manifest) | VERIFIED | VERIFIED_CLEAN: failures=0, max_recompute_err=0.0, repeat_gap=0.0, 0 AST violations, 0 NaN/Inf/OOM |
+
+Code: `python/verify_v1_23_1_micropool.py` 1-1008 `Worker V independent micro-pool & Kill-Switch 1 audit (892 leaves, 27/27 Wilcoxon)` (cursor/v1.23-stat-funnel-and-mup-scale).
+
+Links: branch `cursor/v1.23-stat-funnel-and-mup-scale`. store `docs/v1.23-stat-funnel-and-mup-scaling-atlas.md`, `VERIFY_V1_23.md`, `public/data/verify_v1_23_1_micropool.json`.
+
 ## Repo RESULTS on main
 
 These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.
