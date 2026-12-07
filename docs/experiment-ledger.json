@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-06T19:22:01-05:00",
+  "generated_at": "2026-12-07T02:33:26-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,26 +17,26 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 138,
+    "campaigns": 140,
     "campaigns_by_verdict": {
       "PASS": 18,
       "FAIL": 21,
-      "PARTIAL": 60,
+      "PARTIAL": 62,
       "SURVIVE": 7,
       "FALSIFIED": 7,
       "VOID": 7,
       "PENDING": 0,
       "VERIFIED": 18
     },
-    "campaigns_excluding_pending": 138,
+    "campaigns_excluding_pending": 140,
     "arms_by_verdict": {
-      "PASS": 95,
-      "FAIL": 136,
-      "PARTIAL": 113,
+      "PASS": 96,
+      "FAIL": 137,
+      "PARTIAL": 120,
       "SURVIVE": 96,
       "FALSIFIED": 54,
       "VOID": 6,
-      "VERIFIED": 23
+      "VERIFIED": 25
     },
     "repo_results": 69,
     "repo_results_by_verdict": {
@@ -11983,6 +11983,241 @@
           "pr": null,
           "branch": "cursor/v1.20-backward-cuda-and-grok",
           "standing_note": "PARTIAL / verify VERIFIED_CLEAN. Dedicated 60-epoch training + zero-overlap PG-19 distractor mixing lifts IMM-BilinearZeroScaffold on BABILong 0k..4k by +7.56 to +13.83 pp vs v1.19 (0.3922/0.3439/0.2911) with +0.2296 fact-vs-distractor beta_t separation and neural best on SB 4x (0.2008) / 16x (0.1921) & BB 0k (0.3922), while GatedDeltaNet-Fair leads neural BB 1k..32k (0.3944..0.2294) and 0p-LastMention still leads SB 1x/16x & BB 16k/32k (p=0.03125). public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-21-1-discrete-snap-core",
+          "title": "Stage 1.21:1-Discrete-Snap-Core \u2014 Cayley-Schur, Congruent SPD, Josephson ST4 Snap & Fused GDN C++ (N=10, RTX 3060)",
+          "version_id": "1.21:1",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "4-arm ~88k active non-emb core knockout (J0..J3; non_emb 88,137..88,508, O(1)=12,705 B byte_diff=0) evaluated across N=10 pooled seeds 51..60 + 51_repeat + blind seed 8 + smoke 209 (336/336 baseline SHA-256 unchanged, 10/10 prepool PASS, repeat_gap_core=0.0, max_recompute_err=0.0, min_eig>=0.2991). Val-selected J*=J2 (Cayley-Schur + Congruent SPD, n_iters=1) achieves Val=0.3657+-0.0242 and Test=0.3502+-0.0296 (S1=0.2789, S2=0.5362, S3_ctx=0.4565, S4=0.1292), +0.0108 vs J0 (0.3394, Wilcoxon p=0.845703, +4/-6/0, min_slice_diff_4slice=-0.0021) and +0.0264 vs J1 (0.3238, p=0.130859, +8/-2/0; Blind8 J*=0.3670: diff_vs_J0=-0.0035, diff_vs_J1=+0.0686). J3 (+Josephson kappa_ek=0.1570/xray=0.1575, b_beta=-0.9434, mean_s_t4=0.7950) hits Val=0.3527, Test=0.3368 (S1=0.2843, S2=0.5434). On L_silent=1..24, L=1 reaches 0.5188 (J2) / 0.5156 (J3) before collapsing by L=2 (0.1266..0.1516) to L=24 (0.1156..0.1375 vs Bayes-Oracle 0.8891). On 2A T=32..2048, T=2048 overall/fq holds 0.3653/0.3581 (J3) & 0.3572/0.3472 (J2) with O(1)=12,705 B (diff=0) and 0 NaN/Inf. On RTX 3060 T2048_B4 step latency, J2=932.29 ms (4.46x faster vs J1=4154.80 ms) and J3=947.14 ms (4.39x vs J1), while GatedDeltaNet-Fair (C++) runs at 32.92 ms (130.00x-272.44x vs ref on RTX 3060) and CausalTF-RoPE-Fair at 51.06 ms. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "val_selected_j_star": "J2",
+            "j0_test_composite": 0.339406,
+            "j1_test_composite": 0.323761,
+            "j2_val_composite": 0.365683,
+            "j2_test_composite": 0.35019,
+            "j3_val_composite": 0.352728,
+            "j3_test_composite": 0.336805,
+            "j2_minus_j0_test": 0.010784,
+            "j2_vs_j0_wilcoxon_p": 0.845703125,
+            "j2_vs_j1_wilcoxon_p": 0.130859375,
+            "min_slice_diff_4slice_vs_j0": -0.002083,
+            "j3_kappa_ek_train": 0.15699,
+            "j3_kappa_ek_xray": 0.157539,
+            "j3_b_beta": -0.94335,
+            "j3_mean_s_t4": 0.794973,
+            "lsilent_1_j2": 0.51875,
+            "lsilent_24_j2": 0.1375,
+            "lsilent_24_bayes": 0.8890625,
+            "t2048_j3_overall": 0.365306,
+            "rtx3060_t2048_b4_j1_step_ms": 4154.8,
+            "rtx3060_t2048_b4_j2_step_ms": 932.29,
+            "rtx3060_t2048_b4_j3_step_ms": 947.14,
+            "rtx3060_t2048_b4_j1_over_j2": 4.46,
+            "rtx3060_t2048_b4_gdn_cuda_step_ms": 32.92,
+            "rtx3060_t2048_b4_ctf_step_ms": 51.06,
+            "gdn_cpp_t4096_speedup_rtx3060": 272.44,
+            "snap_j1_over_j3_self_test_rtx3060": 4.65,
+            "o1_state_bytes": 12705,
+            "core_j0_j2_j3_mld_max": 1.5778932720422745e-06,
+            "core_all_mld_max": 0.0001576741041472732,
+            "repeat_gap_core": 0.0,
+            "max_recompute_err": 0.0,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "J2 (Cayley-Schur + Congruent SPD, Val-Selected J*)",
+              "verdict": "PARTIAL",
+              "note": "88,317 non-emb; Val=0.3657, Test=0.3502 (+0.0108 vs J0 p=0.8457, +0.0264 vs J1 p=0.1309); T2048_B4=932.29 ms (4.46x vs J1)"
+            },
+            {
+              "name": "J3 (J2 + Josephson kappa_ek + Discrete ST4)",
+              "verdict": "PARTIAL",
+              "note": "88,354 non-emb; Val=0.3527, Test=0.3368; kappa_ek=0.1570, b_beta=-0.9434, s_t4=0.7950; T2048_B4=947.14 ms"
+            },
+            {
+              "name": "J0 (v1.20 Control) & J1 (v1.20-style n_iters=1/eval=3)",
+              "verdict": "PARTIAL",
+              "note": "J0 Test=0.3394, J1 Test=0.3238 (T2048_B4 J1=4154.80 ms)"
+            },
+            {
+              "name": "GatedDeltaNet-Fair (C++) & CausalTF-RoPE-Fair",
+              "verdict": "VERIFIED",
+              "note": "RTX 3060 T2048_B4: GDN_cuda=32.92 ms (self-test 130.00x-272.44x vs ref), CausalTF=51.06 ms; core refs 0.2251 / 0.1818"
+            },
+            {
+              "name": "Silent Rollout (L_silent=2..24) & Pre/Post Audits",
+              "verdict": "FAIL",
+              "note": "L=1 0.5188 (J2) collapses at L=2 (0.1281) -> L=24 (0.1375 vs Bayes 0.8891); O(1)=12,705 B (diff=0), repeat_gap=0.0"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.21-discrete-snap-and-algebra-atlas.md",
+            "VERIFY_V1_21.md",
+            "public/data/verify_v1_21_1_prepool.json",
+            "public/data/verify_v1_21_2_postpool.json",
+            "public/data/v1_21_snap/v1_21_summary.json",
+            "public/data/v1_21_snap/kernel_self_test_snap.json",
+            "public/data/v1_21_snap/kernel_self_test_gdn.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_kernels/persistent_cabinet_snap_cuda.py",
+              "lines": "4698-5295",
+              "symbol": "PersistentCabinetSnapAutograd / HybridKVRingSnapAutograd",
+              "ref": "cursor/v1.21-discrete-snap-and-algebra",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_kernels/gated_deltanet_autograd_cuda.py",
+              "lines": "510-670",
+              "symbol": "GatedDeltaNetStepAutograd / gated_deltanet_step_autograd",
+              "ref": "cursor/v1.21-discrete-snap-and-algebra",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_21_snap/models_1_21.py",
+              "lines": "91-166",
+              "symbol": "core_arm_cfg / compute_kappa_ek",
+              "ref": "cursor/v1.21-discrete-snap-and-algebra",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_21_snap/core_1_21_1.py",
+              "lines": "451-947",
+              "symbol": "run_seed_1_21_core / run_core_hardware_bench",
+              "ref": "cursor/v1.21-discrete-snap-and-algebra",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.21-discrete-snap-and-algebra",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. Algebraic Cayley-Schur + Congruent SPD (J*, J2) hits Val=0.3657 / Test=0.3502 (+0.0108 vs J0 p=0.845703 NS; +0.0264 vs J1 p=0.130859) and runs 4.46x faster than J1 at T2048_B4 on RTX 3060 (932.29 vs 4154.80 ms; J3=947.14 ms, GDN_cuda=32.92 ms, CausalTF=51.06 ms), while L_silent>=2 still collapses (0.1266..0.1516) and T=2048 holds O(1)=12,705 B. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-21-2-external-snap-grok",
+          "title": "Stage 1.21:2-External-Snap-Grok \u2014 Dedicated 60-epoch StateBench (1x->16x) & Distractor-Aware BABILong (0k->32k, N=6)",
+          "version_id": "1.21:2",
+          "imm": null,
+          "verdict": "PARTIAL",
+          "original_verdict": "PARTIAL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Separate 60-epoch ~250k active non-emb models (E_tok=131,072, non_emb in [249,386..249,895], max_train_seq_len=512, statebench_phase_jitter_max=7, statebench_weight_decay=0.05, ext_beta_sparsity_weight=0.005, 2,465/435 zero-overlap PG-19 distractors at p=0.75) trained on RTX 5070 & evaluated in IEEE FP32 CUDA on RTX 3060 across N=6 seeds 51..56 + 51_repeat + blind seed 8 + smoke 209 (336/336 baseline SHA-256, 449/449 dataset SHA-256, 10/10 prepool PASS, repeat_gap_train=0.0, repeat_gap_eval=0.0, max_recompute_err=0.0 across 4444 leaves, O(1)=12,705 B byte_diff=0). On StateBench: 1x IMM-Snap-v121=0.2104 (vs IMM-Analog-v120 0.2050, CausalTF 0.2038, GDN 0.1996, 0p-LastMention 0.2725 p=0.03125); 4x GDN=0.2038, IMM-Analog=0.1908, CausalTF=0.1896, IMM-Snap=0.1883; 16x 0p-LastMention=0.2125 (p=0.03125 vs Snap) & 0p-Majority=0.2050 lead GDN=0.1783, CTF=0.1758, Analog=0.1662, Snap=0.1596 (16x Cal-NLL: CTF=1.6431, GDN=1.7278, Analog=3.7282, Snap=4.0524; 16x Cal-ECE15: 0.0713/0.1187/0.3576/0.3393). On BABILong: IMM-Snap-v121 leads 0k at 0.3911 vs IMM-Analog-v120 0.3378 (+0.0533, +6/-0/0, exact Wilcoxon p=0.03125), 1k=0.3350, 4k=0.2761 (p=0.09375 vs Analog 0.2239), 16k=0.2161, 32k=0.1972 (Cal-NLL 1.8786, Cal-ECE15 0.1438). In symmetric C++-vs-C++ 32k timing, GatedDeltaNet-Fair (C++) runs at 11.26 ms/q (2619.1 MiB) vs CausalTF 60.41 ms/q, 0p-LastMention 70.41 ms/q, IMM-Snap 267.71 ms/q (1081.7 MiB), IMM-Analog 328.75 ms/q. Transparent beta_distractor diagnostic (N=6 val_short_haystack): mean=0.2898+-0.2600 (seed 52=0.0003, 55=0.0357, 51=0.1792, 56=0.3840, 53=0.4926, 54=0.6467), mean_beta_fact=0.4641, diff=+0.1743, mean_kappa_ek=0.1193 (target_mean_le_0_10=False, target_max_le_0_25=False). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "sb_1x_imm_snap": 0.210417,
+            "sb_1x_imm_analog": 0.205,
+            "sb_4x_imm_snap": 0.188333,
+            "sb_4x_gdn": 0.20375,
+            "sb_16x_imm_snap": 0.159583,
+            "sb_16x_gdn": 0.178333,
+            "sb_16x_0p_lastmention": 0.2125,
+            "sb_16x_imm_snap_cal_nll": 4.052436,
+            "sb_16x_imm_snap_cal_ece15": 0.339312,
+            "bb_0k_imm_snap": 0.391111,
+            "bb_0k_imm_analog": 0.337778,
+            "bb_0k_wilcoxon_snap_vs_analog_p": 0.03125,
+            "bb_1k_imm_snap": 0.335,
+            "bb_4k_imm_snap": 0.276111,
+            "bb_16k_imm_snap": 0.216111,
+            "bb_32k_imm_snap": 0.197222,
+            "bb_32k_gdn": 0.195556,
+            "bb_32k_0p_lastmention": 0.253333,
+            "bb_32k_imm_snap_cal_nll": 1.878613,
+            "bb_32k_imm_snap_cal_ece15": 0.143832,
+            "bb_32k_gdn_cpp_ms_q": 11.2573,
+            "bb_32k_imm_snap_ms_q": 267.7056,
+            "bb_32k_imm_analog_ms_q": 328.7515,
+            "beta_distractor_mean": 0.289757,
+            "beta_distractor_seed52": 0.000304,
+            "beta_distractor_seed55": 0.035695,
+            "beta_fact_mean": 0.464066,
+            "beta_diff_mean": 0.174309,
+            "kappa_ek_mean": 0.119268,
+            "o1_state_bytes": 12705,
+            "ext_max_mean_logit_diff": 5.369186401367187e-05,
+            "ext_rel_mean_logit_diff": 1.722574234008789e-06,
+            "repeat_gap_train": 0.0,
+            "repeat_gap_eval": 0.0,
+            "max_recompute_err": 0.0,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "IMM-Snap-v121 (Cayley-Schur + Congruent SPD + ST4)",
+              "verdict": "PARTIAL",
+              "note": "SB 1x/4x/16x=0.2104/0.1883/0.1596; BB 0k..32k=0.3911/0.3350/0.2761/0.2161/0.1972 (beats Analog at 0k 0.3911 vs 0.3378 p=0.03125); beta_dist=0.2898 (seed52=0.0003, 55=0.0357); O(1)=12705 B"
+            },
+            {
+              "name": "IMM-Analog-v120 (v1.20 Bilinear Sigmoid Control)",
+              "verdict": "PARTIAL",
+              "note": "SB 1x/4x/16x=0.2050/0.1908/0.1662; BB 0k..32k=0.3378/0.2889/0.2239/0.1956/0.2056; 32k=328.75 ms/q; O(1)=12705 B"
+            },
+            {
+              "name": "GatedDeltaNet-Fair (Fused C++ Autograd)",
+              "verdict": "PARTIAL",
+              "note": "SB 1x/4x/16x=0.1996/0.2038/0.1783; BB 0k..32k=0.3650/0.3311/0.2883/0.2333/0.1956 (C++ 11.26 ms/q at 32k, 2619.1 MiB)"
+            },
+            {
+              "name": "CausalTF-RoPE-Fair (4-Layer RoPE)",
+              "verdict": "PARTIAL",
+              "note": "SB 1x/4x/16x=0.2038/0.1896/0.1758 (16x Cal-NLL 1.6431); BB 0k..32k=0.3761/0.3139/0.2450/0.1956/0.1983"
+            },
+            {
+              "name": "0p-LastMention (Zero-Param Floor)",
+              "verdict": "PASS",
+              "note": "SB 1x/4x/16x=0.2725/0.1800/0.2125 (beats Snap at 1x & 16x p=0.03125); BB 0k..32k=0.3467/0.3500/0.3067/0.2667/0.2533"
+            },
+            {
+              "name": "Strict IEEE FP32 CUDA & Repeat Audits",
+              "verdict": "VERIFIED",
+              "note": "ext_max_mld=5.369e-05, min_acc_diff=0.0, O(1)=12705 B (diff=0), repeat_gap=0.0, 4444 leaves, 35/35 Wilcoxon"
+            }
+          ],
+          "store_docs": [
+            "docs/v1.21-discrete-snap-and-algebra-atlas.md",
+            "VERIFY_V1_21.md",
+            "public/data/verify_v1_21_1_prepool.json",
+            "public/data/verify_v1_21_2_postpool.json",
+            "public/data/v1_21_snap/v1_21_summary.json",
+            "public/data/v1_21_snap/kernel_self_test_snap.json",
+            "public/data/v1_21_snap/kernel_self_test_gdn.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_v1_21_snap/models_1_21.py",
+              "lines": "1234-1667",
+              "symbol": "IMMSnapExtModel / GatedDeltaNetFairExt / build_ext_model_1_21",
+              "ref": "cursor/v1.21-discrete-snap-and-algebra",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_21_snap/ext_1_21_2.py",
+              "lines": "700-1339",
+              "symbol": "run_ext_train_seed / extract_beta_diagnostic / run_ext_eval_seed",
+              "ref": "cursor/v1.21-discrete-snap-and-algebra",
+              "on_main": false
+            },
+            {
+              "path": "python/verify_v1_21_2_postpool.py",
+              "lines": "1-1462",
+              "symbol": "Worker V external post-pool audit (4,444 leaves)",
+              "ref": "cursor/v1.21-discrete-snap-and-algebra",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.21-discrete-snap-and-algebra",
+          "standing_note": "PARTIAL / verify VERIFIED_CLEAN. IMM-Snap-v121 outperforms IMM-Analog-v120 across all 6/6 seeds on BABILong 0k (0.3911 vs 0.3378, exact Wilcoxon p=0.03125), while StateBench 1x/16x & BABILong 16k/32k still trail 0p-LastMention, GatedDeltaNet-Fair (C++) achieves 11.26 ms/q at 32k (C++-vs-C++), and beta_distractor averages 0.2898 (52=0.0003, 55=0.0357, 54=0.6467). public_beat_claim=false. is_general_model=false."
         }
       ]
     }
@@ -12814,7 +13049,7 @@
     "docs/modular-imm-directory.md"
   ],
   "versioning_scheme": {
-    "ledger_version": "1.20.2",
+    "ledger_version": "1.21.2",
     "scheme": {
       "1.00": "Baseline IMM spine, query-k, invent-bind, CES/Hopfield/Delta, RLS-fused, public benchmarks, modular-imm, and pre-Stage-1 geometry-bank probes",
       "1.01": "Stage 1 / 1e orthogonal subspace encoder-bridge campaigns",
@@ -12872,7 +13107,12 @@
       "1.20:2": "Stage 1.20:2 dual-GPU training throughput (<=192.14x RTX 5070 / <=123.55x RTX 3060), stride C=8/16/32 scaling & S1..S4 training equivalence",
       "1.20:3": "Stage 1.20:3 unthrottled 60-epoch dedicated StateBench (1x->16x) & distractor-aware BABILong (0k->32k) across N=6 seeds 51..56 + blind 8 + smoke 209 (learned beta_t)",
       "1.20.1": "Stage 1.20:1 pre-pool 12-law gatekeeper verification (PASS 12/12, 0 violations)",
-      "1.20.2": "Stage 1.20:2 post-pool independent verifier (VERIFIED_CLEAN, failures=0, 3532 leaves recomputed)"
+      "1.20.2": "Stage 1.20:2 post-pool independent verifier (VERIFIED_CLEAN, failures=0, 3532 leaves recomputed)",
+      "1.21.0": "Stage 1.21 pre-flight, worktrees, 336-file baseline SHA-256 verification, & ledger prep",
+      "1.21:1": "Stage 1.21:1 4-arm J0..J3 core knockout (Cayley-Schur, Congruent SPD, Josephson ST4) + fused GatedDeltaNet C++ (N=10, RTX 3060 step bench)",
+      "1.21:2": "Stage 1.21:2 dedicated 60-epoch StateBench (1x->16x, phase jitter<=7) & distractor-aware BABILong (0k->32k, PG-19 p=0.75) across N=6 seeds + blind 8 + smoke 209",
+      "1.21.1": "Stage 1.21:1 pre-pool 10-law gatekeeper verification (PASS 10/10, 0 violations)",
+      "1.21.2": "Stage 1.21:2 post-pool independent verifier (VERIFIED_CLEAN, failures=0, 4444 leaves recomputed, 35/35 Wilcoxon)"
     }
   },
   "v1_11_0_preflight": {
@@ -13223,6 +13463,43 @@
       "report": "VERIFY_V1_20.md",
       "json": "public/data/verify_v1_20_2_postpool.json",
       "sha256": "0c3b1f27bf31aa6b1a39a9e63ff8af5fb9d9ec3eb7a9c3a861f5a54ac3b3fa5d"
+    },
+    "1.21.0": {
+      "status": "VERIFIED_CLEAN",
+      "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.21.0-ledger-sync",
+      "ledger_branch": "cursor/v1.21.0-ledger-sync",
+      "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.21-discrete-snap-and-algebra",
+      "exp_branch": "cursor/v1.21-discrete-snap-and-algebra",
+      "baseline_sha256_manifest_files": 336,
+      "dataset_raw_files": 449,
+      "dataset_manifest_sha256": "9ffa0e0d05a2cd6f449313365b33cffac13fbce5c7bc461a0d3ca1fbf6908b09",
+      "pg19_sha256": "fe863fb8f5aa9d1b037c5ffaf671b77a152c2fce617965e3d65abdebefcf8945",
+      "pg19_train_sentences": 2465,
+      "pg19_val_sentences": 435,
+      "gate_sha256": "694476d05f1d3994fb730598cce614667defa50c5e86f5151f4bc4f88062bf91",
+      "campaigns": 140,
+      "pending": 0
+    },
+    "1.21.1": {
+      "status": "PASS",
+      "violations": 0,
+      "laws_passed": "10/10",
+      "report": "VERIFY_V1_21.md",
+      "json": "public/data/verify_v1_21_1_prepool.json",
+      "sha256": "35b122a30224eaa97c1af5e18c4665b8bf2f06b3096acb741841ae8cb8c4afd7"
+    },
+    "1.21.2": {
+      "status": "VERIFIED_CLEAN",
+      "failures": 0,
+      "max_recompute_err": 0.0,
+      "summary_leaves_compared": 4444,
+      "repeat_gap_core": 0.0,
+      "repeat_gap_train": 0.0,
+      "repeat_gap_eval": 0.0,
+      "val_selected_j_star": "J2",
+      "report": "VERIFY_V1_21.md",
+      "json": "public/data/verify_v1_21_2_postpool.json",
+      "sha256": "4f24fc799e50e6e35963da8b2fa04f3976401541b4772a938a252c39ada9f16c"
     }
   },
   "v1_13_0_preflight": {
