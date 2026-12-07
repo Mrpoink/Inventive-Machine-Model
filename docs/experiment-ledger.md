@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-07T15:52:00-05:00 (America/Indianapolis).
+Generated 2026-12-07T18:39:56-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,12 +8,12 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **147** (147 finished, 0 pending).
+Store campaigns: **150** (150 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
-| PASS | 19 |
-| FAIL | 23 |
+| PASS | 20 |
+| FAIL | 25 |
 | PARTIAL | 65 |
 | SURVIVE | 7 |
 | FALSIFIED | 8 |
@@ -46,9 +46,10 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.24.1`)
+## Versioning (`v1.25.1`)
 
-- **Ledger Version:** `1.24.1` (`cursor/v1.24.0-ledger-sync` from `e8403a7`).
+- **Ledger Version:** `1.25.1` (`cursor/v1.25.0-ledger-sync` from `e6e371f`).
+- **Verification Stamps (`1.25`):** `1.25.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `gate_sha256=bc7cc929143ac848...`, preserved OPEN PRs `#142/#143/#144/#145/#146/#147`), `1.25:0` (Stage 0 Napkin Probes `1, 2, 3A, 3B, 4` `PASS` + Dual-GPU 8-warp CUDA parity `PASS` on RTX 5070 & RTX 3060, `3,328 B`/head/layer, `L4M 32k B1 = 128.53 ms/q` = `2.99x` vs `v1.24`), `1.25:1` (Stage 1 `N=10` micro-pools `1A` `FAIL`, `1B` `FAIL`, `1C` `FAIL`), `1.25.1` (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_strict_max=0.0`, `1,069` leaves, `41/41` Wilcoxon, `stage2_unlocked=False`, **`KILL_SWITCH_1_HARD_STOP`** — Stage 2 skipped).
 - **Verification Stamps (`1.24`):** `1.24.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `gate_sha256=f8129bc35a66cc9b...`, preserved OPEN PRs `#142/#143/#144/#145`), `1.24:0` (Stage 0 Napkin Probes 1–4 `PASS` + Dual-GPU CUDA parity `PASS` on RTX 5070 & RTX 3060, `3,328 B`/head/layer, `--maxrregcount=128`), `1.24:1` (Stage 1 `N=10` micro-pools `1A` `FAIL` strict, `1B` `PASS`, `1C` `FAIL`), `1.24.1` (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_strict_max=0.0`, `960` leaves, `38/38` Wilcoxon, `stage2_3_unlocked=False`, **`KILL_SWITCH_1_HARD_STOP`**).
 - **Verification Stamps (`1.23`):** `1.23.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `gate_sha256=0e492fc0f546af8b...`, `v1.22` PRs `#142/#143` OPEN negative control), `1.23:1` (Stage 0 Napkin Probes 1–3 `PASS` + Stage 1 `N=10` micro-pools `1A` `FAIL`, `1A_d256` `FAIL`, `1B` `PASS`, `1C` `FAIL`), `1.23.1` (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_strict_max=0.0`, `892` leaves, `27/27` Wilcoxon, **`KILL_SWITCH_1_HARD_STOP`** — Stages 2 & 3 skipped).
 - **Verification Stamps (`1.22` [OPEN Negative Control `#142/#143`]):** `1.22.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `449/449` dataset files SHA-256 verified, `2,465/435` PG-19 zero-overlap distractors, `gate_sha256=1b182da0a1d4665c...`), `1.22.1` pre-pool (`PASS`, `0` violations, `8/8` laws), `1.22.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `max_repeat_gap_train=0.0`, `max_repeat_gap_eval=0.0`, `scaling_law_verified=False`, `9,989` leaves, `144/144` Wilcoxon).
@@ -63,7 +64,7 @@ Standing rules used while labeling:
 - **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
 - **Verification Stamps (`1.11`–`1.15`):** `1.11.1`..`1.15.2` (`VERIFIED_CLEAN`, `0` failures).
-- **Scheme:** `1.00`..`1.21.2` historical; `1.22.0` (`370/370` baseline SHA-256 & `449/449` dataset + PG-19 staging), `1.22:1` (IMM-Snap 7 Hard Scaling Proof Gates `S1..S7` across `250k -> 10M`), `1.22:2` (6-arm `250k -> 10M` multi-scale campaign on expanded `StateBench 1x->16x` & `BABILong 0k->32k` across `N=6`), `1.22.1` (pre-pool 8-law gatekeeper `PASS`), `1.22.2` (post-pool `VERIFIED_CLEAN`, `scaling_law_verified=False`). `1.23.0` (`370/370` baseline SHA-256 & `v1.22` `#142/#143` OPEN negative control), `1.23:1` (Napkin Probes 1–3 `PASS`, Gate `1A` `FAIL`, Gate `1B` `PASS`, Gate `1C` `FAIL`), `1.23.1` (Worker V `VERIFIED_CLEAN`, `892` leaves, `27/27` Wilcoxon, `KILL_SWITCH_1_HARD_STOP` — Stages 2 & 3 skipped); `1.24.0` (`370/370` baseline SHA-256 & preserved `#142..#145` OPEN), `1.24:0` (Napkin Probes 1–4 & Dual-GPU CUDA parity `PASS`), `1.24:1` (Micro-Pools `1A` `FAIL` strict, `1B` `PASS`, `1C` `FAIL`), `1.24.1` (Worker V `VERIFIED_CLEAN`, `960` leaves, `38/38` Wilcoxon, `KILL_SWITCH_1_HARD_STOP`).
+- **Scheme:** `1.00`..`1.21.2` historical; `1.22.0` (`370/370` baseline SHA-256 & `449/449` dataset + PG-19 staging), `1.22:1` (IMM-Snap 7 Hard Scaling Proof Gates `S1..S7` across `250k -> 10M`), `1.22:2` (6-arm `250k -> 10M` multi-scale campaign on expanded `StateBench 1x->16x` & `BABILong 0k->32k` across `N=6`), `1.22.1` (pre-pool 8-law gatekeeper `PASS`), `1.22.2` (post-pool `VERIFIED_CLEAN`, `scaling_law_verified=False`). `1.23.0` (`370/370` baseline SHA-256 & `v1.22` `#142/#143` OPEN negative control), `1.23:1` (Napkin Probes 1–3 `PASS`, Gate `1A` `FAIL`, Gate `1B` `PASS`, Gate `1C` `FAIL`), `1.23.1` (Worker V `VERIFIED_CLEAN`, `892` leaves, `27/27` Wilcoxon, `KILL_SWITCH_1_HARD_STOP` — Stages 2 & 3 skipped); `1.24.0` (`370/370` baseline SHA-256 & preserved `#142..#145` OPEN), `1.24:0` (Napkin Probes 1–4 & Dual-GPU CUDA parity `PASS`), `1.24:1` (Micro-Pools `1A` `FAIL` strict, `1B` `PASS`, `1C` `FAIL`), `1.24.1` (Worker V `VERIFIED_CLEAN`, `960` leaves, `38/38` Wilcoxon, `KILL_SWITCH_1_HARD_STOP`); `1.25.0` (`370/370` baseline SHA-256 & preserved `#142..#147` OPEN), `1.25:0` (Napkin Probes `1, 2, 3A, 3B, 4` & Dual-GPU 8-warp CUDA parity `PASS`, `2.99x` `L4M` speedup), `1.25:1` (Micro-Pools `1A` `FAIL`, `1B` `FAIL`, `1C` `FAIL`), `1.25.1` (Worker V `VERIFIED_CLEAN`, `1,069` leaves, `41/41` Wilcoxon, `KILL_SWITCH_1_HARD_STOP`).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2925,6 +2926,57 @@ Code: `python/verify_v1_24_1_micropool.py` 1-1303 `Worker V independent micro-po
 
 Links: branch `cursor/v1.24-ringless-gated-decay-stack`. store `docs/v1.24-ringless-gated-decay-stack-atlas.md`, `VERIFY_V1_24.md`, `public/data/verify_v1_24_1_micropool.json`.
 
+#### Stage 1.25:0-Homotopy-Probes-8Warp-CUDA — Stage 0 Napkin Probes 1, 2, 3A, 3B, 4 & Dual-GPU 8-Warp Parity
+
+**PASS**. Verify: VERIFIED_CLEAN. Version: `1.25:0`.
+
+Stage 0 Napkin Probes 1, 2, 3A, 3B, 4 (napkin_probes_1_25.json, all_probes_passed=true) + live dual-GPU 8-warp IEEE FP32 CUDA parity (persistent_cabinet_v125_cuda.py, blockDim.x=256, ckpt_stride=16, 3328 B/head/layer, fwd_smem=12224B, bwd_smem=20384B, 0B no_grad ckpt): Probe 1 PASS (T=4096 no-op drift 0.0 at beta=0 and 0.002429 at beta=1e-5, min_eig_lam=0.300000, q_eff_ortho_max_err=9.537e-07); Probe 2 PASS (all 7 homotopy grad channels nonzero, width spreads 3.04%..10.62% across 250k..10M, 0 saturated heads, 0/1000 locked); Probe 3A PASS (two-entity sparse best_val_acc=0.96875 in 100 steps); Probe 3B PASS (dense non-abelian S_3 8-hop best_val_acc=0.8672 in 315 steps; Core_88k L_cab=2 0.8086 vs L_cab=1 0.5508); Probe 4 PASS (O(1) bytes 6,656 B [Core_88k], 13,312 B [S_250k], 26,624 B [M_1M], 39,936 B [L_4M], 53,248 B [XL_10M], byte_diff=0, future_peek_max=0.0, repeat_diff=0.0, L4M 32k B1=128.53ms/q = 2.99x speedup vs v1.24); Dual-GPU parity PASS across 9 cases on cuda:0 RTX 5070 (max_fwd=3.28e-07, max_rel=9.44e-06, min_cos=1.00000000, repeat_diff=0.0) and cuda:1 RTX 3060 (max_fwd=3.28e-07, max_rel=9.23e-06, min_cos=1.00000000, repeat_diff=0.0). public_beat_claim=false. is_general_model=false.
+
+Key numbers: all_probes_passed=True, probe1_zero_noop_drift=0.0, probe1_1e5_noop_drift=0.002429113257676363, probe1_min_eig_lam=0.30000001192092896, probe1_q_eff_ortho_max_err=9.5367431640625e-07, probe2_max_spread_pct=10.621342190563714, probe2_locked_total=0, probe3a_best_val_acc=0.96875, probe3a_steps_to_gt_95=100, probe3b_best_val_acc=0.8671875, probe3b_steps_to_gt_80=315, probe4_o1_bytes_core_88k=6656, probe4_o1_bytes_s250k=13312, probe4_o1_bytes_l4m=39936, probe4_l4m_b1_ms_per_query=128.52816976374015, probe4_l4m_b1_speedup_vs_v124=2.9884499305175725, probe4_future_peek_max=0.0, gpu0_max_fwd_diff=3.2782554626464844e-07, gpu0_max_rel_grad_err=9.442488135697653e-06, gpu1_max_fwd_diff=3.2782554626464844e-07, gpu1_max_rel_grad_err=9.22553345913782e-06, o1_bytes_per_head_layer=3328, bwd_smem_bytes=20384, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Stage 0 Napkin Probes 1, 2, 3A, 3B, 4 (No-Op, muP 250k..10M, 2-Entity, S_3 8-Hop, O(1)/32k 2.99x) | PASS | all_probes_passed=True; 0/1000 locked, S_3 8-hop 0.8672, L4M 32k B1=128.53ms/q (2.99x vs v1.24), future_peek=0.0, repeat_diff=0.0 |
+| Dual-GPU 8-Warp IEEE FP32 CUDA Parity (RTX 5070 cuda:0 & RTX 3060 cuda:1) | PASS | 9 cases on cuda:0 (fwd=3.28e-07, rel=9.44e-06, cos=1.00000000) & cuda:1 (fwd=3.28e-07, rel=9.23e-06, cos=1.00000000), 0B no_grad ckpt, rep=0.0 |
+
+Code: `python/imm_kernels/persistent_cabinet_v125_cuda.py` 1-1924 `persistent_cabinet_v125_autograd / reference_cabinet_v125_rollout / verify_kernel_parity_v125` (cursor/v1.25-unified-lie-homotopy-cabinet); `python/imm_v1_25_homotopy/napkin_probes_1_25.py` 1-945 `run_probe1_noop_persistence .. run_probe4_parity_o1_and_32k` (cursor/v1.25-unified-lie-homotopy-cabinet).
+
+Links: branch `cursor/v1.25-unified-lie-homotopy-cabinet`. store `docs/v1.25-unified-lie-homotopy-atlas.md`, `VERIFY_V1_25_1.md`, `public/data/verify_v1_25_1_micropool.json`, `public/data/v1_25_homotopy/napkin_probes_1_25.json`.
+
+#### Stage 1.25:1-Unified-Lie-Homotopy-MicroPools — N=10 Micro-Pools (1A S_250k, 1B L_4M, 1C Core_88k)
+
+**FAIL**. Verify: VERIFIED_CLEAN. Version: `1.25:1`.
+
+Stage 1 N=10 paired micro-pools (seeds 51..60 + 51_repeat, exact 2^10 Wilcoxon, beta_sparsity_weight=0.0): ALL THREE GATES FAIL. Gate 1A FAIL (S_250k BABILong 0k..32k): IMM-v125 6sp=0.3859+-0.0113 (5sp=0.3597) beats IMM-v123-Control (+0.0981, p=0.001953), CausalTF (+0.0385, p=0.001953), 0p-Majority (+0.1817, p=0.001953), 0p-LastMention (+0.0551, p=0.001953), and GDN 5sp Cal-NLL (-0.1456, p=0.009766), but fails 4k..32k acc vs GDN (-0.0071, p=0.105469) and 16k/32k vs 0p-LastMention (16k +0.0003 p=0.824219; 32k 0.2363 < 0.2533); g_eff_diff>0 in 10/10 seeds (+0.1381) while beta_diff>0 in only 5/10 (mean_beta_dist=0.6427). Gate 1B FAIL (L_4M BABILong 0k..32k + 4M>250k scaling): IMM-v125 L_4M 6sp=0.3907 (16k=0.2750, 32k=0.2383) fails 4M>250k scaling (5sp +0.0052 p=0.695312; 5sp Cal-NLL -0.0416 p=0.130859), trails GDN (5sp -0.0081 p=0.322266; 4k..32k -0.0146 p=0.375000) & 0p-LastMention at 32k (-0.0150, p=0.078125), and fails 1B(c) selectivity (beta_diff>=0.15 in 1/10, 5 negative, mean=+0.0308; g_eff_diff>=0.15 in 0/10, max=+0.1424). Gate 1C FAIL (Core_88k StateBench S1..S4+2A): IMM-v125-Core (0.2231+-0.0147) improves over v1.24-Core (0.1854) and passes min_eig>=0.25 (0.3000) & beats CausalTF (+0.0408, p=0.001953), yet trails J2-Ref (0.3594, diff=-0.1362, p=0.001953), is non-significant vs GDN (0.2188, +0.0043, p=0.375000), and collapses on 2A-2048 FQ (0.1920, slope=-0.0819 vs GDN -0.1394 p=0.001953). public_beat_claim=false. is_general_model=false.
+
+Key numbers: pool_1a_v125_6sp_acc=0.3858611111111111, pool_1a_v125_5sp_acc=0.35973333333333335, pool_1a_v123_ctrl_6sp_acc=0.28633333333333333, pool_1a_gdn_6sp_acc=0.38811111111111113, pool_1a_vs_gdn_4k32k_diff=-0.007111111111111096, pool_1a_vs_gdn_4k32k_p=0.10546875, pool_1a_beta_diff_mean=0.10089040053245087, pool_1a_g_eff_diff_mean=0.1381395498590004, pool_1b_v125_6sp_acc=0.3906944444444444, pool_1b_v125_16k_acc=0.275, pool_1b_v125_32k_acc=0.23833333333333334, pool_1b_4m_vs_250k_5sp_diff=0.005199999999999988, pool_1b_4m_vs_250k_5sp_p=0.6953125, pool_1b_vs_gdn_5sp_diff=-0.008133333333333343, pool_1b_vs_gdn_5sp_p=0.322265625, pool_1b_beta_diff_mean=0.030820018864694237, pool_1b_beta_ge_015_count=1, pool_1b_g_eff_diff_mean=0.11991046936051249, pool_1b_g_eff_ge_015_count=0, pool_1c_core_test_comp=0.22312168952860043, pool_1c_j2_ref_test_comp=0.3593605846695799, pool_1c_gdn_test_comp=0.21880129892535907, pool_1c_causaltf_test_comp=0.18233592403548202, pool_1c_diff_vs_j2=-0.13623889514097948, pool_1c_diff_vs_gdn=0.004320390603241362, pool_1c_p_vs_gdn=0.375, pool_1c_2a_slope=-0.08191731770833334, pool_1c_min_eig_worst=0.29999956488609314, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Gate 1A (Pool 1A S_250k BABILong 0k..32k, N=10) | FAIL | 1A(a) & 1A(d) PASS, but 1A(b) FAIL (4k..32k vs GDN -0.0071, p=0.1055) & 1A(c) FAIL (16k +0.0003 p=0.8242; 32k 0.2363 < 0.2533) |
+| Gate 1B (Pool 1B L_4M BABILong 0k..32k + 4M > 250k Scaling, N=10) | FAIL | ALL sub-gates FAIL: 4M>250k 5sp +0.0052 (p=0.6953), trails GDN (-0.0081, p=0.3223) & 32k LastMention (-0.0150), beta_diff>=0.15 in 1/10 (5 neg), g_eff>=0.15 in 0/10 |
+| Gate 1C (Pool 1C Core_88k StateBench S1..S4 + 2A, N=10) | FAIL | min_eig=0.3000>=0.25 PASS, yet Core=0.2231 trails J2-Ref=0.3594 (-0.1362, p=0.001953), ties GDN (+0.0043, p=0.3750), & 2A-2048 FQ collapses (0.1920, slope=-0.0819) |
+
+Code: `python/imm_v1_25_homotopy/models_1_25.py` 314-1213 `IMMHomotopyCabinetLayerV125 / IMMUnifiedV125Model / IMMCoreV125Model / build_v125_model` (cursor/v1.25-unified-lie-homotopy-cabinet); `python/imm_v1_25_homotopy/micro_pools_1_25.py` 393-1340 `run_pool_seed / _run_pool_1c_core_seed / aggregate_pool` (cursor/v1.25-unified-lie-homotopy-cabinet).
+
+Links: branch `cursor/v1.25-unified-lie-homotopy-cabinet`. store `docs/v1.25-unified-lie-homotopy-atlas.md`, `VERIFY_V1_25_1.md`, `public/data/verify_v1_25_1_micropool.json`, `public/data/v1_25_homotopy/micro_pool_1A_summary.json`, `public/data/v1_25_homotopy/micro_pool_1B_summary.json`, `public/data/v1_25_homotopy/micro_pool_1C_summary.json`.
+
+#### Stage 1.25.1-Kill-Switch-1-Audit — Worker V Independent Micro-Pool Audit & Hard Stop (Stage 2 Skipped)
+
+**FAIL**. Verify: VERIFIED_CLEAN. Version: `1.25.1`.
+
+Independent Worker V audit (verify_v1_25_1_micropool.py) across all 37 JSONs (30 main seeds 51..60 + 3 repeats + 3 summaries + napkin_probes_1_25.json): POST_POOL_AUDIT=VERIFIED_CLEAN (failures=0, max_recompute_err=0.0 across 1,069 summary leaves, exact 2^10 Wilcoxon agreement 41/41, repeat_gap_strict_max=0.0, repeat_gap_builder_max=0.0, 370/370 baseline SHA-256 manifest intact, 0 kernel / 0 models AST violations across 8 files, structural_unification_passed=True, live dual-GPU parity PASS on cuda:0 RTX 5070 & cuda:1 RTX 3060, nan_inf_count=0, oom_hits=0, future_peek_max=0.0, y_test_scramble_gap=0.0, O(1)=13,312 B [1A], 39,936 B [1B], 6,656 B [1C]). Funnel promotion gates score Gate 1A=FAIL, Gate 1B=FAIL, Gate 1C=FAIL -> stage2_unlocked=false, funnel_decision=KILL_SWITCH_1_HARD_STOP (Stage 2 skipped). Preserves v1.22 (#142/#143), v1.23 (#144/#145), & v1.24 (#146/#147) OPEN controls. public_beat_claim=false. is_general_model=false.
+
+Key numbers: post_pool_audit_failures=0, max_recompute_err=0.0, summary_leaves_compared=1069, wilcoxon_impl_checks=41, wilcoxon_impl_mismatches=0, repeat_gap_strict_max=0.0, repeat_gap_builder_max=0.0, baseline_verified=370, baseline_expected=370, ast_violations=0, structural_unification_passed=True, nan_inf_count=0, oom_hits=0, future_peek_max=0.0, y_test_scramble_gap=0.0, stage2_unlocked=False, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Kill-Switch 1 Promotion Gate (1A=FAIL, 1B=FAIL, 1C=FAIL) | FAIL | stage2_unlocked=False, funnel_decision=KILL_SWITCH_1_HARD_STOP; Stage 2 skipped without post-hoc rescue |
+| Worker V Independent Audit (1,069 leaves, 41/41 Wilcoxon, Dual-GPU Parity, 370/370 Manifest) | VERIFIED | VERIFIED_CLEAN: failures=0, max_recompute_err=0.0, repeat_gap=0.0, 0 AST violations, unified=True, 0 NaN/Inf/OOM |
+
+Code: `python/verify_v1_25_1_micropool.py` 1-1478 `Worker V independent micro-pool, dual-GPU parity & Kill-Switch 1 audit (1,069 leaves, 41/41 Wilcoxon)` (cursor/v1.25-unified-lie-homotopy-cabinet).
+
+Links: branch `cursor/v1.25-unified-lie-homotopy-cabinet`. store `docs/v1.25-unified-lie-homotopy-atlas.md`, `VERIFY_V1_25_1.md`, `public/data/verify_v1_25_1_micropool.json`.
 ## Repo RESULTS on main
 
 These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.
