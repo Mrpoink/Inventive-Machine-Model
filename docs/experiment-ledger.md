@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-06T09:01:06-05:00 (America/Indianapolis).
+Generated 2026-12-06T19:22:01-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,18 +8,18 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **135** (135 finished, 0 pending).
+Store campaigns: **138** (138 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 18 |
 | FAIL | 21 |
-| PARTIAL | 59 |
+| PARTIAL | 60 |
 | SURVIVE | 7 |
 | FALSIFIED | 7 |
 | VOID | 7 |
 | PENDING | 0 |
-| VERIFIED | 16 |
+| VERIFIED | 18 |
 
 Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 
@@ -32,7 +32,7 @@ Repo rows: **69** (68 repo markdown files, plus the OOD JSON verdict).
 | SURVIVE | 1 |
 | VERIFIED | 5 |
 
-Source files indexed: 98 verdict notes, 49 verdict JSON files, 71 repo RESULTS files.
+Source files indexed: 99 verdict notes, 50 verdict JSON files, 71 repo RESULTS files.
 
 Standing rules used while labeling:
 
@@ -46,9 +46,10 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.19.2`)
+## Versioning (`v1.20.2`)
 
-- **Ledger Version:** `1.19.2` (`cursor/v1.19.0-ledger-sync` from `d52ec22`).
+- **Ledger Version:** `1.20.2` (`cursor/v1.20.0-ledger-sync` from `4dd5a14`).
+- **Verification Stamps (`1.20`):** `1.20.0` (`VERIFIED_CLEAN`, PRs `#132..#137` merged bottom-up, `148/148` baseline SHA-256 unchanged, `449/449` dataset files SHA-256 verified, `2,465/435` PG-19 zero-overlap distractors, `gates_sha256=c6251465be2936d7...`), `1.20.1` pre-pool (`PASS`, `0` violations, `12/12` laws), `1.20.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval_deterministic=0.0`, `v118_status=KEEP_H0_CONTROL (I*=I1)`).
 - **Verification Stamps (`1.19`):** `1.19.0` (`VERIFIED_CLEAN`, `449/449` dataset files SHA-256 verified, `129/129` baseline SHA-256 unchanged, `gates_sha256=71a5ff267f2f6af2...`), `1.19.1` pre-pool (`PASS`, `0` violations, `10/10` laws), `1.19.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval_deterministic=0.0`, `v118_status=KEEP_H0_CONTROL (I*=I1)`).
 - **Verification Stamps (`1.18`):** `1.18.0` (`VERIFIED_CLEAN`, `104/104` baseline SHA-256 unchanged, `gates_sha256=9080d449503a0234...`), `1.18.1` pre-pool (`PASS`, `0` violations, `11/11` laws), `1.18.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_cuda_deterministic=0.0`, `KEEP_H0_CONTROL`).
 - **Verification Stamps (`1.17`):** `1.17.0` (`VERIFIED_CLEAN`, `94/94` baseline SHA-256 unchanged, `gates_sha256=632361b4cfb6ab0e...`), `1.17.1` pre-pool (`PASS`, `0` violations, `11/11` laws), `1.17.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_cuda_deterministic=0.0`, `KEEP_H0_CONTROL`).
@@ -58,7 +59,7 @@ Standing rules used while labeling:
 - **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
 - **Verification Stamps (`1.11`–`1.15`):** `1.11.1`..`1.15.2` (`VERIFIED_CLEAN`, `0` failures).
-- **Scheme:** `1.00`..`1.18:3` historical; `1.19.0` (pre-flight, dataset SHA-256 staging `449/449` & `129/129` baseline check), `1.19:1` (external `StateBench` `1x -> 4x -> 16x`), `1.19:2` (external `BABILong` `0k -> 32k` & persistent FP32 CUDA parity), `1.19.1` (pre-pool 10-law gatekeeper `PASS`), `1.19.2` (post-pool `VERIFIED_CLEAN`).
+- **Scheme:** `1.00`..`1.19.2` historical; `1.20.0` (PR stack `#132..#137` consolidation, `148/148` baseline & `2,900` PG-19 zero-overlap distractor staging), `1.20:1` (segment-checkpointed IEEE FP32 forward+backward CUDA C++ `autograd.Function`), `1.20:2` (dual-GPU training throughput `<=192.14x` / `<=123.55x`, stride `C=8/16/32` & `S1..S4` equivalence), `1.20:3` (`60`-epoch dedicated `StateBench 1x->16x` & distractor-aware `BABILong 0k->32k`, learned `beta_t`), `1.20.1` (pre-pool 12-law gatekeeper `PASS`), `1.20.2` (post-pool `VERIFIED_CLEAN`).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2697,6 +2698,61 @@ Key numbers: bb_0k_0p_lastmention=0.346667, bb_0k_causaltf=0.345, bb_0k_gdn=0.35
 Code: `python/imm_kernels/persistent_cabinet_cuda.py` 54-3813 `persistent_cabinet_kernel / run_o1_cabinet_cuda` (cursor/v1.19-external-statebench-babilong); `python/imm_v1_19_ext/eval_ext_cuda_1_19.py` 473-1156 `run_ext_cabinet_cuda / run_seed_1_19_eval_cuda` (cursor/v1.19-external-statebench-babilong); `python/imm_v1_19_ext/pool_jobs.py` 189-523 `run_pool / aggregate_and_judge` (cursor/v1.19-external-statebench-babilong).
 
 Links: branch `cursor/v1.19-external-statebench-babilong`. store `docs/v1.19-ext-verdict.md`, `docs/v1.19-ext-numbers.json`, `docs/v1.19-external-statebench-and-babilong-atlas.md`, `VERIFY_V1_19.md`, `public/data/verify_v1_19_1_prepool.json`, `public/data/verify_v1_19_2_postpool.json`, `public/data/v1_19_ext/dataset_manifest_sha256.json`.
+#### Stage 1.20:1-Backward-CUDA-Autograd — Segment-checkpointed IEEE FP32 forward+backward CUDA C++ autograd.Function
+
+**VERIFIED**. Verify: VERIFIED_CLEAN. Version: `1.20:1`.
+
+Segment-checkpointed strict IEEE FP32 forward+backward CUDA C++ torch.autograd.Function ops (PersistentCabinetAutograd + HybridKVRingAutograd via NVRTC CUBIN, allow_tf32=False, zero --use_fast_math, SRAM chunk rematerialization with analytic warp_chol8 / Riccati / Real-Schur Daleckii-Krein / 8-stage affine monoid / HybridKV reverse-mode, zero cross-block atomicAdd via per-stream [B,...] FP64 deterministic reduction) verified on RTX 5070. Raw op gradient parity (T=16,64,256): max_rel_grad_err<=3.451e-05 (I3_T256), BZS_T256=3.281e-05 (min_cos=0.999999999462), HybridKV_T256=3.683e-07 (min_cos=0.999999999999933). End-to-end model parity (86/95/103 tensors): max_rel_grad_err<=1.598e-04 (I3_T256<=2e-4 tol), IMM-BilinearZeroScaffold_T256=1.050e-05 (min_cos=0.999999999972). Deterministic loss.backward() repeat (B=8, T=128): raw_op_repeat_max_abs_diff=0.0, full_model_repeat_max_abs_diff=0.0 across 103 tensors. no_grad() ckpt_buf audit (B=16, T=4096): cabinet_C8_minus_C32_bytes=0, kv_C8_minus_C32_bytes=0. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: raw_bzs_t16_max_rel_err=8.474e-07, raw_bzs_t64_max_rel_err=1.4715e-06, raw_bzs_t256_max_rel_err=3.28143e-05, raw_hybridkv_t256_max_rel_err=3.683e-07, e2e_bzs_t16_max_rel_err=4.2959e-06, e2e_bzs_t64_max_rel_err=4.88537e-05, e2e_bzs_t256_max_rel_err=1.05041e-05, e2e_i3_t256_max_rel_err=0.0001598156, raw_op_repeat_max_abs_diff=0.0, full_model_repeat_max_abs_diff=0.0, nograd_cabinet_c8_minus_c32_bytes=0, nograd_kv_c8_minus_c32_bytes=0, o1_state_bytes=12705, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| PersistentCabinetAutograd (Raw & E2E T=16,64,256) | VERIFIED | Raw BZS max_rel=3.281e-05 (cos>=0.999999999462); E2E BZS 103 tensors max_rel=4.885e-05 (T64) / 1.050e-05 (T256) |
+| HybridKVRingAutograd (Raw T=16,64,256) | VERIFIED | max_rel=2.540e-07 (T16), 3.055e-07 (T64), 3.683e-07 (T256); min_cos=0.999999999999933 |
+| Deterministic Backward & no_grad() Buffer Audit | VERIFIED | raw_op & full_model repeat_max_abs_diff=0.0 (103 tensors); no_grad ckpt_buf C8-C32=0 B |
+
+Code: `python/imm_kernels/persistent_cabinet_autograd_cuda.py` 4486-4998 `PersistentCabinetAutograd / HybridKVRingAutograd` (cursor/v1.20-backward-cuda-and-grok); `python/verify_v1_20_1_prepool.py` 1-1400 `law2_ieee_fp32_backward_gradient_parity / law3_deterministic_backward_repeatability` (cursor/v1.20-backward-cuda-and-grok).
+
+Links: branch `cursor/v1.20-backward-cuda-and-grok`. store `docs/v1.20-bwd-verdict.md`, `docs/v1.20-bwd-numbers.json`, `docs/v1.20-backward-cuda-and-external-grok-atlas.md`, `VERIFY_V1_20.md`, `public/data/verify_v1_20_1_prepool.json`, `public/data/verify_v1_20_2_postpool.json`, `public/data/v1_20_bwd/dataset_manifest_sha256.json`, `public/data/v1_20_bwd/distractor_manifest_sha256.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx5070.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx3060.json`.
+#### Stage 1.20:2-Dual-GPU-Training-Throughput — RTX 5070/3060 step sweep, stride C=8/16/32 scaling & S1..S4 equivalence
+
+**VERIFIED**. Verify: VERIFIED_CLEAN. Version: `1.20:2`.
+
+Dual-GPU strict IEEE FP32 (allow_tf32=False) training benchmark sweep across T_blk in {64, 512, 2048, 4096}, checkpoint stride C in {8, 16, 32} scaling, and 100-step S1..S4 CUDA vs Eager training equivalence. On RTX 5070, IMM-BilinearZeroScaffold_cuda hits 35.630 ms (T64_B8, 67.79x vs eager), 172.372 ms (T512_B8, 150.87x vs eager, 16.83x vs GDN 2901.562 ms), 651.695 ms (T2048_B4, 179.88x vs eager, 10.23x vs GDN), and 1285.483 ms (T4096_B2, 192.14x vs eager 246996.023 ms, 12.75x vs GDN 16385.650 ms, 334.80 vs 2433.96 MiB, 0.09x vs CausalTF 121.532 ms). On RTX 3060, IMM-BilinearZeroScaffold_cuda hits 46.869 ms (T64_B8, 88.97x), 270.464 ms (T512_B8, 96.35x, 6.12x vs GDN), 1007.329 ms (T2048_B4, 104.35x, 9.68x vs GDN), and 1951.085 ms (T4096_B2, 123.55x vs eager 241063.394 ms, 10.59x vs GDN 20659.861 ms, 0.11x vs CausalTF 211.280 ms). Stride scaling (B=16, T=512) drops activation bytes monotonically (318,406,656 -> 312,573,952 -> 310,099,968 B) with fwd_max_diff=0.0 and bwd_min_cos>=0.999999989982. 100-step S1..S4 equivalence: param_cosine_sim=0.9999999960 (5070, 50.28x) / 0.9999999961 (3060, 34.31x), final_loss_abs_diff=2.890e-04 / 3.684e-03, max_acc_diff=0.010417. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: rtx5070_t4096_bzs_cuda_step_ms=1285.483, rtx5070_t4096_bzs_speedup_vs_eager=192.14, rtx5070_t4096_bzs_speedup_vs_gdn=12.75, rtx5070_t4096_bzs_ratio_vs_ctf=0.09, rtx5070_t512_bzs_speedup_vs_gdn=16.83, rtx3060_t4096_bzs_cuda_step_ms=1951.085, rtx3060_t4096_bzs_speedup_vs_eager=123.55, rtx3060_t4096_bzs_speedup_vs_gdn=10.59, rtx3060_t4096_bzs_ratio_vs_ctf=0.11, stride_c8_act_bytes=318406656, stride_c16_act_bytes=312573952, stride_c32_act_bytes=310099968, rtx5070_s1_s4_train_speedup=50.28, rtx5070_s1_s4_param_cosine_sim=0.999999995962, rtx3060_s1_s4_train_speedup=34.31, rtx3060_s1_s4_param_cosine_sim=0.999999996087, gates_passed=True, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| IMM-BilinearZeroScaffold_cuda (RTX 5070 T64..T4096) | VERIFIED | T4096=1285.48 ms (192.14x vs eager, 12.75x vs GDN, 0.09x vs CausalTF), 334.80 MiB |
+| IMM-BilinearZeroScaffold_cuda (RTX 3060 T64..T4096) | VERIFIED | T4096=1951.09 ms (123.55x vs eager, 10.59x vs GDN, 0.11x vs CausalTF), 334.80 MiB |
+| Stride C=8/16/32 Scaling (B=16, T=512) | VERIFIED | act_bytes monotonic 318.41M -> 312.57M -> 310.10M; fwd_max_diff=0.0, bwd_min_cos>=0.999999989982 |
+| S1..S4 100-Step CUDA vs Eager Equivalence | VERIFIED | 50.28x (5070) / 34.31x (3060) train speedup; param_cos=0.9999999960 / 0.9999999961; max_acc_diff=0.010417 |
+
+Code: `python/imm_v1_20_bwd/bench_bwd_1_20_2.py` 136-433 `_bench_stride_scaling / _bench_s1_s4_training_equivalence / run_bench_1_20_2` (cursor/v1.20-backward-cuda-and-grok).
+
+Links: branch `cursor/v1.20-backward-cuda-and-grok`. store `docs/v1.20-bwd-verdict.md`, `docs/v1.20-bwd-numbers.json`, `docs/v1.20-backward-cuda-and-external-grok-atlas.md`, `VERIFY_V1_20.md`, `public/data/verify_v1_20_1_prepool.json`, `public/data/verify_v1_20_2_postpool.json`, `public/data/v1_20_bwd/dataset_manifest_sha256.json`, `public/data/v1_20_bwd/distractor_manifest_sha256.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx5070.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx3060.json`.
+#### Stage 1.20:3-Dedicated-60ep-External-Grok — Unthrottled 60-epoch StateBench (1x->16x) & distractor-aware BABILong (0k->32k)
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.20:3`.
+
+Separate 60-epoch ~250k active non-emb models (E_tok=131,072, non_emb in [248,009..249,895], max_train_seq_len=512, 2,465/435 zero-overlap PG-19 distractors mixed at p=0.75 into BABILong) trained on RTX 5070 & evaluated in IEEE FP32 CUDA on RTX 3060 across N=6 seeds 51..56 + 51_repeat + blind seed 8 + smoke 209 (148/148 baseline SHA-256, 449/449 dataset SHA-256, 12/12 prepool PASS, repeat_gap_train=0.0, repeat_gap_eval_deterministic=0.0, max_recompute_err=0.0 across 3532 leaves, O(1)=12,705 B byte_diff=0). On StateBench: 1x 0p-LastMention 0.2725 beats neural arms (GDN 0.2054, CausalTF 0.2042, IMM-Control 0.2025, IMM-BilinearZeroScaffold 0.1963 p=0.03125 vs LastMention); 4x BZS leads neural at 0.2008 (vs Ctrl 0.1792 p=0.0625, GDN 0.1862, CTF 0.1829, 0p-LastMention 0.1800, 0p-Majority 0.2150); 16x BZS leads neural at 0.1921 (15.00 ms/q, 384.1 MiB) vs CTF 0.1775, GDN 0.1758, Ctrl 0.1742, trailing 0p-LastMention 0.2125 & 0p-Majority 0.2050. On BABILong vs v1.19, IMM-BilinearZeroScaffold gains +7.56/+13.83/+8.72 pp at 0k/1k/4k (0k=0.3922 neural best, 1k=0.3439, 4k=0.2911, 16k=0.2083, 32k=0.2056) with learned beta_t separation (+0.2296+-0.2013: fact 0.8626 vs distractor 0.6331), while GatedDeltaNet-Fair leads neural 1k..32k (0.3944/0.3389/0.2672/0.2294) and 0p-LastMention leads 16k/32k (0.2667/0.2533, p=0.03125 vs BZS). CUDA parity: max_mean_logit_diff=4.396e-05, min_acc_diff=+0.000000e+00, min_eig_lam_eff_zs=0.299939, nan_inf=0. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: sb_1x_0p_lastmention=0.2725, sb_1x_imm_bzs=0.19625, sb_4x_imm_bzs=0.200833, sb_4x_imm_ctrl=0.179167, sb_16x_0p_lastmention=0.2125, sb_16x_imm_bzs=0.192083, sb_16x_imm_bzs_ms_q=14.9961, sb_16x_imm_bzs_vram_mib=384.13, bb_0k_imm_bzs=0.392222, bb_1k_imm_bzs=0.343889, bb_4k_imm_bzs=0.291111, bb_16k_imm_bzs=0.208333, bb_32k_imm_bzs=0.205556, bb_0k_gdn=0.375556, bb_1k_gdn=0.394444, bb_4k_gdn=0.338889, bb_16k_gdn=0.267222, bb_32k_gdn=0.229444, bb_32k_0p_lastmention=0.253333, bb_32k_imm_bzs_ms_q=291.6856, bb_32k_gdn_ms_q=629.4184, beta_fact_mean=0.862645, beta_distractor_mean=0.633075, beta_diff_mean=0.22957, wilcoxon_p_sb_4x_bzs_vs_ctrl=0.0625, wilcoxon_p_bb_32k_bzs_vs_lastmention=0.03125, o1_state_bytes=12705, max_mean_logit_diff=4.3964385986328126e-05, min_eig_lam_eff_zs=0.29993918538093567, repeat_gap_train=0.0, repeat_gap_eval_deterministic=0.0, max_recompute_err=0.0, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| IMM-BilinearZeroScaffold (60ep + PG-19 Mix) | PARTIAL | SB 1x/4x/16x=0.1963/0.2008/0.1921 (neural best 4x,16x); BB 0k..32k=0.3922/0.3439/0.2911/0.2083/0.2056 (+7.56..+13.83 pp vs v1.19 0k..4k); beta_diff=+0.2296; O(1)=12705 B |
+| IMM-Control (60ep + PG-19 Mix) | PARTIAL | SB 1x/4x/16x=0.2025/0.1792/0.1742; BB 0k..32k=0.3550/0.3006/0.2333/0.1983/0.1950; O(1)=12705 B |
+| GatedDeltaNet-Fair (60ep + PG-19 Mix) | PARTIAL | SB 1x/4x/16x=0.2054/0.1862/0.1758; BB 0k..32k=0.3756/0.3944/0.3389/0.2672/0.2294 (neural best 1k..32k, 629.42 ms/q at 32k) |
+| CausalTF-RoPE-Fair (60ep + PG-19 Mix) | PARTIAL | SB 1x/4x/16x=0.2042/0.1829/0.1775; BB 0k..32k=0.3617/0.3244/0.2672/0.1967/0.1939 |
+| 0p-LastMention (Zero-Param Floor) | PASS | SB 1x/4x/16x=0.2725/0.1800/0.2125; BB 0k..32k=0.3467/0.3500/0.3067/0.2667/0.2533 (beats BZS at SB 1x & BB 16k/32k, p=0.03125) |
+| Strict IEEE FP32 CUDA & Repeat Audits | VERIFIED | max_mean_logit_diff=4.396e-05, min_acc_diff=0.0, future_peek=0.0, O(1)=12705 B (diff=0), repeat_gap=0.0, 3532 leaves |
+
+Code: `python/imm_v1_20_bwd/datasets_1_20.py` 217-465 `_assemble_distractor_example / build_babilong_distractor_epoch / load_v1_20_datasets` (cursor/v1.20-backward-cuda-and-grok); `python/imm_v1_20_bwd/models_1_20.py` 417-924 `HybridKVAutogradBlock / IMMCabinetAutogradExt` (cursor/v1.20-backward-cuda-and-grok); `python/imm_v1_20_bwd/train_ext_1_20_3.py` 241-743 `_train_dedicated_sb / _train_dedicated_bb / run_seed_1_20_train` (cursor/v1.20-backward-cuda-and-grok); `python/imm_v1_20_bwd/eval_ext_1_20_3.py` 205-632 `_compute_beta_diagnostic / run_seed_1_20_eval_cuda` (cursor/v1.20-backward-cuda-and-grok).
+
+Links: branch `cursor/v1.20-backward-cuda-and-grok`. store `docs/v1.20-bwd-verdict.md`, `docs/v1.20-bwd-numbers.json`, `docs/v1.20-backward-cuda-and-external-grok-atlas.md`, `VERIFY_V1_20.md`, `public/data/verify_v1_20_1_prepool.json`, `public/data/verify_v1_20_2_postpool.json`, `public/data/v1_20_bwd/dataset_manifest_sha256.json`, `public/data/v1_20_bwd/distractor_manifest_sha256.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx5070.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx3060.json`.
 ## Repo RESULTS on main
 
 These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.
