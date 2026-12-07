@@ -1,0 +1,298 @@
+{
+  "stage": "v1_24_napkin_probes",
+  "device": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 3060",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "1",
+    "cublas_workspace_config": ":4096:8",
+    "pythonhashseed": "0",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "all_probes_passed": true,
+  "probe1_noop_persistence": {
+    "passed": true,
+    "t_steps": 4096,
+    "v124_zero_noop_drift": {
+      "v": 0.0,
+      "mu": 0.0,
+      "lam_excess": 0.0
+    },
+    "v124_1e6_noop_drift": {
+      "v": 0.004162553697824478,
+      "mu": 0.0,
+      "lam_excess": 0.0
+    },
+    "v124_max_drift": 0.004162553697824478,
+    "v124_min_eig_lam": 0.30000001192092896,
+    "v123_ungated_decay_frac": 1.0,
+    "wall_clock_s": 1.7517576410900801
+  },
+  "probe2_mup_grads_and_lam": {
+    "passed": true,
+    "dlam_pred_dg_ok": true,
+    "dlam_pred_dbeta_norm": 166.0480499267578,
+    "dlam_pred_droute_norm": 93.83804321289062,
+    "grads_512_tok_ok": true,
+    "grads_512_tok": {
+      "S_250k": {
+        "w_beta_shared_grad_norms": [
+          0.9812739491462708,
+          0.3842410743236542
+        ],
+        "torus_theta_grad_norms": [
+          1.704508900642395,
+          0.5625706911087036
+        ],
+        "theta_q_grad_norms": [
+          0.004800740163773298,
+          0.0021438549738377333
+        ]
+      },
+      "L_4M": {
+        "w_beta_shared_grad_norms": [
+          1.4381870031356812,
+          0.4763057827949524
+        ],
+        "torus_theta_grad_norms": [
+          2.772732734680176,
+          0.8416690826416016
+        ],
+        "theta_q_grad_norms": [
+          0.003795778611674905,
+          0.003266075626015663
+        ]
+      }
+    },
+    "width_pass": true,
+    "sweep_pass": true,
+    "by_tier": {
+      "S_250k": {
+        "d_model": 64,
+        "H_cab": 1,
+        "mean_abs_beta_preact": 0.9839365668594837,
+        "std_beta_t": 0.31061589904129505,
+        "mean_beta_t": 0.5314525794237852,
+        "grad_norm_w_beta_step0": 0.12901986995711923,
+        "grad_norm_w_beta_step4": 0.15899325907230377,
+        "h_out_rms": 1.3340377807617188,
+        "saturated_heads": 0
+      },
+      "L_4M": {
+        "d_model": 256,
+        "H_cab": 4,
+        "mean_abs_beta_preact": 0.9861231446266174,
+        "std_beta_t": 0.30642975494265556,
+        "mean_beta_t": 0.5373977981507778,
+        "grad_norm_w_beta_step0": 0.1289228335954249,
+        "grad_norm_w_beta_step4": 0.16147229075431824,
+        "h_out_rms": 1.2550822645425797,
+        "saturated_heads": 0
+      }
+    },
+    "spreads_pct": {
+      "mean_abs_beta_preact_spread_pct": 0.22198086224343755,
+      "std_beta_t_spread_pct": 1.3568344810831032,
+      "grad_norm_w_beta_spread_pct": 0.07523869476274539,
+      "h_out_rms_spread_pct": 6.099023207698311
+    },
+    "saturated_heads_total": 0,
+    "init_sweep_1000": {
+      "n_inits": 1000,
+      "locked_low_lt_0_02": 0,
+      "locked_high_gt_0_95": 0,
+      "init_beta_amin": 0.4076559543609619,
+      "init_beta_amax": 0.6539804935455322,
+      "step5_beta_amin": 0.41348797082901,
+      "step5_beta_amax": 0.6499317288398743
+    },
+    "wall_clock_s": 11.607638248009607
+  },
+  "probe3_two_entity_overwrite": {
+    "passed": true,
+    "best_val_acc": 0.96875,
+    "steps_to_gt_95": 120,
+    "last_train_loss": 0.2014809548854828,
+    "wall_clock_s": 7.608992008026689
+  },
+  "probe4_parity_o1_and_32k": {
+    "passed": true,
+    "iso_params": {
+      "S_250k": {
+        "IMM-v124": {
+          "total": 380820,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 249748
+        },
+        "IMM-v123-Control": {
+          "total": 380983,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 249911
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 381222,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250150
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 381190,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250118
+        }
+      },
+      "L_4M": {
+        "IMM-v124": {
+          "total": 4525624,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4001336
+        },
+        "IMM-v123-Control": {
+          "total": 4533447,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4009159
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 4525254,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4000966
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 4525062,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4000774
+        }
+      },
+      "Core_88k": {
+        "IMM-v124-Core": {
+          "total": 95291,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 90299
+        },
+        "J2-Ref": {
+          "total": 93309,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88317
+        },
+        "GatedDeltaNetCoreSnapModel": {
+          "total": 93145,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88153
+        },
+        "CausalTFRoPECoreSnapModel": {
+          "total": 93129,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88137
+        }
+      }
+    },
+    "o1_bytes": {
+      "S_250k": 6656,
+      "L_4M": 26624,
+      "Core_88k": 6656,
+      "byte_diff": 0
+    },
+    "future_peek_max": 0.0,
+    "repeat_diff": 0.0,
+    "cuda_vs_eager_mean_diff": 5.227824431131012e-07,
+    "timings_32k": {
+      "L4M_IMM-v124": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 384.1062387218699,
+          "ms_per_query": 384.1062387218699,
+          "peak_vram_mib": 315.935546875
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 421.2338817305863,
+          "ms_per_query": 105.30847043264657,
+          "peak_vram_mib": 1111.8388671875
+        },
+        "block_size": 16,
+        "L_blk": 2048
+      },
+      "L4M_IMM-v123-Control": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 80.5491887149401,
+          "ms_per_query": 80.5491887149401,
+          "peak_vram_mib": 307.3603515625
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 106.97101871483028,
+          "ms_per_query": 26.74275467870757,
+          "peak_vram_mib": 1077.44775390625
+        },
+        "block_size": 32,
+        "L_blk": 1024
+      },
+      "L4M_GatedDeltaNet-Fair": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 18.302820273675025,
+          "ms_per_query": 18.302820273675025,
+          "peak_vram_mib": 306.78955078125
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 49.83524698764086,
+          "ms_per_query": 12.458811746910214,
+          "peak_vram_mib": 1075.26416015625
+        },
+        "block_size": 16,
+        "L_blk": 2048
+      },
+      "L4M_CausalTF-RoPE-Fair": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 25.790178799070418,
+          "ms_per_query": 25.790178799070418,
+          "peak_vram_mib": 306.78369140625
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 96.18879324989393,
+          "ms_per_query": 24.047198312473483,
+          "peak_vram_mib": 1075.25830078125
+        },
+        "block_size": 16,
+        "L_blk": 2048
+      },
+      "S250k_IMM-v124": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 377.6242139865644,
+          "ms_per_query": 377.6242139865644,
+          "peak_vram_mib": 101.28759765625
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 380.5724789854139,
+          "ms_per_query": 95.14311974635348,
+          "peak_vram_mib": 300.61669921875
+        },
+        "block_size": 16,
+        "L_blk": 2048
+      }
+    },
+    "wall_clock_s": 12.626779434969649
+  }
+}
