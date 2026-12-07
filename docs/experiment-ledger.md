@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-06T19:22:01-05:00 (America/Indianapolis).
+Generated 2026-12-07T02:33:26-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,13 +8,13 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **138** (138 finished, 0 pending).
+Store campaigns: **140** (140 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 18 |
 | FAIL | 21 |
-| PARTIAL | 60 |
+| PARTIAL | 62 |
 | SURVIVE | 7 |
 | FALSIFIED | 7 |
 | VOID | 7 |
@@ -46,9 +46,10 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.20.2`)
+## Versioning (`v1.21.2`)
 
-- **Ledger Version:** `1.20.2` (`cursor/v1.20.0-ledger-sync` from `4dd5a14`).
+- **Ledger Version:** `1.21.2` (`cursor/v1.21.0-ledger-sync` from `731d0f8`).
+- **Verification Stamps (`1.21`):** `1.21.0` (`VERIFIED_CLEAN`, `336/336` baseline SHA-256 unchanged, `449/449` dataset files SHA-256 verified, `2,465/435` PG-19 zero-overlap distractors, `gate_sha256=694476d05f1d3994...`), `1.21.1` pre-pool (`PASS`, `0` violations, `10/10` laws), `1.21.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval=0.0`, `val_selected_j_star=J2`, `4,444` leaves, `35/35` Wilcoxon).
 - **Verification Stamps (`1.20`):** `1.20.0` (`VERIFIED_CLEAN`, PRs `#132..#137` merged bottom-up, `148/148` baseline SHA-256 unchanged, `449/449` dataset files SHA-256 verified, `2,465/435` PG-19 zero-overlap distractors, `gates_sha256=c6251465be2936d7...`), `1.20.1` pre-pool (`PASS`, `0` violations, `12/12` laws), `1.20.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval_deterministic=0.0`, `v118_status=KEEP_H0_CONTROL (I*=I1)`).
 - **Verification Stamps (`1.19`):** `1.19.0` (`VERIFIED_CLEAN`, `449/449` dataset files SHA-256 verified, `129/129` baseline SHA-256 unchanged, `gates_sha256=71a5ff267f2f6af2...`), `1.19.1` pre-pool (`PASS`, `0` violations, `10/10` laws), `1.19.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_train=0.0`, `repeat_gap_eval_deterministic=0.0`, `v118_status=KEEP_H0_CONTROL (I*=I1)`).
 - **Verification Stamps (`1.18`):** `1.18.0` (`VERIFIED_CLEAN`, `104/104` baseline SHA-256 unchanged, `gates_sha256=9080d449503a0234...`), `1.18.1` pre-pool (`PASS`, `0` violations, `11/11` laws), `1.18.2` post-pool (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_core=0.0`, `repeat_gap_cuda_deterministic=0.0`, `KEEP_H0_CONTROL`).
@@ -59,7 +60,7 @@ Standing rules used while labeling:
 - **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
 - **Verification Stamps (`1.11`–`1.15`):** `1.11.1`..`1.15.2` (`VERIFIED_CLEAN`, `0` failures).
-- **Scheme:** `1.00`..`1.19.2` historical; `1.20.0` (PR stack `#132..#137` consolidation, `148/148` baseline & `2,900` PG-19 zero-overlap distractor staging), `1.20:1` (segment-checkpointed IEEE FP32 forward+backward CUDA C++ `autograd.Function`), `1.20:2` (dual-GPU training throughput `<=192.14x` / `<=123.55x`, stride `C=8/16/32` & `S1..S4` equivalence), `1.20:3` (`60`-epoch dedicated `StateBench 1x->16x` & distractor-aware `BABILong 0k->32k`, learned `beta_t`), `1.20.1` (pre-pool 12-law gatekeeper `PASS`), `1.20.2` (post-pool `VERIFIED_CLEAN`).
+- **Scheme:** `1.00`..`1.20.2` historical; `1.21.0` (`336/336` baseline SHA-256 & `449/449` dataset + PG-19 staging), `1.21:1` (4-arm `J0..J3` Cayley-Schur / Congruent SPD / Josephson `ST4` core knockout + fused `GatedDeltaNet` C++ across `N=10` & `RTX 3060` step sweep), `1.21:2` (dedicated 60-epoch `StateBench 1x->16x` & distractor-aware `BABILong 0k->32k` across `N=6`), `1.21.1` (pre-pool 10-law gatekeeper `PASS`), `1.21.2` (post-pool `VERIFIED_CLEAN`).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2753,6 +2754,45 @@ Key numbers: sb_1x_0p_lastmention=0.2725, sb_1x_imm_bzs=0.19625, sb_4x_imm_bzs=0
 Code: `python/imm_v1_20_bwd/datasets_1_20.py` 217-465 `_assemble_distractor_example / build_babilong_distractor_epoch / load_v1_20_datasets` (cursor/v1.20-backward-cuda-and-grok); `python/imm_v1_20_bwd/models_1_20.py` 417-924 `HybridKVAutogradBlock / IMMCabinetAutogradExt` (cursor/v1.20-backward-cuda-and-grok); `python/imm_v1_20_bwd/train_ext_1_20_3.py` 241-743 `_train_dedicated_sb / _train_dedicated_bb / run_seed_1_20_train` (cursor/v1.20-backward-cuda-and-grok); `python/imm_v1_20_bwd/eval_ext_1_20_3.py` 205-632 `_compute_beta_diagnostic / run_seed_1_20_eval_cuda` (cursor/v1.20-backward-cuda-and-grok).
 
 Links: branch `cursor/v1.20-backward-cuda-and-grok`. store `docs/v1.20-bwd-verdict.md`, `docs/v1.20-bwd-numbers.json`, `docs/v1.20-backward-cuda-and-external-grok-atlas.md`, `VERIFY_V1_20.md`, `public/data/verify_v1_20_1_prepool.json`, `public/data/verify_v1_20_2_postpool.json`, `public/data/v1_20_bwd/dataset_manifest_sha256.json`, `public/data/v1_20_bwd/distractor_manifest_sha256.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx5070.json`, `public/data/v1_20_bwd/bench_bwd_1_20_2_rtx3060.json`.
+#### Stage 1.21:1-Discrete-Snap-Core — Cayley-Schur, Congruent SPD, Josephson ST4 Snap & Fused GDN C++ (N=10, RTX 3060)
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.21:1`.
+
+4-arm ~88k active non-emb core knockout (J0..J3; non_emb 88,137..88,508, O(1)=12,705 B byte_diff=0) evaluated across N=10 pooled seeds 51..60 + 51_repeat + blind seed 8 + smoke 209 (336/336 baseline SHA-256 unchanged, 10/10 prepool PASS, repeat_gap_core=0.0, max_recompute_err=0.0, min_eig>=0.2991). Val-selected J*=J2 (Cayley-Schur + Congruent SPD, n_iters=1) achieves Val=0.3657+-0.0242 and Test=0.3502+-0.0296 (S1=0.2789, S2=0.5362, S3_ctx=0.4565, S4=0.1292), +0.0108 vs J0 (0.3394, Wilcoxon p=0.845703, +4/-6/0, min_slice_diff_4slice=-0.0021) and +0.0264 vs J1 (0.3238, p=0.130859, +8/-2/0; Blind8 J*=0.3670: diff_vs_J0=-0.0035, diff_vs_J1=+0.0686). J3 (+Josephson kappa_ek=0.1570/xray=0.1575, b_beta=-0.9434, mean_s_t4=0.7950) hits Val=0.3527, Test=0.3368 (S1=0.2843, S2=0.5434). On L_silent=1..24, L=1 reaches 0.5188 (J2) / 0.5156 (J3) before collapsing by L=2 (0.1266..0.1516) to L=24 (0.1156..0.1375 vs Bayes-Oracle 0.8891). On 2A T=32..2048, T=2048 overall/fq holds 0.3653/0.3581 (J3) & 0.3572/0.3472 (J2) with O(1)=12,705 B (diff=0) and 0 NaN/Inf. On RTX 3060 T2048_B4 step latency, J2=932.29 ms (4.46x faster vs J1=4154.80 ms) and J3=947.14 ms (4.39x vs J1), while GatedDeltaNet-Fair (C++) runs at 32.92 ms (130.00x-272.44x vs ref on RTX 3060) and CausalTF-RoPE-Fair at 51.06 ms. POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: val_selected_j_star=J2, j0_test_composite=0.339406, j1_test_composite=0.323761, j2_val_composite=0.365683, j2_test_composite=0.35019, j3_val_composite=0.352728, j3_test_composite=0.336805, j2_minus_j0_test=0.010784, j2_vs_j0_wilcoxon_p=0.845703125, j2_vs_j1_wilcoxon_p=0.130859375, min_slice_diff_4slice_vs_j0=-0.002083, j3_kappa_ek_train=0.15699, j3_kappa_ek_xray=0.157539, j3_b_beta=-0.94335, j3_mean_s_t4=0.794973, lsilent_1_j2=0.51875, lsilent_24_j2=0.1375, lsilent_24_bayes=0.8890625, t2048_j3_overall=0.365306, rtx3060_t2048_b4_j1_step_ms=4154.8, rtx3060_t2048_b4_j2_step_ms=932.29, rtx3060_t2048_b4_j3_step_ms=947.14, rtx3060_t2048_b4_j1_over_j2=4.46, rtx3060_t2048_b4_gdn_cuda_step_ms=32.92, rtx3060_t2048_b4_ctf_step_ms=51.06, gdn_cpp_t4096_speedup_rtx3060=272.44, snap_j1_over_j3_self_test_rtx3060=4.65, o1_state_bytes=12705, core_j0_j2_j3_mld_max=1.5778932720422745e-06, core_all_mld_max=0.0001576741041472732, repeat_gap_core=0.0, max_recompute_err=0.0, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| J2 (Cayley-Schur + Congruent SPD, Val-Selected J*) | PARTIAL | 88,317 non-emb; Val=0.3657, Test=0.3502 (+0.0108 vs J0 p=0.8457, +0.0264 vs J1 p=0.1309); T2048_B4=932.29 ms (4.46x vs J1) |
+| J3 (J2 + Josephson kappa_ek + Discrete ST4) | PARTIAL | 88,354 non-emb; Val=0.3527, Test=0.3368; kappa_ek=0.1570, b_beta=-0.9434, s_t4=0.7950; T2048_B4=947.14 ms |
+| J0 (v1.20 Control) & J1 (v1.20-style n_iters=1/eval=3) | PARTIAL | J0 Test=0.3394, J1 Test=0.3238 (T2048_B4 J1=4154.80 ms) |
+| GatedDeltaNet-Fair (C++) & CausalTF-RoPE-Fair | VERIFIED | RTX 3060 T2048_B4: GDN_cuda=32.92 ms (self-test 130.00x-272.44x vs ref), CausalTF=51.06 ms; core refs 0.2251 / 0.1818 |
+| Silent Rollout (L_silent=2..24) & Pre/Post Audits | FAIL | L=1 0.5188 (J2) collapses at L=2 (0.1281) -> L=24 (0.1375 vs Bayes 0.8891); O(1)=12,705 B (diff=0), repeat_gap=0.0 |
+
+Code: `python/imm_kernels/persistent_cabinet_snap_cuda.py` 4698-5295 `PersistentCabinetSnapAutograd / HybridKVRingSnapAutograd` (cursor/v1.21-discrete-snap-and-algebra); `python/imm_kernels/gated_deltanet_autograd_cuda.py` 510-670 `GatedDeltaNetStepAutograd / gated_deltanet_step_autograd` (cursor/v1.21-discrete-snap-and-algebra); `python/imm_v1_21_snap/models_1_21.py` 91-166 `core_arm_cfg / compute_kappa_ek` (cursor/v1.21-discrete-snap-and-algebra); `python/imm_v1_21_snap/core_1_21_1.py` 451-947 `run_seed_1_21_core / run_core_hardware_bench` (cursor/v1.21-discrete-snap-and-algebra).
+
+Links: branch `cursor/v1.21-discrete-snap-and-algebra`. store `docs/v1.21-discrete-snap-and-algebra-atlas.md`, `VERIFY_V1_21.md`, `public/data/verify_v1_21_1_prepool.json`, `public/data/verify_v1_21_2_postpool.json`, `public/data/v1_21_snap/v1_21_summary.json`, `public/data/v1_21_snap/kernel_self_test_snap.json`, `public/data/v1_21_snap/kernel_self_test_gdn.json`.
+#### Stage 1.21:2-External-Snap-Grok — Dedicated 60-epoch StateBench (1x->16x) & Distractor-Aware BABILong (0k->32k, N=6)
+
+**PARTIAL**. Verify: VERIFIED_CLEAN. Version: `1.21:2`.
+
+Separate 60-epoch ~250k active non-emb models (E_tok=131,072, non_emb in [249,386..249,895], max_train_seq_len=512, statebench_phase_jitter_max=7, statebench_weight_decay=0.05, ext_beta_sparsity_weight=0.005, 2,465/435 zero-overlap PG-19 distractors at p=0.75) trained on RTX 5070 & evaluated in IEEE FP32 CUDA on RTX 3060 across N=6 seeds 51..56 + 51_repeat + blind seed 8 + smoke 209 (336/336 baseline SHA-256, 449/449 dataset SHA-256, 10/10 prepool PASS, repeat_gap_train=0.0, repeat_gap_eval=0.0, max_recompute_err=0.0 across 4444 leaves, O(1)=12,705 B byte_diff=0). On StateBench: 1x IMM-Snap-v121=0.2104 (vs IMM-Analog-v120 0.2050, CausalTF 0.2038, GDN 0.1996, 0p-LastMention 0.2725 p=0.03125); 4x GDN=0.2038, IMM-Analog=0.1908, CausalTF=0.1896, IMM-Snap=0.1883; 16x 0p-LastMention=0.2125 (p=0.03125 vs Snap) & 0p-Majority=0.2050 lead GDN=0.1783, CTF=0.1758, Analog=0.1662, Snap=0.1596 (16x Cal-NLL: CTF=1.6431, GDN=1.7278, Analog=3.7282, Snap=4.0524; 16x Cal-ECE15: 0.0713/0.1187/0.3576/0.3393). On BABILong: IMM-Snap-v121 leads 0k at 0.3911 vs IMM-Analog-v120 0.3378 (+0.0533, +6/-0/0, exact Wilcoxon p=0.03125), 1k=0.3350, 4k=0.2761 (p=0.09375 vs Analog 0.2239), 16k=0.2161, 32k=0.1972 (Cal-NLL 1.8786, Cal-ECE15 0.1438). In symmetric C++-vs-C++ 32k timing, GatedDeltaNet-Fair (C++) runs at 11.26 ms/q (2619.1 MiB) vs CausalTF 60.41 ms/q, 0p-LastMention 70.41 ms/q, IMM-Snap 267.71 ms/q (1081.7 MiB), IMM-Analog 328.75 ms/q. Transparent beta_distractor diagnostic (N=6 val_short_haystack): mean=0.2898+-0.2600 (seed 52=0.0003, 55=0.0357, 51=0.1792, 56=0.3840, 53=0.4926, 54=0.6467), mean_beta_fact=0.4641, diff=+0.1743, mean_kappa_ek=0.1193 (target_mean_le_0_10=False, target_max_le_0_25=False). POST_POOL_AUDIT=VERIFIED_CLEAN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: sb_1x_imm_snap=0.210417, sb_1x_imm_analog=0.205, sb_4x_imm_snap=0.188333, sb_4x_gdn=0.20375, sb_16x_imm_snap=0.159583, sb_16x_gdn=0.178333, sb_16x_0p_lastmention=0.2125, sb_16x_imm_snap_cal_nll=4.052436, sb_16x_imm_snap_cal_ece15=0.339312, bb_0k_imm_snap=0.391111, bb_0k_imm_analog=0.337778, bb_0k_wilcoxon_snap_vs_analog_p=0.03125, bb_1k_imm_snap=0.335, bb_4k_imm_snap=0.276111, bb_16k_imm_snap=0.216111, bb_32k_imm_snap=0.197222, bb_32k_gdn=0.195556, bb_32k_0p_lastmention=0.253333, bb_32k_imm_snap_cal_nll=1.878613, bb_32k_imm_snap_cal_ece15=0.143832, bb_32k_gdn_cpp_ms_q=11.2573, bb_32k_imm_snap_ms_q=267.7056, bb_32k_imm_analog_ms_q=328.7515, beta_distractor_mean=0.289757, beta_distractor_seed52=0.000304, beta_distractor_seed55=0.035695, beta_fact_mean=0.464066, beta_diff_mean=0.174309, kappa_ek_mean=0.119268, o1_state_bytes=12705, ext_max_mean_logit_diff=5.369186401367187e-05, ext_rel_mean_logit_diff=1.722574234008789e-06, repeat_gap_train=0.0, repeat_gap_eval=0.0, max_recompute_err=0.0, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| IMM-Snap-v121 (Cayley-Schur + Congruent SPD + ST4) | PARTIAL | SB 1x/4x/16x=0.2104/0.1883/0.1596; BB 0k..32k=0.3911/0.3350/0.2761/0.2161/0.1972 (beats Analog at 0k 0.3911 vs 0.3378 p=0.03125); beta_dist=0.2898 (seed52=0.0003, 55=0.0357); O(1)=12705 B |
+| IMM-Analog-v120 (v1.20 Bilinear Sigmoid Control) | PARTIAL | SB 1x/4x/16x=0.2050/0.1908/0.1662; BB 0k..32k=0.3378/0.2889/0.2239/0.1956/0.2056; 32k=328.75 ms/q; O(1)=12705 B |
+| GatedDeltaNet-Fair (Fused C++ Autograd) | PARTIAL | SB 1x/4x/16x=0.1996/0.2038/0.1783; BB 0k..32k=0.3650/0.3311/0.2883/0.2333/0.1956 (C++ 11.26 ms/q at 32k, 2619.1 MiB) |
+| CausalTF-RoPE-Fair (4-Layer RoPE) | PARTIAL | SB 1x/4x/16x=0.2038/0.1896/0.1758 (16x Cal-NLL 1.6431); BB 0k..32k=0.3761/0.3139/0.2450/0.1956/0.1983 |
+| 0p-LastMention (Zero-Param Floor) | PASS | SB 1x/4x/16x=0.2725/0.1800/0.2125 (beats Snap at 1x & 16x p=0.03125); BB 0k..32k=0.3467/0.3500/0.3067/0.2667/0.2533 |
+| Strict IEEE FP32 CUDA & Repeat Audits | VERIFIED | ext_max_mld=5.369e-05, min_acc_diff=0.0, O(1)=12705 B (diff=0), repeat_gap=0.0, 4444 leaves, 35/35 Wilcoxon |
+
+Code: `python/imm_v1_21_snap/models_1_21.py` 1234-1667 `IMMSnapExtModel / GatedDeltaNetFairExt / build_ext_model_1_21` (cursor/v1.21-discrete-snap-and-algebra); `python/imm_v1_21_snap/ext_1_21_2.py` 700-1339 `run_ext_train_seed / extract_beta_diagnostic / run_ext_eval_seed` (cursor/v1.21-discrete-snap-and-algebra); `python/verify_v1_21_2_postpool.py` 1-1462 `Worker V external post-pool audit (4,444 leaves)` (cursor/v1.21-discrete-snap-and-algebra).
+
+Links: branch `cursor/v1.21-discrete-snap-and-algebra`. store `docs/v1.21-discrete-snap-and-algebra-atlas.md`, `VERIFY_V1_21.md`, `public/data/verify_v1_21_1_prepool.json`, `public/data/verify_v1_21_2_postpool.json`, `public/data/v1_21_snap/v1_21_summary.json`, `public/data/v1_21_snap/kernel_self_test_snap.json`, `public/data/v1_21_snap/kernel_self_test_gdn.json`.
 ## Repo RESULTS on main
 
 These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.
