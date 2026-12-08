@@ -1,6 +1,6 @@
 # IMM experiment ledger
 
-Generated 2026-12-07T18:39:56-05:00 (America/Indianapolis).
+Generated 2026-12-07T22:02:44-05:00 (America/Indianapolis).
 
 Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.
 
@@ -8,12 +8,12 @@ Machine-readable twin: `docs/experiment-ledger.json`. The HTML handbook should r
 
 ## Counts
 
-Store campaigns: **150** (150 finished, 0 pending).
+Store campaigns: **151** (151 finished, 0 pending).
 
 | Label | Campaigns |
 |---|---:|
 | PASS | 20 |
-| FAIL | 25 |
+| FAIL | 26 |
 | PARTIAL | 65 |
 | SURVIVE | 7 |
 | FALSIFIED | 8 |
@@ -46,9 +46,10 @@ Standing rules used while labeling:
 
 `is_general_model` is false. `public_beat_as_imm` is false.
 
-## Versioning (`v1.25.1`)
+## Versioning (`v1.26.0`)
 
-- **Ledger Version:** `1.25.1` (`cursor/v1.25.0-ledger-sync` from `e6e371f`).
+- **Ledger Version:** `1.26.0` (`cursor/v1.26.0-ledger-sync` from `1e1a70b`).
+- **Verification Stamps (`1.26`):** `1.26.0` (`VERIFIED_CLEAN`, `failures=0`, `370/370` baseline SHA-256 unchanged, `0` AST violations, `gate_sha256=5e38ac5b65491976...`, preserved OPEN PRs `#142..#149`), `1.26:0` (Dual-GPU CUDA parity `PASS` on RTX 5070 & RTX 3060, `47,624 B` at `H=4, L=2`; Napkin Probes `1A/1B/3/4A/5b` `PASS` [`S_250k` BABILong `val_short=0.5067`, `beta_dist=0.0543`, `beta_diff=+0.4876`], `2/4B/5a` `FAIL` [`Core_88k` `val_composite=0.2363 < 0.350`], `stage1_unlocked=False`, **`STAGE0_HARD_STOP`** — Stages 1 & 2 skipped, `~3 GPU hours` saved).
 - **Verification Stamps (`1.25`):** `1.25.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `gate_sha256=bc7cc929143ac848...`, preserved OPEN PRs `#142/#143/#144/#145/#146/#147`), `1.25:0` (Stage 0 Napkin Probes `1, 2, 3A, 3B, 4` `PASS` + Dual-GPU 8-warp CUDA parity `PASS` on RTX 5070 & RTX 3060, `3,328 B`/head/layer, `L4M 32k B1 = 128.53 ms/q` = `2.99x` vs `v1.24`), `1.25:1` (Stage 1 `N=10` micro-pools `1A` `FAIL`, `1B` `FAIL`, `1C` `FAIL`), `1.25.1` (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_strict_max=0.0`, `1,069` leaves, `41/41` Wilcoxon, `stage2_unlocked=False`, **`KILL_SWITCH_1_HARD_STOP`** — Stage 2 skipped).
 - **Verification Stamps (`1.24`):** `1.24.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `gate_sha256=f8129bc35a66cc9b...`, preserved OPEN PRs `#142/#143/#144/#145`), `1.24:0` (Stage 0 Napkin Probes 1–4 `PASS` + Dual-GPU CUDA parity `PASS` on RTX 5070 & RTX 3060, `3,328 B`/head/layer, `--maxrregcount=128`), `1.24:1` (Stage 1 `N=10` micro-pools `1A` `FAIL` strict, `1B` `PASS`, `1C` `FAIL`), `1.24.1` (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_strict_max=0.0`, `960` leaves, `38/38` Wilcoxon, `stage2_3_unlocked=False`, **`KILL_SWITCH_1_HARD_STOP`**).
 - **Verification Stamps (`1.23`):** `1.23.0` (`VERIFIED_CLEAN`, `370/370` baseline SHA-256 unchanged, `gate_sha256=0e492fc0f546af8b...`, `v1.22` PRs `#142/#143` OPEN negative control), `1.23:1` (Stage 0 Napkin Probes 1–3 `PASS` + Stage 1 `N=10` micro-pools `1A` `FAIL`, `1A_d256` `FAIL`, `1B` `PASS`, `1C` `FAIL`), `1.23.1` (`VERIFIED_CLEAN`, `failures=0`, `max_recompute_err=0.0`, `repeat_gap_strict_max=0.0`, `892` leaves, `27/27` Wilcoxon, **`KILL_SWITCH_1_HARD_STOP`** — Stages 2 & 3 skipped).
@@ -64,7 +65,7 @@ Standing rules used while labeling:
 - **Pre-Flight Check (`1.13.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` desktop-only; `Qwen/Qwen3-0.6B` (`vocab=151936`, `28` layers, `hidden=1024`) verified offline.
 - **Pre-Flight Check (`1.11.0`):** Zero Python compute processes; GPU 0 `RTX 5070` `0%` util, GPU 1 `RTX 3060` `10.63 GiB` free; `Qwen/Qwen3-0.6B` verified offline.
 - **Verification Stamps (`1.11`–`1.15`):** `1.11.1`..`1.15.2` (`VERIFIED_CLEAN`, `0` failures).
-- **Scheme:** `1.00`..`1.21.2` historical; `1.22.0` (`370/370` baseline SHA-256 & `449/449` dataset + PG-19 staging), `1.22:1` (IMM-Snap 7 Hard Scaling Proof Gates `S1..S7` across `250k -> 10M`), `1.22:2` (6-arm `250k -> 10M` multi-scale campaign on expanded `StateBench 1x->16x` & `BABILong 0k->32k` across `N=6`), `1.22.1` (pre-pool 8-law gatekeeper `PASS`), `1.22.2` (post-pool `VERIFIED_CLEAN`, `scaling_law_verified=False`). `1.23.0` (`370/370` baseline SHA-256 & `v1.22` `#142/#143` OPEN negative control), `1.23:1` (Napkin Probes 1–3 `PASS`, Gate `1A` `FAIL`, Gate `1B` `PASS`, Gate `1C` `FAIL`), `1.23.1` (Worker V `VERIFIED_CLEAN`, `892` leaves, `27/27` Wilcoxon, `KILL_SWITCH_1_HARD_STOP` — Stages 2 & 3 skipped); `1.24.0` (`370/370` baseline SHA-256 & preserved `#142..#145` OPEN), `1.24:0` (Napkin Probes 1–4 & Dual-GPU CUDA parity `PASS`), `1.24:1` (Micro-Pools `1A` `FAIL` strict, `1B` `PASS`, `1C` `FAIL`), `1.24.1` (Worker V `VERIFIED_CLEAN`, `960` leaves, `38/38` Wilcoxon, `KILL_SWITCH_1_HARD_STOP`); `1.25.0` (`370/370` baseline SHA-256 & preserved `#142..#147` OPEN), `1.25:0` (Napkin Probes `1, 2, 3A, 3B, 4` & Dual-GPU 8-warp CUDA parity `PASS`, `2.99x` `L4M` speedup), `1.25:1` (Micro-Pools `1A` `FAIL`, `1B` `FAIL`, `1C` `FAIL`), `1.25.1` (Worker V `VERIFIED_CLEAN`, `1,069` leaves, `41/41` Wilcoxon, `KILL_SWITCH_1_HARD_STOP`).
+- **Scheme:** `1.00`..`1.21.2` historical; `1.22.0` (`370/370` baseline SHA-256 & `449/449` dataset + PG-19 staging), `1.22:1` (IMM-Snap 7 Hard Scaling Proof Gates `S1..S7` across `250k -> 10M`), `1.22:2` (6-arm `250k -> 10M` multi-scale campaign on expanded `StateBench 1x->16x` & `BABILong 0k->32k` across `N=6`), `1.22.1` (pre-pool 8-law gatekeeper `PASS`), `1.22.2` (post-pool `VERIFIED_CLEAN`, `scaling_law_verified=False`). `1.23.0` (`370/370` baseline SHA-256 & `v1.22` `#142/#143` OPEN negative control), `1.23:1` (Napkin Probes 1–3 `PASS`, Gate `1A` `FAIL`, Gate `1B` `PASS`, Gate `1C` `FAIL`), `1.23.1` (Worker V `VERIFIED_CLEAN`, `892` leaves, `27/27` Wilcoxon, `KILL_SWITCH_1_HARD_STOP` — Stages 2 & 3 skipped); `1.24.0` (`370/370` baseline SHA-256 & preserved `#142..#145` OPEN), `1.24:0` (Napkin Probes 1–4 & Dual-GPU CUDA parity `PASS`), `1.24:1` (Micro-Pools `1A` `FAIL` strict, `1B` `PASS`, `1C` `FAIL`), `1.24.1` (Worker V `VERIFIED_CLEAN`, `960` leaves, `38/38` Wilcoxon, `KILL_SWITCH_1_HARD_STOP`); `1.25.0` (`370/370` baseline SHA-256 & preserved `#142..#147` OPEN), `1.25:0` (Napkin Probes `1, 2, 3A, 3B, 4` & Dual-GPU 8-warp CUDA parity `PASS`, `2.99x` `L4M` speedup), `1.25:1` (Micro-Pools `1A` `FAIL`, `1B` `FAIL`, `1C` `FAIL`), `1.25.1` (Worker V `VERIFIED_CLEAN`, `1,069` leaves, `41/41` Wilcoxon, `KILL_SWITCH_1_HARD_STOP`); `1.26.0` (`370/370` baseline SHA-256, `0` AST violations, dual-GPU parity, `VERIFIED_CLEAN`), `1.26:0` (Stage-0 Napkin Probes `1A..5`, `Probe 5b` `S_250k` `PASS` `0.5067`, `Probe 5a` `Core_88k` `FAIL` `0.2363 < 0.350` -> `STAGE0_HARD_STOP`, Stages 1 & 2 skipped).
 ## Lattice and rails
 
 The controlled spine is a frozen shared slot ring, a typed law, and a rebuild. Free or soft emit does not replace that rebuild. These wins are design facts of that spine, not a general model.
@@ -2977,6 +2978,28 @@ Key numbers: post_pool_audit_failures=0, max_recompute_err=0.0, summary_leaves_c
 Code: `python/verify_v1_25_1_micropool.py` 1-1478 `Worker V independent micro-pool, dual-GPU parity & Kill-Switch 1 audit (1,069 leaves, 41/41 Wilcoxon)` (cursor/v1.25-unified-lie-homotopy-cabinet).
 
 Links: branch `cursor/v1.25-unified-lie-homotopy-cabinet`. store `docs/v1.25-unified-lie-homotopy-atlas.md`, `VERIFY_V1_25_1.md`, `public/data/verify_v1_25_1_micropool.json`.
+#### Stage 1.26:0-J2-Lie-KV-MicroRing-Stage0 — Stage-0 Dual-GPU Parity, Napkin Probes 1A..5 & Hard Stop (Stages 1 & 2 Skipped)
+
+**FAIL**. Verify: VERIFIED_CLEAN. Version: `1.26:0`.
+
+Stage 0 Unified J2-Lie + KV-Drawer + R_local=4 Micro-Ring diagnostic (IMMUnifiedCabinetLayerV126 shared across Core_88k L_cab=1 [5,953 B] and S_250k..XL_10M L_cab=2 [23,812..95,248 B], b_beta_init=0.0, beta_sparsity_weight=0.005, p_ring_drop=0.5) & independent Worker V audit (verify_v1_26_0_stage0.py: POST_STAGE0_AUDIT=VERIFIED_CLEAN, failures=0, 370/370 baseline SHA-256 intact, 0 AST violations across 8 files, structural_unification_passed=True, val_only_zero_test_access=True, 0 Stage-1/2 pool files). Dual-GPU IEEE FP32 CUDA parity PASS on cuda:0 RTX 5070 (Op1 fwd=7.63e-06, Op2 fwd=4.17e-07, J2 fwd=9.37e-06, 0 B no_grad ckpt, rep=0.0) & cuda:1 RTX 3060 (Op1 fwd=7.63e-06, Op2 fwd=4.17e-07, J2 fwd=9.37e-06, rep=0.0). Probe 1A PASS (T=4096 beta=0 drift 0.0, beta=1e-5 drift 0.002023, min_eig=0.3000); Probe 1B PASS (J2 beta=1.0 max_fwd=6.676e-06, rel_grad=9.473e-07); Probe 2 FAIL (init_beta_mean=0.3356 & 0/1000 locked, all 9 Op1 grad channels nonzero, but grads_512_tok_ok=False with kv_wk_grad_norms[0]=0.0 across all 4 tiers and width_pass=False with grad_norm_spread=13.68% & h_out_rms_spread=16.86%); Probe 3 PASS (5-tier non_emb in +-3%, o1_byte_diff=0, future_peek=0.0, L4M 32k B1=159.53 ms/q / B4=48.99 ms/q); Probe 4 FAIL (4A sparse 2-entity PASS 0.9531 in 170 steps, g_sum_sep=0.2961; 4B dense S_3 8-hop FAIL S_250k=0.3594 & Core_88k=0.2109 < 0.80); Probe 5 VAL-ONLY (seed=209) FAIL: Probe 5b S_250k BABILong PASS (val_short=0.5067 >= 0.480, beta_dist=0.0543 <= 0.20, beta_diff=+0.4876 >= +0.25), whereas Probe 5a Core_88k StateBench S1..S4 val_composite=0.2363 < 0.350 (S1=0.2699, S2=0.3509, S3=0.1992, S4=0.1250) triggered STAGE0_HARD_STOP (stage1_unlocked=False, Stages 1 & 2 skipped, ~3 GPU hours saved). Preserves PRs #142..#149 OPEN. public_beat_claim=false. is_general_model=false.
+
+Key numbers: all_probes_passed=False, stage1_unlocked=False, probe1a_zero_noop_drift=0.0, probe1a_leak_max_drift=0.0020234098192304373, probe1a_min_eig_lam=0.30000001192092896, probe1b_max_fwd_diff=6.67572021484375e-06, probe1b_max_rel_grad_err=9.473100703871751e-07, probe2_init_beta_mean=0.3355654251426458, probe2_locked_total=0, probe2_grad_norm_spread_pct=13.684289297669508, probe2_h_out_rms_spread_pct=16.860834921587863, probe3_o1_bytes_core_88k=5953, probe3_o1_bytes_s250k=23812, probe3_o1_bytes_l4m=47624, probe3_l4m_32k_b1_ms_per_q=159.5289297401905, probe3_future_peek_max=0.0, probe4a_best_val_acc=0.953125, probe4a_g_sum_sep=0.2960890233516693, probe4b_s250k_best_val_acc=0.359375, probe4b_core88k_best_val_acc=0.2109375, probe5a_core88k_val_composite=0.23626679660043137, probe5b_s250k_val_short_acc=0.5066666666666667, probe5b_s250k_mean_beta_distractor=0.05431773094597509, probe5b_s250k_beta_diff=0.4876435661571154, baseline_verified=370, baseline_expected=370, ast_violations=0, post_stage0_audit_failures=0, public_beat_claim=False, is_general_model=False.
+
+| Arm | Verdict | Note |
+|---|---|---|
+| Dual-GPU CUDA Kernel Parity (Op1 12 cases, Op2 10 cases, J2 beta=1.0 on RTX 5070 & RTX 3060) | PASS | cuda:0 RTX 5070 op1_fwd=7.63e-06, op2_fwd=4.17e-07, j2_fwd=9.37e-06, rep=0.0, nograd=0B; cuda:1 RTX 3060 op1_fwd=7.63e-06, op2_fwd=4.17e-07, j2_fwd=9.37e-06, rep=0.0 |
+| Probe 1A & 1B (T=4096 No-Op Persistence & J2 beta=1.0 Limit) | PASS | 1A: beta=0 drift=0.0, beta=1e-5 drift=0.002023, min_eig=0.3000; 1B: fwd=6.68e-06 < 1e-5, rel=9.47e-07 < 1e-5, cos=0.99999988 |
+| Probe 2 (muP Width-Invariance 250k..10M, 512-Tok Grads & 1,000-Init Sweep) | FAIL | Op1 grad channels=9/9 nonzero & 0/1000 locked (mean=0.3356), yet grads_512_tok_ok=False (kv_wk[0]=0.0 in all 4 tiers) & width_pass=False (grad_norm=13.68%, h_out_rms=16.86% >= 12%) |
+| Probe 3 (5-Tier Iso-Param Parity, O(1) State Bytes & 32k Throughput) | PASS | 5-tier non_emb in +-3%, o1_byte_diff=0 (5,953..95,248 B), future_peek=0.0, repeat_diff=0.0, L4M 32k B1=159.53 ms/q (B4=48.99 ms/q) |
+| Probe 4 (4A Sparse 2-Entity vs 4B Dense Non-Abelian S_3 8-Hop) | FAIL | 4A PASS (val_acc=0.9531 in 170 steps, g_sum_sep=+0.2961); 4B FAIL (S_250k=0.3594, Core_88k=0.2109 < 0.80, steps_to_gt_80=-1) |
+| Probe 5a (Core_88k StateBench S1..S4 VAL-ONLY, seed=209 -> STAGE0_HARD_STOP) | FAIL | val_composite=0.2363 < 0.350 (S1=0.2699, S2=0.3509, S3=0.1992, S4=0.1250); triggered STAGE0_HARD_STOP (Stages 1 & 2 skipped, ~3 GPUh saved) |
+| Probe 5b (S_250k BABILong val_short_haystack VAL-ONLY, seed=209) | PASS | val_short_acc=0.5067 >= 0.480 (val_0k=0.5583), mean_beta_distractor=0.0543 <= 0.20, beta_diff=+0.4876 >= +0.25 |
+| Worker V Independent Stage-0 Audit (370/370 Manifest, 0 AST Violations, Stage 1 & 2 Skipped) | VERIFIED | POST_STAGE0_AUDIT=VERIFIED_CLEAN (failures=0, 0 Stage-1/2 files, val_only_zero_test_access=True, stage1_unlocked=False, STAGE0_HARD_STOP) |
+
+Code: `python/imm_kernels/persistent_cabinet_v126_cuda.py` 383-4906 `reference_cabinet_v126_rollout / persistent_cabinet_v126_autograd / micro_ring_v126_autograd / verify_kernel_parity_v126` (cursor/v1.26-j2-lie-kv-unification); `python/imm_v1_26_unify/models_1_26.py` 471-1470 `MicroRingHeadBlockV126 / IMMUnifiedCabinetLayerV126 / IMMUnifiedV126Model / IMMCoreV126Model / build_v126_model` (cursor/v1.26-j2-lie-kv-unification); `python/imm_v1_26_unify/napkin_probes_1_26.py` 141-1189 `run_probe1a_noop_persistence .. run_probe5_val_only_benchmark` (cursor/v1.26-j2-lie-kv-unification); `python/verify_v1_26_0_stage0.py` 1-1073 `Worker V independent Stage-0 audit & dual-GPU parity verifier` (cursor/v1.26-j2-lie-kv-unification).
+
+Links: branch `cursor/v1.26-j2-lie-kv-unification`. store `docs/v1.26-j2-lie-kv-unification-atlas.md`, `VERIFY_V1_26.md`, `public/data/verify_v1_26_0_stage0.json`, `public/data/v1_26_unify/napkin_probes_1_26.json`.
 ## Repo RESULTS on main
 
 These are the committed `RESULTS*.md` files and the three public JSON artifacts that carry a verdict block. Later store campaigns override a headline when they re-test the same claim. The row says so when that happened.
