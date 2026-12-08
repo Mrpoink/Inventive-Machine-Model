@@ -1,0 +1,1547 @@
+"""Stage 1.28 Serial KV -> W_kv2lie -> J2 Single-Kernel Models (Zero-Scaffold, muP, IEEE FP32)."""
+
+from __future__ import annotations
+
+import os
+
+for _env_k in (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ[_env_k] = "1"
+os.environ["PYTHONHASHSEED"] = "0"
+os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+os.environ["TRITON_DEFAULT_FP_FUSION"] = "1"
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+
+import ast
+import math
+import pathlib
+from typing import Any
+
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+torch.backends.cuda.matmul.allow_tf32 = False
+torch.backends.cudnn.allow_tf32 = False
+
+try:
+    from imm_kernels.persistent_cabinet_v128_cuda import (
+        D_KEY,
+        D_STATE,
+        D_VAL,
+        K_CAB,
+        K_STAGES,
+        compute_o1_state_bytes_v128,
+        enforce_strict_fp32,
+        persistent_cabinet_v128_autograd,
+        reference_cabinet_v128_rollout,
+    )
+
+    HAS_V128_KERNEL = True
+except ImportError:
+    D_STATE = 32
+    K_STAGES = 8
+    K_CAB = 8
+    D_KEY = 16
+    D_VAL = 32
+    HAS_V128_KERNEL = False
+
+    def enforce_strict_fp32() -> None:
+        """Enforce strict IEEE FP32 across CUDA matmul and cuDNN convolutions."""
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+
+    def compute_o1_state_bytes_v128(h_cab: int, l_cab: int = 1) -> int:
+        """Return exact O(1) persistent state bytes per token stream for IMM v1.28."""
+        return 2084 * int(h_cab) * int(l_cab)
+
+    persistent_cabinet_v128_autograd = None  # type: ignore[assignment]
+    reference_cabinet_v128_rollout = None  # type: ignore[assignment]
+
+from imm_v1_11_1_stress.models import N_OPS, N_STATES, _init_weights, cayley_so  # noqa: E402
+from imm_v1_11_1_stress.stats_utils import active_non_emb_params  # noqa: E402
+from imm_v1_11_1_stress.worlds_stress import PAD as STRESS_PAD, VOCAB_SIZE as STRESS_VOCAB_SIZE  # noqa: E402
+from imm_v1_19_ext.datasets_1_19 import PAD_ID, ROOMS, VOCAB_SIZE  # noqa: E402
+
+enforce_strict_fp32()
+
+_TASK_HEAD_FLAGS: dict[str, tuple[bool, bool]] = {
+    "statebench": (True, False),
+    "babilong": (False, True),
+    "both": (True, True),
+}
+
+
+def _alg_gate(u: torch.Tensor) -> torch.Tensor:
+    """Smooth algebraic sigmoid s(u) = 0.5 * (1 + u * rsqrt(1 + u^2)) in (0, 1)."""
+    return 0.5 * (1.0 + u * torch.rsqrt(1.0 + u * u))
+
+
+class RMSNorm(nn.Module):
+    """Zero-mean-free RMSNorm [dim] with learnable scale weight."""
+
+    def __init__(self, dim: int, eps: float = 1e-6) -> None:
+        super().__init__()
+        self.dim = int(dim)
+        self.eps = float(eps)
+        self.weight = nn.Parameter(torch.ones(self.dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        scale = torch.rsqrt((x * x).mean(dim=-1, keepdim=True) + self.eps)
+        return x * scale * self.weight
+
+
+class HeadRMSNorm(nn.Module):
+    """Batched independent per-head RMSNorm [H_cab, dim] with zero loops."""
+
+    def __init__(self, h_cab: int, dim: int, eps: float = 1e-6) -> None:
+        super().__init__()
+        self.h_cab = int(h_cab)
+        self.dim = int(dim)
+        self.eps = float(eps)
+        self.weight = nn.Parameter(torch.ones(self.h_cab, self.dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        scale = torch.rsqrt((x * x).mean(dim=-1, keepdim=True) + self.eps)
+        if x.dim() == 4:
+            return x * scale * self.weight.view(1, self.h_cab, 1, self.dim)
+        return x * scale * self.weight.view(1, self.h_cab, self.dim)
+
+
+class HeadLinear(nn.Module):
+    """Batched independent per-head linear projection [H_cab, out_features, in_features] with zero loops."""
+
+    def __init__(self, h_cab: int, in_features: int, out_features: int, bias: bool = True) -> None:
+        super().__init__()
+        self.h_cab = int(h_cab)
+        self.in_features = int(in_features)
+        self.out_features = int(out_features)
+        self.weight = nn.Parameter(torch.empty(self.h_cab, self.out_features, self.in_features))
+        if bias:
+            self.bias: nn.Parameter | None = nn.Parameter(torch.zeros(self.h_cab, self.out_features))
+        else:
+            self.bias = None
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if x.dim() == 4:
+            y = torch.einsum("bhti,hoi->bhto", x, self.weight)
+            if self.bias is not None:
+                y = y + self.bias.view(1, self.h_cab, 1, self.out_features)
+            return y
+        y = torch.einsum("bhi,hoi->bho", x, self.weight)
+        if self.bias is not None:
+            y = y + self.bias.view(1, self.h_cab, self.out_features)
+        return y
+
+
+class HeadLayerNorm(nn.Module):
+    """Batched independent per-head LayerNorm [H_cab, dim] with zero Python loops over H_cab."""
+
+    def __init__(self, h_cab: int, dim: int, eps: float = 1e-5) -> None:
+        super().__init__()
+        self.h_cab = int(h_cab)
+        self.dim = int(dim)
+        self.eps = float(eps)
+        self.weight = nn.Parameter(torch.ones(self.h_cab, self.dim))
+        self.bias = nn.Parameter(torch.zeros(self.h_cab, self.dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x_norm = F.layer_norm(x, (self.dim,), eps=self.eps)
+        if x.dim() == 4:
+            return x_norm * self.weight.view(1, self.h_cab, 1, self.dim) + self.bias.view(1, self.h_cab, 1, self.dim)
+        return x_norm * self.weight.view(1, self.h_cab, self.dim) + self.bias.view(1, self.h_cab, self.dim)
+
+
+class ClauseRespectingLocalBlockStemMS(nn.Module):
+    """Multi-scale causal local block stem (k=3 d=1 + k=3 d=2) for block_size=16."""
+
+    def __init__(self, d_model: int, ff_stem: int, block_size: int = 16) -> None:
+        super().__init__()
+        self.d_model = int(d_model)
+        self.block_size = int(block_size)
+        self.ln1 = nn.LayerNorm(self.d_model)
+        self.dw_conv1 = nn.Conv1d(
+            self.d_model, self.d_model, kernel_size=3, dilation=1, padding=0, groups=self.d_model, bias=True
+        )
+        self.dw_conv2 = nn.Conv1d(
+            self.d_model, self.d_model, kernel_size=3, dilation=2, padding=0, groups=self.d_model, bias=True
+        )
+        self.pw_proj = nn.Linear(self.d_model, self.d_model, bias=False)
+        self.pool_proj = nn.Linear(3 * self.d_model, self.d_model, bias=False)
+        self.ln2 = nn.LayerNorm(self.d_model)
+        self.ff1 = nn.Linear(self.d_model, int(ff_stem), bias=False)
+        self.ff2 = nn.Linear(int(ff_stem), self.d_model, bias=False)
+        self.ln_out = nn.LayerNorm(self.d_model)
+
+    def forward(
+        self, emb_seq: torch.Tensor, input_ids: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        b, t_tok, d = emb_seq.shape
+        l = self.block_size
+        assert t_tok % l == 0, f"Expected T_tok divisible by {l}, got {t_tok}"
+        t_blk = t_tok // l
+        valid_tok = (input_ids != PAD_ID).view(b * t_blk, l)
+        valid_blk_flat = valid_tok.any(dim=-1)
+        valid_blk = valid_blk_flat.view(b, t_blk)
+        v_tok_f = valid_tok.unsqueeze(-1).to(dtype=emb_seq.dtype)
+
+        hidden = emb_seq.view(b * t_blk, l, d) * v_tok_f
+        x = self.ln1(hidden) * v_tok_f
+        x_t = x.transpose(1, 2)
+        c1 = self.dw_conv1(F.pad(x_t, (2, 0))).transpose(1, 2)
+        c2 = self.dw_conv2(F.pad(x_t, (4, 0))).transpose(1, 2)
+        hidden_tok = (hidden + self.pw_proj(c1 + c2)) * v_tok_f
+
+        cnt = v_tok_f.sum(dim=1) + 1e-6
+        h_mean = hidden_tok.sum(dim=1) / cnt
+        neg_val = hidden_tok.new_full((), -1e4)
+        h_pool_peak = torch.where(valid_tok.unsqueeze(-1), hidden_tok, neg_val).amax(dim=1)
+        h_pool_peak = h_pool_peak - h_pool_peak.mean(dim=-1, keepdim=True)
+        h_pool_peak = h_pool_peak * valid_blk_flat.unsqueeze(-1).to(dtype=hidden_tok.dtype)
+        pos1 = torch.arange(1, l + 1, device=hidden_tok.device, dtype=torch.int64).unsqueeze(0)
+        last_idx = torch.where(valid_tok, pos1, pos1.new_zeros(())).argmax(dim=1)
+        h_last = hidden_tok.gather(1, last_idx.view(-1, 1, 1).expand(-1, 1, d)).squeeze(1)
+
+        h_pool = self.pool_proj(torch.cat([h_mean, h_pool_peak, h_last], dim=-1))
+        h_blk = h_pool + self.ff2(F.gelu(self.ff1(self.ln2(h_pool))))
+        h_blk = self.ln_out(h_blk).view(b, t_blk, d) * valid_blk.unsqueeze(-1).to(dtype=h_blk.dtype)
+        return h_blk, valid_blk, hidden_tok.view(b, t_blk, l, d)
+
+
+class ShiftInvTrunkSnapV128(nn.Module):
+    """Exact J2-Ref position-free shift-invariant clause encoder (AST-clean torch.where)."""
+
+    def __init__(self, d_model: int = 64, ff_dim: int = 156) -> None:
+        super().__init__()
+        self.d_model = int(d_model)
+        self.ln1 = nn.LayerNorm(self.d_model)
+        self.conv = nn.Conv1d(self.d_model, self.d_model, kernel_size=3, padding=0, bias=True)
+        self.ln2 = nn.LayerNorm(self.d_model)
+        self.ff1 = nn.Linear(self.d_model, int(ff_dim), bias=False)
+        self.ff2 = nn.Linear(int(ff_dim), self.d_model, bias=False)
+        self.ln_pool = nn.LayerNorm(self.d_model)
+        self.pool_attn = nn.Linear(self.d_model, 1, bias=True)
+
+    def forward(self, hidden: torch.Tensor, is_pad: torch.Tensor) -> torch.Tensor:
+        x = self.ln1(hidden)
+        c_out = self.conv(F.pad(x.transpose(1, 2), (2, 0))).transpose(1, 2)
+        hidden = hidden + c_out
+        hidden = hidden + self.ff2(F.gelu(self.ff1(self.ln2(hidden))))
+        hidden = torch.where(is_pad.unsqueeze(-1), hidden.new_zeros(()), hidden)
+        scores_raw = self.pool_attn(self.ln_pool(hidden)).squeeze(-1)
+        scores = torch.where(is_pad, scores_raw.new_full((), -1e9), scores_raw)
+        w = torch.where(is_pad, scores_raw.new_zeros(()), torch.softmax(scores, dim=-1))
+        return (hidden * w.unsqueeze(-1)).sum(dim=1)
+
+
+def _encode_clauses_v128(emb: nn.Embedding, trunk: ShiftInvTrunkSnapV128, stream_tokens: torch.Tensor) -> torch.Tensor:
+    b, k, l = stream_tokens.shape
+    d = emb.embedding_dim
+    hidden = emb(stream_tokens).view(b * k, l, d)
+    is_pad = (stream_tokens == STRESS_PAD).view(b * k, l)
+    return trunk(hidden, is_pad).view(b, k, d)
+
+
+class IMMSerialSingleKernelLayerV128(nn.Module):
+    """Single-kernel Serial KV -> W_kv2lie -> J2-Lie layer shared across all tiers (op2_absent=True)."""
+
+    op2_absent: bool = True
+    shared_layer_unified: bool = True
+
+    def __init__(
+        self,
+        d_model: int,
+        h_cab: int,
+        ff_dim: int,
+        k_stages: int = K_STAGES,
+        k_cab: int = K_CAB,
+        d_key: int = D_KEY,
+        d_val: int = D_VAL,
+        theta_q_init: float = 3.0,
+        b_a_head_init: float = 0.0,
+        g_wa_init: float = 1.35,
+        theta_rho_init: float = 0.75,
+        kappa_ptr_init: float = 1.5,
+        gamma_rot_bias_init: float = 0.10,
+        gamma_prior: float = 0.3,
+        lambda_eq: float = 0.30,
+        damping: float = 0.02,
+        temp_r: float = 4.0,
+        ckpt_stride: int = 16,
+    ) -> None:
+        super().__init__()
+        self.d_model = int(d_model)
+        self.h_cab = int(h_cab)
+        self.ff_dim = int(ff_dim)
+        self.k_stages = int(k_stages)
+        self.k_cab = int(k_cab)
+        self.d_key = int(d_key)
+        self.d_val = int(d_val)
+        self.theta_q_init = float(theta_q_init)
+        self.b_a_head_init = float(b_a_head_init)
+        self.g_wa_init = float(g_wa_init)
+        self.theta_rho_init = float(theta_rho_init)
+        self.kappa_ptr_init = float(kappa_ptr_init)
+        self.gamma_rot_bias_init = float(gamma_rot_bias_init)
+        self.gamma_prior = float(gamma_prior)
+        self.lambda_eq = float(lambda_eq)
+        self.damping = float(damping)
+        self.temp_r = float(temp_r)
+        self.ckpt_stride = int(ckpt_stride)
+
+        # Pre-LN dual state/action encoders
+        self.ln_in = nn.LayerNorm(self.d_model)
+        self.st_ln: nn.LayerNorm | None = None
+        self.st_ff1: nn.Linear | None = None
+        self.st_ff2: nn.Linear | None = None
+        self.ac_ln: nn.LayerNorm | None = None
+        self.ac_ff1: nn.Linear | None = None
+        self.ac_ff2: nn.Linear | None = None
+        self.w_state = nn.Linear(self.d_model, self.h_cab * D_STATE, bias=False)
+        self.rms_state = HeadRMSNorm(self.h_cab, D_STATE)
+        self.w_act = nn.Linear(self.d_model, self.h_cab * D_STATE, bias=False)
+        self.rms_act = HeadRMSNorm(self.h_cab, D_STATE)
+
+        # Part A: J2-Ref Lie monoid + IEKF parameters
+        self.base_skew = nn.Parameter(torch.zeros(self.h_cab, N_OPS, D_STATE, D_STATE))
+        self.w_base = HeadLinear(self.h_cab, D_STATE, N_OPS, bias=True)
+        self.torus_theta = nn.Parameter(torch.zeros(self.h_cab, 4, 16))
+        self.root_skew = nn.Parameter(torch.zeros(self.h_cab, 4, D_STATE, D_STATE))
+        self.w_gate = HeadLinear(self.h_cab, D_STATE, self.k_stages, bias=True)
+        self.w_erase = HeadLinear(self.h_cab, D_STATE, self.k_stages, bias=True)
+        self.anchor_bank = nn.Parameter(torch.zeros(self.h_cab, N_OPS, self.k_stages, D_STATE))
+        self.w_anchor = HeadLinear(self.h_cab, D_STATE, N_OPS, bias=True)
+        self.w_route = HeadLinear(self.h_cab, D_STATE, self.k_cab, bias=True)
+
+        self.C_m = nn.Parameter(torch.zeros(self.h_cab, 4, self.k_stages))
+        self.P_km = nn.Parameter(torch.zeros(self.h_cab, 4, self.k_stages, D_STATE))
+        self.w_cluster = HeadLinear(self.h_cab, D_STATE, 4, bias=True)
+
+        self.w_xattn_q = nn.Parameter(torch.empty(self.h_cab, 16, D_STATE))
+        self.w_xattn_k = nn.Parameter(torch.empty(self.h_cab, 16, self.k_stages))
+        self.w_xattn_v = nn.Parameter(torch.empty(self.h_cab, D_STATE, self.k_stages))
+        self.gamma_attn = nn.Parameter(torch.full((self.h_cab,), 0.10))
+        self.theta_q = nn.Parameter(torch.full((self.h_cab, self.k_stages), self.theta_q_init))
+
+        self.phi_u = nn.Parameter(torch.zeros(self.h_cab, N_OPS, self.k_stages, 2))
+        self.phi_v = nn.Parameter(torch.zeros(self.h_cab, N_OPS, 2, self.k_stages))
+        self.w_phi_mix = HeadLinear(self.h_cab, D_STATE, N_OPS, bias=True)
+        self.psi_u = nn.Parameter(torch.zeros(self.h_cab, N_OPS, self.k_stages, 2))
+        self.psi_v = nn.Parameter(torch.zeros(self.h_cab, N_OPS, 2, self.k_stages))
+        self.w_psi_mix = HeadLinear(self.h_cab, D_STATE, N_OPS, bias=True)
+
+        # Fix 1: High-modulation gate (RMSNorm(x_t) + muP-scaled z_a_shared + z_a_head + 0.15)
+        self.rms_a_x = RMSNorm(self.d_model)
+        self.rms_a_u = HeadRMSNorm(self.h_cab, D_STATE)
+        self.w_a_shared = nn.Parameter(torch.empty(self.d_model, 1))
+        self.w_a_head = nn.Parameter(torch.empty(self.h_cab, D_STATE))
+        self.b_a_head = nn.Parameter(torch.full((self.h_cab,), self.b_a_head_init))
+
+        # Fix 2: Part B Phase-pointer Cayley KV + Serial W_kv2lie coupling
+        self.register_buffer("K_anchor", torch.zeros(self.h_cab, self.k_cab, self.d_key))
+        self.register_buffer("V_mem_0", torch.zeros(self.h_cab, self.k_cab, self.d_val), persistent=False)
+        self.kv_wk = HeadLinear(self.h_cab, D_STATE, self.d_key, bias=False)
+        self.kv_wq = HeadLinear(self.h_cab, D_STATE, self.d_key, bias=False)
+        self.kv_wv = HeadLinear(self.h_cab, D_STATE, self.d_val, bias=False)
+        self.kv_wz = HeadLinear(self.h_cab, D_STATE, self.k_cab, bias=True)
+        self.kv_wz_read = HeadLinear(self.h_cab, D_STATE, self.k_cab, bias=True)
+        self.theta_rho = nn.Parameter(torch.full((self.h_cab,), self.theta_rho_init))
+        self.kappa_ptr = nn.Parameter(torch.full((self.h_cab,), self.kappa_ptr_init))
+        self.kv_w_gamma = HeadLinear(self.h_cab, D_STATE, 1, bias=True)
+        self.kv_w_u = HeadLinear(self.h_cab, D_STATE, self.d_key, bias=False)
+        self.W_kv2lie = nn.Parameter(torch.empty(self.h_cab, D_STATE, self.d_val))
+
+        # Fix 3: Balanced 1:1 Readout (independent RMSNorm(lie_branch) and RMSNorm(kv_branch), zero alpha_kv choke)
+        self.rms_lie_out = HeadRMSNorm(self.h_cab, D_STATE)
+        self.out_proj_lie = nn.Linear(self.h_cab * D_STATE, self.d_model, bias=False)
+        self.rms_kv_out = HeadRMSNorm(self.h_cab, self.d_val)
+        self.out_proj_kv = nn.Linear(self.h_cab * self.d_val, self.d_model, bias=False)
+
+        # Pre-LN FFN trunk (exact J2-Ref Pre-LN style when ff_dim > 0)
+        if self.ff_dim > 0:
+            self.ln_ff: nn.LayerNorm | None = nn.LayerNorm(self.d_model)
+            self.ff1: nn.Linear | None = nn.Linear(self.d_model, self.ff_dim, bias=False)
+            self.ff2: nn.Linear | None = nn.Linear(self.ff_dim, self.d_model, bias=False)
+        else:
+            self.ln_ff = None
+            self.ff1 = None
+            self.ff2 = None
+
+        # Telemetry fields (raw references; diagnostics detach externally)
+        self._last_a_t: torch.Tensor | None = None
+        self._last_a_preact: torch.Tensor | None = None
+        self._last_a_mean: torch.Tensor = torch.zeros(())
+        self._last_gamma_t: torch.Tensor | None = None
+        self._last_k_t: torch.Tensor | None = None
+        self._last_route_lie: torch.Tensor | None = None
+        self._last_r_write: torch.Tensor | None = None
+        self._last_p_read: torch.Tensor | None = None
+        self._last_K_mem_T: torch.Tensor | None = None
+        self._last_lam_T: torch.Tensor | None = None
+        self._last_v_seq: torch.Tensor | None = None
+        self._last_v_hat_seq: torch.Tensor | None = None
+        self._last_v_kv_seq: torch.Tensor | None = None
+        self._last_mu_read_seq: torch.Tensor | None = None
+        self._last_lam_diag_read_seq: torch.Tensor | None = None
+        self._last_u_seq: torch.Tensor | None = None
+        self._last_lie_out: torch.Tensor | None = None
+        self._last_kv_out: torch.Tensor | None = None
+        self._last_valid_blk: torch.Tensor | None = None
+        self._cached_g_roots: torch.Tensor | None = None
+        self._cached_g_roots_ver: int = -1
+        self._cached_base_ops: torch.Tensor | None = None
+        self._cached_base_ops_ver: int = -1
+
+    def post_init_layer(self) -> None:
+        with torch.no_grad():
+            for mod in self.modules():
+                if isinstance(mod, (RMSNorm, HeadRMSNorm)):
+                    mod.weight.fill_(1.0)
+            for name, param in self.named_parameters():
+                if (
+                    name.endswith(".weight")
+                    and param.dim() >= 2
+                    and "ln" not in name
+                    and "rms" not in name
+                    and "skew" not in name
+                    and "bank" not in name
+                    and "w_a_" not in name
+                    and "W_kv2lie" not in name
+                    and "phi_" not in name
+                    and "psi_" not in name
+                    and "w_xattn_" not in name
+                    and name not in ("out_proj_lie.weight", "out_proj_kv.weight", "ff1.weight", "ff2.weight")
+                ):
+                    if param.dim() == 2:
+                        nn.init.xavier_uniform_(param)
+                    elif param.dim() == 3:
+                        for h_i in range(param.shape[0]):
+                            nn.init.xavier_uniform_(param[h_i])
+
+            nn.init.normal_(self.out_proj_lie.weight, mean=0.0, std=1.0 / math.sqrt(float(self.out_proj_lie.in_features)))
+            nn.init.normal_(self.out_proj_kv.weight, mean=0.0, std=1.0 / math.sqrt(float(self.out_proj_kv.in_features)))
+            if self.ff1 is not None and self.ff2 is not None:
+                nn.init.normal_(self.ff1.weight, mean=0.0, std=1.0 / math.sqrt(float(self.ff1.in_features)))
+                nn.init.normal_(self.ff2.weight, mean=0.0, std=1.0 / math.sqrt(float(self.ff2.in_features)))
+
+            nn.init.xavier_uniform_(self.w_xattn_q.view(-1, D_STATE))
+            nn.init.xavier_uniform_(self.w_xattn_k.view(-1, self.k_stages))
+            nn.init.xavier_uniform_(self.w_xattn_v.view(-1, self.k_stages))
+            nn.init.normal_(self.torus_theta, mean=0.0, std=0.6)
+            nn.init.normal_(self.root_skew, mean=0.0, std=0.25)
+            nn.init.normal_(self.anchor_bank, mean=0.0, std=0.2)
+            assert self.w_erase.bias is not None
+            self.w_erase.bias.fill_(-1.5)
+            nn.init.normal_(self.P_km, mean=0.0, std=0.2)
+            self.C_m.fill_(-0.5)
+            self.gamma_attn.fill_(0.10)
+            self.theta_q.fill_(self.theta_q_init)
+            nn.init.normal_(self.phi_u, mean=0.0, std=0.05)
+            nn.init.normal_(self.phi_v, mean=0.0, std=0.05)
+            nn.init.normal_(self.psi_u, mean=0.0, std=0.05)
+            nn.init.normal_(self.psi_v, mean=0.0, std=0.05)
+
+            # Fix 1 init: high-modulation gate
+            nn.init.normal_(self.w_a_shared, mean=0.0, std=self.g_wa_init)
+            nn.init.normal_(self.w_a_head, mean=0.0, std=0.15)
+            self.b_a_head.fill_(self.b_a_head_init)
+
+            # Fix 2 init: pointer + Cayley + W_kv2lie
+            for h_i in range(self.h_cab):
+                nn.init.orthogonal_(self.K_anchor[h_i])
+            self.V_mem_0.zero_()
+            self.theta_rho.fill_(self.theta_rho_init)
+            self.kappa_ptr.fill_(self.kappa_ptr_init)
+            nn.init.normal_(self.W_kv2lie, mean=0.0, std=0.5 / math.sqrt(float(self.d_val)))
+            nn.init.normal_(self.kv_wz.weight, mean=0.0, std=0.01)
+            if self.kv_wz.bias is not None:
+                self.kv_wz.bias.zero_()
+            nn.init.normal_(self.kv_wz_read.weight, mean=0.0, std=0.01)
+            if self.kv_wz_read.bias is not None:
+                self.kv_wz_read.bias.zero_()
+            nn.init.normal_(self.kv_w_gamma.weight, mean=0.0, std=0.05)
+            if self.kv_w_gamma.bias is not None:
+                self.kv_w_gamma.bias.fill_(self.gamma_rot_bias_init)
+
+    def encode_dual(
+        self, h_blk: torch.Tensor, valid_blk: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        b, t_len, _ = h_blk.shape
+        v_f = valid_blk.unsqueeze(-1).to(dtype=h_blk.dtype)
+        v_f_4d = valid_blk.view(b, 1, t_len, 1).to(dtype=h_blk.dtype)
+        if self.st_ln is not None and self.st_ff1 is not None and self.st_ff2 is not None and self.ac_ln is not None and self.ac_ff1 is not None and self.ac_ff2 is not None:
+            hs = (h_blk + self.st_ff2(F.gelu(self.st_ff1(self.st_ln(h_blk))))) * v_f
+            ha = (h_blk + self.ac_ff2(F.gelu(self.ac_ff1(self.ac_ln(h_blk))))) * v_f
+            v_raw = self.w_state(hs).view(b, t_len, self.h_cab, D_STATE).transpose(1, 2)
+            u_raw = self.w_act(ha).view(b, t_len, self.h_cab, D_STATE).transpose(1, 2)
+            return self.rms_state(v_raw) * v_f_4d, self.rms_act(u_raw) * v_f_4d, hs
+        x = self.ln_in(h_blk) * v_f
+        v_raw = self.w_state(x).view(b, t_len, self.h_cab, D_STATE).transpose(1, 2)
+        u_raw = self.w_act(x).view(b, t_len, self.h_cab, D_STATE).transpose(1, 2)
+        v_seq = self.rms_state(v_raw) * v_f_4d
+        u_seq = self.rms_act(u_raw) * v_f_4d
+        return v_seq, u_seq, x
+
+    def compute_master_gate(self, u_seq: torch.Tensor, h_blk: torch.Tensor) -> torch.Tensor:
+        """Fix 1: x_norm = RMSNorm(x_t), muP-scaled z_a_shared + z_a_head + 0.15."""
+        x_norm = self.rms_a_x(h_blk)
+        u_norm = self.rms_a_u(u_seq)
+        m_d = float(self.d_model) / 64.0
+        z_a_shared = (x_norm @ self.w_a_shared) / math.sqrt(64.0)
+        z_a_head = torch.einsum("bhtd,hd->bht", u_norm, self.w_a_head) / math.sqrt(float(D_STATE))
+        u_a = (
+            z_a_shared.transpose(1, 2) / math.sqrt(m_d)
+            + z_a_head
+            + self.b_a_head.view(1, self.h_cab, 1)
+            + 0.15
+        )
+        self._last_a_preact = u_a
+        return _alg_gate(u_a)
+
+    def forward(
+        self,
+        h_blk: torch.Tensor,
+        valid_blk: torch.Tensor,
+        init_state: tuple[torch.Tensor, ...] | None = None,
+        eager_reference: bool = False,
+        ckpt_stride: int | None = None,
+    ) -> tuple[torch.Tensor, tuple[torch.Tensor, ...]]:
+        enforce_strict_fp32()
+        b, t_len, _ = h_blk.shape
+        if eager_reference:
+            assert b <= 2 and t_len <= 32, f"eager_reference strictly limited to B<=2, T<=32; got B={b}, T={t_len}"
+        stride = int(self.ckpt_stride if ckpt_stride is None else ckpt_stride)
+        v_f = valid_blk.unsqueeze(-1).to(dtype=h_blk.dtype)
+        v_f_4d = valid_blk.view(b, 1, t_len, 1).to(dtype=h_blk.dtype)
+
+        v_seq, u_seq, _ = self.encode_dual(h_blk, valid_blk)
+        self._last_v_seq = v_seq
+        self._last_u_seq = u_seq
+        self._last_valid_blk = valid_blk
+
+        if not torch.is_grad_enabled() and not self.training:
+            b_ver = int(self.base_skew._version)
+            if (
+                self._cached_base_ops is None
+                or self._cached_base_ops_ver != b_ver
+                or self._cached_base_ops.device != self.base_skew.device
+            ):
+                self._cached_base_ops = cayley_so(self.base_skew)
+                self._cached_base_ops_ver = b_ver
+            base_ops = self._cached_base_ops
+        else:
+            base_ops = cayley_so(self.base_skew)
+        bw = torch.softmax(self.w_base(u_seq), dim=-1)
+        a0 = torch.einsum("bhtr,hrij->bhtij", bw, base_ops)
+        v0_seq = torch.einsum("bhtij,bhtj->bhti", a0, v_seq)
+        alpha = torch.sigmoid(self.w_gate(u_seq))
+        erase_logit = self.w_erase(u_seq)
+        aw = torch.softmax(self.w_anchor(u_seq), dim=-1)
+        p_anc = torch.einsum("bhtr,hrkd->bhtkd", aw, self.anchor_bank)
+        if not torch.is_grad_enabled() and not self.training:
+            r_ver = int(self.root_skew._version)
+            if (
+                self._cached_g_roots is None
+                or self._cached_g_roots_ver != r_ver
+                or self._cached_g_roots.device != self.root_skew.device
+            ):
+                self._cached_g_roots = self.root_skew - self.root_skew.transpose(-1, -2)
+                self._cached_g_roots_ver = r_ver
+            g_roots = self._cached_g_roots
+        else:
+            g_roots = self.root_skew - self.root_skew.transpose(-1, -2)
+
+        route_lie = torch.softmax(self.w_route(u_seq), dim=-1)
+
+        pi_m = torch.softmax(self.w_cluster(u_seq), dim=-1)
+        c_cb = torch.einsum("bhtm,hmk->bhtk", pi_m, self.C_m)
+        p_cb = torch.einsum("bhtm,hmkd->bhtkd", pi_m, self.P_km)
+
+        phi_mat = torch.einsum("hrka,hral->hrkl", self.phi_u, self.phi_v)
+        phi_mix = torch.softmax(self.w_phi_mix(u_seq), dim=-1)
+        phi = torch.diag_embed(alpha) + torch.einsum("bhtr,hrkl->bhtkl", phi_mix, phi_mat)
+
+        psi_mat = torch.einsum("hrka,hral->hrkl", self.psi_u, self.psi_v)
+        psi_mix = torch.softmax(self.w_psi_mix(u_seq), dim=-1)
+        psi = torch.einsum("bhtr,hrkl->bhtkl", psi_mix, psi_mat)
+
+        a_t = self.compute_master_gate(u_seq, h_blk)
+
+        # Part B projections
+        k_t = F.normalize(self.kv_wk(u_seq), p=2, dim=-1, eps=1e-6)
+        q_t = F.normalize(self.kv_wq(u_seq), p=2, dim=-1, eps=1e-6)
+        v_t = self.kv_wv(v_seq)
+        z_slot = self.kv_wz(u_seq)
+        z_read = self.kv_wz_read(u_seq)
+        gamma_t = _alg_gate(self.kv_w_gamma(u_seq).squeeze(-1))
+        u_slot = self.kv_w_u(u_seq)
+
+        self._last_a_t = a_t
+        self._last_gamma_t = gamma_t
+        self._last_k_t = k_t
+        self._last_route_lie = route_lie
+        if bool(valid_blk.any()):
+            a_mean = a_t.transpose(1, 2)[valid_blk].mean()
+        else:
+            a_mean = h_blk.new_zeros(())
+        self._last_a_mean = a_mean
+
+        if init_state is None:
+            phi_0: torch.Tensor | None = None
+            cab_init: tuple[torch.Tensor, ...] | None = None
+            k_mem_0 = self.K_anchor
+            v_mem_0 = self.V_mem_0
+        else:
+            phi_0, k_mem_0, v_mem_0, el_0, mu_0, lam_0, vp_0, jp_0, st_0 = init_state
+            cab_init = (el_0, mu_0, lam_0, vp_0, jp_0, st_0)
+
+        if (not eager_reference) and v_seq.is_cuda:
+            if persistent_cabinet_v128_autograd is None:
+                raise RuntimeError("imm_kernels.persistent_cabinet_v128_cuda unavailable on CUDA")
+            out_cab = persistent_cabinet_v128_autograd(
+                v_seq=v_seq,
+                v0_seq=v0_seq,
+                erase_logit=erase_logit,
+                p_anc=p_anc,
+                c_cb=c_cb,
+                p_cb=p_cb,
+                phi=phi,
+                psi=psi,
+                route_lie=route_lie,
+                a_t=a_t,
+                k_t=k_t,
+                q_t=q_t,
+                v_t=v_t,
+                z_slot=z_slot,
+                z_read=z_read,
+                theta_rho=self.theta_rho,
+                kappa_ptr=self.kappa_ptr,
+                gamma_t=gamma_t,
+                u_slot=u_slot,
+                W_kv2lie=self.W_kv2lie,
+                K_mem_0=k_mem_0,
+                V_mem_0=v_mem_0,
+                valid_blk=valid_blk,
+                torus_theta=self.torus_theta,
+                g_roots=g_roots,
+                w_xattn_q=self.w_xattn_q,
+                w_xattn_k=self.w_xattn_k,
+                w_xattn_v=self.w_xattn_v,
+                gamma_attn=self.gamma_attn,
+                theta_q=self.theta_q,
+                phi_0=phi_0,
+                init_state=cab_init,
+                gamma_prior=self.gamma_prior,
+                lambda_eq=self.lambda_eq,
+                damping=self.damping,
+                temp_r=self.temp_r,
+                ckpt_stride=stride,
+            )
+        else:
+            assert reference_cabinet_v128_rollout is not None
+            out_cab = reference_cabinet_v128_rollout(
+                v_seq=v_seq,
+                v0_seq=v0_seq,
+                erase_logit=erase_logit,
+                p_anc=p_anc,
+                c_cb=c_cb,
+                p_cb=p_cb,
+                phi=phi,
+                psi=psi,
+                route_lie=route_lie,
+                a_t=a_t,
+                k_t=k_t,
+                q_t=q_t,
+                v_t=v_t,
+                z_slot=z_slot,
+                z_read=z_read,
+                theta_rho=self.theta_rho,
+                kappa_ptr=self.kappa_ptr,
+                gamma_t=gamma_t,
+                u_slot=u_slot,
+                W_kv2lie=self.W_kv2lie,
+                K_mem_0=k_mem_0,
+                V_mem_0=v_mem_0,
+                valid_blk=valid_blk,
+                torus_theta=self.torus_theta,
+                g_roots=g_roots,
+                w_xattn_q=self.w_xattn_q,
+                w_xattn_k=self.w_xattn_k,
+                w_xattn_v=self.w_xattn_v,
+                gamma_attn=self.gamma_attn,
+                theta_q=self.theta_q,
+                phi_0=phi_0,
+                init_state=cab_init,
+                gamma_prior=self.gamma_prior,
+                lambda_eq=self.lambda_eq,
+                damping=self.damping,
+                temp_r=self.temp_r,
+                ckpt_stride=stride,
+            )
+
+        (
+            v_hat_seq,
+            mu_read_seq,
+            lam_diag_read_seq,
+            v_kv_seq,
+            phi_T,
+            k_mem_T,
+            v_mem_T,
+            el_T,
+            mu_T,
+            lam_T,
+            v_prev_T,
+            jac_prev_T,
+            started_T,
+            r_write_seq,
+            p_read_seq,
+        ) = out_cab
+
+        self._last_v_hat_seq = v_hat_seq
+        self._last_mu_read_seq = mu_read_seq
+        self._last_lam_diag_read_seq = lam_diag_read_seq
+        self._last_v_kv_seq = v_kv_seq
+        self._last_r_write = r_write_seq
+        self._last_p_read = p_read_seq
+        self._last_K_mem_T = k_mem_T
+        self._last_lam_T = lam_T
+
+        # Fix 3: Balanced 1:1 Readout via independent RMSNorm(lie_branch) and RMSNorm(kv_branch)
+        lie_norm = self.rms_lie_out(v_hat_seq) * v_f_4d
+        kv_norm = self.rms_kv_out(v_kv_seq) * v_f_4d
+        lie_flat = lie_norm.transpose(1, 2).reshape(b, t_len, self.h_cab * D_STATE)
+        kv_flat = kv_norm.transpose(1, 2).reshape(b, t_len, self.h_cab * self.d_val)
+
+        lie_out = self.out_proj_lie(lie_flat) * v_f
+        kv_out = self.out_proj_kv(kv_flat) * v_f
+        self._last_lie_out = lie_out
+        self._last_kv_out = kv_out
+
+        h_mid = h_blk + lie_out + kv_out
+        if self.ff1 is not None and self.ff2 is not None and self.ln_ff is not None:
+            h_out = h_mid + self.ff2(F.gelu(self.ff1(self.ln_ff(h_mid)))) * v_f
+        else:
+            h_out = h_mid
+
+        state_T = (phi_T, k_mem_T, v_mem_T, el_T, mu_T, lam_T, v_prev_T, jac_prev_T, started_T)
+        return h_out, state_T
+
+
+class IMMSerialV128Model(nn.Module):
+    """IMM-v128: L_cab stacked unified Serial KV->W_kv2lie->J2 models (S_250k..XL_10M)."""
+
+    def __init__(
+        self,
+        d_model: int,
+        h_cab: int,
+        l_cab: int,
+        ff_stem: int,
+        ff_cab: int,
+        vocab_size: int = VOCAB_SIZE,
+        block_size: int = 16,
+        k_stages: int = K_STAGES,
+        k_cab: int = K_CAB,
+        d_key: int = D_KEY,
+        d_val: int = D_VAL,
+        theta_q_init: float = 3.0,
+        b_a_head_init: float = 0.0,
+        g_wa_init: float = 1.35,
+        theta_rho_init: float = 0.75,
+        kappa_ptr_init: float = 1.5,
+        gamma_rot_bias_init: float = 0.10,
+        gamma_prior: float = 0.3,
+        lambda_eq: float = 0.30,
+        damping: float = 0.02,
+        temp_r: float = 4.0,
+        ckpt_stride: int = 16,
+        task: str = "both",
+    ) -> None:
+        super().__init__()
+        self.d_model = int(d_model)
+        self.h_cab = int(h_cab)
+        self.l_cab = int(l_cab)
+        self.k_stages = int(k_stages)
+        self.k_cab = int(k_cab)
+        self.d_key = int(d_key)
+        self.d_val = int(d_val)
+        self.block_size = int(block_size)
+        self.task = str(task)
+
+        self.emb = nn.Embedding(int(vocab_size), self.d_model, padding_idx=PAD_ID)
+        self.stem = ClauseRespectingLocalBlockStemMS(self.d_model, ff_stem=ff_stem, block_size=self.block_size)
+        self.layers = nn.ModuleList(
+            [
+                IMMSerialSingleKernelLayerV128(
+                    d_model=self.d_model,
+                    h_cab=self.h_cab,
+                    ff_dim=int(ff_cab),
+                    k_stages=self.k_stages,
+                    k_cab=self.k_cab,
+                    d_key=self.d_key,
+                    d_val=self.d_val,
+                    theta_q_init=theta_q_init,
+                    b_a_head_init=b_a_head_init,
+                    g_wa_init=g_wa_init,
+                    theta_rho_init=theta_rho_init,
+                    kappa_ptr_init=kappa_ptr_init,
+                    gamma_rot_bias_init=gamma_rot_bias_init,
+                    gamma_prior=gamma_prior,
+                    lambda_eq=lambda_eq,
+                    damping=damping,
+                    temp_r=temp_r,
+                    ckpt_stride=ckpt_stride,
+                )
+                for _ in range(self.l_cab)
+            ]
+        )
+        self.ln_out = nn.LayerNorm(self.d_model)
+        has_sb, has_bb = _TASK_HEAD_FLAGS[self.task]
+        self.sb_score_head: nn.Linear | None = nn.Linear(self.d_model, 1, bias=True) if has_sb else None
+        self.bb_head: nn.Linear | None = nn.Linear(self.d_model, len(ROOMS), bias=True) if has_bb else None
+
+        self._last_a_t: torch.Tensor | None = None
+        self._last_a_mean: torch.Tensor = torch.zeros(())
+        self._last_lam_T: torch.Tensor | None = None
+
+        _init_weights(self)
+        with torch.no_grad():
+            self.emb.weight.mul_(10.0)
+            self.emb.weight[PAD_ID].zero_()
+            for head_mod in (self.bb_head, self.sb_score_head):
+                if head_mod is not None:
+                    nn.init.normal_(head_mod.weight, mean=0.0, std=1.0 / math.sqrt(float(self.d_model)))
+        for layer in self.layers:
+            assert isinstance(layer, IMMSerialSingleKernelLayerV128)
+            layer.post_init_layer()
+            with torch.no_grad():
+                layer.out_proj_lie.weight.mul_(0.75)
+                layer.out_proj_kv.weight.mul_(0.75)
+                if layer.ff2 is not None:
+                    layer.ff2.weight.mul_(0.75)
+
+    def encode_blocks(self, input_ids: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        if input_ids.dim() == 3:
+            b, t_blk, l = input_ids.shape
+            flat_ids = input_ids.reshape(b, t_blk * l)
+        else:
+            flat_ids = input_ids
+        return self.stem(self.emb(flat_ids), flat_ids)
+
+    @torch.no_grad()
+    def extract_gate_stats(
+        self, input_ids: torch.Tensor, eager_reference: bool = False
+    ) -> dict[str, torch.Tensor]:
+        """Diagnostic helper returning a_t, gamma_t, k_t, r_write, p_read, K_mem_T across layers."""
+        h_blk, valid_blk, _ = self.encode_blocks(input_ids)
+        a_ls, g_ls, k_ls, rw_ls, pr_ls, km_ls, lm_ls = [], [], [], [], [], [], []
+        h_cur = h_blk
+        for layer in self.layers:
+            assert isinstance(layer, IMMSerialSingleKernelLayerV128)
+            h_cur, _ = layer(h_cur, valid_blk, init_state=None, eager_reference=eager_reference)
+            assert layer._last_a_t is not None and layer._last_gamma_t is not None
+            assert layer._last_k_t is not None and layer._last_r_write is not None and layer._last_p_read is not None
+            assert layer._last_K_mem_T is not None and layer._last_lam_T is not None
+            a_ls.append(layer._last_a_t)
+            g_ls.append(layer._last_gamma_t)
+            k_ls.append(layer._last_k_t)
+            rw_ls.append(layer._last_r_write)
+            pr_ls.append(layer._last_p_read)
+            km_ls.append(layer._last_K_mem_T)
+            lm_ls.append(layer._last_lam_T)
+        a_layers = torch.stack(a_ls, dim=0)
+        return {
+            "a_by_layer": a_layers,
+            "a_heads": a_layers.mean(dim=0),
+            "a_mean": a_layers.mean(dim=(0, 2)),
+            "gamma_by_layer": torch.stack(g_ls, dim=0),
+            "k_t_by_layer": torch.stack(k_ls, dim=0),
+            "r_write_by_layer": torch.stack(rw_ls, dim=0),
+            "p_read_by_layer": torch.stack(pr_ls, dim=0),
+            "K_mem_T_by_layer": torch.stack(km_ls, dim=0),
+            "lam_T_by_layer": torch.stack(lm_ls, dim=0),
+            "valid_blk": valid_blk,
+        }
+
+    def _run_stack(
+        self,
+        h_blk: torch.Tensor,
+        valid_blk: torch.Tensor,
+        prefix_states: list[tuple[torch.Tensor, ...]] | None = None,
+        eager_reference: bool = False,
+        ckpt_stride: int | None = None,
+    ) -> tuple[torch.Tensor, list[tuple[torch.Tensor, ...]], torch.Tensor]:
+        next_states: list[tuple[torch.Tensor, ...]] = []
+        a_tot = h_blk.new_zeros(())
+        h_cur = h_blk
+        for li, layer in enumerate(self.layers):
+            assert isinstance(layer, IMMSerialSingleKernelLayerV128)
+            init_st = None if prefix_states is None else prefix_states[li]
+            h_cur, st_l = layer(
+                h_cur, valid_blk, init_state=init_st, eager_reference=eager_reference, ckpt_stride=ckpt_stride
+            )
+            next_states.append(st_l)
+            a_tot = a_tot + layer._last_a_mean
+
+        a_mean = a_tot / float(self.l_cab)
+        last_layer = self.layers[-1]
+        assert isinstance(last_layer, IMMSerialSingleKernelLayerV128)
+        self._last_a_t = last_layer._last_a_t
+        self._last_a_mean = a_mean
+        self._last_lam_T = last_layer._last_lam_T
+        return h_cur, next_states, a_mean
+
+    def forward_babilong(
+        self,
+        input_ids: torch.Tensor,
+        eager_reference: bool = False,
+        ckpt_stride: int | None = None,
+        compute_lm_loss: bool | None = None,
+    ) -> torch.Tensor:
+        del compute_lm_loss
+        h_blk, valid_blk, _ = self.encode_blocks(input_ids)
+        h_out, _, _ = self._run_stack(
+            h_blk, valid_blk, prefix_states=None, eager_reference=eager_reference, ckpt_stride=ckpt_stride
+        )
+        assert self.bb_head is not None
+        return self.bb_head(self.ln_out(h_out[:, -1]))
+
+    def encode_prefix(
+        self,
+        prefix_ids: torch.Tensor,
+        eager_reference: bool = False,
+        ckpt_stride: int | None = None,
+        compute_lm_loss: bool | None = None,
+    ) -> dict[str, Any]:
+        del compute_lm_loss
+        h_blk, valid_blk, _ = self.encode_blocks(prefix_ids)
+        h_out, next_states, a_mean = self._run_stack(
+            h_blk, valid_blk, prefix_states=None, eager_reference=eager_reference, ckpt_stride=ckpt_stride
+        )
+        return {
+            "layer_states": next_states,
+            "phi_ptr": torch.stack([st[0] for st in next_states], dim=0),
+            "k_mem": torch.stack([st[1] for st in next_states], dim=0),
+            "v_mem": torch.stack([st[2] for st in next_states], dim=0),
+            "el_slots": torch.stack([st[3] for st in next_states], dim=0),
+            "mu_slots": torch.stack([st[4] for st in next_states], dim=0),
+            "lam_slots": torch.stack([st[5] for st in next_states], dim=0),
+            "h_last": h_out[:, -1],
+            "last_a_mean": a_mean,
+        }
+
+    def score_choices(
+        self,
+        prefix_state: dict[str, Any],
+        choices_ids: torch.Tensor,
+        eager_reference: bool = False,
+        ckpt_stride: int | None = None,
+    ) -> torch.Tensor:
+        b, n_ch, t_tok = choices_ids.shape
+
+        def _exp_t(t: torch.Tensor) -> torch.Tensor:
+            return t.unsqueeze(1).expand(b, n_ch, *t.shape[1:]).reshape(b * n_ch, *t.shape[1:]).clone()
+
+        rep_states = [tuple(_exp_t(x) for x in st_l) for st_l in prefix_state["layer_states"]]
+        h_blk, valid_blk, _ = self.encode_blocks(choices_ids.reshape(b * n_ch, t_tok))
+        h_out, _, a_ch = self._run_stack(
+            h_blk, valid_blk, prefix_states=rep_states, eager_reference=eager_reference, ckpt_stride=ckpt_stride
+        )
+        self._last_a_mean = 0.5 * (prefix_state.get("last_a_mean", h_out.new_zeros(())) + a_ch)
+        assert self.sb_score_head is not None
+        return self.sb_score_head(self.ln_out(h_out[:, -1])).view(b, n_ch)
+
+    def forward_statebench(
+        self,
+        prefix_ids: torch.Tensor,
+        choices_ids: torch.Tensor,
+        eager_reference: bool = False,
+        ckpt_stride: int | None = None,
+        compute_lm_loss: bool | None = None,
+    ) -> torch.Tensor:
+        st = self.encode_prefix(
+            prefix_ids, eager_reference=eager_reference, ckpt_stride=ckpt_stride, compute_lm_loss=compute_lm_loss
+        )
+        return self.score_choices(st, choices_ids, eager_reference=eager_reference, ckpt_stride=ckpt_stride)
+
+
+class IMMCoreV128Model(nn.Module):
+    """~88.3k Core IMM-v128 Model preserving J2-Ref ShiftInvTrunkSnap + IMMSerialSingleKernelLayerV128."""
+
+    def __init__(
+        self,
+        vocab_size: int = STRESS_VOCAB_SIZE,
+        d_model: int = 64,
+        h_cab: int = 1,
+        l_cab: int = 1,
+        ff_trunk: int = 156,
+        ff_cab: int = 198,
+        k_stages: int = K_STAGES,
+        k_cab: int = K_CAB,
+        d_key: int = D_KEY,
+        d_val: int = D_VAL,
+        theta_q_init: float = 3.0,
+        b_a_head_init: float = 0.0,
+        g_wa_init: float = 1.35,
+        theta_rho_init: float = 0.75,
+        kappa_ptr_init: float = 1.5,
+        gamma_rot_bias_init: float = 0.10,
+        gamma_prior: float = 0.3,
+        lambda_eq: float = 0.30,
+        damping: float = 0.02,
+        temp_r: float = 4.0,
+        ckpt_stride: int = 16,
+    ) -> None:
+        super().__init__()
+        self.d_model = int(d_model)
+        self.h_cab = int(h_cab)
+        self.l_cab = int(l_cab)
+        self.block_size = 1
+        self.k_stages = int(k_stages)
+        self.k_cab = int(k_cab)
+        self.d_key = int(d_key)
+        self.d_val = int(d_val)
+
+        self.emb = nn.Embedding(int(vocab_size), self.d_model, padding_idx=STRESS_PAD)
+        self.trunk = ShiftInvTrunkSnapV128(d_model=self.d_model, ff_dim=int(ff_trunk))
+        self.reset_proj = nn.Linear(1, self.d_model, bias=False)
+        self.layers = nn.ModuleList(
+            [
+                IMMSerialSingleKernelLayerV128(
+                    d_model=self.d_model,
+                    h_cab=self.h_cab,
+                    ff_dim=int(ff_cab),
+                    k_stages=self.k_stages,
+                    k_cab=self.k_cab,
+                    d_key=self.d_key,
+                    d_val=self.d_val,
+                    theta_q_init=theta_q_init,
+                    b_a_head_init=b_a_head_init,
+                    g_wa_init=g_wa_init,
+                    theta_rho_init=theta_rho_init,
+                    kappa_ptr_init=kappa_ptr_init,
+                    gamma_rot_bias_init=gamma_rot_bias_init,
+                    gamma_prior=gamma_prior,
+                    lambda_eq=lambda_eq,
+                    damping=damping,
+                    temp_r=temp_r,
+                    ckpt_stride=ckpt_stride,
+                )
+                for _ in range(self.l_cab)
+            ]
+        )
+        self.ln_out = nn.LayerNorm(self.d_model)
+        self.readout = nn.Linear(self.d_model, N_STATES, bias=True)
+        self.obs_readout = nn.Linear(D_STATE, N_STATES, bias=True)
+        self.act_head = nn.Linear(D_STATE, N_OPS, bias=True)
+        self.adv_state_head = nn.Linear(D_STATE, N_STATES, bias=True)
+        self.adv_act_head = nn.Linear(D_STATE, N_OPS, bias=True)
+
+        self._last_a_t: torch.Tensor | None = None
+        self._last_a_mean: torch.Tensor = torch.zeros(())
+        self._last_lam_T: torch.Tensor | None = None
+        self._last_v_seq: torch.Tensor | None = None
+        self._last_u_seq: torch.Tensor | None = None
+
+        _init_weights(self)
+        with torch.no_grad():
+            nn.init.xavier_uniform_(self.readout.weight)
+            nn.init.xavier_uniform_(self.obs_readout.weight)
+        for layer in self.layers:
+            assert isinstance(layer, IMMSerialSingleKernelLayerV128)
+            layer.post_init_layer()
+
+        self.kv_mix = nn.Linear(D_STATE, 1, bias=True)
+        self.kv_ro = nn.Linear(D_STATE, N_STATES, bias=True)
+        for layer in self.layers:
+            assert isinstance(layer, IMMSerialSingleKernelLayerV128)
+            layer.st_ln = nn.LayerNorm(self.d_model)
+            layer.st_ff1 = nn.Linear(self.d_model, self.d_model, bias=False)
+            layer.st_ff2 = nn.Linear(self.d_model, self.d_model, bias=False)
+            layer.ac_ln = nn.LayerNorm(self.d_model)
+            layer.ac_ff1 = nn.Linear(self.d_model, self.d_model, bias=False)
+            layer.ac_ff2 = nn.Linear(self.d_model, self.d_model, bias=False)
+            with torch.no_grad():
+                for mod in (layer.st_ff1, layer.st_ff2, layer.ac_ff1, layer.ac_ff2, self.kv_mix, self.kv_ro):
+                    nn.init.normal_(mod.weight, 0.0, 0.02)
+                    if mod.bias is not None:
+                        mod.bias.zero_()
+                for pname, p in layer.named_parameters():
+                    if pname.endswith(".weight") and ("rms" not in pname) and ("ln" not in pname) and ("w_a" not in pname):
+                        nn.init.normal_(p, 0.0, 0.02)
+                nn.init.normal_(layer.w_xattn_q, 0.0, 0.02)
+                nn.init.normal_(layer.w_xattn_k, 0.0, 0.02)
+                nn.init.normal_(layer.w_xattn_v, 0.0, 0.02)
+                layer.b_a_head.fill_(3.0)
+                layer.w_a_shared.normal_(0.0, 0.02)
+                layer.w_a_head.normal_(0.0, 0.02)
+        with torch.no_grad():
+            self.obs_readout.weight.mul_(0.72)
+            self.readout.weight.mul_(0.20)
+
+    @torch.no_grad()
+    def extract_gate_stats(
+        self, stream_tokens: torch.Tensor, eager_reference: bool = False
+    ) -> dict[str, torch.Tensor]:
+        """Diagnostic helper returning a_t, gamma_t, r_write, p_read, K_mem_T across layers."""
+        valid_blk = (stream_tokens != STRESS_PAD).any(dim=-1)
+        h_cur = _encode_clauses_v128(self.emb, self.trunk, stream_tokens) * valid_blk.unsqueeze(-1).to(
+            dtype=self.emb.weight.dtype
+        )
+        a_ls, g_ls, rw_ls, pr_ls, km_ls, lm_ls = [], [], [], [], [], []
+        for layer in self.layers:
+            assert isinstance(layer, IMMSerialSingleKernelLayerV128)
+            h_cur, _ = layer(h_cur, valid_blk, init_state=None, eager_reference=eager_reference)
+            assert layer._last_a_t is not None and layer._last_gamma_t is not None
+            assert layer._last_r_write is not None and layer._last_p_read is not None
+            assert layer._last_K_mem_T is not None and layer._last_lam_T is not None
+            a_ls.append(layer._last_a_t)
+            g_ls.append(layer._last_gamma_t)
+            rw_ls.append(layer._last_r_write)
+            pr_ls.append(layer._last_p_read)
+            km_ls.append(layer._last_K_mem_T)
+            lm_ls.append(layer._last_lam_T)
+        a_layers = torch.stack(a_ls, dim=0)
+        return {
+            "a_by_layer": a_layers,
+            "a_heads": a_layers.mean(dim=0),
+            "a_mean": a_layers.mean(dim=(0, 2)),
+            "gamma_by_layer": torch.stack(g_ls, dim=0),
+            "r_write_by_layer": torch.stack(rw_ls, dim=0),
+            "p_read_by_layer": torch.stack(pr_ls, dim=0),
+            "K_mem_T_by_layer": torch.stack(km_ls, dim=0),
+            "lam_T_by_layer": torch.stack(lm_ls, dim=0),
+            "valid_blk": valid_blk,
+        }
+
+    def forward_stream(
+        self,
+        stream_tokens: torch.Tensor,
+        reset_flag: torch.Tensor | None = None,
+        eager_reference: bool = False,
+        ckpt_stride: int | None = None,
+        soft_routing: bool = False,
+    ) -> torch.Tensor:
+        del soft_routing
+        valid_blk = (stream_tokens != STRESS_PAD).any(dim=-1)
+        h_cur = _encode_clauses_v128(self.emb, self.trunk, stream_tokens)
+        if reset_flag is not None:
+            h_cur = h_cur + self.reset_proj(reset_flag.to(dtype=h_cur.dtype).unsqueeze(-1))
+        h_cur = h_cur * valid_blk.unsqueeze(-1).to(dtype=h_cur.dtype)
+
+        a_tot = h_cur.new_zeros(())
+        for layer in self.layers:
+            assert isinstance(layer, IMMSerialSingleKernelLayerV128)
+            h_cur, _ = layer(
+                h_cur, valid_blk, init_state=None, eager_reference=eager_reference, ckpt_stride=ckpt_stride
+            )
+            a_tot = a_tot + layer._last_a_mean
+
+        layer0 = self.layers[0]
+        last_layer = self.layers[-1]
+        assert isinstance(layer0, IMMSerialSingleKernelLayerV128)
+        assert isinstance(last_layer, IMMSerialSingleKernelLayerV128)
+        assert layer0._last_v_seq is not None and layer0._last_u_seq is not None
+        assert last_layer._last_a_t is not None
+        self._last_v_seq = layer0._last_v_seq[:, 0]
+        self._last_u_seq = layer0._last_u_seq[:, 0]
+        self._last_a_t = last_layer._last_a_t[:, 0].unsqueeze(-1)
+        self._last_a_mean = a_tot / float(self.l_cab)
+        self._last_lam_T = last_layer._last_lam_T
+        lg_h = self.readout(self.ln_out(h_cur))
+        assert last_layer._last_v_hat_seq is not None
+        assert last_layer._last_v_kv_seq is not None
+        assert last_layer._last_lam_diag_read_seq is not None
+        vh = last_layer._last_v_hat_seq[:, 0]
+        vk = last_layer._last_v_kv_seq[:, 0]
+        lg_dir = self.obs_readout(vh) + torch.sigmoid(self.kv_mix(vh)) * self.kv_ro(vk)
+        lam_d = last_layer._last_lam_diag_read_seq[:, 0]
+        l_var = (1.0 / (lam_d + 0.02)).mean(dim=-1, keepdim=True)
+        z_bar = lg_dir.mean(dim=-1, keepdim=True)
+        lg_p = z_bar + (lg_dir - z_bar) / torch.sqrt(1.0 + (math.pi / 8.0) * l_var)
+        return lg_p + 0.90 * lg_h
+
+
+_CABINET_32D_SUBSTRINGS: tuple[str, ...] = (
+    "base_skew",
+    "w_base.",
+    "torus_theta",
+    "root_skew",
+    "w_gate.",
+    "w_erase.",
+    "anchor_bank",
+    "w_anchor.",
+    "w_route.",
+    "C_m",
+    "P_km",
+    "w_cluster.",
+    "w_xattn_q",
+    "w_xattn_k",
+    "w_xattn_v",
+    "gamma_attn",
+    "theta_q",
+    "phi_u",
+    "phi_v",
+    "w_phi_mix.",
+    "psi_u",
+    "psi_v",
+    "w_psi_mix.",
+    "kv_wk.",
+    "kv_wq.",
+    "kv_wv.",
+    "kv_wz.",
+    "kv_wz_read.",
+    "theta_rho",
+    "kappa_ptr",
+    "kv_w_gamma.",
+    "kv_w_u.",
+    "W_kv2lie",
+    "rms_lie_out.",
+    "rms_kv_out.",
+    "rms_state.",
+    "rms_act.",
+    "rms_a_u.",
+    "ln_lie_out.",
+    "ln_kv_out.",
+    "ln_state.",
+    "ln_act.",
+)
+
+
+def build_mup_optimizer_v128(
+    model: nn.Module,
+    lr_base: float,
+    weight_decay: float = 0.01,
+    a_shared_power: float = 0.5,
+) -> torch.optim.AdamW:
+    """Build muP-compliant AdamW optimizer: 1/m_d for d_model matrices, 1/m_fan for wide projections, lr_base for emb/norms/32D."""
+    d_model = int(getattr(model, "d_model", 64))
+    m_d = float(d_model) / 64.0
+    lr_matrix = float(lr_base) / m_d
+    lr_gate_shared = float(lr_base) / (m_d ** float(a_shared_power))
+
+    groups: dict[tuple[float, float], list[nn.Parameter]] = {}
+
+    def _add(lr_v: float, wd_v: float, p: nn.Parameter) -> None:
+        key = (float(lr_v), float(wd_v))
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(p)
+
+    no_decay_tokens = ("bias", "ln", "rms", "theta_q", "gamma_attn", "b_a_head", "theta_rho", "kappa_ptr")
+    gate_shared_tokens = ("w_a_shared",)
+    gate_head_tokens = ("w_a_head", "b_a_head")
+    for pname, p in model.named_parameters():
+        if not p.requires_grad:
+            continue
+        is_no_decay = any(tok in pname for tok in no_decay_tokens)
+        wd_v = 0.0 if is_no_decay else float(weight_decay)
+
+        if any(tok in pname for tok in gate_shared_tokens):
+            _add(lr_gate_shared * 0.52, 0.15, p)
+        elif any(tok in pname for tok in gate_head_tokens):
+            _add(float(lr_base) * 0.52, 0.15, p)
+        elif pname == "emb.weight" or pname.endswith(".emb.weight"):
+            _add(float(lr_base), wd_v, p)
+        elif any(sub in pname for sub in _CABINET_32D_SUBSTRINGS):
+            _add(float(lr_base), wd_v, p)
+        elif pname.startswith("readout.") and d_model == 64:
+            _add(float(lr_base), wd_v, p)
+        elif p.dim() >= 2 and ("out_proj_lie" in pname or "out_proj_kv" in pname):
+            fan_in = float(p.shape[1])
+            scale_lr = (64.0 / fan_in) if d_model > 64 else 1.0
+            _add(float(lr_base) * scale_lr, wd_v, p)
+        elif p.dim() >= 2 and pname.endswith(".ff2.weight") and "layers." in pname:
+            fan_in = float(p.shape[1])
+            scale_lr = (192.0 / fan_in) if d_model > 64 else 1.0
+            _add(float(lr_base) * scale_lr, wd_v, p)
+        elif p.dim() >= 2:
+            _add(lr_matrix, wd_v, p)
+        else:
+            _add(float(lr_base), wd_v, p)
+
+    param_groups = [
+        {"params": ps, "lr": lr_v, "weight_decay": wd_v}
+        for (lr_v, wd_v), ps in groups.items()
+        if ps
+    ]
+    return torch.optim.AdamW(param_groups, lr=float(lr_base))
+
+
+def assert_model_parity_v128(
+    model: nn.Module,
+    label: str,
+    param_band: tuple[int, int] | None = None,
+    d_ff_floor: int = 64,
+    d_ff_kv_floor: int = 32,
+) -> dict[str, int]:
+    """Verify pos_emb == 0, d_ff >= d_ff_floor (and >= in_features), and active non_emb inside tier band."""
+    for name, mod in model.named_modules():
+        if "pos" in name and isinstance(mod, nn.Embedding):
+            raise AssertionError(f"{label}: pos_emb forbidden ({name})")
+        if hasattr(mod, "ff1") and hasattr(mod, "ff2"):
+            ff1 = getattr(mod, "ff1")
+            if isinstance(ff1, (nn.Linear, HeadLinear)):
+                req = int(d_ff_kv_floor) if "kv" in name.lower() else int(d_ff_floor)
+                bound = req if req > int(ff1.in_features) else int(ff1.in_features)
+                if int(ff1.out_features) < bound:
+                    raise AssertionError(f"{label}: {name}.ff1 out={ff1.out_features} < bound={bound}")
+    bd = active_non_emb_params(model)
+    if param_band is not None:
+        lo, hi = int(param_band[0]), int(param_band[1])
+        if not (lo <= bd["non_emb"] <= hi):
+            raise AssertionError(f"{label}: non_emb={bd['non_emb']} outside [{lo}, {hi}]")
+    return bd
+
+
+def check_ast_zero_scaffold_v128_models() -> dict[str, Any]:
+    """AST-scan models_1_28.py for zero-scaffold compliance (clamp/min/max/round/floor/masked_fill/logdet/slogdet/detach/if-scaffolds)."""
+    src_path = pathlib.Path(__file__).resolve()
+    src = src_path.read_text(encoding="utf-8")
+    tree = ast.parse(src, filename=src_path.name)
+
+    forbidden_idents = {
+        "tol", "logdet", "slogdet", "tr_exc", "occ_mask", "self_mask",
+        "is_self", "s_maha", "alpha_q", "surprise", "re", "regex",
+        "p_ring_drop", "Op2",
+    }
+    forbidden_attrs = {
+        "clamp", "clamp_", "clamp_min", "clamp_min_", "clamp_max", "clamp_max_",
+        "logdet", "slogdet", "masked_fill", "masked_fill_", "detach", "detach_",
+        "round", "floor", "ceil", "trunc", "argmax",
+    }
+    forbidden_calls = {"min", "max", "round", "floor", "ceil", "trunc"}
+    task_branch_tokens = ("core", "babilong", "statebench", "is_core", "is_bb")
+
+    violations: list[str] = []
+    stem_lines: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == "ClauseRespectingLocalBlockStemMS":
+            for ln_i in range(node.lineno, (node.end_lineno or node.lineno) + 1):
+                stem_lines.add(ln_i)
+
+    for node in ast.walk(tree):
+        ln = getattr(node, "lineno", 0)
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name in ("re", "regex") or a.name.startswith(("re.", "regex.")):
+                    violations.append(f"line {ln}: forbidden import {a.name}")
+        elif isinstance(node, ast.ImportFrom):
+            if node.module in ("re", "regex") or (node.module or "").startswith(("re.", "regex.")):
+                violations.append(f"line {ln}: forbidden from {node.module} import")
+        elif isinstance(node, ast.Attribute):
+            if node.attr in forbidden_attrs:
+                if node.attr == "argmax" and ln in stem_lines:
+                    continue
+                violations.append(f"line {ln}: forbidden .{node.attr}")
+            if "mask" in node.attr.lower():
+                violations.append(f"line {ln}: forbidden mask attr .{node.attr}")
+        elif isinstance(node, ast.Name):
+            if node.id in forbidden_idents:
+                violations.append(f"line {ln}: forbidden ident {node.id}")
+            if "mask" in node.id.lower():
+                violations.append(f"line {ln}: forbidden mask ident {node.id}")
+            if node.id in forbidden_calls:
+                violations.append(f"line {ln}: forbidden builtin {node.id}")
+        elif isinstance(node, ast.arg) and "mask" in node.arg.lower():
+            violations.append(f"line {ln}: forbidden mask arg {node.arg}")
+        elif isinstance(node, ast.If):
+            test_src = ast.unparse(node.test).lower()
+            if any(tok in test_src for tok in task_branch_tokens):
+                violations.append(f"line {ln}: forbidden task branch {test_src}")
+
+    return {"passed": len(violations) == 0, "violations": violations, "violation_count": len(violations)}
+
+
+def build_v128_model(
+    arm_name: str,
+    tier_name: str,
+    gates: dict[str, Any],
+    device: torch.device | str = "cpu",
+    task: str = "both",
+    block_size_override: int | None = None,
+    enforce_band: bool = True,
+    l_cab_override: int | None = None,
+    ff_trunk_override: int | None = None,
+    ff_cab_override: int | None = None,
+) -> nn.Module:
+    """Instantiate a Stage 1.28 neural model for (arm_name, tier_name) and enforce parity."""
+    enforce_strict_fp32()
+    tcfg = gates["tiers"][tier_name]
+    block_size = int(gates.get("block_size", 16) if block_size_override is None else block_size_override)
+    ckpt_stride = int(gates.get("ckpt_stride", 16))
+    k_stages = int(gates.get("k_stages", K_STAGES))
+    k_cab = int(gates.get("k_cab", K_CAB))
+    d_key = int(gates.get("d_key", D_KEY))
+    d_val = int(gates.get("d_val", D_VAL))
+    gamma_prior = float(gates.get("gamma_prior", 0.3))
+    lambda_eq = float(gates.get("lambda_eq", 0.30))
+    damping = float(gates.get("damping", 0.02))
+    temp_r = float(gates.get("temp_r", 4.0))
+    theta_q_init = float(gates.get("theta_q_init", 3.0))
+    b_a_head_init = float(gates.get("b_a_head_init", 0.0))
+    g_wa_init = float(gates.get("g_wa_init", 1.35))
+    theta_rho_init = float(gates.get("theta_rho_init", 0.75))
+    kappa_ptr_init = float(gates.get("kappa_ptr_init", 1.5))
+    gamma_rot_bias_init = float(gates.get("gamma_rot_bias_init", 0.10))
+
+    is_single_tier = tier_name == "Core_88k"
+    if is_single_tier:
+        is_v128_single = arm_name == "IMM-v128-Core"
+        if is_v128_single:
+            core_vocab = int(gates.get("core_vocab_size", STRESS_VOCAB_SIZE))
+            l_cab_core = int(tcfg.get("L_cab", gates.get("L_cab_core", 1)) if l_cab_override is None else l_cab_override)
+            ff_trunk = int(tcfg["ff_trunk"] if ff_trunk_override is None else ff_trunk_override)
+            ff_cab = int(tcfg["ff_cab"] if ff_cab_override is None else ff_cab_override)
+            mod: nn.Module = IMMCoreV128Model(
+                vocab_size=core_vocab,
+                d_model=int(tcfg["d_model"]),
+                h_cab=int(tcfg["H_cab"]),
+                l_cab=l_cab_core,
+                ff_trunk=ff_trunk,
+                ff_cab=ff_cab,
+                k_stages=k_stages,
+                k_cab=k_cab,
+                d_key=d_key,
+                d_val=d_val,
+                theta_q_init=theta_q_init,
+                b_a_head_init=b_a_head_init,
+                g_wa_init=g_wa_init,
+                theta_rho_init=theta_rho_init,
+                kappa_ptr_init=kappa_ptr_init,
+                gamma_rot_bias_init=gamma_rot_bias_init,
+                gamma_prior=gamma_prior,
+                lambda_eq=lambda_eq,
+                damping=damping,
+                temp_r=temp_r,
+                ckpt_stride=ckpt_stride,
+            )
+        else:
+            from imm_v1_28_serial.baselines_1_28 import build_core_baseline_v128
+
+            mod = build_core_baseline_v128(arm_name, gates)
+    else:
+        from imm_v1_28_serial.baselines_1_28 import (
+            CausalTFRoPEFairV128,
+            GatedDeltaNetFairV128,
+            IMMControlV123,
+        )
+
+        vocab_size = int(gates.get("vocab_size", VOCAB_SIZE))
+        is_v128_multi = arm_name == "IMM-v128"
+        if is_v128_multi:
+            l_cab_u = int(tcfg.get("L_cab", gates.get("L_cab", 2)) if l_cab_override is None else l_cab_override)
+            ff_cab_u = int(tcfg["ff_cab"] if ff_cab_override is None else ff_cab_override)
+            mod = IMMSerialV128Model(
+                d_model=int(tcfg["d_model"]),
+                h_cab=int(tcfg["H_cab"]),
+                l_cab=l_cab_u,
+                ff_stem=int(tcfg["ff_stem"]),
+                ff_cab=ff_cab_u,
+                vocab_size=vocab_size,
+                block_size=block_size,
+                k_stages=k_stages,
+                k_cab=k_cab,
+                d_key=d_key,
+                d_val=d_val,
+                theta_q_init=theta_q_init,
+                b_a_head_init=b_a_head_init,
+                g_wa_init=g_wa_init,
+                theta_rho_init=theta_rho_init,
+                kappa_ptr_init=kappa_ptr_init,
+                gamma_rot_bias_init=gamma_rot_bias_init,
+                gamma_prior=gamma_prior,
+                lambda_eq=lambda_eq,
+                damping=damping,
+                temp_r=temp_r,
+                ckpt_stride=ckpt_stride,
+                task=task,
+            )
+        elif arm_name == "IMM-v123-Control":
+            mod = IMMControlV123(
+                d_model=int(tcfg["d_model"]),
+                h_cab=int(tcfg.get("H_cab_ctrl", 1)),
+                n_trunk_layers=int(tcfg.get("n_trunk_ctrl", 3)),
+                ff_stem=int(tcfg["ff_stem"]),
+                ff_trunk=int(tcfg.get("ff_trunk_ctrl", 360)),
+                ff_head=int(tcfg.get("ff_head_ctrl", 128)),
+                ff_kv=int(tcfg.get("ff_kv_ctrl", 64)),
+                vocab_size=vocab_size,
+                block_size=block_size,
+                k_stages=k_stages,
+                k_cab=k_cab,
+                theta_q_init=theta_q_init,
+                gamma_prior=gamma_prior,
+                lambda_eq=lambda_eq,
+                damping=damping,
+                ckpt_stride=ckpt_stride,
+                task=task,
+            )
+        elif arm_name == "GatedDeltaNet-Fair":
+            mod = GatedDeltaNetFairV128(
+                d_model=int(tcfg["d_model"]),
+                n_head=int(tcfg["n_head"]),
+                n_layers=int(tcfg["n_seq"]),
+                ff_stem=int(tcfg["ff_stem"]),
+                ff_dn=int(tcfg["ff_dn"]),
+                vocab_size=vocab_size,
+                block_size=block_size,
+                ckpt_stride=ckpt_stride,
+                task=task,
+                use_lm_aux=bool(gates.get("use_lm_aux", False)),
+            )
+        elif arm_name == "CausalTF-RoPE-Fair":
+            mod = CausalTFRoPEFairV128(
+                d_model=int(tcfg["d_model"]),
+                n_head=int(tcfg["n_head"]),
+                n_layers=int(tcfg["n_seq"]),
+                ff_stem=int(tcfg["ff_stem"]),
+                ff_tf=int(tcfg["ff_tf"]),
+                vocab_size=vocab_size,
+                block_size=block_size,
+                task=task,
+                use_lm_aux=bool(gates.get("use_lm_aux", False)),
+            )
+        else:
+            raise ValueError(f"Unknown v1.28 arm {arm_name!r} for tier {tier_name!r}")
+
+    mod = mod.to(device)
+    if enforce_band:
+        band = tuple(int(x) for x in tcfg["band"])
+        assert_model_parity_v128(
+            mod,
+            f"{tier_name}/{arm_name}",
+            param_band=(band[0], band[1]),
+            d_ff_floor=int(gates.get("min_d_ff", 64)),
+            d_ff_kv_floor=int(gates.get("min_d_ff_kv", 32)),
+        )
+    return mod
+
+
+__all__ = [
+    "D_KEY",
+    "D_STATE",
+    "D_VAL",
+    "HAS_V128_KERNEL",
+    "HeadLayerNorm",
+    "HeadLinear",
+    "HeadRMSNorm",
+    "IMMCoreV128Model",
+    "IMMSerialSingleKernelLayerV128",
+    "IMMSerialV128Model",
+    "K_CAB",
+    "K_STAGES",
+    "RMSNorm",
+    "ShiftInvTrunkSnapV128",
+    "ClauseRespectingLocalBlockStemMS",
+    "assert_model_parity_v128",
+    "build_mup_optimizer_v128",
+    "build_v128_model",
+    "check_ast_zero_scaffold_v128_models",
+    "compute_o1_state_bytes_v128",
+    "enforce_strict_fp32",
+]
