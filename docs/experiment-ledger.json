@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-08T17:40:30-05:00",
+  "generated_at": "2026-12-08T18:39:49-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,10 +17,10 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 153,
+    "campaigns": 154,
     "campaigns_by_verdict": {
       "PASS": 20,
-      "FAIL": 28,
+      "FAIL": 29,
       "PARTIAL": 65,
       "SURVIVE": 7,
       "FALSIFIED": 8,
@@ -28,15 +28,15 @@
       "PENDING": 0,
       "VERIFIED": 18
     },
-    "campaigns_excluding_pending": 153,
+    "campaigns_excluding_pending": 154,
     "arms_by_verdict": {
-      "PASS": 115,
-      "FAIL": 160,
+      "PASS": 118,
+      "FAIL": 165,
       "PARTIAL": 124,
       "SURVIVE": 96,
       "FALSIFIED": 57,
       "VOID": 6,
-      "VERIFIED": 33
+      "VERIFIED": 34
     },
     "repo_results": 69,
     "repo_results_by_verdict": {
@@ -13461,6 +13461,169 @@
           "pr": null,
           "branch": "cursor/v1.28-serial-kv-j2-single-kernel",
           "standing_note": "FAIL (STAGE0_HARD_STOP) / verify VERIFIED_CLEAN. Probe 1B (J2 a=1, W_kv2lie=0) & Probe 3 (L4M 32k B1=137.97 ms/q <= 140, B4=43.99 ms/q <= 48, O(1)=2,084*H*L) passed, and Probe 5b cleared val_short=0.4867 >= 0.485 / a_dist=0.0843 / a_diff=+0.3410, but Probe 1A (V_mem leak=0.007041), Probe 2 (grad_norm_w_a spread=25.93% >= 12%), Probe 4 (4A=0.3984, 4B S_250k=0.7070 [Core_88k=0.8828 PASS]), Probe 5a (Core_88k=0.3342 < 0.350, gate saturation 0.973), & Probe 5b (dead_slots=0.34375 > 0.125, 3-bucket collision_smear=0.7760) triggered STAGE0_HARD_STOP (rev_0 + rev_1 = 749.91s / 900.0s, stage1_unlocked=False, Stages 1 & 2 skipped). Preserves PRs #142..#153 OPEN. public_beat_claim=false. is_general_model=false."
+        },
+        {
+          "id": "v1-29-0-fire-marshal-occupancy-clicker-stage0",
+          "title": "Stage 1.29:0-Fire-Marshal-Occupancy-Clicker-Stage0 — Fire-Marshal Backpressure + VIP Shielding Parity, Napkin Probes 1A..5, 3-Bucket Forensics & Hard Stop (Stages 1 & 2 Skipped)",
+          "version_id": "1.29:0",
+          "imm": null,
+          "verdict": "FAIL",
+          "original_verdict": "FAIL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Stage 0 Fire-Marshal Occupancy Clicker + VIP Booth Shielding + Turnover Decay single-kernel diagnostic (IMMMarshalSingleKernelLayerV129 shared across Core_88k L_cab=1 [2,116 B] and S_250k..XL_10M L_cab=2 [8,464..33,856 B], Op2 absent, c_marshal_init=3.50, kappa_marshal_init=1.20, gamma_vip_init=1.50, b_open_init=0.25, z_patron_offset=0.70, g_wa_init=1.20, w_a_head std=0.55; rev_0=328.67s -> rev_1=326.65s -> rev_2=230.86s, cumulative=886.19s / 900.0s) & independent Worker V audit (verify_v1_29_0_stage0.py: POST_STAGE0_AUDIT=VERIFIED_CLEAN, failures=0, 370/370 baseline SHA-256 intact, 0 kernel/model AST violations, op2_absent=True, block_dim_x_256=True, shared_layer_unified=True, val_only_zero_test_access=True, 0 Stage-1/2 pool files). Dual-GPU IEEE FP32 CUDA parity PASS on cuda:0 RTX 5070 (fp64_fwd=1.132e-06, rel_grad=1.907e-05, 0 B no_grad ckpt, rep=0.0) & cuda:1 RTX 3060 (fp64_fwd=1.132e-06, rel_grad=1.737e-05, rep=0.0). Probe 1A PASS (T=4096 a=0 drift=0.0, a=1e-5 V_mem leak=1.909e-08 < 0.005, min_eig=0.8622, occ_in_0_1=True); Probe 1B PASS (J2 a=1, W_kv2lie=0, T=32: v_hat=5.215e-07, mu_T=7.153e-07, lam_rel=2.116e-06, rel_grad=6.180e-07, cos=0.99999994); Probe 2 FAIL (init_a=0.4775, 0/1000 locked, grads_step0_ok=True, spreads 7.46%/4.74%/5.83%, but grad_norm_w_a spread=19.49% >= 12%); Probe 3 FAIL (5-tier non_emb in +-3%, o1_byte_diff=0 [2,116..33,856 B], future_peek=0.0, L4M 32k B4=45.13 ms/q <= 50, yet B1=145.73 ms/q > 145); Probe 4 FAIL (4A sparse 2-ent+50 best_val_acc=0.3516, a_sep=-0.1035, vip_fact=0.2452 > vip_dist=0.1515; 4B dense S_3 8-hop PASS S_250k=0.8047 & Core_88k=0.8516); Probe 5 VAL-ONLY (seed=209) FAIL: Probe 5a Core_88k StateBench val_composite=0.3362 < 0.350 (S1=0.2885, S2=0.5094, S3=0.3750, S4=0.1719; occ_total=2.855, backpressure_p=0.386, corpus_dead=0.0, per_trace_active=1.0) and Probe 5b S_250k BABILong cleared val_short_acc=0.5033 >= 0.485 (val_0k=0.5317), a_diff=+0.2976 >= +0.25, corpus_dead_slots_frac=0.0 <= 0.125 (write_entropy=0.9150, per_trace_active=0.9990, vip_fact=0.7602 > vip_dist=0.5377, unwritten=0.0), yet failed mean_a_distractor=0.5915 > 0.20 (occ_total=2.253, backpressure_p=0.303, 3-bucket n_err=298/600: unwritten=0.0, collision_smear=0.9765, isolated_readout=0.0235, sum=1.0), triggering STAGE0_HARD_STOP (stage1_unlocked=False, Stages 1 & 2 skipped). Preserves PRs #142..#155 OPEN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "all_probes_passed": false,
+            "stage1_unlocked": false,
+            "cumulative_gpu_wall_s": 886.1863324064761,
+            "probe1a_zero_noop_drift": 0.0,
+            "probe1a_leak_max_drift": 1.909036839720102e-08,
+            "probe1a_min_eig_lam": 0.8622182011604309,
+            "probe1b_lam_rel": 2.115964889526367e-06,
+            "probe1b_max_rel_grad_err": 6.179543561302125e-07,
+            "probe2_init_a_mean": 0.47746131965517996,
+            "probe2_locked_total": 0,
+            "probe2_grad_norm_spread_pct": 19.485581385931162,
+            "probe2_h_out_rms_spread_pct": 5.826551806239997,
+            "probe3_o1_bytes_core_88k": 2116,
+            "probe3_o1_bytes_s250k": 8464,
+            "probe3_o1_bytes_l4m": 16928,
+            "probe3_l4m_32k_b1_ms_per_q": 145.73344471864402,
+            "probe3_l4m_32k_b4_ms_per_q": 45.13443150790408,
+            "probe3_future_peek_max": 0.0,
+            "probe4a_best_val_acc": 0.3515625,
+            "probe4a_a_sep": -0.10347440838813782,
+            "probe4b_s250k_best_val_acc": 0.8046875,
+            "probe4b_core88k_best_val_acc": 0.8515625,
+            "probe5a_core88k_val_composite": 0.3362101843206031,
+            "probe5a_val_s1": 0.2885317750182615,
+            "probe5a_val_s2": 0.5094339622641509,
+            "probe5a_val_s3": 0.375,
+            "probe5a_val_s4": 0.171875,
+            "probe5a_occ_total_mean": 2.855170585892417,
+            "probe5a_backpressure_p_mean": 0.38562309916821935,
+            "probe5b_s250k_val_short_acc": 0.5033333333333333,
+            "probe5b_s250k_mean_a_distractor": 0.5915079313110102,
+            "probe5b_s250k_a_diff": 0.29756244496182516,
+            "probe5b_s250k_corpus_dead_slots_frac": 0.0,
+            "probe5b_s250k_per_trace_active_slots_mean": 0.9990104166666667,
+            "probe5b_s250k_occ_total_mean": 2.2533002516875666,
+            "probe5b_s250k_backpressure_p_mean": 0.30319799425183,
+            "probe5b_s250k_vip_score_fact_mean": 0.7601838787030294,
+            "probe5b_s250k_vip_score_distractor_mean": 0.5377015776080933,
+            "probe5b_s250k_err_unwritten_or_evicted_frac": 0.0,
+            "probe5b_s250k_err_slot_collision_smear_frac": 0.9765100671140939,
+            "probe5b_s250k_err_isolated_readout_miss_frac": 0.02348993288590604,
+            "baseline_verified": 370,
+            "baseline_expected": 370,
+            "ast_violations": 0,
+            "post_stage0_audit_failures": 0,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "Dual-GPU CUDA Kernel & Model Parity (FP64, Marshal Grads, J2 a=1, S_250k & Core_88k on RTX 5070 & RTX 3060)",
+              "verdict": "PASS",
+              "note": "cuda:0 RTX 5070 fp64_fwd=1.132e-06, rel_grad=1.907e-05, rep=0.0, nograd=0B; cuda:1 RTX 3060 fp64_fwd=1.132e-06, rel_grad=1.737e-05, rep=0.0"
+            },
+            {
+              "name": "Probe 1A (T=4096 No-Op Persistence)",
+              "verdict": "PASS",
+              "note": "a=0 drift=0.0 across all 7 states, a=1e-5 V_mem leak=1.909e-08 < 0.005, min_eig=0.8622 >= 0.30, occ_in_0_1=True"
+            },
+            {
+              "name": "Probe 1B (J2 a=1, W_kv2lie=0 Limit, T=32)",
+              "verdict": "PASS",
+              "note": "v_hat=5.215e-07, mu_T=7.153e-07, lam_rel=2.116e-06, rel_grad=6.180e-07, cos=0.99999994"
+            },
+            {
+              "name": "Probe 2 (muP Width-Invariance 250k..10M, Step-0 Grads & 1,000-Init Sweep)",
+              "verdict": "FAIL",
+              "note": "init_a=0.4775, 0/1000 locked, grads_step0_ok=True, spreads 7.46%/4.74%/5.83%, but grad_norm_w_a=19.49% >= 12%"
+            },
+            {
+              "name": "Probe 3 (5-Tier Iso-Param Parity, O(1) State Bytes & 32k Throughput)",
+              "verdict": "FAIL",
+              "note": "5-tier non_emb in +-3%, o1_byte_diff=0 (2,116..33,856 B), future_peek=0.0, rep=0.0, L4M 32k B4=45.13 ms/q <= 50, but B1=145.73 ms/q > 145"
+            },
+            {
+              "name": "Probe 4 (4A Sparse 2-Entity vs 4B Dense Non-Abelian S_3 8-Hop)",
+              "verdict": "FAIL",
+              "note": "4A FAIL (best_val_acc=0.3516, a_sep=-0.1035, vip_fact=0.2452 > vip_dist=0.1515); 4B PASS (S_250k=0.8047 in 255 steps, Core_88k=0.8516 in 375 steps)"
+            },
+            {
+              "name": "Probe 5a (Core_88k StateBench S1..S4 VAL-ONLY, seed=209 -> STAGE0_HARD_STOP)",
+              "verdict": "FAIL",
+              "note": "val_composite=0.3362 < 0.350 (S1=0.2885, S2=0.5094, S3=0.3750, S4=0.1719); occ_total=2.855, backpressure_p=0.386, a_fact=0.7832/a_dist=0.7962"
+            },
+            {
+              "name": "Probe 5b (S_250k BABILong val_short_haystack VAL-ONLY, seed=209 -> STAGE0_HARD_STOP)",
+              "verdict": "FAIL",
+              "note": "val_short=0.5033 >= 0.485 (val_0k=0.5317), a_diff=+0.2976 >= +0.25, corpus_dead=0.0 <= 0.125, per_trace_active=0.9990 PASS, but a_dist=0.5915 > 0.20 (collision_smear=0.9765, unwritten=0.0)"
+            },
+            {
+              "name": "Worker V Independent Stage-0 Audit (370/370 Manifest, 0 AST Violations, Stage 1 & 2 Skipped)",
+              "verdict": "VERIFIED",
+              "note": "POST_STAGE0_AUDIT=VERIFIED_CLEAN (failures=0, 0 Stage-1/2 files, val_only_zero_test_access=True, stage1_unlocked=False, STAGE0_HARD_STOP)"
+            }
+          ],
+          "links": [
+            "branch `cursor/v1.29-fire-marshal-occupancy-clicker`",
+            "store `docs/v1.29-fire-marshal-occupancy-clicker-atlas.md`",
+            "store `VERIFY_V1_29.md`",
+            "store `public/data/verify_v1_29_0_stage0.json`",
+            "store `public/data/v1_29_marshal_clicker/napkin_probes_1_29.json`",
+            "store `public/data/v1_29_marshal_clicker/stage0_revision_ledger.json`"
+          ],
+          "report_files": [
+            "docs/v1.29-fire-marshal-occupancy-clicker-atlas.md",
+            "VERIFY_V1_29.md",
+            "public/data/verify_v1_29_0_stage0.json",
+            "public/data/v1_29_marshal_clicker/napkin_probes_1_29.json",
+            "public/data/v1_29_marshal_clicker/stage0_revision_ledger.json"
+          ],
+          "code": [
+            {
+              "path": "python/imm_kernels/persistent_cabinet_v129_cuda.py",
+              "lines": "272-5408",
+              "symbol": "reference_cabinet_v129_rollout / persistent_cabinet_v129_autograd / check_ast_zero_scaffold_v129 / verify_kernel_parity_v129",
+              "ref": "cursor/v1.29-fire-marshal-occupancy-clicker",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_29_marshal/models_1_29.py",
+              "lines": "255-1639",
+              "symbol": "IMMMarshalSingleKernelLayerV129 / IMMMarshalV129Model / IMMCoreV129Model / build_v129_model",
+              "ref": "cursor/v1.29-fire-marshal-occupancy-clicker",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_29_marshal/diagnostics_1_29.py",
+              "lines": "153-797",
+              "symbol": "extract_babilong_diagnostics_v129 / extract_core_diagnostics_v129 / probe_grad_rms_babilong_v129 / probe_grad_rms_core_v129",
+              "ref": "cursor/v1.29-fire-marshal-occupancy-clicker",
+              "on_main": false
+            },
+            {
+              "path": "python/imm_v1_29_marshal/napkin_probes_1_29.py",
+              "lines": "127-1409",
+              "symbol": "run_probe1a_noop_persistence .. run_probe5b_s250k_val / append_revision_ledger",
+              "ref": "cursor/v1.29-fire-marshal-occupancy-clicker",
+              "on_main": false
+            },
+            {
+              "path": "python/verify_v1_29_0_stage0.py",
+              "lines": "1-790",
+              "symbol": "Independent Stage-0 audit (C1..C4) & dual-GPU parity verifier",
+              "ref": "cursor/v1.29-fire-marshal-occupancy-clicker",
+              "on_main": false
+            }
+          ],
+          "method_ids": [],
+          "pr": null,
+          "branch": "cursor/v1.29-fire-marshal-occupancy-clicker",
+          "standing_note": "FAIL (STAGE0_HARD_STOP) / verify VERIFIED_CLEAN. Probe 1A (T=4096 a=0 drift 0.0, a=1e-5 V_mem=1.909e-8 < 0.005), Probe 1B (J2 a=1), and Probe 4B (S_250k=0.8047, Core_88k=0.8516) passed, and Probe 5b eliminated dead slots (corpus_dead_slots_frac=0.0, per_trace_active=0.9990, write_entropy=0.9150, unwritten=0.0) and lifted val_short=0.5033 >= 0.485 / a_diff=+0.2976, yet Probe 2 (grad_norm_w_a=19.49% >= 12%), Probe 3 (L4M 32k B1=145.73 ms/q > 145), Probe 4A (0.3516), Probe 5a (Core_88k=0.3362 < 0.350), & Probe 5b (a_dist=0.5915 > 0.20, 3-bucket collision_smear=0.9765) triggered STAGE0_HARD_STOP (rev_0..rev_2 = 886.19s / 900.0s, stage1_unlocked=False, Stages 1 & 2 skipped). Preserves PRs #142..#155 OPEN. public_beat_claim=false. is_general_model=false."
         }
       ]
     }
@@ -14292,7 +14455,7 @@
     "docs/modular-imm-directory.md"
   ],
   "versioning_scheme": {
-    "ledger_version": "1.28.0",
+    "ledger_version": "1.29.0",
     "scheme": {
       "1.00": "Baseline IMM spine, query-k, invent-bind, CES/Hopfield/Delta, RLS-fused, public benchmarks, modular-imm, and pre-Stage-1 geometry-bank probes",
       "1.01": "Stage 1 / 1e orthogonal subspace encoder-bridge campaigns",
@@ -14377,7 +14540,9 @@
       "1.27.0": "Stage 1.27:0 Independent Stage-0 audit (VERIFIED_CLEAN, 370/370 baseline SHA-256, 0 AST violations, dual-GPU parity on RTX 5070 & RTX 3060) & STAGE0_HARD_STOP",
       "1.27:0": "Stage 1.27:0 Single-Kernel J2-Ref + 8-Slot Cayley KV Stage-0 Napkin Probes 1A..5 (Probe 1A & 2 PASS; 1B/3/4A/4B/5a/5b FAIL -> STAGE0_HARD_STOP, Stages 1 & 2 skipped)",
       "1.28.0": "Stage 1.28:0 Independent Stage-0 audit (VERIFIED_CLEAN, 370/370 baseline SHA-256, 0 AST violations, dual-GPU parity on RTX 5070 & RTX 3060) & STAGE0_HARD_STOP",
-      "1.28:0": "Stage 1.28:0 Serial KV->W_kv2lie->J2 Single-Kernel Stage-0 Napkin Probes 1A..5 (Probe 1B & 3 PASS; 1A/2/4/5a/5b FAIL [Core_88k 0.3342 < 0.350, S_250k val_short=0.4867 >= 0.485 yet dead_slots=0.34375 > 0.125, 3-bucket collision_smear=0.7760] -> STAGE0_HARD_STOP, Stages 1 & 2 skipped)"
+      "1.28:0": "Stage 1.28:0 Serial KV->W_kv2lie->J2 Single-Kernel Stage-0 Napkin Probes 1A..5 (Probe 1B & 3 PASS; 1A/2/4/5a/5b FAIL [Core_88k 0.3342 < 0.350, S_250k val_short=0.4867 >= 0.485 yet dead_slots=0.34375 > 0.125, 3-bucket collision_smear=0.7760] -> STAGE0_HARD_STOP, Stages 1 & 2 skipped)",
+      "1.29.0": "Stage 1.29:0 Independent Stage-0 audit (VERIFIED_CLEAN, 370/370 baseline SHA-256, 0 AST violations, dual-GPU parity on RTX 5070 & RTX 3060) & STAGE0_HARD_STOP",
+      "1.29:0": "Stage 1.29:0 Fire-Marshal Occupancy Clicker + VIP Shielding Single-Kernel Stage-0 Napkin Probes 1A..5 (Probe 1A, 1B, 4B PASS; 2/3/4A/5a/5b FAIL [Core_88k 0.3362 < 0.350, S_250k val_short=0.5033 >= 0.485 & corpus_dead=0.0 <= 0.125 yet a_dist=0.5915 > 0.20, 3-bucket collision_smear=0.9765] -> STAGE0_HARD_STOP, Stages 1 & 2 skipped)"
     }
   },
   "v1_11_0_preflight": {
@@ -15002,6 +15167,42 @@
       "report": "VERIFY_V1_28.md",
       "json": "public/data/verify_v1_28_0_stage0.json",
       "sha256": "8a1e84026688c6652eb01e01b3a79fe8e5f8027fc048a2466f39abf3a3849879"
+    },
+    "1.29.0": {
+      "status": "VERIFIED_CLEAN",
+      "failures": 0,
+      "ledger_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.29.0-ledger-sync",
+      "ledger_branch": "cursor/v1.29.0-ledger-sync",
+      "exp_worktree": "/home/mrpoink/Projects/CPA/.worktrees/v1.29-fire-marshal-occupancy-clicker",
+      "exp_branch": "cursor/v1.29-fire-marshal-occupancy-clicker",
+      "baseline_sha256_manifest_files": 370,
+      "gate_sha256": "cc02d75fc2ea385d634d0748cf6da34dbc6638037ed1cdd75472e3acafadf33b",
+      "napkin_sha256": "cb321df95043ed7caf1127dea99d15ef4910c71f0ba52574b46d16ce78d7a00d",
+      "cumulative_gpu_wall_s": 886.1863324064761,
+      "preserved_open_prs": [
+        "#142",
+        "#143",
+        "#144",
+        "#145",
+        "#146",
+        "#147",
+        "#148",
+        "#149",
+        "#150",
+        "#151",
+        "#152",
+        "#153",
+        "#154",
+        "#155"
+      ],
+      "stage1_unlocked": false,
+      "funnel_decision": "STAGE0_HARD_STOP",
+      "stages_1_2_skipped": true,
+      "pending": 0,
+      "campaigns": 154,
+      "report": "VERIFY_V1_29.md",
+      "json": "public/data/verify_v1_29_0_stage0.json",
+      "sha256": "f06915a96fecd70574c75752a2d03f6422ca0cfc2997ec199b1b23e118b9f7f7"
     }
   },
   "v1_13_0_preflight": {
