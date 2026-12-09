@@ -1,0 +1,373 @@
+{
+  "stage": "v1_30_0_stage0_independent_audit",
+  "POST_STAGE0_AUDIT": "VERIFIED_CLEAN",
+  "failures": 0,
+  "failure_messages": [],
+  "stage1_unlocked": false,
+  "funnel_decision": "STAGE0_HARD_STOP",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "C1_baseline_governance": {
+    "manifest_total": 370,
+    "matched": 370,
+    "mismatch_count": 0,
+    "missing_count": 0,
+    "dirty_tracked_count": 0,
+    "dirty_tracked_files": [],
+    "gates_public_beat_claim": false,
+    "gates_is_general_model": false
+  },
+  "C2_ast_unification": {
+    "kernel_ast_violations": 0,
+    "models_ast_violations": 0,
+    "pkg_unexpected_violations": 0,
+    "a_t_detach_locs": [
+      "micro_pools_1_30.py:93 (compute_aux_mse_v130)"
+    ],
+    "block_dims": {
+      "fns['cabinet_v130_fwd_kernel']": [
+        256
+      ],
+      "fns['cabinet_v130_bwd_kernel']": [
+        256
+      ]
+    },
+    "op2_absent": true,
+    "o1_h4_l2_bytes": 16928,
+    "o1_by_tier": {
+      "Core_88k": 2116,
+      "S_250k": 8464,
+      "M_1M": 16928,
+      "L_4M": 16928,
+      "XL_10M": 33856
+    },
+    "o1_byte_diff": 0,
+    "shared_layer_unified": true,
+    "zero_test_access": true,
+    "zero_eager_training": true,
+    "assert_not_eager_map": {
+      "diagnostics_1_30.py": [
+        "extract_babilong_diagnostics_v130",
+        "extract_core_diagnostics_v130"
+      ],
+      "micro_pools_1_30.py": [
+        "_eval_core_model",
+        "_train_bb_model_core",
+        "_train_core_arm_130",
+        "eval_neural_bb"
+      ],
+      "napkin_probes_1_30.py": [
+        "run_probe4_unified_toys",
+        "run_probe5a_core_val",
+        "run_probe5b_s250k_val"
+      ]
+    },
+    "zero_param_floor_params": 0,
+    "iso_params": {
+      "Core_88k": {
+        "IMM-v130-Core": {
+          "total": 93174,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88182
+        },
+        "J2-Ref": {
+          "total": 93309,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88317
+        },
+        "GatedDeltaNetCoreSnapModel": {
+          "total": 93145,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88153
+        },
+        "CausalTFRoPECoreSnapModel": {
+          "total": 93129,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88137
+        }
+      },
+      "S_250k": {
+        "IMM-v130": {
+          "total": 381190,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250118
+        },
+        "IMM-v123-Control": {
+          "total": 381111,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250039
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 381350,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250278
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 381318,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250246
+        }
+      },
+      "M_1M": {
+        "IMM-v130": {
+          "total": 1262598,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 1000454
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 1261398,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 999254
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 1261318,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 999174
+        }
+      },
+      "L_4M": {
+        "IMM-v130": {
+          "total": 4524294,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4000006
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 4525766,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4001478
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 4525574,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4001286
+        }
+      },
+      "XL_10M": {
+        "IMM-v130": {
+          "total": 10786566,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 10000134
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 10780758,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 9994326
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 10791174,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 10004742
+        }
+      }
+    }
+  },
+  "C3_live_dual_gpu": {
+    "cuda:0": {
+      "device": "NVIDIA GeForce RTX 5070",
+      "capability": [
+        12,
+        0
+      ],
+      "fp64_max_fwd": 1.2516975402832031e-06,
+      "fp64_max_rel_grad": 1.7034720477808215e-05,
+      "fp64_min_cos": 0.9999999999965399,
+      "marshal_param_rel_grads": {
+        "theta_C": 4.5785699550700333e-07,
+        "theta_kappa": 7.64369195138666e-07,
+        "theta_vip": 7.583973295299268e-08,
+        "eta_vip": 4.8442391062466e-07,
+        "b_bar": 4.3329786150817294e-07,
+        "b_open": 7.998349721464767e-07
+      },
+      "j2_a1_limit": {
+        "init_none": {
+          "vhat_abs": 1.1827796697616577e-06,
+          "mut_abs": 3.5762786865234375e-06,
+          "lamt_rel": 2.980232238769531e-07,
+          "max_rel_grad": 8.47914310752703e-06,
+          "worst_param": "g_roots",
+          "min_cos": 0.999999999965669
+        },
+        "with_init": {
+          "vhat_abs": 9.648501873016357e-07,
+          "mut_abs": 4.470348358154297e-06,
+          "lamt_rel": 3.0245888638091856e-07,
+          "max_rel_grad": 6.920580377722954e-06,
+          "worst_param": "jp0",
+          "min_cos": 0.9999999999771005
+        }
+      },
+      "a0_4096_drift": {
+        "phi": 0.0,
+        "occ": 0.0,
+        "K_mem": 0.0,
+        "V_mem": 0.0,
+        "el": 0.0,
+        "mu": 0.0,
+        "lam": 0.0,
+        "max_drift": 0.0,
+        "min_eig": 0.3500022335655379
+      },
+      "a1e5_4096_drift": {
+        "phi": 0.0,
+        "occ": 0.0,
+        "K_mem": 0.0,
+        "V_mem": 1.9073486328125e-06,
+        "el": 2.3283064365386963e-10,
+        "mu": 1.862645149230957e-09,
+        "lam": 9.313225746154785e-10,
+        "max_drift": 1.9073486328125e-06,
+        "min_eig": 0.35000031971066914
+      },
+      "kernel_repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "s250k_future_peek": 0.0,
+      "s250k_repeat_diff": 0.0,
+      "s250k_cuda_vs_eager_mean_diff": 8.046627044677734e-07,
+      "core88k_future_peek": 0.0,
+      "core88k_repeat_diff": 0.0,
+      "core88k_cuda_vs_eager_mean_diff": 1.5319528756663203e-07
+    },
+    "cuda:1": {
+      "device": "NVIDIA GeForce RTX 3060",
+      "capability": [
+        8,
+        6
+      ],
+      "fp64_max_fwd": 1.2516975402832031e-06,
+      "fp64_max_rel_grad": 9.764538532906533e-06,
+      "fp64_min_cos": 0.9999999999574157,
+      "marshal_param_rel_grads": {
+        "theta_C": 1.0343982636726313e-06,
+        "theta_kappa": 9.508230690673333e-07,
+        "theta_vip": 1.2380560855292767e-07,
+        "eta_vip": 3.0613730210006267e-07,
+        "b_bar": 1.2573725264470084e-06,
+        "b_open": 1.1679516361963553e-06
+      },
+      "j2_a1_limit": {
+        "init_none": {
+          "vhat_abs": 1.1827796697616577e-06,
+          "mut_abs": 3.5762786865234375e-06,
+          "lamt_rel": 2.980232238769531e-07,
+          "max_rel_grad": 9.143237695309646e-06,
+          "worst_param": "g_roots",
+          "min_cos": 0.999999999960622
+        },
+        "with_init": {
+          "vhat_abs": 9.648501873016357e-07,
+          "mut_abs": 4.470348358154297e-06,
+          "lamt_rel": 3.0245888638091856e-07,
+          "max_rel_grad": 6.379411191962145e-06,
+          "worst_param": "jp0",
+          "min_cos": 0.9999999999802951
+        }
+      },
+      "a0_4096_drift": {
+        "phi": 0.0,
+        "occ": 0.0,
+        "K_mem": 0.0,
+        "V_mem": 0.0,
+        "el": 0.0,
+        "mu": 0.0,
+        "lam": 0.0,
+        "max_drift": 0.0,
+        "min_eig": 0.3500022335655376
+      },
+      "a1e5_4096_drift": {
+        "phi": 0.0,
+        "occ": 0.0,
+        "K_mem": 0.0,
+        "V_mem": 1.9073486328125e-06,
+        "el": 2.3283064365386963e-10,
+        "mu": 1.862645149230957e-09,
+        "lam": 9.313225746154785e-10,
+        "max_drift": 1.9073486328125e-06,
+        "min_eig": 0.3500003197106687
+      },
+      "kernel_repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "s250k_future_peek": 0.0,
+      "s250k_repeat_diff": 0.0,
+      "s250k_cuda_vs_eager_mean_diff": 1.0710209608078003e-06,
+      "core88k_future_peek": 0.0,
+      "core88k_repeat_diff": 0.0,
+      "core88k_cuda_vs_eager_mean_diff": 1.2628515833057463e-07
+    }
+  },
+  "C4_stage0_forensics": {
+    "revisions": [
+      "rev_0",
+      "rev_1",
+      "rev_2"
+    ],
+    "revision_count": 3,
+    "cumulative_gpu_wall_s": 827.8757696670946,
+    "cumulative_gpu_wall_s_rounded": 827.88,
+    "max_gpu_wall_s": 900.0,
+    "results_dir_files": [],
+    "ckpt_dir_files": [
+      "baseline_sha256_manifest.json"
+    ],
+    "public_dir_files": [
+      "napkin_probes_1_30.json",
+      "stage0_revision_ledger.json"
+    ],
+    "probe5a_val_comp": 0.24809972945839134,
+    "probe5a_val_slices": {
+      "S1": 0.27976625273922573,
+      "S2": 0.39622641509433965,
+      "S3": 0.23828125,
+      "S4": 0.078125
+    },
+    "probe5b_val_short": 0.4766666666666667,
+    "probe5b_3bucket": {
+      "err_unwritten_or_evicted_frac": 0.0,
+      "err_slot_collision_smear_frac": 0.9585987261146497,
+      "err_isolated_readout_miss_frac": 0.041401273885350316,
+      "sum": 1.0
+    },
+    "probe5b_fire_marshal_telemetry": {
+      "occ_total_mean": 3.014128251535197,
+      "occ_max_slot_mean": 0.5137857719324529,
+      "c_marshal_mean": 5.746089076766346,
+      "kappa_marshal_mean": 1.4894265258268962,
+      "gamma_vip_mean": 2.0283393704320662,
+      "eta_vip_mean": 1.696934461593628,
+      "b_bar_mean": 0.6855632662773132,
+      "b_open_mean": 1.0757885873317719,
+      "backpressure_p_mean": 0.07476979698258032,
+      "vip_score_fact_mean": 0.5963391716761549,
+      "vip_score_distractor_mean": 0.3399567068137882,
+      "bar_sink_share_fact_mean": 0.2511199061947769,
+      "bar_sink_share_distractor_mean": 0.41939202041568957,
+      "turnover_delta_mean": 0.2023535468211601
+    },
+    "probe5b_slot_health": {
+      "write_slot_entropy_norm": 0.9951657365157014,
+      "read_slot_entropy_norm": 0.6900719707229289,
+      "max_slot_write_share": 0.15562929120288782,
+      "corpus_dead_slots_frac": 0.0,
+      "dead_slots_frac": 0.0,
+      "per_trace_active_slots_mean": 0.9955729166666667,
+      "key_offdiag_cos_rms": 0.10138699448240746
+    }
+  }
+}
