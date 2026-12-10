@@ -1,0 +1,331 @@
+{
+  "stage": "v1_23_napkin_probes",
+  "device": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 3060",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "1",
+    "cublas_workspace_config": ":4096:8",
+    "pythonhashseed": "0",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "chosen_block_size": 32,
+  "all_probes_passed": true,
+  "probe1_mup_beta": {
+    "passed": true,
+    "width_pass": true,
+    "sweep_pass": true,
+    "beta_shared_power": 0.5,
+    "lr_base": 0.002,
+    "by_tier": {
+      "S_250k": {
+        "d_model": 64,
+        "H_cab": 1,
+        "n_probe_seeds": 16,
+        "mean_abs_beta_preact": 0.9684883989393711,
+        "std_beta_t": 0.29883116856217384,
+        "mean_beta_t": 0.5496442206203938,
+        "grad_norm_w_beta": 0.0969609166495502,
+        "v_hat_rms": 0.5101262666285038,
+        "saturated_heads": 0
+      },
+      "M_1M": {
+        "d_model": 128,
+        "H_cab": 2,
+        "n_probe_seeds": 16,
+        "mean_abs_beta_preact": 0.9884628280997276,
+        "std_beta_t": 0.30807470344007015,
+        "mean_beta_t": 0.538035623729229,
+        "grad_norm_w_beta": 0.09034994663670659,
+        "v_hat_rms": 0.5161767713725567,
+        "saturated_heads": 0
+      },
+      "L_4M": {
+        "d_model": 256,
+        "H_cab": 4,
+        "n_probe_seeds": 16,
+        "mean_abs_beta_preact": 0.9842233546078205,
+        "std_beta_t": 0.30532251112163067,
+        "mean_beta_t": 0.5428103506565094,
+        "grad_norm_w_beta": 0.0913964370265603,
+        "v_hat_rms": 0.5160428285598755,
+        "saturated_heads": 0
+      },
+      "XL_10M": {
+        "d_model": 384,
+        "H_cab": 8,
+        "n_probe_seeds": 16,
+        "mean_abs_beta_preact": 1.0000470727682114,
+        "std_beta_t": 0.3096978086978197,
+        "mean_beta_t": 0.5394101291894913,
+        "grad_norm_w_beta": 0.09475889429450035,
+        "v_hat_rms": 0.5167120136320591,
+        "saturated_heads": 0
+      }
+    },
+    "spreads_pct": {
+      "mean_abs_beta_preact_spread_pct": 3.2029331609387492,
+      "std_beta_t_spread_pct": 3.557216535131459,
+      "grad_norm_w_beta_spread_pct": 7.080662301759055,
+      "v_hat_rms_spread_pct": 1.2793709330673146
+    },
+    "saturated_heads_total": 0,
+    "init_sweep_1000": {
+      "n_inits": 1000,
+      "locked_low_lt_0_02": 0,
+      "locked_high_gt_0_95": 0,
+      "init_beta_amin": 0.4076559543609619,
+      "init_beta_amax": 0.6539804935455322,
+      "step5_beta_amin": 0.41179710626602173,
+      "step5_beta_amax": 0.6511075496673584,
+      "step5_beta_mean": 0.5429809440970421
+    },
+    "wall_clock_s": 19.661138150840998
+  },
+  "probe2_32k_latency": {
+    "passed": true,
+    "target_speedup": 2.2,
+    "best_block_size": 32,
+    "best_min_speedup_vs_v122": 2.9277084469560726,
+    "v122_baseline_B1_ms_q": 302.6002515107393,
+    "v122_baseline_B4_ms_q": 105.65850231796503,
+    "timings": {
+      "IMM-v122-Snap_bs8": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 302.6002515107393,
+          "ms_per_query": 302.6002515107393,
+          "peak_vram_mib": 370.9521484375
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 422.6340092718601,
+          "ms_per_query": 105.65850231796503,
+          "peak_vram_mib": 1335.0205078125
+        },
+        "block_size": 8,
+        "L_blk": 4096
+      },
+      "IMM-v123_bs8": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 306.4881335012615,
+          "ms_per_query": 306.4881335012615,
+          "peak_vram_mib": 463.2099609375
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 430.7456517708488,
+          "ms_per_query": 107.6864129427122,
+          "peak_vram_mib": 1628.4892578125
+        },
+        "block_size": 8,
+        "L_blk": 4096,
+        "speedup_vs_v122_B1": 0.9873147389228166,
+        "speedup_vs_v122_B4": 0.9811683705554759
+      },
+      "GatedDeltaNet-Fair_bs8": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 44.18054752750322,
+          "ms_per_query": 44.18054752750322,
+          "peak_vram_mib": 459.7802734375
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 131.56195922056213,
+          "ms_per_query": 32.89048980514053,
+          "peak_vram_mib": 1612.2607421875
+        },
+        "block_size": 8,
+        "L_blk": 4096
+      },
+      "CausalTF-RoPE-Fair_bs8": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 120.13885873602703,
+          "ms_per_query": 120.13885873602703,
+          "peak_vram_mib": 459.421875
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 471.03358700405806,
+          "ms_per_query": 117.75839675101452,
+          "peak_vram_mib": 1611.90234375
+        },
+        "block_size": 8,
+        "L_blk": 4096
+      },
+      "IMM-v123_bs16": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 169.69253699062392,
+          "ms_per_query": 169.69253699062392,
+          "peak_vram_mib": 461.08203125
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 240.8973907586187,
+          "ms_per_query": 60.22434768965468,
+          "peak_vram_mib": 1619.9736328125
+        },
+        "block_size": 16,
+        "L_blk": 2048,
+        "speedup_vs_v122_B1": 1.7832266337526617,
+        "speedup_vs_v122_B4": 1.7544150558913405
+      },
+      "GatedDeltaNet-Fair_bs16": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 27.592380007263273,
+          "ms_per_query": 27.592380007263273,
+          "peak_vram_mib": 459.7783203125
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 86.05740795610473,
+          "ms_per_query": 21.51435198902618,
+          "peak_vram_mib": 1612.2529296875
+        },
+        "block_size": 16,
+        "L_blk": 2048
+      },
+      "CausalTF-RoPE-Fair_bs16": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 43.74250496039167,
+          "ms_per_query": 43.74250496039167,
+          "peak_vram_mib": 459.419921875
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 167.50440874602646,
+          "ms_per_query": 41.876102186506614,
+          "peak_vram_mib": 1611.89453125
+        },
+        "block_size": 16,
+        "L_blk": 2048
+      },
+      "IMM-v123_bs32": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 93.60136900795624,
+          "ms_per_query": 93.60136900795624,
+          "peak_vram_mib": 460.0166015625
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 144.35659046284854,
+          "ms_per_query": 36.089147615712136,
+          "peak_vram_mib": 1615.7275390625
+        },
+        "block_size": 32,
+        "L_blk": 1024,
+        "speedup_vs_v122_B1": 3.232861385660053,
+        "speedup_vs_v122_B4": 2.9277084469560726
+      },
+      "GatedDeltaNet-Fair_bs32": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 18.937811255455017,
+          "ms_per_query": 18.937811255455017,
+          "peak_vram_mib": 459.77734375
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 61.841418500989676,
+          "ms_per_query": 15.460354625247419,
+          "peak_vram_mib": 1612.2490234375
+        },
+        "block_size": 32,
+        "L_blk": 1024
+      },
+      "CausalTF-RoPE-Fair_bs32": {
+        "B1": {
+          "oom": false,
+          "ms_per_batch": 21.979067008942366,
+          "ms_per_query": 21.979067008942366,
+          "peak_vram_mib": 459.4189453125
+        },
+        "B4": {
+          "oom": false,
+          "ms_per_batch": 80.93222422758117,
+          "ms_per_query": 20.233056056895293,
+          "peak_vram_mib": 1611.890625
+        },
+        "block_size": 32,
+        "L_blk": 1024
+      }
+    },
+    "wall_clock_s": 22.805443963967264
+  },
+  "probe3_lm_aux": {
+    "passed": true,
+    "future_peek_max": 0.0,
+    "all_arms_lm_dropped": true,
+    "block_size": 32,
+    "arms": {
+      "CausalTF-RoPE-Fair": {
+        "future_peek_by_cut": {
+          "pos_19": 0.0,
+          "pos_32": 0.0,
+          "pos_45": 0.0
+        },
+        "future_peek_max": 0.0,
+        "lm_loss_step0": 12.572267532348633,
+        "lm_loss_step4": 11.582175254821777,
+        "lm_loss_drop": 0.9900922775268555,
+        "lm_loss_trajectory": [
+          12.572267532348633,
+          12.40524959564209,
+          12.219185829162598,
+          11.966898918151855,
+          11.582175254821777
+        ],
+        "lm_dropped": true
+      },
+      "GatedDeltaNet-Fair": {
+        "future_peek_by_cut": {
+          "pos_19": 0.0,
+          "pos_32": 0.0,
+          "pos_45": 0.0
+        },
+        "future_peek_max": 0.0,
+        "lm_loss_step0": 12.606169700622559,
+        "lm_loss_step4": 11.754156112670898,
+        "lm_loss_drop": 0.8520135879516602,
+        "lm_loss_trajectory": [
+          12.606169700622559,
+          12.451762199401855,
+          12.273965835571289,
+          12.051631927490234,
+          11.754156112670898
+        ],
+        "lm_dropped": true
+      },
+      "IMM-v123": {
+        "future_peek_by_cut": {
+          "pos_19": 0.0,
+          "pos_32": 0.0,
+          "pos_45": 0.0
+        },
+        "future_peek_max": 0.0,
+        "lm_loss_step0": 8.906637191772461,
+        "lm_loss_step4": 8.757705688476562,
+        "lm_loss_drop": 0.14893150329589844,
+        "lm_loss_trajectory": [
+          8.906637191772461,
+          8.876148223876953,
+          8.840066909790039,
+          8.800914764404297,
+          8.757705688476562
+        ],
+        "lm_dropped": true
+      }
+    },
+    "wall_clock_s": 0.3805384640581906
+  }
+}

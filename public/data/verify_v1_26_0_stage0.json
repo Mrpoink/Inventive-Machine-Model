@@ -1,0 +1,246 @@
+{
+  "stage": "v1_26_0_stage0_worker_v",
+  "POST_STAGE0_AUDIT": "VERIFIED_CLEAN",
+  "failures": 0,
+  "failure_details": [],
+  "stage1_unlocked": false,
+  "funnel_decision": "STAGE0_HARD_STOP",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "baseline_manifest": {
+    "manifest_path": "<scratch>/v1_26_unify_ckpts/baseline_sha256_manifest.json",
+    "verified": 370,
+    "expected": 370,
+    "mismatches": [],
+    "categories": {
+      "python_package": 83,
+      "kernel_file": 5,
+      "verify_script": 12,
+      "other_python_source": 165,
+      "cached_checkpoint": 105
+    },
+    "gate_sha256": "5e38ac5b654919764b74b1254c3c074ffcb878613a778bb0cf499ed7e06fcacc",
+    "git_dirty_tracked": []
+  },
+  "ast_and_structure": {
+    "passed": true,
+    "violations": [],
+    "kernel_violations": 0,
+    "models_violations": 0,
+    "structural_unification_passed": true,
+    "unification_issues": [],
+    "block_dim_x_cabinet": 256,
+    "block_dim_launches": {
+      "fns['cabinet_v126_fwd_kernel']": [
+        256
+      ],
+      "fns['cabinet_v126_bwd_kernel']": [
+        256
+      ],
+      "fns['micro_ring_v126_fwd_kernel']": [
+        32
+      ],
+      "fns['micro_ring_v126_bwd_kernel']": [
+        32
+      ]
+    },
+    "zero_test_access": true,
+    "zero_test_access_issues": [],
+    "scanned_files": [
+      "python/imm_kernels/persistent_cabinet_v126_cuda.py",
+      "python/imm_v1_26_unify/__init__.py",
+      "python/imm_v1_26_unify/baselines_1_26.py",
+      "python/imm_v1_26_unify/datasets_1_26.py",
+      "python/imm_v1_26_unify/micro_pools_1_26.py",
+      "python/imm_v1_26_unify/models_1_26.py",
+      "python/imm_v1_26_unify/napkin_probes_1_26.py",
+      "python/imm_v1_26_unify/pool_jobs_1_26.py"
+    ],
+    "detach_locations_audited": 17,
+    "detach_audit": [
+      "baselines_1_26.py:771 (IMMControlV123._rollout_from_dual): `route_probs.detach()`",
+      "baselines_1_26.py:902 (IMMControlV123._rollout_from_dual): `v_seq.transpose(1, 2)[:, 1:].detach()`",
+      "baselines_1_26.py:1046 (ZeroParamLastMention.predict_babilong): `input_ids.detach()`",
+      "baselines_1_26.py:1083 (ZeroParamLastMention.predict_statebench): `prefix_ids.detach()`",
+      "baselines_1_26.py:1084 (ZeroParamLastMention.predict_statebench): `choices_ids.detach()`",
+      "micro_pools_1_26.py:283 (None.eval_neural_bb): `lg.detach()`",
+      "micro_pools_1_26.py:354 (None.extract_beta_stats_val_haystack): `beta_bh[fact_blk].detach()`",
+      "micro_pools_1_26.py:356 (None.extract_beta_stats_val_haystack): `beta_bh[dist_blk].detach()`",
+      "micro_pools_1_26.py:358 (None.extract_beta_stats_val_haystack): `beta_bh[valid_blk].detach()`",
+      "micro_pools_1_26.py:792 (None._eval_core_model): `lg.detach()`",
+      "micro_pools_1_26.py:1424 (None.run_bridge_train_tier_seed): `v.detach()`",
+      "micro_pools_1_26.py:172 (None.compute_aux_mse_v126): `v_seq.transpose(1, 2)[:, 1:].detach()`",
+      "micro_pools_1_26.py:364 (None.extract_beta_stats_val_haystack): `g_eff[fact_blk].detach()`",
+      "micro_pools_1_26.py:365 (None.extract_beta_stats_val_haystack): `g_sum[fact_blk].detach()`",
+      "micro_pools_1_26.py:367 (None.extract_beta_stats_val_haystack): `g_eff[dist_blk].detach()`",
+      "micro_pools_1_26.py:368 (None.extract_beta_stats_val_haystack): `g_sum[dist_blk].detach()`",
+      "micro_pools_1_26.py:500 (None._train_bb_model_core): `v.detach()`"
+    ],
+    "mask_locations_audited": 1,
+    "mask_audit": [
+      "micro_pools_1_26.py:337 (None.extract_beta_stats_val_haystack): `collate_babilong_diagnostic_masks`"
+    ],
+    "stat_contract_issues": []
+  },
+  "o1_state_bytes": {
+    "h4_l2_bytes": 47624,
+    "expected_h4_l2_bytes": 47624,
+    "o1_byte_diff": 0
+  },
+  "live_cuda_parity_dual_gpu": {
+    "cuda:0": {
+      "device_name": "NVIDIA GeForce RTX 5070",
+      "capability": [
+        12,
+        0
+      ],
+      "o1_state_bytes_h4_l2": 47624,
+      "op1_cases": 12,
+      "op1_fwd_max": 7.62939453125e-06,
+      "op1_rel_grad_max": 8.21204323095381e-06,
+      "op1_cos_min": 0.999999999981317,
+      "op2_cases": 10,
+      "op2_fwd_max": 4.172325134277344e-07,
+      "op2_rel_grad_max": 5.575847457054476e-07,
+      "op2_cos_min": 0.9999999999999258,
+      "j2_beta1_fwd_diff": 9.365379810333252e-06,
+      "j2_beta1_rel_grad": 9.462692674261346e-06,
+      "j2_beta1_min_cos": 0.9999999999587524,
+      "beta_zero_max_drift": 0.0,
+      "repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "future_peek": 0.0,
+      "cuda_vs_eager_mean_diff": 6.494423132608063e-07,
+      "latency_t2048_b1_h4_l2_ms_per_q": 95.09234121069312,
+      "finite": true
+    },
+    "cuda:1": {
+      "device_name": "NVIDIA GeForce RTX 3060",
+      "capability": [
+        8,
+        6
+      ],
+      "o1_state_bytes_h4_l2": 47624,
+      "op1_cases": 12,
+      "op1_fwd_max": 7.62939453125e-06,
+      "op1_rel_grad_max": 7.67646754955294e-06,
+      "op1_cos_min": 0.9999999999817425,
+      "op2_cases": 10,
+      "op2_fwd_max": 4.172325134277344e-07,
+      "op2_rel_grad_max": 5.575847457054476e-07,
+      "op2_cos_min": 0.9999999999999258,
+      "j2_beta1_fwd_diff": 9.365379810333252e-06,
+      "j2_beta1_rel_grad": 9.564322958309686e-06,
+      "j2_beta1_min_cos": 0.9999999999577373,
+      "beta_zero_max_drift": 0.0,
+      "repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "future_peek": 0.0,
+      "cuda_vs_eager_mean_diff": 3.8494667364830093e-07,
+      "latency_t2048_b1_h4_l2_ms_per_q": 119.18273200280964,
+      "finite": true
+    }
+  },
+  "napkin_audit": {
+    "public_path": ".worktrees/v1.26-j2-lie-kv-unification/public/data/v1_26_unify/napkin_probes_1_26.json",
+    "scratch_path": "<scratch>/v1_26_unify_results/napkin_probes_1_26.json",
+    "sha256": "01e70aac0f09365c37dc9d3c911d5958fdbc5183c22ab7ccc8b674654a7c844f",
+    "allow_nan_false_verified": true,
+    "zero_test_access": true,
+    "stage1_stage2_pool_files_count": 0,
+    "ckpt_extra_files_count": 0,
+    "schema_issues": [],
+    "probe_verdicts": {
+      "probe1a_noop_persistence": {
+        "passed": true,
+        "v126_zero_max_drift": 0.0,
+        "v126_leak_max_drift": 0.0020234098192304373,
+        "v126_1e5_v_slots_drift": 0.040213119238615036,
+        "v126_min_eig_lam": 0.30000001192092896,
+        "v123_ungated_decay_frac": 1.0,
+        "ring_zero_drift": 0.0
+      },
+      "probe1b_j2_beta1_limit": {
+        "passed": true,
+        "max_fwd_diff": 6.67572021484375e-06,
+        "max_rel_grad_err": 9.473100703871751e-07,
+        "min_grad_cos": 0.9999998807907104
+      },
+      "probe2_mup_grads_and_lam": {
+        "passed": false,
+        "grad_channels_nonzero": true,
+        "grads_512_tok_ok": false,
+        "width_pass": false,
+        "sweep_pass": true,
+        "init_beta_mean": 0.3355654251426458,
+        "locked_low": 0,
+        "locked_high": 0,
+        "spreads_pct": {
+          "mean_abs_beta_preact_spread_pct": 3.1818303668489265,
+          "std_beta_t_spread_pct": 2.007586964801346,
+          "grad_norm_w_beta_spread_pct": 13.684289297669508,
+          "h_out_rms_spread_pct": 16.860834921587863
+        }
+      },
+      "probe3_parity_o1_and_32k": {
+        "passed": true,
+        "o1_byte_diff": 0,
+        "future_peek_max": 0.0,
+        "repeat_diff": 0.0,
+        "cuda_vs_eager_mean_diff": 5.153318625161774e-07,
+        "l4m_32k_b1_ms_per_q": 159.5289297401905,
+        "l4m_32k_b4_ms_per_q": 48.98861606488936
+      },
+      "probe4_unified_toys": {
+        "passed": false,
+        "probe4a_passed": true,
+        "probe4a_best_val_acc": 0.953125,
+        "probe4a_steps_to_gt_95": 170,
+        "probe4a_g_sep": 0.2960890233516693,
+        "probe4b_passed": false,
+        "probe4b_s250k_best_val_acc": 0.359375,
+        "probe4b_core88k_best_val_acc": 0.2109375
+      },
+      "probe5_val_only_benchmark": {
+        "passed": false,
+        "seed": 209,
+        "val_only_zero_test_access": true,
+        "probe5a_core88k_passed": false,
+        "probe5a_core88k_val_composite": 0.23626679660043137,
+        "probe5a_core88k_threshold": 0.35,
+        "probe5b_s250k_passed": true,
+        "probe5b_s250k_val_short_acc": 0.5066666666666667,
+        "probe5b_s250k_val_short_threshold": 0.48,
+        "probe5b_s250k_mean_beta_distractor": 0.05431773094597509,
+        "probe5b_s250k_beta_diff_fact_minus_dist": 0.4876435661571154
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "C1",
+      "name": "Baseline SHA-256 manifest (370/370), git tracked cleanliness, gates.json honesty",
+      "status": "PASS",
+      "detail": "verified=370/370 (expected=370), mismatches=0, git_dirty_tracked=0, gates_issues=0, gate_sha256=5e38ac5b6549"
+    },
+    {
+      "id": "C2",
+      "name": "AST zero-scaffold, blockDim.x==256, O(1) bytes==47624, zero_test_access & unified Lie+KV",
+      "status": "PASS",
+      "detail": "scanned=8 files, violations=0, blockDim.x=256, o1_h4_l2=47624, o1_byte_diff=0, zero_test_access=True, unified=True"
+    },
+    {
+      "id": "C3",
+      "name": "Live dual-GPU CUDA kernel & model parity on cuda:0 (RTX 5070) and cuda:1 (RTX 3060)",
+      "status": "PASS",
+      "detail": "cuda:0(NVIDIA GeForce RTX 5070): op1_fwd=7.63e-06, op2_fwd=4.17e-07, j2_fwd=9.37e-06, rep=0.0, b0=0.0, nograd=0B, fp=0.0, cuda:1(NVIDIA GeForce RTX 3060): op1_fwd=7.63e-06, op2_fwd=4.17e-07, j2_fwd=9.37e-06, rep=0.0, b0=0.0, nograd=0B, fp=0.0"
+    },
+    {
+      "id": "C4",
+      "name": "Napkin JSON (allow_nan=False), Probe 1A..5 verdicts, zero test access & 0 Stage-1/2 files",
+      "status": "PASS",
+      "detail": "nan_inf=0, p1a=True, p1b=True, p2=False, p3=True, p4=False (4a=True,4b=False), p5=False (5a=False:0.2363, 5b=True:0.5067), pool_files=0, issues=0"
+    }
+  ],
+  "elapsed_s": 407.7935564517975
+}

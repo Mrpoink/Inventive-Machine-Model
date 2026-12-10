@@ -1,0 +1,436 @@
+{
+  "stage": "v1_27_0_stage0_independent_audit",
+  "POST_STAGE0_AUDIT": "VERIFIED_CLEAN",
+  "failures": 0,
+  "failure_details": [],
+  "stage1_unlocked": false,
+  "funnel_decision": "STAGE0_HARD_STOP",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "wall_clock_s": 32.7261159948539,
+  "C1_baseline_and_governance": {
+    "baseline_manifest": {
+      "path": "<scratch>/v1_27_single_ckpts/baseline_sha256_manifest.json",
+      "total": 370,
+      "matches": 370,
+      "mismatches": 0,
+      "missing": 0,
+      "mismatch_samples": [],
+      "missing_samples": []
+    },
+    "git_tracked_clean": {
+      "dirty_tracked_count": 0,
+      "dirty_tracked": [],
+      "diff_files": []
+    },
+    "gates_honesty": {
+      "checks": {
+        "public_beat_claim_is_false": true,
+        "is_general_model_is_false": true,
+        "pos_emb_zero": true,
+        "min_d_ff_ge_64": true,
+        "min_d_ff_kv_ge_32": true,
+        "future_peek_max_le_1e5": true,
+        "y_test_scramble_gap_exact_zero": true,
+        "repeat_diff_max_zero": true,
+        "o1_byte_diff_exact_zero": true,
+        "promote_p_max_005": true
+      },
+      "tiers": {
+        "Core_88k": {
+          "target": 88300,
+          "band": [
+            85651,
+            90949
+          ],
+          "band_valid": true,
+          "d_model": 64,
+          "H_cab": 1,
+          "L_cab": 1
+        },
+        "S_250k": {
+          "target": 250000,
+          "band": [
+            242500,
+            257500
+          ],
+          "band_valid": true,
+          "d_model": 64,
+          "H_cab": 2,
+          "L_cab": 2
+        },
+        "M_1M": {
+          "target": 1000000,
+          "band": [
+            970000,
+            1030000
+          ],
+          "band_valid": true,
+          "d_model": 128,
+          "H_cab": 4,
+          "L_cab": 2
+        },
+        "L_4M": {
+          "target": 4000000,
+          "band": [
+            3880000,
+            4120000
+          ],
+          "band_valid": true,
+          "d_model": 256,
+          "H_cab": 4,
+          "L_cab": 2
+        },
+        "XL_10M": {
+          "target": 10000000,
+          "band": [
+            9700000,
+            10300000
+          ],
+          "band_valid": true,
+          "d_model": 384,
+          "H_cab": 8,
+          "L_cab": 2
+        }
+      },
+      "nonfinite_count": 0
+    }
+  },
+  "C2_ast_and_unification": {
+    "ast_independent": {
+      "scanned_files": [
+        "persistent_cabinet_v127_cuda.py",
+        "__init__.py",
+        "baselines_1_27.py",
+        "datasets_1_27.py",
+        "diagnostics_1_27.py",
+        "micro_pools_1_27.py",
+        "models_1_27.py",
+        "napkin_probes_1_27.py",
+        "pool_jobs_1_27.py"
+      ],
+      "violations": [],
+      "violation_count": 0,
+      "cuda_banned_hits": [],
+      "block_dims": {
+        "fns['cabinet_v127_fwd_kernel']": [
+          256
+        ],
+        "fns['cabinet_v127_bwd_kernel']": [
+          256
+        ]
+      },
+      "block_dim_256_ok": true,
+      "test_split_access_hits": [],
+      "zero_test_access": true,
+      "assert_no_eager_fns": {
+        "diagnostics_1_27.py:extract_babilong_diagnostics_v127": true,
+        "diagnostics_1_27.py:extract_core_diagnostics_v127": true,
+        "micro_pools_1_27.py:eval_neural_bb": true,
+        "micro_pools_1_27.py:_train_bb_model_core": true,
+        "micro_pools_1_27.py:_train_core_arm_127": true,
+        "micro_pools_1_27.py:_eval_core_model": true,
+        "napkin_probes_1_27.py:run_probe4_unified_toys": true,
+        "napkin_probes_1_27.py:run_probe5a_core_val": true,
+        "napkin_probes_1_27.py:run_probe5b_s250k_val": true
+      },
+      "eager_true_training_hits": [],
+      "zero_eager_training": true
+    },
+    "ast_kernel_builtin": {
+      "passed": true,
+      "violations": [],
+      "violation_count": 0,
+      "block_dims": {
+        "fns['cabinet_v127_fwd_kernel']": [
+          256
+        ],
+        "fns['cabinet_v127_bwd_kernel']": [
+          256
+        ]
+      }
+    },
+    "ast_models_builtin": {
+      "passed": true,
+      "violations": [],
+      "violation_count": 0
+    },
+    "op2_absent": true,
+    "block_dim_x_256": true,
+    "compute_o1_state_bytes_v127_4_2": 16640,
+    "o1_tiers": {
+      "Core_88k": 2080,
+      "S_250k": 8320,
+      "M_1M": 16640,
+      "L_4M": 16640,
+      "XL_10M": 33280
+    },
+    "o1_byte_diff": 0,
+    "shared_layer_unified": true,
+    "zero_test_access": true,
+    "zero_eager_training": true,
+    "iso_params": {
+      "Core_88k": {
+        "IMM-v127-Core": {
+          "total": 93308,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88316
+        },
+        "J2-Ref": {
+          "total": 93309,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88317
+        },
+        "GatedDeltaNetCoreSnapModel": {
+          "total": 93145,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88153
+        },
+        "CausalTFRoPECoreSnapModel": {
+          "total": 93129,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88137
+        }
+      },
+      "S_250k": {
+        "IMM-v127": {
+          "total": 381219,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250147
+        },
+        "IMM-v123-Control": {
+          "total": 381024,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 249952
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 381287,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250215
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 381255,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250183
+        }
+      },
+      "M_1M": {
+        "IMM-v127": {
+          "total": 1262203,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 1000059
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 1261271,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 999127
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 1261191,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 999047
+        }
+      },
+      "L_4M": {
+        "IMM-v127": {
+          "total": 4524415,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4000127
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 4525511,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4001223
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 4525319,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4001031
+        }
+      },
+      "XL_10M": {
+        "IMM-v127": {
+          "total": 10787183,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 10000751
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 10780375,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 9993943
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 10790791,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 10004359
+        }
+      }
+    }
+  },
+  "C3_dual_gpu_live_parity": {
+    "cuda:0": {
+      "device": "cuda:0",
+      "device_name": "NVIDIA GeForce RTX 5070",
+      "capability": [
+        12,
+        0
+      ],
+      "fp64_max_fwd": 2.0265579223632812e-06,
+      "fp64_max_rel_grad": 5.631853764894242e-06,
+      "fp64_min_cos": 0.9999999999977516,
+      "j2_a1_limit_t32": {
+        "init_none": {
+          "fwd_diff": 2.384185791015625e-06,
+          "max_rel_grad": 7.208013556546157e-06,
+          "worst_param": "theta_q",
+          "min_cos": 0.9999999999783158
+        },
+        "with_init": {
+          "fwd_diff": 4.082918167114258e-06,
+          "max_rel_grad": 6.503347353923795e-06,
+          "worst_param": "lam0",
+          "min_cos": 0.9999999999880602
+        }
+      },
+      "a0_drift_max": 0.0,
+      "a0_drift": {
+        "el_drift": 0.0,
+        "mu_drift": 0.0,
+        "lam_drift": 0.0,
+        "k_drift": 0.0,
+        "v_drift": 0.0,
+        "min_eig": 0.3500001178796407
+      },
+      "kernel_repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "smem": {
+        "fwd_static_smem_bytes": 28448,
+        "bwd_static_smem_bytes": 0,
+        "bwd_dynamic_smem_c8": 26192,
+        "bwd_dynamic_smem_c16": 32464
+      },
+      "model_s250k_repeat_fwd_diff": 0.0,
+      "model_s250k_repeat_bwd_diff": 0.0,
+      "model_s250k_cuda_vs_eager_mean_diff": 8.729597311685211e-07,
+      "model_s250k_cuda_vs_eager_max_diff": 3.337860107421875e-06,
+      "model_core_repeat_fwd_diff": 0.0,
+      "model_core_cuda_vs_eager_diff": 4.172325134277344e-06,
+      "future_peek_max": 0.0,
+      "hook_invoked_count": 6,
+      "hook_input_preserved": true,
+      "nan_inf_count": 0,
+      "oom_count": 0
+    },
+    "cuda:1": {
+      "device": "cuda:1",
+      "device_name": "NVIDIA GeForce RTX 3060",
+      "capability": [
+        8,
+        6
+      ],
+      "fp64_max_fwd": 2.0265579223632812e-06,
+      "fp64_max_rel_grad": 5.631853764894242e-06,
+      "fp64_min_cos": 0.999999999997833,
+      "j2_a1_limit_t32": {
+        "init_none": {
+          "fwd_diff": 2.384185791015625e-06,
+          "max_rel_grad": 7.050719672423877e-06,
+          "worst_param": "theta_q",
+          "min_cos": 0.9999999999794366
+        },
+        "with_init": {
+          "fwd_diff": 4.082918167114258e-06,
+          "max_rel_grad": 6.641682930314751e-06,
+          "worst_param": "lam0",
+          "min_cos": 0.9999999999872551
+        }
+      },
+      "a0_drift_max": 0.0,
+      "a0_drift": {
+        "el_drift": 0.0,
+        "mu_drift": 0.0,
+        "lam_drift": 0.0,
+        "k_drift": 0.0,
+        "v_drift": 0.0,
+        "min_eig": 0.3500001178796405
+      },
+      "kernel_repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "smem": {
+        "fwd_static_smem_bytes": 28448,
+        "bwd_static_smem_bytes": 0,
+        "bwd_dynamic_smem_c8": 26192,
+        "bwd_dynamic_smem_c16": 32464
+      },
+      "model_s250k_repeat_fwd_diff": 0.0,
+      "model_s250k_repeat_bwd_diff": 0.0,
+      "model_s250k_cuda_vs_eager_mean_diff": 1.8253922462463379e-06,
+      "model_s250k_cuda_vs_eager_max_diff": 4.157423973083496e-06,
+      "model_core_repeat_fwd_diff": 0.0,
+      "model_core_cuda_vs_eager_diff": 2.205371856689453e-06,
+      "future_peek_max": 0.0,
+      "hook_invoked_count": 6,
+      "hook_input_preserved": true,
+      "nan_inf_count": 0,
+      "oom_count": 0
+    }
+  },
+  "C4_stage0_artifacts_and_hard_stop": {
+    "revision_ledger": {
+      "revisions": [
+        "rev_0",
+        "rev_1"
+      ],
+      "cumulative_gpu_wall_s": 766.295595114585,
+      "max_gpu_wall_s": 900.0,
+      "stage1_unlocked": false,
+      "funnel_decision": "STAGE0_HARD_STOP",
+      "public_beat_claim": false,
+      "is_general_model": false,
+      "ok": true
+    },
+    "probes_strict_verdicts": {
+      "1A": true,
+      "1B": false,
+      "2": true,
+      "3": false,
+      "4A": false,
+      "4B": false,
+      "5a": false,
+      "5b": false
+    },
+    "diagnostics_schema_ok": {
+      "core_88k": true,
+      "s_250k_babilong": true
+    },
+    "val_only_zero_test_access": true,
+    "zero_stage1_stage2_pool_files": {
+      "ok": true,
+      "public_files": [
+        "napkin_probes_1_27.json",
+        "stage0_revision_ledger.json"
+      ],
+      "results_files": [],
+      "ckpt_files": [
+        "baseline_sha256_manifest.json"
+      ]
+    }
+  }
+}

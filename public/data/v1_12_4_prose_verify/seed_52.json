@@ -1,0 +1,161 @@
+{
+  "stage": "v1_12_4_prose_verify",
+  "seed": 52,
+  "repeat": false,
+  "compute": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 3060",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "1",
+    "cublas_workspace_config": ":4096:8",
+    "pythonhashseed": "0",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "wall_clock_s": 342.5966773250839,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "tasks_p1_p2": {
+    "1.11-Qwen3-NoMemory": {
+      "params": {
+        "trainable": 0
+      },
+      "p1": {
+        "text_acc": 0.05,
+        "logit_acc": 0.05625,
+        "nll": 9.457718170315008,
+        "stale_anecdote_err": 0.125,
+        "n": 160
+      },
+      "p2": {
+        "text_acc": 0.00625,
+        "logit_acc": 0.1125,
+        "nll": 4.567476172740416,
+        "stale_anecdote_err": 0.0,
+        "n": 160
+      },
+      "zero_mem_ppl_drift_pct": 0.0,
+      "standalone_gen_chat_ppl_drift_pct": 0.0,
+      "extra_context_tokens": 0.0
+    },
+    "1.12-Qwen3-T4N7-Hybrid": {
+      "params": {
+        "total": 446850,
+        "trainable": 446850
+      },
+      "o1_state_bytes_per_entity": 12496,
+      "tau_val": 0.15,
+      "temp_cal": 2.6696797083400683,
+      "chi2_birth": 0.8,
+      "p1": {
+        "text_acc": 0.1875,
+        "logit_acc": 0.1875,
+        "nll": 2.060542396666679,
+        "stale_anecdote_err": 0.09375,
+        "n": 160
+      },
+      "p2": {
+        "text_acc": 0.16875,
+        "logit_acc": 0.16875,
+        "nll": 2.0826125851352906,
+        "stale_anecdote_err": 0.0,
+        "n": 160
+      },
+      "zero_mem_ppl_drift_pct": 0.0,
+      "standalone_gen_chat_ppl_drift_pct": 0.0,
+      "extra_context_tokens": 0.0,
+      "query_latency_ms": 16.29153053436312,
+      "train_wall_clock_s": 228.72881797607988,
+      "peak_vram_bytes": 2296948224
+    }
+  },
+  "task_p3_propara": {
+    "params": {
+      "total": 91410,
+      "trainable": 91410
+    },
+    "wall_clock_s": 98.29330217302777,
+    "temp_cal": 0.8908987181403392,
+    "overall_acc": 0.5766129032258065,
+    "overall_nll": 1.0000075638022543,
+    "held_acc": 0.6419753086419753,
+    "held_nll": 0.9473551925253167,
+    "held_macro_f1": 0.49058295737256225,
+    "mdl_auroc": 0.5400016896173017,
+    "snr_state_over_phrasing": 0.06822600498323557,
+    "e_obs_erank": 3.9432296601499
+  },
+  "side_by_side_examples": [
+    {
+      "task": "P1",
+      "question": "Assuming a starting state of warm, after sequentially executing bleeding the intake line, switching the bypass gate, and switching the bypass gate, state only the single resulting qualitative state word.",
+      "gold_answer": "calibrated",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "warm",
+        "1.12-Qwen3-T4N7-Hybrid": "dormant"
+      }
+    },
+    {
+      "task": "P1",
+      "question": "Assuming a starting state of peaked, after sequentially executing switching the bypass gate, purging the vessel, and switching the bypass gate, state only the single resulting qualitative state word.",
+      "gold_answer": "primed",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "peaked",
+        "1.12-Qwen3-T4N7-Hybrid": "dormant"
+      }
+    },
+    {
+      "task": "P1",
+      "question": "Assuming a starting state of warm, after sequentially executing firing an inductive burst, firing an inductive burst, and bleeding the intake line, state only the single resulting qualitative state word.",
+      "gold_answer": "active",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "warm",
+        "1.12-Qwen3-T4N7-Hybrid": "dormant"
+      }
+    },
+    {
+      "task": "P2",
+      "question": "Upon first-contact pairing of Specimen Z-1 and Catalyst Q-1 initialized at warm, executing firing an inductive burst leads to which single qualitative state word?",
+      "gold_answer": "warm",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "The single qualitative state word is: **\"FIRE\"",
+        "1.12-Qwen3-T4N7-Hybrid": "active"
+      }
+    },
+    {
+      "task": "P2",
+      "question": "Upon first-contact pairing of Specimen Z-2 and Catalyst Q-1 initialized at active, executing switching the bypass gate leads to which single qualitative state word?",
+      "gold_answer": "primed",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "Upon first-contact pairing of Specimen Z-2 and Catalyst",
+        "1.12-Qwen3-T4N7-Hybrid": "active"
+      }
+    },
+    {
+      "task": "P2",
+      "question": "Upon first-contact pairing of Specimen Z-3 and Catalyst Q-1 initialized at primed, executing firing an inductive burst leads to which single qualitative state word?",
+      "gold_answer": "locked",
+      "responses": {
+        "1.11-Qwen3-NoMemory": "The single qualitative state word is: **\"fired\"",
+        "1.12-Qwen3-T4N7-Hybrid": "active"
+      }
+    }
+  ],
+  "xray_diagnostics": {
+    "snr_state_over_phrasing": 0.06822600498323557,
+    "e_obs_erank": 3.9432296601499,
+    "active_cabs_per_stream": 1.053125,
+    "propara_mdl_auroc": 0.5400016896173017,
+    "t4n7_p1_acc": 0.1875,
+    "t4n7_p2_acc": 0.16875,
+    "t4n7_vs_nomem_p2_gain": 0.1625,
+    "zero_mem_ppl_drift_pct": 0.0,
+    "standalone_gen_chat_ppl_drift_pct": 0.0,
+    "future_peek_err": 0.0,
+    "y_test_scramble_gap": 0.0,
+    "o1_state_bytes_invariant": true,
+    "zero_oracle_ast_violations": []
+  }
+}

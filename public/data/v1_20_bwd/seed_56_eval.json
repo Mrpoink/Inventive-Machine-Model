@@ -1,0 +1,2493 @@
+{
+  "stage": "v1_20_bwd",
+  "phase": "eval",
+  "seed": 56,
+  "repeat": false,
+  "smoke": false,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "device": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 3060",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "1",
+    "cublas_workspace_config": ":4096:8",
+    "pythonhashseed": "0",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "wall_clock_s": 515.2761648609303,
+  "peak_vram_mib": 2616.99,
+  "ckpt_path": "<scratch>/v1_20_bwd_ckpts/seed_56.pt",
+  "ckpt_sha256": "9f333995f71d221c97325f5f429576a0ede0194066118b9e55a320c02e650a0c",
+  "dataset_integrity": {
+    "dataset_dir": "<scratch>/v1_19_ext_datasets",
+    "verified_files": 449,
+    "manifest_sha256": "9ffa0e0d05a2cd6f449313365b33cffac13fbce5c7bc461a0d3ca1fbf6908b09",
+    "revisions": {
+      "allenai/state-bench": "ceb0bbf5e992d2012432a82ef28a76c44ce908ef",
+      "RMT-team/babilong": "ee0d588794c7ac098062ee0d247c733d62e94fe2",
+      "RMT-team/babilong-train-5k-samples": "b3513ef7c25c54ce706054530d47668c532019d6"
+    }
+  },
+  "tokenizer_sha256": "89b4e26d95f48a3ada7fffac2b08b32da76188b6766f23cb7d72dcd01714e82a",
+  "pg19_sha256": "fe863fb8f5aa9d1b037c5ffaf671b77a152c2fce617965e3d65abdebefcf8945",
+  "t_vals": {
+    "CausalTF-RoPE-Fair": {
+      "statebench": 3.0,
+      "babilong": 1.5
+    },
+    "GatedDeltaNet-Fair": {
+      "statebench": 3.0,
+      "babilong": 1.25
+    },
+    "IMM-Control": {
+      "statebench": 0.5,
+      "babilong": 1.0
+    },
+    "IMM-BilinearZeroScaffold": {
+      "statebench": 3.0,
+      "babilong": 1.0
+    },
+    "0p-Majority": {
+      "statebench": 0.5,
+      "babilong": 0.5
+    },
+    "0p-LastMention": {
+      "statebench": 0.5,
+      "babilong": 3.0
+    }
+  },
+  "audits": {
+    "o1_byte_audit": {
+      "IMM-Control": {
+        "sizes": {
+          "Ttok64": 12705,
+          "Ttok512": 12705,
+          "Ttok4096": 12705,
+          "Ttok16384": 12705,
+          "Ttok32768": 12705
+        },
+        "byte_diff": 0
+      },
+      "IMM-BilinearZeroScaffold": {
+        "sizes": {
+          "Ttok64": 12705,
+          "Ttok512": 12705,
+          "Ttok4096": 12705,
+          "Ttok16384": 12705,
+          "Ttok32768": 12705
+        },
+        "byte_diff": 0
+      }
+    },
+    "cuda_parity": {
+      "IMM-Control": {
+        "statebench_val16": {
+          "mean_logit_diff": 4.678964614868164e-07,
+          "rel_mean_logit_diff": 4.678964614868164e-07,
+          "max_logit_diff": 1.9073486328125e-06,
+          "logit_std": 0.03732330990948781,
+          "acc_cuda": 0.0625,
+          "acc_ref": 0.0625,
+          "acc_diff": 0.0
+        },
+        "babilong_val32": {
+          "mean_logit_diff": 8.992307508985201e-07,
+          "rel_mean_logit_diff": 6.245671984121588e-07,
+          "max_logit_diff": 4.76837158203125e-06,
+          "logit_std": 1.4397662144035748,
+          "acc_cuda": 0.4375,
+          "acc_ref": 0.4375,
+          "acc_diff": 0.0
+        },
+        "min_eig_lam_eff": 0.30000001192092896,
+        "future_peek_max": 0.0,
+        "repeat_gap_cuda": 0.0
+      },
+      "IMM-BilinearZeroScaffold": {
+        "statebench_val16": {
+          "mean_logit_diff": 1.8239021301269532e-06,
+          "rel_mean_logit_diff": 1.8239021301269532e-06,
+          "max_logit_diff": 6.198883056640625e-06,
+          "logit_std": 0.43609133043649134,
+          "acc_cuda": 0.125,
+          "acc_ref": 0.125,
+          "acc_diff": 0.0
+        },
+        "babilong_val32": {
+          "mean_logit_diff": 1.9883736968040466e-07,
+          "rel_mean_logit_diff": 1.9883736968040466e-07,
+          "max_logit_diff": 1.0132789611816406e-06,
+          "logit_std": 0.7445783132077457,
+          "acc_cuda": 0.53125,
+          "acc_ref": 0.53125,
+          "acc_diff": 0.0
+        },
+        "min_eig_lam_eff": 0.30000001192092896,
+        "future_peek_max": 0.0,
+        "repeat_gap_cuda": 0.0
+      }
+    },
+    "max_mean_logit_diff": 1.8239021301269532e-06,
+    "min_acc_diff": 0.0,
+    "future_peek_max": 0.0,
+    "repeat_gap_cuda": 0.0,
+    "min_eig_lam_eff": 0.30000001192092896,
+    "min_eig_lam_eff_zs": 0.30000001192092896,
+    "nan_inf_count": 0,
+    "y_test_scramble": {
+      "y_test_scramble_gap": 0.0,
+      "scramble_acc_sb": 0.16,
+      "chance_sb": 0.2,
+      "scramble_acc_bb": 0.17666666666666667,
+      "chance_bb": 0.16666666666666666
+    },
+    "all_audits_pass": true
+  },
+  "beta_diagnostic_val_short_haystack": {
+    "mean_beta_fact": 0.9663990065312592,
+    "mean_beta_distractor": 0.9676890209237444,
+    "beta_diff_fact_minus_dist": -0.001290014392485217,
+    "std_beta_fact": 0.023437363904072497,
+    "std_beta_distractor": 0.0024404436670313473,
+    "beta_min": 0.3931272029876709,
+    "beta_max": 0.9975765347480774,
+    "n_fact_blocks": 8867,
+    "n_distractor_blocks": 10275
+  },
+  "arms": [
+    "0p-Majority",
+    "0p-LastMention",
+    "CausalTF-RoPE-Fair",
+    "GatedDeltaNet-Fair",
+    "IMM-Control",
+    "IMM-BilinearZeroScaffold"
+  ],
+  "results": {
+    "0p-Majority": {
+      "statebench": {
+        "test_1x": {
+          "oom": false,
+          "acc": 0.2475,
+          "nll": 1.6059283452994708,
+          "cal_nll": 1.6052768120050482,
+          "ece_15": 0.029565217440040148,
+          "cal_ece_15": 0.010699903497822488,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 0.0002636178396642208,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.26,
+              "nll": 1.6038282264369639,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.235,
+              "nll": 1.6080284641619778,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.28,
+              "nll": 1.602857892118574,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.28,
+              "nll": 1.602857892118574,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.2,
+              "nll": 1.6067392293921336,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.28,
+              "nll": 1.602857892118574,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.2,
+              "nll": 1.60935130947668,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.2,
+              "nll": 1.60935130947668,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.28,
+              "nll": 1.6009995355440574,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.26,
+              "nll": 1.6124117021504936,
+              "n": 50
+            }
+          }
+        },
+        "test_4x": {
+          "oom": false,
+          "acc": 0.215,
+          "nll": 1.604850005794268,
+          "cal_nll": 1.6031201329946432,
+          "ece_15": 0.002934782559959853,
+          "cal_ece_15": 0.021800096502177513,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 0.0001223426079377532,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.21,
+              "nll": 1.6097205693164085,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.22,
+              "nll": 1.599979442272128,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.24,
+              "nll": 1.6040707894458828,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.24,
+              "nll": 1.6040707894458828,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.12,
+              "nll": 1.6266699089279868,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.24,
+              "nll": 1.6040707894458828,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.22,
+              "nll": 1.600915108609526,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.22,
+              "nll": 1.600915108609526,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.22,
+              "nll": 1.6009151086095261,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.22,
+              "nll": 1.5971724432599341,
+              "n": 50
+            }
+          }
+        },
+        "test_16x": {
+          "oom": false,
+          "acc": 0.205,
+          "nll": 1.6069092611991835,
+          "cal_nll": 1.607238643804473,
+          "ece_15": 0.012934782559959862,
+          "cal_ece_15": 0.03180009650217752,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 9.688723366707563e-05,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.215,
+              "nll": 1.6053471045444598,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.195,
+              "nll": 1.6084714178539068,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.2,
+              "nll": 1.6067262532918536,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.2,
+              "nll": 1.6067262532918536,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.26,
+              "nll": 1.6012096583022777,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.2,
+              "nll": 1.6067262532918536,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.18,
+              "nll": 1.6088206848251492,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.18,
+              "nll": 1.6088206848251492,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.22,
+              "nll": 1.6095050723731956,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.2,
+              "nll": 1.6067392293921336,
+              "n": 50
+            }
+          }
+        }
+      },
+      "babilong": {
+        "0k": {
+          "oom": false,
+          "acc": 0.17666666666666667,
+          "nll": 1.7950815057538554,
+          "cal_nll": 1.8000637929257057,
+          "ece_15": 0.0002222222085926373,
+          "cal_ece_15": 0.01075997372025786,
+          "t_val": 0.5,
+          "n": 300,
+          "ms_per_query": 0.00015179316202799478,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.15,
+              "nll": 1.799189361447186,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.18,
+              "nll": 1.7946847457814545,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.2,
+              "nll": 1.7913704100329253,
+              "n": 100
+            }
+          }
+        },
+        "1k": {
+          "oom": false,
+          "acc": 0.17333333333333334,
+          "nll": 1.793165595490594,
+          "cal_nll": 1.796231972399183,
+          "ece_15": 0.0035555555419259643,
+          "cal_ece_15": 0.014093307053591186,
+          "t_val": 0.5,
+          "n": 300,
+          "ms_per_query": 0.00011348010351260503,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.15,
+              "nll": 1.799189361447186,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.17,
+              "nll": 1.7919993058449781,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.2,
+              "nll": 1.7883081191796182,
+              "n": 100
+            }
+          }
+        },
+        "4k": {
+          "oom": false,
+          "acc": 0.18,
+          "nll": 1.7950463605441993,
+          "cal_nll": 1.7999935025063936,
+          "ece_15": 0.0031111111247406897,
+          "cal_ece_15": 0.007426640386924532,
+          "t_val": 0.5,
+          "n": 300,
+          "ms_per_query": 0.00010206364095211029,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.15,
+              "nll": 1.799189361447186,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.18,
+              "nll": 1.7946847457814545,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.21,
+              "nll": 1.7912649744039566,
+              "n": 100
+            }
+          }
+        },
+        "16k": {
+          "oom": false,
+          "acc": 0.18,
+          "nll": 1.7950463605441993,
+          "cal_nll": 1.7999935025063936,
+          "ece_15": 0.0031111111247406897,
+          "cal_ece_15": 0.007426640386924532,
+          "t_val": 0.5,
+          "n": 300,
+          "ms_per_query": 0.00010768960540493329,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.15,
+              "nll": 1.799189361447186,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.18,
+              "nll": 1.7946847457814545,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.21,
+              "nll": 1.7912649744039566,
+              "n": 100
+            }
+          }
+        },
+        "32k": {
+          "oom": false,
+          "acc": 0.18,
+          "nll": 1.7950463605441993,
+          "cal_nll": 1.7999935025063936,
+          "ece_15": 0.0031111111247406897,
+          "cal_ece_15": 0.007426640386924532,
+          "t_val": 0.5,
+          "n": 300,
+          "ms_per_query": 9.751024966438611e-05,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.15,
+              "nll": 1.799189361447186,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.18,
+              "nll": 1.7946847457814545,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.21,
+              "nll": 1.7912649744039566,
+              "n": 100
+            }
+          }
+        },
+        "val_short_haystack": {
+          "oom": false,
+          "acc": 0.19166666666666668,
+          "nll": 1.7891612038851346,
+          "cal_nll": 1.788223189188264,
+          "ece_15": 0.014777777791407404,
+          "cal_ece_15": 0.004240026279742154,
+          "t_val": 0.5,
+          "n": 600,
+          "ms_per_query": 5.2628262589375176e-05,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.23,
+              "nll": 1.7859378571889442,
+              "n": 200
+            },
+            "qa2": {
+              "acc": 0.185,
+              "nll": 1.794116796547043,
+              "n": 200
+            },
+            "qa3": {
+              "acc": 0.16,
+              "nll": 1.7874289579194163,
+              "n": 200
+            }
+          }
+        }
+      }
+    },
+    "0p-LastMention": {
+      "statebench": {
+        "test_1x": {
+          "oom": false,
+          "acc": 0.2725,
+          "nll": 1.6042110928317606,
+          "cal_nll": 1.5991528851984667,
+          "ece_15": 0.07640221438573025,
+          "cal_ece_15": 0.07030553571548384,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 0.14740847516804934,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.275,
+              "nll": 1.604144610236355,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.27,
+              "nll": 1.604277575427166,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.3,
+              "nll": 1.608962713317783,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.32,
+              "nll": 1.5994294653195866,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.24,
+              "nll": 1.6027831071214345,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.24,
+              "nll": 1.6054031551866172,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.24,
+              "nll": 1.6090369792344956,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.2,
+              "nll": 1.599136868464348,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.26,
+              "nll": 1.6036294700234972,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.38,
+              "nll": 1.6053069839863259,
+              "n": 50
+            }
+          }
+        },
+        "test_4x": {
+          "oom": false,
+          "acc": 0.18,
+          "nll": 1.6071771076790684,
+          "cal_nll": 1.6050235428861657,
+          "ece_15": 0.015652837046828905,
+          "cal_ece_15": 0.021307955369596954,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 0.5871259729610756,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.21,
+              "nll": 1.606757170430532,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.15,
+              "nll": 1.6075970449276047,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.16,
+              "nll": 1.6094116799427436,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.2,
+              "nll": 1.602011726627743,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.32,
+              "nll": 1.6076624488245568,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.16,
+              "nll": 1.6079428263270859,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.12,
+              "nll": 1.6094275649923966,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.2,
+              "nll": 1.604449568906027,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.12,
+              "nll": 1.609020147714761,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.16,
+              "nll": 1.6074908980972344,
+              "n": 50
+            }
+          }
+        },
+        "test_16x": {
+          "oom": false,
+          "acc": 0.2125,
+          "nll": 1.6052132234586518,
+          "cal_nll": 1.6011396027702451,
+          "ece_15": 0.014008246750533637,
+          "cal_ece_15": 0.010517450825135832,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 1.543468662421219,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.225,
+              "nll": 1.6045266497609907,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.2,
+              "nll": 1.6058997971563127,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.24,
+              "nll": 1.6093889006732889,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.2,
+              "nll": 1.6001795744552851,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.16,
+              "nll": 1.6050822582444337,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.3,
+              "nll": 1.6034558656709559,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.26,
+              "nll": 1.6093925983722466,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.22,
+              "nll": 1.6032156465245624,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.14,
+              "nll": 1.6069226327895967,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.6040683109388463,
+              "n": 50
+            }
+          }
+        }
+      },
+      "babilong": {
+        "0k": {
+          "oom": false,
+          "acc": 0.3466666666666667,
+          "nll": 1.685431894882718,
+          "cal_nll": 1.4075555182584973,
+          "ece_15": 0.24885583672367656,
+          "cal_ece_15": 0.051643772778606906,
+          "t_val": 3.0,
+          "n": 300,
+          "ms_per_query": 0.1270033000037074,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.53,
+              "nll": 1.4470033260836397,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.36,
+              "nll": 1.7969196089672206,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.15,
+              "nll": 1.8123727495972934,
+              "n": 100
+            }
+          }
+        },
+        "1k": {
+          "oom": false,
+          "acc": 0.35,
+          "nll": 1.7963159510700806,
+          "cal_nll": 1.427633434501837,
+          "ece_15": 0.23887748022133448,
+          "cal_ece_15": 0.0444027739187291,
+          "t_val": 3.0,
+          "n": 300,
+          "ms_per_query": 1.5992450628740091,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.5,
+              "nll": 1.6798052897653175,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.4,
+              "nll": 1.823717701712138,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.15,
+              "nll": 1.8854248617327867,
+              "n": 100
+            }
+          }
+        },
+        "4k": {
+          "oom": false,
+          "acc": 0.30666666666666664,
+          "nll": 1.827452400539648,
+          "cal_nll": 1.4879642274061613,
+          "ece_15": 0.24128071634531964,
+          "cal_ece_15": 0.08085712215594212,
+          "t_val": 3.0,
+          "n": 300,
+          "ms_per_query": 8.86813240358606,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.47,
+              "nll": 1.8052904470605824,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.31,
+              "nll": 1.8928066082564383,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.14,
+              "nll": 1.7842601463019232,
+              "n": 100
+            }
+          }
+        },
+        "16k": {
+          "oom": false,
+          "acc": 0.26666666666666666,
+          "nll": 1.936942731159424,
+          "cal_nll": 1.5508214075832847,
+          "ece_15": 0.271065970314635,
+          "cal_ece_15": 0.08037149882154022,
+          "t_val": 3.0,
+          "n": 300,
+          "ms_per_query": 36.758045309688896,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.36,
+              "nll": 2.0084869861010093,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.29,
+              "nll": 2.070374099109593,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.15,
+              "nll": 1.7319671082676706,
+              "n": 100
+            }
+          }
+        },
+        "32k": {
+          "oom": false,
+          "acc": 0.25333333333333335,
+          "nll": 1.9889067446490294,
+          "cal_nll": 1.5997414204614244,
+          "ece_15": 0.23560173984234858,
+          "cal_ece_15": 0.06843801346343682,
+          "t_val": 3.0,
+          "n": 300,
+          "ms_per_query": 68.28189593351756,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.34,
+              "nll": 2.154632103664595,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.27,
+              "nll": 2.0950522211384826,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.15,
+              "nll": 1.7170359091440108,
+              "n": 100
+            }
+          }
+        },
+        "val_short_haystack": {
+          "oom": false,
+          "acc": 0.37333333333333335,
+          "nll": 1.7693377490775537,
+          "cal_nll": 1.445925129091666,
+          "ece_15": 0.16481910950359896,
+          "cal_ece_15": 0.05568466538655256,
+          "t_val": 3.0,
+          "n": 600,
+          "ms_per_query": 0.15101727990744016,
+          "peak_vram_mib": 0.0,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.54,
+              "nll": 1.5748601074232493,
+              "n": 200
+            },
+            "qa2": {
+              "acc": 0.45,
+              "nll": 1.7329435863652298,
+              "n": 200
+            },
+            "qa3": {
+              "acc": 0.13,
+              "nll": 2.000209553444183,
+              "n": 200
+            }
+          }
+        }
+      }
+    },
+    "CausalTF-RoPE-Fair": {
+      "statebench": {
+        "test_1x": {
+          "oom": false,
+          "acc": 0.2125,
+          "nll": 1.716942612176362,
+          "cal_nll": 1.6045466737196352,
+          "ece_15": 0.11784267355579955,
+          "cal_ece_15": 0.03510462121060382,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 0.32185062766075134,
+          "peak_vram_mib": 76.23,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.22,
+              "nll": 1.7984440824941528,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.205,
+              "nll": 1.635441141858572,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.22,
+              "nll": 1.9823622576018372,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.26,
+              "nll": 1.7658434794503461,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.22,
+              "nll": 1.7035076074317015,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.7420629854927248,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.26,
+              "nll": 1.6922186498357985,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.24,
+              "nll": 1.5392185089436023,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.18,
+              "nll": 1.7042007181893768,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.14,
+              "nll": 1.6061266904655096,
+              "n": 50
+            }
+          }
+        },
+        "test_4x": {
+          "oom": false,
+          "acc": 0.1925,
+          "nll": 1.8066668953987497,
+          "cal_nll": 1.6357395939774313,
+          "ece_15": 0.13511234055279914,
+          "cal_ece_15": 0.05093495073910327,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 3.891588512342423,
+          "peak_vram_mib": 71.95,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.215,
+              "nll": 1.817954659400769,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.17,
+              "nll": 1.7953791313967304,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.24,
+              "nll": 1.8511644712630595,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.24,
+              "nll": 1.8213848975956792,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.2,
+              "nll": 1.7964359035893183,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.8028333651550181,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.16,
+              "nll": 1.7487350418206458,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.14,
+              "nll": 1.8643766059656912,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.18,
+              "nll": 1.823285103304913,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.2,
+              "nll": 1.7451197744956721,
+              "n": 50
+            }
+          }
+        },
+        "test_16x": {
+          "oom": false,
+          "acc": 0.165,
+          "nll": 1.83024252020053,
+          "cal_nll": 1.6395778482405827,
+          "ece_15": 0.1771313160946076,
+          "cal_ece_15": 0.08288775657302425,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 9.46234337228816,
+          "peak_vram_mib": 69.79,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.165,
+              "nll": 1.8160940001192671,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.165,
+              "nll": 1.8443910402817927,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.22,
+              "nll": 1.8318475126619356,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.1,
+              "nll": 1.8776434808868832,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.24,
+              "nll": 1.7606237039663235,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.1,
+              "nll": 1.794261302961926,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.16,
+              "nll": 1.8693523023949137,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.16,
+              "nll": 1.8046454642542735,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.16,
+              "nll": 1.9087909948349902,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.7947753996429912,
+              "n": 50
+            }
+          }
+        }
+      },
+      "babilong": {
+        "0k": {
+          "oom": false,
+          "acc": 0.37,
+          "nll": 1.4783405511940968,
+          "cal_nll": 1.3931150241926458,
+          "ece_15": 0.18346145234065672,
+          "cal_ece_15": 0.08871580368015644,
+          "t_val": 1.5,
+          "n": 300,
+          "ms_per_query": 0.1259810469734172,
+          "peak_vram_mib": 78.66,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.44,
+              "nll": 1.2181973178603354,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.31,
+              "nll": 1.6178139518598251,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.36,
+              "nll": 1.5990103838621303,
+              "n": 100
+            }
+          }
+        },
+        "1k": {
+          "oom": false,
+          "acc": 0.35333333333333333,
+          "nll": 1.6457888378872716,
+          "cal_nll": 1.5314013117496441,
+          "ece_15": 0.18079052632041356,
+          "cal_ece_15": 0.10439262794513188,
+          "t_val": 1.5,
+          "n": 300,
+          "ms_per_query": 0.2942084699558715,
+          "peak_vram_mib": 143.36,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.48,
+              "nll": 1.5696869331430592,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.29,
+              "nll": 1.6452595361057625,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.29,
+              "nll": 1.722420044412993,
+              "n": 100
+            }
+          }
+        },
+        "4k": {
+          "oom": false,
+          "acc": 0.2633333333333333,
+          "nll": 1.94747195783326,
+          "cal_nll": 1.7588012205400074,
+          "ece_15": 0.22832726262929393,
+          "cal_ece_15": 0.13180862315814823,
+          "t_val": 1.5,
+          "n": 300,
+          "ms_per_query": 3.3334818800600865,
+          "peak_vram_mib": 114.07,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.29,
+              "nll": 2.2250125261868177,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.25,
+              "nll": 1.897719140980806,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.25,
+              "nll": 1.7196842063321567,
+              "n": 100
+            }
+          }
+        },
+        "16k": {
+          "oom": false,
+          "acc": 0.17,
+          "nll": 2.3057255391910876,
+          "cal_nll": 2.0021111607349833,
+          "ece_15": 0.31296641838677913,
+          "cal_ece_15": 0.21828910909009522,
+          "t_val": 1.5,
+          "n": 300,
+          "ms_per_query": 18.689596753101796,
+          "peak_vram_mib": 119.23,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.18,
+              "nll": 2.9525936358294365,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.17,
+              "nll": 2.17016417631466,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.16,
+              "nll": 1.7944188054291654,
+              "n": 100
+            }
+          }
+        },
+        "32k": {
+          "oom": false,
+          "acc": 0.17666666666666667,
+          "nll": 2.333895878792432,
+          "cal_nll": 2.019331337800765,
+          "ece_15": 0.3091864676178843,
+          "cal_ece_15": 0.2450001268422109,
+          "t_val": 1.5,
+          "n": 300,
+          "ms_per_query": 59.839682982613645,
+          "peak_vram_mib": 190.68,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.13,
+              "nll": 2.9893389949850877,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.17,
+              "nll": 2.2030553005789786,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.23,
+              "nll": 1.8092933408132301,
+              "n": 100
+            }
+          }
+        },
+        "val_short_haystack": {
+          "oom": false,
+          "acc": 0.43833333333333335,
+          "nll": 1.3525156979634694,
+          "cal_nll": 1.32444019884952,
+          "ece_15": 0.08689639017021238,
+          "cal_ece_15": 0.0337664012513428,
+          "t_val": 1.5,
+          "n": 600,
+          "ms_per_query": 0.2931329798108588,
+          "peak_vram_mib": 72.91,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.505,
+              "nll": 1.1715556993546379,
+              "n": 200
+            },
+            "qa2": {
+              "acc": 0.4,
+              "nll": 1.4301673104447021,
+              "n": 200
+            },
+            "qa3": {
+              "acc": 0.41,
+              "nll": 1.455824084091068,
+              "n": 200
+            }
+          }
+        }
+      }
+    },
+    "GatedDeltaNet-Fair": {
+      "statebench": {
+        "test_1x": {
+          "oom": false,
+          "acc": 0.195,
+          "nll": 1.6223543001998946,
+          "cal_nll": 1.6089103369747386,
+          "ece_15": 0.053129078724647595,
+          "cal_ece_15": 0.020634420569372924,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 1.5766611625440419,
+          "peak_vram_mib": 102.7,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.175,
+              "nll": 1.6363499041608391,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.215,
+              "nll": 1.60835869623895,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.18,
+              "nll": 1.6407889947423544,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.18,
+              "nll": 1.646483286080077,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.22,
+              "nll": 1.632380308527828,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.12,
+              "nll": 1.6257470272930976,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.16,
+              "nll": 1.6513485011195526,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.28,
+              "nll": 1.5806237135548693,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.24,
+              "nll": 1.609583373203629,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.59187919707775,
+              "n": 50
+            }
+          }
+        },
+        "test_4x": {
+          "oom": false,
+          "acc": 0.1775,
+          "nll": 1.6145939168536732,
+          "cal_nll": 1.6067439107609445,
+          "ece_15": 0.07287977897357038,
+          "cal_ece_15": 0.038129114049540336,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 18.49380094499793,
+          "peak_vram_mib": 241.19,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.155,
+              "nll": 1.6184554309138266,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.2,
+              "nll": 1.6107324027935195,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.1,
+              "nll": 1.6481730831023165,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.18,
+              "nll": 1.582074202858297,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.16,
+              "nll": 1.6391735464374044,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.6044008912572871,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.24,
+              "nll": 1.6204131361744352,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.18,
+              "nll": 1.605405153747107,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.2,
+              "nll": 1.6010100595630015,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.616101261689534,
+              "n": 50
+            }
+          }
+        },
+        "test_16x": {
+          "oom": false,
+          "acc": 0.21,
+          "nll": 1.6262277514525671,
+          "cal_nll": 1.6101476578922314,
+          "ece_15": 0.04470840605427183,
+          "cal_ece_15": 0.013810760420390306,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 48.21934017527383,
+          "peak_vram_mib": 663.95,
+          "o1_state_bytes": null,
+          "by_family": {
+            "structured": {
+              "acc": 0.2,
+              "nll": 1.6250692209073134,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.22,
+              "nll": 1.627386281997821,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.24,
+              "nll": 1.5898938571502197,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.22,
+              "nll": 1.6359282421157417,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.16,
+              "nll": 1.6715497814695248,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.602905002893767,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.2,
+              "nll": 1.6155185941215207,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.24,
+              "nll": 1.6161578960600145,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.24,
+              "nll": 1.653254836007081,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.2,
+              "nll": 1.6246138018026677,
+              "n": 50
+            }
+          }
+        }
+      },
+      "babilong": {
+        "0k": {
+          "oom": false,
+          "acc": 0.3566666666666667,
+          "nll": 1.5024791672302034,
+          "cal_nll": 1.4840963353058703,
+          "ece_15": 0.11904836546413425,
+          "cal_ece_15": 0.05555408207669396,
+          "t_val": 1.25,
+          "n": 300,
+          "ms_per_query": 0.7463359336058298,
+          "peak_vram_mib": 113.37,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.47,
+              "nll": 1.1702676372931495,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.31,
+              "nll": 1.7266837644918627,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.29,
+              "nll": 1.6104860999055988,
+              "n": 100
+            }
+          }
+        },
+        "1k": {
+          "oom": false,
+          "acc": 0.37333333333333335,
+          "nll": 1.5539708031987134,
+          "cal_nll": 1.5316937490292206,
+          "ece_15": 0.1010437344496735,
+          "cal_ece_15": 0.06849358596051876,
+          "t_val": 1.25,
+          "n": 300,
+          "ms_per_query": 3.585770920229455,
+          "peak_vram_mib": 234.64,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.51,
+              "nll": 1.2993745716316707,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.32,
+              "nll": 1.6113940190549314,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.29,
+              "nll": 1.7511438189095372,
+              "n": 100
+            }
+          }
+        },
+        "4k": {
+          "oom": false,
+          "acc": 0.28,
+          "nll": 1.788425469456024,
+          "cal_nll": 1.7168730090394244,
+          "ece_15": 0.19241330380480579,
+          "cal_ece_15": 0.13773560655015152,
+          "t_val": 1.25,
+          "n": 300,
+          "ms_per_query": 23.543646230051916,
+          "peak_vram_mib": 622.83,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.35,
+              "nll": 1.763646534301262,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.3,
+              "nll": 1.8574647318944184,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.19,
+              "nll": 1.744165142172392,
+              "n": 100
+            }
+          }
+        },
+        "16k": {
+          "oom": false,
+          "acc": 0.19333333333333333,
+          "nll": 2.148746244279624,
+          "cal_nll": 2.001442918765852,
+          "ece_15": 0.3027977085280512,
+          "cal_ece_15": 0.238370701207488,
+          "t_val": 1.25,
+          "n": 300,
+          "ms_per_query": 188.6448936102291,
+          "peak_vram_mib": 1941.24,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.24,
+              "nll": 2.100609339275603,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.18,
+              "nll": 2.385298714880727,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.16,
+              "nll": 1.9603306786825416,
+              "n": 100
+            }
+          }
+        },
+        "32k": {
+          "oom": false,
+          "acc": 0.19,
+          "nll": 2.2055331338190687,
+          "cal_nll": 2.042755717800409,
+          "ece_15": 0.33504196858427476,
+          "cal_ece_15": 0.2692847969571554,
+          "t_val": 1.25,
+          "n": 300,
+          "ms_per_query": 598.9417439233512,
+          "peak_vram_mib": 2616.99,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.17,
+              "nll": 2.3069063320777063,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.22,
+              "nll": 2.263547865098333,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.18,
+              "nll": 2.0461452042811663,
+              "n": 100
+            }
+          }
+        },
+        "val_short_haystack": {
+          "oom": false,
+          "acc": 0.39,
+          "nll": 1.4798185770420915,
+          "cal_nll": 1.4699371617059742,
+          "ece_15": 0.06972058312405735,
+          "cal_ece_15": 0.07048381949586734,
+          "t_val": 1.25,
+          "n": 600,
+          "ms_per_query": 0.9434676302286485,
+          "peak_vram_mib": 99.71,
+          "o1_state_bytes": null,
+          "by_task": {
+            "qa1": {
+              "acc": 0.47,
+              "nll": 1.2367657843531292,
+              "n": 200
+            },
+            "qa2": {
+              "acc": 0.41,
+              "nll": 1.4627361843687754,
+              "n": 200
+            },
+            "qa3": {
+              "acc": 0.29,
+              "nll": 1.73995376240437,
+              "n": 200
+            }
+          }
+        }
+      }
+    },
+    "IMM-Control": {
+      "statebench": {
+        "test_1x": {
+          "oom": false,
+          "acc": 0.2025,
+          "nll": 1.609227106827508,
+          "cal_nll": 1.6090247156168562,
+          "ece_15": 0.002094131176341746,
+          "cal_ece_15": 0.0016876559922186507,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 0.8098828402580693,
+          "peak_vram_mib": 106.7,
+          "o1_state_bytes": 12705,
+          "by_family": {
+            "structured": {
+              "acc": 0.165,
+              "nll": 1.6094538629058242,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.24,
+              "nll": 1.6090003507491915,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.12,
+              "nll": 1.609888535642065,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.26,
+              "nll": 1.6093200081977508,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.14,
+              "nll": 1.6094278583612793,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.14,
+              "nll": 1.6091790494222016,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.2,
+              "nll": 1.6091394236026408,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.22,
+              "nll": 1.6088951466794166,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.36,
+              "nll": 1.6088474131505388,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.6091194195641696,
+              "n": 50
+            }
+          }
+        },
+        "test_4x": {
+          "oom": false,
+          "acc": 0.1775,
+          "nll": 1.609362775694743,
+          "cal_nll": 1.6093061651259426,
+          "ece_15": 0.023040965253108475,
+          "cal_ece_15": 0.023582767402184124,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 2.752605892601423,
+          "peak_vram_mib": 240.88,
+          "o1_state_bytes": 12705,
+          "by_family": {
+            "structured": {
+              "acc": 0.15,
+              "nll": 1.6093248478426687,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.205,
+              "nll": 1.6094007035468172,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.14,
+              "nll": 1.6094927483445667,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.18,
+              "nll": 1.6092497658817673,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.12,
+              "nll": 1.609243936147073,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.16,
+              "nll": 1.6093129409972673,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.22,
+              "nll": 1.609712677899633,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.2,
+              "nll": 1.6095127921149344,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.2,
+              "nll": 1.6087112864908417,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.2,
+              "nll": 1.6096660576818604,
+              "n": 50
+            }
+          }
+        },
+        "test_16x": {
+          "oom": false,
+          "acc": 0.1625,
+          "nll": 1.6097417861691665,
+          "cal_nll": 1.6100581028501022,
+          "ece_15": 0.03788051253538047,
+          "cal_ece_15": 0.03826088253115209,
+          "t_val": 0.5,
+          "n": 400,
+          "ms_per_query": 9.68090983282309,
+          "peak_vram_mib": 464.5,
+          "o1_state_bytes": 12705,
+          "by_family": {
+            "structured": {
+              "acc": 0.165,
+              "nll": 1.6095294014897887,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.16,
+              "nll": 1.609954170848544,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.22,
+              "nll": 1.6096228388127065,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.12,
+              "nll": 1.6095315341615222,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.14,
+              "nll": 1.6095564997236975,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.6094067332612283,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.24,
+              "nll": 1.6105229370216443,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.24,
+              "nll": 1.6097506649117685,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.1,
+              "nll": 1.6100207091015861,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.06,
+              "nll": 1.6095223723591778,
+              "n": 50
+            }
+          }
+        }
+      },
+      "babilong": {
+        "0k": {
+          "oom": false,
+          "acc": 0.37,
+          "nll": 1.4944635588067705,
+          "cal_nll": 1.4944635588067705,
+          "ece_15": 0.06260679508974712,
+          "cal_ece_15": 0.06260679508974712,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 0.20844324647138515,
+          "peak_vram_mib": 112.49,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.46,
+              "nll": 1.283128060308282,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.32,
+              "nll": 1.6669721728822378,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.33,
+              "nll": 1.5332904432297918,
+              "n": 100
+            }
+          }
+        },
+        "1k": {
+          "oom": false,
+          "acc": 0.33,
+          "nll": 1.680502034981935,
+          "cal_nll": 1.680502034981935,
+          "ece_15": 0.07094721278039204,
+          "cal_ece_15": 0.07094721278039204,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 0.8161012028964857,
+          "peak_vram_mib": 236.11,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.4,
+              "nll": 1.69242016266159,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.29,
+              "nll": 1.7913663765389267,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.3,
+              "nll": 1.5577195657452887,
+              "n": 100
+            }
+          }
+        },
+        "4k": {
+          "oom": false,
+          "acc": 0.24666666666666667,
+          "nll": 1.7342847190762163,
+          "cal_nll": 1.7342847190762163,
+          "ece_15": 0.07258119670283326,
+          "cal_ece_15": 0.07258119670283326,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 5.74903263632829,
+          "peak_vram_mib": 627.67,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.24,
+              "nll": 1.8248547021558803,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.23,
+              "nll": 1.7903182674554134,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.27,
+              "nll": 1.5876811876173544,
+              "n": 100
+            }
+          }
+        },
+        "16k": {
+          "oom": false,
+          "acc": 0.20333333333333334,
+          "nll": 1.9132541797198561,
+          "cal_nll": 1.9132541797198561,
+          "ece_15": 0.16534244247123653,
+          "cal_ece_15": 0.16534244247123653,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 53.689027780201286,
+          "peak_vram_mib": 1307.93,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.19,
+              "nll": 1.9342367299008496,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.21,
+              "nll": 1.9203040778016665,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.21,
+              "nll": 1.8852217314570527,
+              "n": 100
+            }
+          }
+        },
+        "32k": {
+          "oom": false,
+          "acc": 0.18333333333333332,
+          "nll": 1.9343822601518854,
+          "cal_nll": 1.9343822601518854,
+          "ece_15": 0.19089547019145528,
+          "cal_ece_15": 0.19089547019145528,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 161.2583982362412,
+          "peak_vram_mib": 1347.09,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.18,
+              "nll": 1.9861297751968126,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.17,
+              "nll": 1.9316851701025575,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.2,
+              "nll": 1.8853318351562862,
+              "n": 100
+            }
+          }
+        },
+        "val_short_haystack": {
+          "oom": false,
+          "acc": 0.40166666666666667,
+          "nll": 1.4781266189110727,
+          "cal_nll": 1.4781266189110727,
+          "ece_15": 0.03246849500750553,
+          "cal_ece_15": 0.03246849500750553,
+          "t_val": 1.0,
+          "n": 600,
+          "ms_per_query": 0.2488962134035925,
+          "peak_vram_mib": 100.02,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.5,
+              "nll": 1.2972259392137795,
+              "n": 200
+            },
+            "qa2": {
+              "acc": 0.335,
+              "nll": 1.6582513175476838,
+              "n": 200
+            },
+            "qa3": {
+              "acc": 0.37,
+              "nll": 1.478902599971755,
+              "n": 200
+            }
+          }
+        }
+      }
+    },
+    "IMM-BilinearZeroScaffold": {
+      "statebench": {
+        "test_1x": {
+          "oom": false,
+          "acc": 0.18,
+          "nll": 1.6195295102342855,
+          "cal_nll": 1.6082160356698305,
+          "ece_15": 0.06856737165797375,
+          "cal_ece_15": 0.03570324304309594,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 0.5647432775003836,
+          "peak_vram_mib": 98.71,
+          "o1_state_bytes": 12705,
+          "by_family": {
+            "structured": {
+              "acc": 0.14,
+              "nll": 1.638320230675202,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.22,
+              "nll": 1.600738789793369,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.14,
+              "nll": 1.6743027091231508,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.1,
+              "nll": 1.6446750870860336,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.2,
+              "nll": 1.6000929320075932,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.12,
+              "nll": 1.634210194484031,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.16,
+              "nll": 1.6224166281450558,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.34,
+              "nll": 1.5755405851694584,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.18,
+              "nll": 1.6025599073919405,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.2,
+              "nll": 1.6024380384670207,
+              "n": 50
+            }
+          }
+        },
+        "test_4x": {
+          "oom": false,
+          "acc": 0.2075,
+          "nll": 1.6174427262132594,
+          "cal_nll": 1.6065520686039714,
+          "ece_15": 0.04830466178374243,
+          "cal_ece_15": 0.010386172192883986,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 2.818162562325597,
+          "peak_vram_mib": 213.06,
+          "o1_state_bytes": 12705,
+          "by_family": {
+            "structured": {
+              "acc": 0.23,
+              "nll": 1.6335818268862143,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.185,
+              "nll": 1.6013036255403046,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.18,
+              "nll": 1.6904539291478635,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.24,
+              "nll": 1.6200318335770953,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.32,
+              "nll": 1.6032089888797048,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.6206325559401942,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.2,
+              "nll": 1.6071241748564769,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.26,
+              "nll": 1.5902517355038923,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.2,
+              "nll": 1.6188361709581918,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.08,
+              "nll": 1.589002420842658,
+              "n": 50
+            }
+          }
+        },
+        "test_16x": {
+          "oom": false,
+          "acc": 0.1975,
+          "nll": 1.6343590059403366,
+          "cal_nll": 1.6129707277296164,
+          "ece_15": 0.05216245758329411,
+          "cal_ece_15": 0.01860931639628524,
+          "t_val": 3.0,
+          "n": 400,
+          "ms_per_query": 12.590036515030079,
+          "peak_vram_mib": 384.13,
+          "o1_state_bytes": 12705,
+          "by_family": {
+            "structured": {
+              "acc": 0.205,
+              "nll": 1.6288237596127288,
+              "n": 200
+            },
+            "prose": {
+              "acc": 0.19,
+              "nll": 1.6398942522679443,
+              "n": 200
+            }
+          },
+          "by_config": {
+            "integer-code-modular--r-trivial": {
+              "acc": 0.2,
+              "nll": 1.6119259928786898,
+              "n": 50
+            },
+            "integer-code-modular--aperiodic": {
+              "acc": 0.22,
+              "nll": 1.642325164911704,
+              "n": 50
+            },
+            "integer-code-modular--solvable": {
+              "acc": 0.22,
+              "nll": 1.6365490200896085,
+              "n": 50
+            },
+            "integer-code-modular--periodic": {
+              "acc": 0.18,
+              "nll": 1.6244948605709144,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--r-trivial": {
+              "acc": 0.16,
+              "nll": 1.670779147576319,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--aperiodic": {
+              "acc": 0.22,
+              "nll": 1.5962554337854384,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--solvable": {
+              "acc": 0.16,
+              "nll": 1.6543940661879373,
+              "n": 50
+            },
+            "spreadsheet-cells-modular--periodic": {
+              "acc": 0.22,
+              "nll": 1.638148361522083,
+              "n": 50
+            }
+          }
+        }
+      },
+      "babilong": {
+        "0k": {
+          "oom": false,
+          "acc": 0.2866666666666667,
+          "nll": 1.6456267888776588,
+          "cal_nll": 1.6456267888776588,
+          "ece_15": 0.07130681591862169,
+          "cal_ece_15": 0.07130681591862169,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 0.2596945796782772,
+          "peak_vram_mib": 102.75,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.53,
+              "nll": 1.4679521015079195,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.18,
+              "nll": 1.8064102617577857,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.15,
+              "nll": 1.662518003367271,
+              "n": 100
+            }
+          }
+        },
+        "1k": {
+          "oom": false,
+          "acc": 0.21333333333333335,
+          "nll": 1.7455389824845513,
+          "cal_nll": 1.7455389824845513,
+          "ece_15": 0.029012390982152428,
+          "cal_ece_15": 0.029012390982152428,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 1.1035042403576274,
+          "peak_vram_mib": 208.84,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.24,
+              "nll": 1.8143574745023312,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.17,
+              "nll": 1.7951122245385,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.23,
+              "nll": 1.6271472484128204,
+              "n": 100
+            }
+          }
+        },
+        "4k": {
+          "oom": false,
+          "acc": 0.18333333333333332,
+          "nll": 1.7563999128684955,
+          "cal_nll": 1.7563999128684955,
+          "ece_15": 0.04243014100181883,
+          "cal_ece_15": 0.04243014100181883,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 7.549873026243101,
+          "peak_vram_mib": 506.8,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.17,
+              "nll": 1.7990851701789823,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.15,
+              "nll": 1.8037292986469624,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.23,
+              "nll": 1.666385269779542,
+              "n": 100
+            }
+          }
+        },
+        "16k": {
+          "oom": false,
+          "acc": 0.17333333333333334,
+          "nll": 1.76427248223701,
+          "cal_nll": 1.76427248223701,
+          "ece_15": 0.05160650467727034,
+          "cal_ece_15": 0.05160650467727034,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 58.628478789857276,
+          "peak_vram_mib": 1019.84,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.12,
+              "nll": 1.8153517644667636,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.18,
+              "nll": 1.804727537717385,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.22,
+              "nll": 1.6727381445268816,
+              "n": 100
+            }
+          }
+        },
+        "32k": {
+          "oom": false,
+          "acc": 0.18333333333333332,
+          "nll": 1.7605308786895784,
+          "cal_nll": 1.7605308786895784,
+          "ece_15": 0.045848608322180726,
+          "cal_ece_15": 0.045848608322180726,
+          "t_val": 1.0,
+          "n": 300,
+          "ms_per_query": 229.72425832025087,
+          "peak_vram_mib": 1049.32,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.15,
+              "nll": 1.8046934772932641,
+              "n": 100
+            },
+            "qa2": {
+              "acc": 0.19,
+              "nll": 1.8036143022166327,
+              "n": 100
+            },
+            "qa3": {
+              "acc": 0.21,
+              "nll": 1.6732848565588383,
+              "n": 100
+            }
+          }
+        },
+        "val_short_haystack": {
+          "oom": false,
+          "acc": 0.2816666666666667,
+          "nll": 1.6898594073038704,
+          "cal_nll": 1.6898594073038702,
+          "ece_15": 0.04479721047591866,
+          "cal_ece_15": 0.04479721047591866,
+          "t_val": 1.0,
+          "n": 600,
+          "ms_per_query": 0.3131616732571274,
+          "peak_vram_mib": 91.96,
+          "o1_state_bytes": 12705,
+          "by_task": {
+            "qa1": {
+              "acc": 0.375,
+              "nll": 1.6330959841034989,
+              "n": 200
+            },
+            "qa2": {
+              "acc": 0.185,
+              "nll": 1.805923151803832,
+              "n": 200
+            },
+            "qa3": {
+              "acc": 0.285,
+              "nll": 1.6305590860042805,
+              "n": 200
+            }
+          }
+        }
+      }
+    }
+  }
+}

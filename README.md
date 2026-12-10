@@ -1,88 +1,110 @@
-# Inventive Machine Model
+# Inventive Machine Model (IMM)
 
-Controlled **idea geometry** for language: English surfaces wear a synthetic compose lattice, motion happens in idea space, and emit stays glued to that geometry.
+Constant-memory $O(1)$ Lie-group and precision-tracked recurrent memory architecture, paired with deterministic strict IEEE FP32 CUDA forward/backward kernels and an independently audited experimental ledger (`v1.11`–`v1.30`, `155` finished campaigns, `0` pending).
 
-\[
-x = \mu_c + \sigma_s + \varepsilon
-\quad\rightarrow\quad
-\hat y \approx W x
-\quad\rightarrow\quad
-\text{address / word}
-\]
+> [!IMPORTANT]
+> **Research Status & Honest Claim Governance**
+> - `is_general_model = false` | `public_beat_claim = false`
+> - IMM achieves reproducible, scaffold-free improvements on controlled `Core_88k` algebraic/contextual state-tracking (`J2` = `35.02% ± 2.96%` across `n = 10` seeds) and achieves `~192x` CUDA autograd training speedup (`T = 32,768` tokens, `allow_tf32 = False`) with `7.3x` lower VRAM than eager PyTorch and lower training VRAM than `CausalTF-RoPE-Fair`.
+> - However, **multi-scale (`250k -> 10M`) external `StateBench` / `BABILong` (`0k -> 32k`) scaling laws are NOT yet established**, and `StateBench` neural arms remain below the zero-parameter `0p-LastMention` baseline (`27.25%`).
+> - Negative diagnostic and scaling-control campaigns (`v1.22`–`v1.30`) are intentionally preserved openly—rather than buried—as full writeups in [`docs/`](docs/) and open unmerged diagnostic control PRs (`#142`–`#159`).
 
-This is **not** a free-embedding Transformer and **not** GloVe-as-motion. Conventional / co-occurrence signals may **label drawers** only.
+---
 
-## Start here
+## Verified Headline Benchmarks
 
-| Doc | Why |
-|-----|-----|
-| [`docs/INDEX.md`](docs/INDEX.md) | Full documentation map |
-| [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md) | Verified state, holes, next priority |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the stack works |
-| [`docs/WORKING_WITH_ME.md`](docs/WORKING_WITH_ME.md) | How to work with the project owner |
-| [`docs/AGENT_HANDOFF.md`](docs/AGENT_HANDOFF.md) | Short checklist for a new local agent |
-| [`docs/EXPERIMENT_MAP.md`](docs/EXPERIMENT_MAP.md) | Experiments ↔ verify scripts |
-| [`MOTION_EMIT_HARD_EXAMPLE.md`](MOTION_EMIT_HARD_EXAMPLE.md) | Whiteboard numerical walkthrough |
-| [`TRANSFER_TO_GITHUB.md`](TRANSFER_TO_GITHUB.md) | Copy to personal private GitHub |
-| [`AUDIT.md`](AUDIT.md) | Older validity audit (defer on conflicts with early RESULTS) |
+All numbers below come directly from the tidy dataset in [`results/imm_summary_metrics.csv`](results/imm_summary_metrics.csv) and [`results/imm_kernel_telemetry.csv`](results/imm_kernel_telemetry.csv), audited by independent pre-pool and post-pool verifier scripts (`VERIFY_V1_*.md`).
 
-## Current status (short)
+### 1. Core Algebraic & Contextual State-Tracking (`v1.21:1`, `Core_88k`, `n = 10` Seeds)
 
-**Spine works** (compose → motion → mix emit; ablations die).  
-**Semantics clothing** can stack (WordNet+PMI hybrid / pair buckets).  
-**Not a general model yet** — push **constrained multi-step emit** next; then horizon; then less lexicon-heavy labeling; then real transfer.
+| Model Variant | Active Params | `test_composite` Accuracy (Mean ± SD) | Source |
+|---|---:|---:|---|
+| `J2` (Cayley-Schur + Congruent Precision Decay, `n_iters=1`) | `88,317` | **35.02% ± 2.96%** | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
+| `J0` (Standing Control) | — | 33.94% ± 3.14% | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
+| `J3` | `88,354` | 33.68% ± 3.44% | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
+| `J1` | `88,317` | 32.38% ± 2.88% | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
 
-Latest suite: `GENERAL_PUSH_VERIFIED` — see `RESULTS_GENERAL_MODEL_PUSH.md`.
+### 2. External `BABILong` (`0k -> 32k`) & `StateBench` (`~250k`, `n = 6` Seeds)
 
-## Setup
+| Campaign | Benchmark / Split | `IMM` Variant | `CausalTF-RoPE-Fair` | `GatedDeltaNet-Fair` | `0p-LastMention` |
+|---|---|---:|---:|---:|---:|
+| `v1.20` | `babilong` / `0k` | **39.22% ± 5.54%** (`IMM-BilinearZeroScaffold`) | 36.17% ± 1.74% | 37.56% ± 3.69% | 34.67% |
+| `v1.20` | `babilong` / `4k` | 29.11% ± 7.82% (`IMM-BilinearZeroScaffold`) | 26.72% ± 1.58% | **33.89% ± 5.71%** | 30.67% |
+| `v1.20` | `babilong` / `32k` | 20.56% ± 1.83% (`IMM-BilinearZeroScaffold`) | 19.39% ± 1.97% | **22.94% ± 5.98%** | 25.33% |
+| `v1.21:2` | `babilong` / `0k` | **39.11% ± 4.98%** (`IMM-Snap-v121`) | 37.61% ± 2.82% | 36.50% ± 5.72% | 34.67% |
+| `v1.21:2` | `babilong` / `4k` | 27.61% ± 7.21% (`IMM-Snap-v121`) | 24.50% ± 2.17% | **28.83% ± 9.38%** | 30.67% |
+| `v1.21:2` | `babilong` / `32k` | **19.72% ± 5.83%** (`IMM-Snap-v121`) | 19.83% ± 3.16% | 19.56% ± 4.64% | 25.33% |
+| `v1.21:2` | `statebench` / `test_1x` | **21.04% ± 2.21%** (`IMM-Snap-v121`) | 20.38% ± 1.87% | 19.96% ± 2.14% | **27.25%** |
+
+### 3. Strict IEEE FP32 CUDA Autograd Training Telemetry (`v1.20:2`, `allow_tf32 = False`, `RTX 5070`)
+
+| Configuration (`T_tokens`, `B`) | Variant | Latency (ms) | Peak VRAM (MiB) | Speedup vs Eager |
+|---|---|---:|---:|---:|
+| `T = 4,096` (`B = 8`) | `IMM-BilinearZeroScaffold_cuda` | **172.37** | **185.25** | **150.87x** |
+| `T = 4,096` (`B = 8`) | `IMM-BilinearZeroScaffold_eager` | 26,006.29 | 1,052.37 | 1.00x |
+| `T = 4,096` (`B = 8`) | `GatedDeltaNet-Fair` (PyTorch) | 2,901.56 | 274.33 | — |
+| `T = 32,768` (`B = 2`) | `IMM-BilinearZeroScaffold_cuda` | **1,285.48** | **334.80** | **192.14x** |
+| `T = 32,768` (`B = 2`) | `IMM-BilinearZeroScaffold_eager` | 246,996.02 | 2,433.96 | 1.00x |
+| `T = 32,768` (`B = 2`) | `CausalTF-RoPE-Fair` | 121.53 | 355.35 | — |
+
+---
+
+## Repository Layout
+
+- [`results/`](results/) — Clean, R/tidyverse-ready experimental CSV dataset (`imm_summary_metrics.csv`, `imm_seed_runs.csv`, `imm_kernel_telemetry.csv`, `imm_training_dynamics.csv`, `imm_failure_forensics.csv`), schema guide ([`results/README.md`](results/README.md)), and deterministic parser ([`results/build_results.py`](results/build_results.py)).
+- [`docs/experiment-ledger.md`](docs/experiment-ledger.md) & [`docs/experiment-ledger.json`](docs/experiment-ledger.json) — Complete machine- and human-readable audit catalog covering `155` campaigns (`v1.11`–`v1.30`, `0` pending).
+- [`docs/`](docs/) — Technical research atlases (`v1.11`–`v1.30`) documenting both verified advances (`v1.11`–`v1.21`) and negative scaling/kernel-dynamics controls (`v1.22`–`v1.30`).
+- [`python/imm_kernels/`](python/imm_kernels/) — Persistent IEEE FP32 CUDA C++ / NVRTC forward and segment-checkpointed backward kernels (`persistent_cabinet_cuda.py`, `persistent_cabinet_autograd_cuda.py`, `persistent_cabinet_snap_cuda.py`, `gated_deltanet_autograd_cuda.py`).
+- [`python/imm_v1_11_1_stress/`](python/imm_v1_11_1_stress/) through [`python/imm_v1_21_snap/`](python/imm_v1_21_snap/) — Verified core, external benchmark, and CUDA kernel campaign packages.
+- `VERIFY_*.md` & `python/verify_v1_*.py` — Independent pre-pool and post-pool verifier scripts and signed audit reports.
+- `public/data/` — Raw JSON audit and per-seed experiment outputs harvested by `results/build_results.py`.
+
+---
+
+## Quickstart
+
+### Python Environment & Dataset Rebuild
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r python/requirements.txt
-# optional NLP deps used by recent semantics / general push:
-pip install nltk datasets
-python3 -c "import nltk; nltk.download('wordnet'); nltk.download('omw-1.4')"
+
+# Deterministic runtime invariants used across all campaigns
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+export TRITON_DEFAULT_FP_FUSION=1
+export PYTHONHASHSEED=0
+
+# Rebuild all 5 CSV tables from tracked public/data & docs artifacts
+python results/build_results.py
 ```
 
-Data expected under `data/` (WikiText-2 raw, GloVe 6B 50d for labeler contrast). Word lists often via `/tmp/words_alpha.txt`.
+If running standalone verifier scripts that reference local checkpoints or external datasets, set `IMM_SCRATCH_DIR` to your scratch directory (defaults to `<repo>/scratch`).
 
-## Re-verify latest claims
+### Analyzing Results in R
 
-```bash
-cd python
-python3 verify_general_model_push.py --reuse   # or omit --reuse to rerun
-python3 verify_semantics_path_ab.py --reuse
-python3 verify_motion_emit_train.py --reuse
+```r
+library(tidyverse)
+
+summary_df <- read_csv("results/imm_summary_metrics.csv", na = "NA")
+seeds_df   <- read_csv("results/imm_seed_runs.csv", na = "NA")
+kernel_df  <- read_csv("results/imm_kernel_telemetry.csv", na = "NA")
+
+summary_df |>
+  filter(campaign_version == "v1.21:1", benchmark == "core_4slice", split == "test_composite") |>
+  select(model_variant, active_params, primary_score, primary_score_sd, n_seeds)
 ```
 
-## Usable toy API (synthetic lattice)
+---
 
-```bash
-cd python && python3 train_usable.py
-python3 -m slotform generate --start 0 --steps 8
-python3 -m slotform spawn-cluster
-```
+## Adversarial 4-Phase Governance & Diagnostic PRs
 
-## Web demo (if present)
+Every campaign from `v1.11` onward is governed by a 4-phase separation of powers (`Worker L` ledger/git lock, `Worker B` CUDA kernel builder, `Worker A` benchmark runner, `Worker V` independent pre-pool & post-pool auditor) with zero runtime scaffolds (`clamp`, `round`, `masked_fill`, `logdet`, `detach` banned in model/kernel math) and exact deterministic repeat verification (`ddof = 1` sample SD, exact two-sided Wilcoxon tests).
 
-```bash
-npm install
-npm run dev
-```
+The diagnostic campaigns from `v1.22` through `v1.30` (multi-scale `10M` scaling attempts, ringless decay, Lie homotopy, and single-kernel Fire-Marshal clicker designs) triggered hard Stage-0/1 stop gates and are preserved unmerged on GitHub as open diagnostic control PRs (`#142`–`#159`), while their verified writeups and CSV telemetry are included in `docs/` and `results/`.
 
-## Layout
+---
 
-| Path | Role |
-|------|------|
-| `docs/` | Status, architecture, working preferences, experiment map |
-| `python/geometry_tokenizer/` | Compose lattice tokenizer |
-| `python/slotform/` | Earlier CPA / structural LM package |
-| `python/experiment_*.py` | Research experiments |
-| `python/verify_*.py` | Adversarial / gate verification |
-| `public/data/*.json` | Machine-readable results |
-| `RESULTS_*.md` / `VERIFY_*.md` | Human writeups (prefer recent + CURRENT_STATUS) |
+## License
 
-## Naming
-
-Product / research name: **Inventive Machine Model**.  
-Suggested private GitHub repo: `Inventive-Machine-Model` (see `TRANSFER_TO_GITHUB.md`).  
-Legacy names in older docs: Slotform, CPA, GeometryTokenizer, controlled emb loops — same research line.
+Released under the [MIT License](LICENSE) (`Copyright (c) 2026 Brandon Dean`).

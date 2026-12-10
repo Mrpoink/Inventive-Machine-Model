@@ -5,12 +5,9 @@ Start here if you are new to the repo or handing this to another agent.
 | Doc | Purpose |
 |-----|---------|
 | [`../README.md`](../README.md) | Project overview, how to run, current spine |
-| [`WORKING_WITH_ME.md`](WORKING_WITH_ME.md) | How to talk to / work with the project owner |
-| [`AGENT_HANDOFF.md`](AGENT_HANDOFF.md) | Short checklist for any new agent session |
 | [`CURRENT_STATUS.md`](CURRENT_STATUS.md) | Verified state, holes left, next priority |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Compose lattice, motion, emit, stacking |
 | [`EXPERIMENT_MAP.md`](EXPERIMENT_MAP.md) | Key experiments → results → verify scripts |
-| [`../TRANSFER_TO_GITHUB.md`](../TRANSFER_TO_GITHUB.md) | Move this Origin project to private GitHub |
 | [`../AUDIT.md`](../AUDIT.md) | Older validity audit — defer to it on conflicts with early RESULTS_* |
 
 ## Design / recipe (keep)
