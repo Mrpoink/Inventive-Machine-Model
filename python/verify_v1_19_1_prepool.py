@@ -32,6 +32,7 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
@@ -42,7 +43,7 @@ import torch.nn as nn
 torch.backends.cuda.matmul.allow_tf32 = False
 torch.backends.cudnn.allow_tf32 = False
 
-WORKTREE_ROOT = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.19-external-statebench-babilong")
+WORKTREE_ROOT = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 PKG_DIR = WORKTREE_ROOT / "python" / "imm_v1_19_ext"
 DATA_OUT_DIR = WORKTREE_ROOT / "public" / "data" / "v1_19_ext"
 MANIFEST_DATA_PATH = DATA_OUT_DIR / "dataset_manifest_sha256.json"
@@ -50,10 +51,8 @@ TRAIN_SMOKE_PATH = DATA_OUT_DIR / "seed_209_train_smoke.json"
 EVAL_SMOKE_PATH = DATA_OUT_DIR / "seed_209_eval_smoke.json"
 OUT_JSON_PATH = WORKTREE_ROOT / "public" / "data" / "verify_v1_19_1_prepool.json"
 
-CKPT_DIR = Path("/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_19_ext_ckpts")
-DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_19_ext_datasets"
-)
+CKPT_DIR = _SCRATCH_ROOT / "v1_19_ext_ckpts"
+DATASET_DIR = _SCRATCH_ROOT / "v1_19_ext_datasets"
 CKPT_209_PATH = CKPT_DIR / "seed_209_smoke.pt"
 BASELINE_MANIFEST_PATH = CKPT_DIR / "baseline_sha256_manifest.json"
 

@@ -21,6 +21,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[2] / "scratch")))
 from typing import Any
 
 import numpy as np
@@ -50,12 +51,8 @@ from imm_v1_19_ext.datasets_1_19 import (
     load_v1_19_datasets,
 )
 
-DEFAULT_PG19_DISTRACTORS_PATH = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_20_bwd_datasets/pg19_train_distractors.json"
-)
-DEFAULT_V120_DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_20_bwd_datasets"
-)
+DEFAULT_PG19_DISTRACTORS_PATH = _SCRATCH_ROOT / "v1_20_bwd_datasets" / "pg19_train_distractors.json"
+DEFAULT_V120_DATASET_DIR = _SCRATCH_ROOT / "v1_20_bwd_datasets"
 
 
 @dataclass(frozen=True)

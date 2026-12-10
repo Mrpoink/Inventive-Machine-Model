@@ -32,6 +32,7 @@ import re
 import sys
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
@@ -43,7 +44,7 @@ import torch.nn.functional as F
 torch.backends.cuda.matmul.allow_tf32 = False
 torch.backends.cudnn.allow_tf32 = False
 
-WORKTREE_ROOT = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.21-discrete-snap-and-algebra")
+WORKTREE_ROOT = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 PKG_DIR = WORKTREE_ROOT / "python" / "imm_v1_21_snap"
 SNAP_KERNEL_PATH = WORKTREE_ROOT / "python" / "imm_kernels" / "persistent_cabinet_snap_cuda.py"
 GDN_KERNEL_PATH = WORKTREE_ROOT / "python" / "imm_kernels" / "gated_deltanet_autograd_cuda.py"
@@ -53,15 +54,9 @@ MANIFEST_DATA_PATH = DATA_V120_PUB_DIR / "dataset_manifest_sha256.json"
 DISTRACTOR_MANIFEST_PATH = DATA_V120_PUB_DIR / "distractor_manifest_sha256.json"
 OUT_JSON_PATH = WORKTREE_ROOT / "public" / "data" / "verify_v1_21_1_prepool.json"
 
-V119_DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_19_ext_datasets"
-)
-V121_CKPT_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_21_snap_ckpts"
-)
-V121_RESULTS_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_21_snap_results"
-)
+V119_DATASET_DIR = _SCRATCH_ROOT / "v1_19_ext_datasets"
+V121_CKPT_DIR = _SCRATCH_ROOT / "v1_21_snap_ckpts"
+V121_RESULTS_DIR = _SCRATCH_ROOT / "v1_21_snap_results"
 
 CORE_CKPT_209_PATH = V121_CKPT_DIR / "core_seed_209_smoke.pt"
 EXT_CKPT_209_PATH = V121_CKPT_DIR / "ext_seed_209_smoke.pt"

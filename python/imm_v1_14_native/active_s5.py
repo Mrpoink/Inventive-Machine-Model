@@ -22,6 +22,7 @@ import json
 import math
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[2] / "scratch")))
 from typing import Any
 
 import numpy as np
@@ -1053,13 +1054,13 @@ def _load_models_for_seed(
     from imm_v1_11_1_stress.run_stress import _train_seq_model
 
     ckpt_name = f"seed_{int(seed)}_repeat.pt" if repeat else f"seed_{int(seed)}.pt"
-    v114_dir = Path(gates.get("v114_ckpt_dir", "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_14_native_ckpts"))
+    v114_dir = Path(gates.get("v114_ckpt_dir", str(_SCRATCH_ROOT / "v1_14_native_ckpts")))
     v114_ckpt = v114_dir / ckpt_name
     ck14 = torch.load(v114_ckpt, map_location="cpu", weights_only=False) if v114_ckpt.exists() else {}
 
     u_model = _build_trunk_114(u_name_sel, gates)
     if u_name_sel == "U0":
-        v112_dir = Path(gates.get("v112_ckpt_dir", "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_12_trunks_ckpts"))
+        v112_dir = Path(gates.get("v112_ckpt_dir", str(_SCRATCH_ROOT / "v1_12_trunks_ckpts")))
         v112_ckpt = v112_dir / ckpt_name
         if not v112_ckpt.exists():
             raise FileNotFoundError(f"Missing U0 checkpoint: {v112_ckpt}")

@@ -7,7 +7,7 @@ and compares field-by-field against `docs/v1.18-core-numbers.json`.
 
 Usage:
   CUBLAS_WORKSPACE_CONFIG=:4096:8 TRITON_DEFAULT_FP_FUSION=1 PYTHONHASHSEED=0 CUDA_VISIBLE_DEVICES=0,1 \
-    PYTHONPATH=python /home/mrpoink/Projects/CPA/.venv/bin/python python/verify_v1_18_2_postpool.py \
+    PYTHONPATH=python python python/verify_v1_18_2_postpool.py \
     [--reuse-prepool]
 
 Exit code 0 iff POST_POOL_AUDIT == VERIFIED_CLEAN, failures == 0, max_recompute_err == 0.0.
@@ -26,12 +26,13 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
 
-WORKTREE = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.18-bilinear-and-silent-rollout")
-CPA_ROOT = Path("/home/mrpoink/Projects/CPA")
+WORKTREE = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
+CPA_ROOT = Path(__file__).resolve().parents[1]
 if str(WORKTREE / "python") not in sys.path:
     sys.path.insert(0, str(WORKTREE / "python"))
 
@@ -43,10 +44,7 @@ PKG = WORKTREE / "python" / "imm_v1_18_core"
 GATES_PATH = PKG / "gates.json"
 NUMBERS_PATH = WORKTREE / "docs" / "v1.18-core-numbers.json"
 VERDICT_PATH = WORKTREE / "docs" / "v1.18-core-verdict.md"
-MANIFEST_PATH = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/"
-    "v1_18_core_ckpts/baseline_sha256_manifest.json"
-)
+MANIFEST_PATH = _SCRATCH_ROOT / "v1_18_core_ckpts/baseline_sha256_manifest.json"
 PREPOOL_SCRIPT = WORKTREE / "python" / "verify_v1_18_1_prepool.py"
 PREPOOL_JSON = WORKTREE / "public" / "data" / "verify_v1_18_1_prepool.json"
 OUT_JSON = WORKTREE / "public" / "data" / "verify_v1_18_2_postpool.json"

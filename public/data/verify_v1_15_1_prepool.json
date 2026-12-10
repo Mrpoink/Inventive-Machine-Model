@@ -1,0 +1,996 @@
+{
+  "stage": "v1_15_1_prepool_gatekeeper",
+  "smoke_seed": 209,
+  "verdict": "PASS",
+  "violation_count": 0,
+  "violations": [],
+  "compute": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 5070",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": "0",
+    "cublas_workspace_config": ":4096:8",
+    "pythonhashseed": "0",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "wall_clock_s": 190.12524433305953,
+  "law1_strict_causal_bayes": {
+    "ceiling_ast": {
+      "_build_abelian_tables": {
+        "clean": true,
+        "issues": []
+      },
+      "_build_law48_table": {
+        "clean": true,
+        "issues": []
+      },
+      "_build_recon64_table": {
+        "clean": true,
+        "issues": []
+      },
+      "parse_surface_clauses": {
+        "clean": true,
+        "issues": []
+      },
+      "_probs_to_logits": {
+        "clean": true,
+        "issues": []
+      },
+      "_evict_highest_entropy_drawer": {
+        "clean": true,
+        "issues": []
+      },
+      "causal_bayes_s1": {
+        "clean": true,
+        "issues": []
+      },
+      "causal_bayes_s2": {
+        "clean": true,
+        "issues": []
+      },
+      "causal_bayes_s3": {
+        "clean": true,
+        "issues": []
+      },
+      "causal_bayes_s4": {
+        "clean": true,
+        "issues": []
+      },
+      "eval_bayes_s5_ceiling": {
+        "clean": true,
+        "issues": []
+      },
+      "compute_s4_noisy_step_bound": {
+        "clean": true,
+        "issues": []
+      },
+      "build_headroom_scoreboard": {
+        "clean": true,
+        "issues": []
+      }
+    },
+    "horizon_ast": {
+      "measure_kv_bytes": {
+        "clean": true,
+        "issues": []
+      },
+      "_zero_param_preds": {
+        "clean": true,
+        "issues": []
+      },
+      "_chunked_seq_forward": {
+        "clean": true,
+        "issues": []
+      },
+      "run_true_o1_t4_n7": {
+        "clean": true,
+        "issues": []
+      },
+      "run_long_horizon_audit_1_15_2": {
+        "clean": true,
+        "issues": []
+      }
+    },
+    "live_future_peek_probes": {
+      "S1_unbounded": 0.0,
+      "S1_8drawer": 0.0,
+      "S2": 0.0,
+      "S3": 0.0,
+      "S4_unbounded": 0.0,
+      "S4_8drawer": 0.0,
+      "S5_B3_session2": 0.0,
+      "1.15:2_2A_T128": 0.0,
+      "1.15:2_2B_H8": 0.0,
+      "1.15:2_2C_L8": 0.0
+    },
+    "live_future_peek_max": 0.0,
+    "live_scramble_probes": {
+      "S1_unbounded": 0.0,
+      "S2": 0.0,
+      "S3": 0.0,
+      "S4_unbounded": 0.0,
+      "S5_B3_session2": 0.0,
+      "1.15:2_2A_T128": 0.0,
+      "1.15:2_2B_H8": 0.0
+    },
+    "live_scramble_gap_max": 0.0,
+    "smoke_future_peek_max": 0.0,
+    "smoke_y_test_scramble_gap": 0.0
+  },
+  "law2_mathematical_dominance": {
+    "slice_dominance_1_15_1": {
+      "S4_query": {
+        "Bayes_Unbounded": 0.8541666666666666,
+        "max_non_bayes": 0.17708333333333334,
+        "margin": 0.6770833333333333,
+        "ok": true
+      },
+      "S2_swap_shift": {
+        "Bayes_Unbounded": 0.9787234042553191,
+        "max_non_bayes": 0.29432624113475175,
+        "margin": 0.6843971631205674,
+        "ok": true
+      },
+      "S5@B=3": {
+        "Bayes_Unbounded": 0.9934895833333334,
+        "max_non_bayes": 0.3020833333333333,
+        "margin": 0.69140625,
+        "ok": true
+      },
+      "S2_irrev": {
+        "Bayes_Unbounded": 0.9818181818181818,
+        "max_non_bayes": 0.3527272727272727,
+        "margin": 0.6290909090909091,
+        "ok": true
+      },
+      "S3_ctx": {
+        "Bayes_Unbounded": 1.0,
+        "max_non_bayes": 0.390625,
+        "margin": 0.609375,
+        "ok": true
+      },
+      "S3_hop8": {
+        "Bayes_Unbounded": 0.9765625,
+        "max_non_bayes": 0.6458333333333334,
+        "margin": 0.33072916666666663,
+        "ok": true
+      },
+      "S2_abelian": {
+        "Bayes_Unbounded": 0.9783393501805054,
+        "max_non_bayes": 0.6245487364620939,
+        "margin": 0.3537906137184116,
+        "ok": true
+      },
+      "S1_it_probe": {
+        "Bayes_Unbounded": 0.6970588235294117,
+        "max_non_bayes": 0.3588235294117647,
+        "margin": 0.338235294117647,
+        "ok": true
+      },
+      "S1_post_flip": {
+        "Bayes_Unbounded": 0.5580952380952381,
+        "max_non_bayes": 0.31142857142857144,
+        "margin": 0.24666666666666665,
+        "ok": true
+      },
+      "S1_all": {
+        "Bayes_Unbounded": 0.46273367322165576,
+        "max_non_bayes": 0.3211944646758922,
+        "margin": 0.14153920854576357,
+        "ok": true
+      }
+    },
+    "s5_budget_dominance_smoke": {
+      "1": {
+        "Bayes_Oracle": 0.8658854166666666,
+        "max_imm": 0.2760416666666667,
+        "margin": 0.58984375,
+        "ok": true
+      },
+      "2": {
+        "Bayes_Oracle": 0.9596354166666666,
+        "max_imm": 0.2903645833333333,
+        "margin": 0.6692708333333333,
+        "ok": true
+      },
+      "3": {
+        "Bayes_Oracle": 0.9934895833333334,
+        "max_imm": 0.3020833333333333,
+        "margin": 0.69140625,
+        "ok": true
+      },
+      "4": {
+        "Bayes_Oracle": 1.0,
+        "max_imm": 0.3098958333333333,
+        "margin": 0.6901041666666667,
+        "ok": true
+      },
+      "6": {
+        "Bayes_Oracle": 1.0,
+        "max_imm": 0.2981770833333333,
+        "margin": 0.7018229166666667,
+        "ok": true
+      }
+    },
+    "s5_budget_dominance_live_all_6_arms": {
+      "1": {
+        "Bayes_Oracle": 0.8658854166666666,
+        "max_all_6_arms": 0.2760416666666667,
+        "margin": 0.58984375,
+        "ok": true
+      },
+      "2": {
+        "Bayes_Oracle": 0.9596354166666666,
+        "max_all_6_arms": 0.2903645833333333,
+        "margin": 0.6692708333333333,
+        "ok": true
+      },
+      "3": {
+        "Bayes_Oracle": 0.9934895833333334,
+        "max_all_6_arms": 0.3020833333333333,
+        "margin": 0.69140625,
+        "ok": true
+      },
+      "4": {
+        "Bayes_Oracle": 1.0,
+        "max_all_6_arms": 0.3151041666666667,
+        "margin": 0.6848958333333333,
+        "ok": true
+      },
+      "6": {
+        "Bayes_Oracle": 1.0,
+        "max_all_6_arms": 0.2981770833333333,
+        "margin": 0.7018229166666667,
+        "ok": true
+      }
+    },
+    "audit_2A_dominance": {
+      "T32_overall_acc": {
+        "Bayes_Oracle": 0.6184895833333334,
+        "max_non_bayes": 0.4088541666666667,
+        "margin": 0.20963541666666669,
+        "ok": true
+      },
+      "T32_final_quarter_acc": {
+        "Bayes_Oracle": 0.6354166666666666,
+        "max_non_bayes": 0.4322916666666667,
+        "margin": 0.20312499999999994,
+        "ok": true
+      },
+      "T128_overall_acc": {
+        "Bayes_Oracle": 0.6910807291666666,
+        "max_non_bayes": 0.4436848958333333,
+        "margin": 0.24739583333333331,
+        "ok": true
+      },
+      "T128_final_quarter_acc": {
+        "Bayes_Oracle": 0.76171875,
+        "max_non_bayes": 0.4401041666666667,
+        "margin": 0.3216145833333333,
+        "ok": true
+      },
+      "T512_overall_acc": {
+        "Bayes_Oracle": 0.7451985677083334,
+        "max_non_bayes": 0.4711100260416667,
+        "margin": 0.2740885416666667,
+        "ok": true
+      },
+      "T512_final_quarter_acc": {
+        "Bayes_Oracle": 0.7805989583333334,
+        "max_non_bayes": 0.4674479166666667,
+        "margin": 0.3131510416666667,
+        "ok": true
+      },
+      "T2048_overall_acc": {
+        "Bayes_Oracle": 0.76495361328125,
+        "max_non_bayes": 0.4472249348958333,
+        "margin": 0.3177286783854167,
+        "ok": true
+      },
+      "T2048_final_quarter_acc": {
+        "Bayes_Oracle": 0.7679036458333334,
+        "max_non_bayes": 0.4443359375,
+        "margin": 0.32356770833333337,
+        "ok": true
+      }
+    },
+    "audit_2B_dominance": {
+      "H4_core_acc": {
+        "Bayes_Oracle": 0.875,
+        "max_non_bayes": 0.609375,
+        "margin": 0.265625,
+        "ok": true
+      },
+      "H4_ctx_acc": {
+        "Bayes_Oracle": 1.0,
+        "max_non_bayes": 0.4739583333333333,
+        "margin": 0.5260416666666667,
+        "ok": true
+      },
+      "H8_core_acc": {
+        "Bayes_Oracle": 0.8958333333333334,
+        "max_non_bayes": 0.6302083333333334,
+        "margin": 0.265625,
+        "ok": true
+      },
+      "H8_ctx_acc": {
+        "Bayes_Oracle": 1.0,
+        "max_non_bayes": 0.53125,
+        "margin": 0.46875,
+        "ok": true
+      },
+      "H16_core_acc": {
+        "Bayes_Oracle": 0.8541666666666666,
+        "max_non_bayes": 0.6302083333333334,
+        "margin": 0.22395833333333326,
+        "ok": true
+      },
+      "H16_ctx_acc": {
+        "Bayes_Oracle": 1.0,
+        "max_non_bayes": 0.4479166666666667,
+        "margin": 0.5520833333333333,
+        "ok": true
+      },
+      "H32_core_acc": {
+        "Bayes_Oracle": 0.8854166666666666,
+        "max_non_bayes": 0.6145833333333334,
+        "margin": 0.27083333333333326,
+        "ok": true
+      },
+      "H32_ctx_acc": {
+        "Bayes_Oracle": 1.0,
+        "max_non_bayes": 0.5104166666666666,
+        "margin": 0.48958333333333337,
+        "ok": true
+      }
+    },
+    "audit_2C_dominance": {
+      "L1": {
+        "Bayes_Oracle": 0.96875,
+        "max_non_bayes": 0.46875,
+        "margin": 0.5,
+        "ok": true
+      },
+      "L2": {
+        "Bayes_Oracle": 0.921875,
+        "max_non_bayes": 0.21875,
+        "margin": 0.703125,
+        "ok": true
+      },
+      "L4": {
+        "Bayes_Oracle": 0.84375,
+        "max_non_bayes": 0.1875,
+        "margin": 0.65625,
+        "ok": true
+      },
+      "L8": {
+        "Bayes_Oracle": 0.875,
+        "max_non_bayes": 0.15625,
+        "margin": 0.71875,
+        "ok": true
+      },
+      "L12": {
+        "Bayes_Oracle": 0.890625,
+        "max_non_bayes": 0.1875,
+        "margin": 0.703125,
+        "ok": true
+      },
+      "L24": {
+        "Bayes_Oracle": 0.90625,
+        "max_non_bayes": 0.125,
+        "margin": 0.78125,
+        "ok": true
+      }
+    },
+    "live_bayes_vs_smoke_match": {
+      "S1_all": {
+        "live": 0.46273367322165576,
+        "smoke": 0.46273367322165576,
+        "abs_diff": 0.0
+      },
+      "S1_post_flip": {
+        "live": 0.5580952380952381,
+        "smoke": 0.5580952380952381,
+        "abs_diff": 0.0
+      },
+      "S1_it_probe": {
+        "live": 0.6970588235294117,
+        "smoke": 0.6970588235294117,
+        "abs_diff": 0.0
+      },
+      "S2_abelian": {
+        "live": 0.9783393501805054,
+        "smoke": 0.9783393501805054,
+        "abs_diff": 0.0
+      },
+      "S2_swap_shift": {
+        "live": 0.9787234042553191,
+        "smoke": 0.9787234042553191,
+        "abs_diff": 0.0
+      },
+      "S2_irrev": {
+        "live": 0.9818181818181818,
+        "smoke": 0.9818181818181818,
+        "abs_diff": 0.0
+      },
+      "S3_ctx": {
+        "live": 1.0,
+        "smoke": 1.0,
+        "abs_diff": 0.0
+      },
+      "S3_hop8": {
+        "live": 0.9765625,
+        "smoke": 0.9765625,
+        "abs_diff": 0.0
+      },
+      "S4_query": {
+        "live": 0.8541666666666666,
+        "smoke": 0.8541666666666666,
+        "abs_diff": 0.0
+      },
+      "S5@B=1": {
+        "live": 0.8658854166666666,
+        "smoke": 0.8658854166666666,
+        "abs_diff": 0.0
+      },
+      "S5@B=2": {
+        "live": 0.9596354166666666,
+        "smoke": 0.9596354166666666,
+        "abs_diff": 0.0
+      },
+      "S5@B=3": {
+        "live": 0.9934895833333334,
+        "smoke": 0.9934895833333334,
+        "abs_diff": 0.0
+      },
+      "S5@B=4": {
+        "live": 1.0,
+        "smoke": 1.0,
+        "abs_diff": 0.0
+      },
+      "S5@B=6": {
+        "live": 1.0,
+        "smoke": 1.0,
+        "abs_diff": 0.0
+      }
+    }
+  },
+  "law3_identical_input_tensor": {
+    "s1_s4_register_forward_pre_hook_torch_equal": {
+      "S1": {
+        "T4": true,
+        "U1": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true
+      },
+      "S2": {
+        "T4": true,
+        "U1": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true
+      },
+      "S3": {
+        "T4": true,
+        "U1": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true
+      },
+      "S4": {
+        "T4": true,
+        "U1": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true
+      }
+    },
+    "t_sweep_register_forward_pre_hook_torch_equal": {
+      "32": {
+        "T4": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true,
+        "o1_state_bytes": 22374
+      },
+      "128": {
+        "T4": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true,
+        "o1_state_bytes": 22374
+      },
+      "512": {
+        "T4": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true,
+        "o1_state_bytes": 22374
+      },
+      "2048": {
+        "T4": true,
+        "GDN": true,
+        "CausalTF": true,
+        "Bayes_Oracle": true,
+        "o1_state_bytes": 22374
+      }
+    },
+    "s5_session2_register_forward_pre_hook_torch_equal": {
+      "T4": true,
+      "U1": true,
+      "GDN": true,
+      "CausalTF": true,
+      "eval_s5_suite_t4_reported": true,
+      "eval_s5_suite_u1_reported": true
+    },
+    "true_o1_vs_streaming_114": {
+      "T32": {
+        "max_diff": 0.0001845402652956296,
+        "mean_diff": 1.637053253250535e-06,
+        "pred_mismatch": 0.0
+      },
+      "T128": {
+        "max_diff": 0.00021182335733769403,
+        "mean_diff": 1.6985214388160345e-06,
+        "pred_mismatch": 0.0
+      }
+    },
+    "exact_reason_for_float_diff": "run_true_o1_t4_n7 applies explicit 0.5*(lam+lam^T) symmetrization on lam_slots (horizon_1_15_2.py:274,307), computes _step_model_u per step rather than precompute_trunk_cache_114, and executes the 2-layer HybridKV pointer-tape step-by-step via StreamingKVStateO1 rather than full-sequence forward_kv_head float accumulation order."
+  },
+  "law4_o1_byte_invariance": {
+    "ast_streaming_kv_clean": true,
+    "ast_cabinet_clean": true,
+    "ast_loop_clean": true,
+    "live_o1_state_bytes": {
+      "T1": 22374,
+      "T48": 22374,
+      "T512": 22374,
+      "T2048": 22374,
+      "H32": 22374
+    },
+    "live_byte_diff": 0,
+    "expected_bytes_per_stream": 22374,
+    "smoke_o1_state_bytes_audit": {
+      "T1": 22374,
+      "T48": 22374,
+      "T512": 22374,
+      "T2048": 22374,
+      "H32": 22374,
+      "byte_diff": 0,
+      "invariant": true
+    }
+  },
+  "law5_pd_numerical_stability_2048": {
+    "live_2048_all_steps": {
+      "steps_checked": 2048,
+      "expected_steps": 2048,
+      "nan_inf_count": 0,
+      "max_asym": 0.0,
+      "min_eig_lambda": 0.30000001192092896,
+      "max_cond_lambda": 585.2703857421875,
+      "finite_cond": true,
+      "runner_reported": {
+        "nan_inf_count": 0,
+        "min_eig_lambda": 0.30000001192092896,
+        "cond_lambda_max": 361.492919921875
+      }
+    },
+    "smoke_2048": {
+      "nan_inf_count": 0,
+      "min_eig_lambda": 0.30000001192092896,
+      "cond_lambda_mean": 115.0900452557732,
+      "cond_lambda_max": 407.4931335449219
+    }
+  },
+  "law6_zero_oracle_retrain_and_probes": {
+    "ast_scan": {
+      "__init__.py": {
+        "oov_hits": [],
+        "train_hits": []
+      },
+      "__main__.py": {
+        "oov_hits": [],
+        "train_hits": []
+      },
+      "ceiling_1_15_1.py": {
+        "oov_hits": [],
+        "train_hits": []
+      },
+      "deadzone_1_15_3.py": {
+        "oov_hits": [],
+        "train_hits": []
+      },
+      "horizon_1_15_2.py": {
+        "oov_hits": [],
+        "train_hits": []
+      },
+      "pool_jobs.py": {
+        "oov_hits": [],
+        "train_hits": []
+      },
+      "runner_1_15.py": {
+        "oov_hits": [],
+        "train_hits": []
+      }
+    },
+    "model_checks": {
+      "T4": {
+        "all_requires_grad_false": true,
+        "all_eval_mode": true,
+        "param_breakdown": {
+          "total": 93492,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 87988
+        },
+        "matches_smoke_params": true
+      },
+      "U1": {
+        "all_requires_grad_false": true,
+        "all_eval_mode": true,
+        "param_breakdown": {
+          "total": 93528,
+          "emb": 4992,
+          "train_entity_bank": 512,
+          "non_emb": 88024
+        },
+        "matches_smoke_params": true
+      },
+      "GatedDeltaNet-Fair": {
+        "all_requires_grad_false": true,
+        "all_eval_mode": true,
+        "param_breakdown": {
+          "total": 93145,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88153
+        },
+        "matches_smoke_params": true
+      },
+      "CausalTF-RoPE-Fair": {
+        "all_requires_grad_false": true,
+        "all_eval_mode": true,
+        "param_breakdown": {
+          "total": 93129,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88137
+        },
+        "matches_smoke_params": true
+      }
+    },
+    "bayescal_dir_negative_logit_ok": true,
+    "mackay_pi8_negative_logit_ok": true,
+    "deadzone_fit_calls_ast": [
+      {
+        "line": 479,
+        "x": "f_tr['u']",
+        "y": "f_tr['y']",
+        "strict_train": true
+      },
+      {
+        "line": 480,
+        "x": "f_tr['lin_dv']",
+        "y": "f_tr['y']",
+        "strict_train": true
+      },
+      {
+        "line": 481,
+        "x": "f_tr['kron']",
+        "y": "f_tr['y']",
+        "strict_train": true
+      },
+      {
+        "line": 482,
+        "x": "f_tr['kron_mu']",
+        "y": "f_tr['y']",
+        "strict_train": true
+      },
+      {
+        "line": 371,
+        "x": "vh_tr",
+        "y": "s0_tr_lbl[vm_tr]",
+        "strict_train": true
+      },
+      {
+        "line": 374,
+        "x": "vh_tr",
+        "y": "y_st_tr",
+        "strict_train": true
+      },
+      {
+        "line": 414,
+        "x": "vh_tr",
+        "y": "y_st_tr",
+        "strict_train": true
+      }
+    ],
+    "deadzone_eval_calls_ast": [
+      {
+        "line": 485,
+        "x": "f_te['u']",
+        "y": "f_te['y']",
+        "strict_test": true
+      },
+      {
+        "line": 486,
+        "x": "f_te['lin_dv']",
+        "y": "f_te['y']",
+        "strict_test": true
+      },
+      {
+        "line": 487,
+        "x": "f_te['kron']",
+        "y": "f_te['y']",
+        "strict_test": true
+      },
+      {
+        "line": 488,
+        "x": "f_te['kron_mu']",
+        "y": "f_te['y']",
+        "strict_test": true
+      },
+      {
+        "line": 389,
+        "x": "vh_te",
+        "y": "s0_te_lbl[vm_te]",
+        "strict_test": true
+      },
+      {
+        "line": 390,
+        "x": "vh_te",
+        "y": "y_st_te",
+        "strict_test": true
+      },
+      {
+        "line": 425,
+        "x": "vh_te",
+        "y": "y_st_te",
+        "strict_test": true
+      }
+    ],
+    "deadzone_live_fit_count": 41,
+    "deadzone_live_eval_count": 41,
+    "deadzone_live_fit_eval_tensors_disjoint": true,
+    "deadzone_live_vs_smoke_max_diff": 0.0
+  },
+  "law7_sha256_baseline_immutability": {
+    "git_diff_quiet_head": {
+      "v1.11-baseline-stress": true,
+      "v1.12-knockout-tournament": true,
+      "v1.13-core-refinement": true,
+      "v1.14-native-core-and-hazard": true,
+      "v1.15-ceiling-and-long-horizon": true
+    },
+    "packages": {
+      "imm_v1_11_1_stress": {
+        "file_count": 9,
+        "sha256_identical": true,
+        "mismatches": []
+      },
+      "imm_v1_12_tournament": {
+        "file_count": 8,
+        "sha256_identical": true,
+        "mismatches": []
+      },
+      "imm_v1_14_native": {
+        "file_count": 9,
+        "sha256_identical": true,
+        "mismatches": []
+      },
+      "imm_v1_13_core": {
+        "file_count": 7,
+        "sha256_identical": true,
+        "mismatches": []
+      }
+    },
+    "v1_12_trunks_ckpts_count": 13,
+    "v1_12_trunks_ckpts": {
+      "seed_51.pt": {
+        "exists": true,
+        "sha256": "7d20b55462594ae129a78d8a5d6e46d18c0c2cd5be450468e493478a38a2f8e1",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_52.pt": {
+        "exists": true,
+        "sha256": "8b67d2824390b4ea2b814de26755cdfebe26398065ad6684a6a4fec419d0a2ad",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_53.pt": {
+        "exists": true,
+        "sha256": "e0671ee43f6e788773e6427add8e6f4eb676b8b557fc092ea948023674af0e47",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_54.pt": {
+        "exists": true,
+        "sha256": "6f129ac15c4ce4689d620ad6847b6bf11de8304924e684baa3eaae2f8977da01",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_55.pt": {
+        "exists": true,
+        "sha256": "610082c44414d4b8e72a523382811a371d4778c376a3797ac9ebb35657fc460b",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_56.pt": {
+        "exists": true,
+        "sha256": "6346b1a3956824b2e8186ceb5b84ce54a0d1ae15cb481fbf2c3935bb849b5ccc",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_57.pt": {
+        "exists": true,
+        "sha256": "7e16e8e83b98689eb1113d8c3313bf9c1a1b89d4f6b9b0ac44facabcdb9eb780",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_58.pt": {
+        "exists": true,
+        "sha256": "4908142ce2ce63fe7f1e4b638e04398cd8bece92c54755dca9b49c4cb4254a2a",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_59.pt": {
+        "exists": true,
+        "sha256": "bdd77b0000a584a4a15c967e1e628804e678c319511c4b178566d1a65a30bcab",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_60.pt": {
+        "exists": true,
+        "sha256": "670092539459fb3d4ac5eca12a7b8b29934710fe06a04c644a1373143ba8be6b",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_51_repeat.pt": {
+        "exists": true,
+        "sha256": "928c0b902d3026ee46a2c6c83229e164968a28a91ebfcbce2a749624d451e2e7",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_8.pt": {
+        "exists": true,
+        "sha256": "791b54b281e5c2c5a5801eb8d4fad59ab552c32962e7274860a52500c6931001",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      },
+      "seed_209.pt": {
+        "exists": true,
+        "sha256": "01bab8a593e3b4d85e4a9a68757fb06fddce48f42d0195b5c100e7f8e46d50fe",
+        "matches_v114_ref_sha256": true,
+        "mtime_before_v115": true,
+        "valid_t4": true
+      }
+    },
+    "v1_14_native_ckpts_count": 13,
+    "v1_14_native_ckpts": {
+      "seed_51.pt": {
+        "exists": true,
+        "sha256": "e72d1729da44e2d51bcf5333d4b0c6dd96f3b61408767308f91a2e68105d50cd",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_52.pt": {
+        "exists": true,
+        "sha256": "0f225b24e39e08d3e7ed5859b6a8bb37584b4271814920847e1371d10e5be871",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_53.pt": {
+        "exists": true,
+        "sha256": "975b9133b259f03993b9c35e6f2ff073b41b5b556a0490838462715e648fc312",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_54.pt": {
+        "exists": true,
+        "sha256": "3977f874fa36d78d2d34608155e614d41c78c8b370552e899ed3a3ff7409d5d6",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_55.pt": {
+        "exists": true,
+        "sha256": "43cddf948200ea58b81c82ca843086b4ed3a945f52676bb2e8f11a1bcd2394d6",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_56.pt": {
+        "exists": true,
+        "sha256": "f5aee40fb5eba1dcf83cacd4215b173383246d44e9e6064055288a3cb7e1e699",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_57.pt": {
+        "exists": true,
+        "sha256": "a053a2f8ea06f8bebedbf6dbb7bb6120092578e0f2bc7e72ce570779fe225fdb",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_58.pt": {
+        "exists": true,
+        "sha256": "1de82460971f6c2c0f0ef528964216229edf11a50189307ad98fac870e5894d9",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_59.pt": {
+        "exists": true,
+        "sha256": "dffbfb053be6cf61ec467eab50194c2183d1b031111f25a2ccaaf00f7a05e118",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_60.pt": {
+        "exists": true,
+        "sha256": "5770c873b0b3202902e2f607ff81f137e9b29bc77d11b98930c531e75b65ed1d",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_51_repeat.pt": {
+        "exists": true,
+        "sha256": "f41e39e724f79d68a178d092b24486d8e774e158ee925264f0355d42a9fba387",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_8.pt": {
+        "exists": true,
+        "sha256": "a066f0893c1d2a7ef9363d097989653648d45d2fb6db44e0782ec885eb8e7e22",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      },
+      "seed_209.pt": {
+        "exists": true,
+        "sha256": "4a245117bf03e783add903d9f5c8488b8c1e49a98ded640cafdc4713179bf8f1",
+        "mtime_before_v115": true,
+        "valid_u1_gdn_ctf": true
+      }
+    }
+  },
+  "law8_locked_gates_and_honesty": {
+    "gate_sha256": "208674205b1190c8544a93339360aaeda2dde4970a6aa9efc8b8f4a1da96f900",
+    "gates_key_checks": {
+      "stage": true,
+      "seeds": true,
+      "repeat_seed": true,
+      "blind_seed": true,
+      "smoke_seed": true,
+      "t_sweep": true,
+      "h_sweep": true,
+      "l_silent_sweep": true,
+      "s5_budgets": true,
+      "s5_primary_budget": true,
+      "dominance_tol": true,
+      "future_peek_max": true,
+      "y_test_scramble_gap_exact": true,
+      "o1_byte_diff_exact": true,
+      "public_beat_claim": true,
+      "is_general_model": true,
+      "param_band_non_emb": true,
+      "min_d_ff": true,
+      "min_d_ff_kv": true
+    },
+    "public_beat_claim_gates": false,
+    "is_general_model_gates": false,
+    "public_beat_claim_smoke": false,
+    "is_general_model_smoke": false,
+    "smoke_gate_hash_match": true
+  }
+}

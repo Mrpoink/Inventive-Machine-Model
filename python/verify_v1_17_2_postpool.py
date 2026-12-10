@@ -6,8 +6,8 @@ Recomputes every aggregate directly from the raw per-seed JSONs in `public/data/
 and compares field-by-field against `docs/v1.17-core-numbers.json`.
 
 Usage:
-  PYTHONPATH=/home/mrpoink/Projects/CPA/.worktrees/v1.17-scaffold-free-and-cuda/python \
-    /home/mrpoink/Projects/CPA/.venv/bin/python /home/mrpoink/Projects/CPA/python/verify_v1_17_2_postpool.py \
+  PYTHONPATH=<repo>/python \
+    python python/verify_v1_17_2_postpool.py \
     [--reuse-prepool]
 
 Exit code 0 iff POST_POOL_AUDIT == VERIFIED_CLEAN, failures == 0, max_recompute_err == 0.0.
@@ -26,25 +26,23 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
 
-WORKTREE = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.17-scaffold-free-and-cuda")
+WORKTREE = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 sys.path.insert(0, str(WORKTREE / "python"))
 from imm_v1_11_1_stress.stats_utils import exact_wilcoxon_two_sided  # noqa: E402
 
-CPA_ROOT = Path("/home/mrpoink/Projects/CPA")
+CPA_ROOT = Path(__file__).resolve().parents[1]
 PY = CPA_ROOT / ".venv" / "bin" / "python"
 DATA = WORKTREE / "public" / "data" / "v1_17_core"
 PKG = WORKTREE / "python" / "imm_v1_17_core"
 GATES_PATH = PKG / "gates.json"
 NUMBERS_PATH = WORKTREE / "docs" / "v1.17-core-numbers.json"
 VERDICT_PATH = WORKTREE / "docs" / "v1.17-core-verdict.md"
-MANIFEST_PATH = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/"
-    "v1_17_core_ckpts/baseline_sha256_manifest.json"
-)
+MANIFEST_PATH = _SCRATCH_ROOT / "v1_17_core_ckpts/baseline_sha256_manifest.json"
 PREPOOL_SCRIPT = CPA_ROOT / "python" / "verify_v1_17_1_prepool.py"
 PREPOOL_JSON = CPA_ROOT / "public" / "data" / "verify_v1_17_1_prepool.json"
 OUT_JSON = CPA_ROOT / "public" / "data" / "verify_v1_17_2_postpool.json"

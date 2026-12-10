@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import hashlib
 import json
 import math
@@ -39,10 +40,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "public" / "data" / "stage4d_sequential_rivals"
 SCORECARD_PATH = REPO_ROOT / "public" / "data" / "experiment_stage4d_sequential_rivals.json"
 
-STORE_DOCS = Path(
-    "/home/mrpoink/.local/state/cursor/agent-stores/cursor_agent_stores/"
-    "bc-2f2b707f-b5e4-489f-9f8c-a4db0006b184/files/docs"
-)
+STORE_DOCS = Path(os.environ.get("IMM_STAGE4A_DOCS_DIR", str(REPO_ROOT / "docs")))
 BASELINES_ANCHOR_PATH = STORE_DOCS / "stage4a-baselines-numbers.json"
 RLS_ANCHOR_PATH = STORE_DOCS / "stage4a-rls-numbers.json"
 

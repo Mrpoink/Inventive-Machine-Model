@@ -70,4 +70,4 @@ repeat_gap_ext = 0.0
 ## Schema notes
 - ext JSON schema (eval_s5_and_2048.py) omits top-level gate_hash and g0_n7_parity_diff (core S1..S4 only); ext parameters (stage, s5_budgets, t_sweep, h_sweep) match gates.json on 12/12 files with ext_repeat_gap == 0.0
 
-Machine-readable report with `atlas_inputs`: `/home/mrpoink/Projects/CPA/public/data/verify_v1_16_2_postpool.json`
+Machine-readable report with `atlas_inputs`: `public/data/verify_v1_16_2_postpool.json`

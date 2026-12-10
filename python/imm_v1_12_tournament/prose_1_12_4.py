@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import ast
 import math
 import re
 import time
 from collections import defaultdict
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[2] / "scratch")))
 from typing import Any
 
 import numpy as np
@@ -35,10 +37,8 @@ N_STATES = len(STATES)
 N_P3_CLASSES = 3
 P3_STATE_ABSENT = 0
 
-HMID_CACHE_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/qwen3_v1_11_cache"
-)
-V111_2_SEED_DIR = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.11-prose-invention/public/data/v1_11_2_prose_invention")
+HMID_CACHE_DIR = _SCRATCH_ROOT / "qwen3_v1_11_cache"
+V111_2_SEED_DIR = Path(__file__).resolve().parents[2] / "public" / "data" / "v1_11_2_prose_invention"
 
 # Exact +/-5% matched param bands relative to 1.11:2 (446,242 for P1/P2; 90,652 for P3)
 P12_PARAM_BAND: tuple[int, int] = (423930, 468554)

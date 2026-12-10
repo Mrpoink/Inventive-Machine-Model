@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies & virtual environments
 .venv/
 /node_modules
 /.pnp
@@ -11,39 +9,49 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
+# Testing & build outputs
 /coverage
-
-# next.js
 /.next/
 /out/
-
-# production
 /build
 
-# misc
+# Misc
 .DS_Store
 *.pem
+.env*
+.vercel
+.worktrees/
+scratch/
 
-# debug
+# Logs & debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
+# TypeScript & Python bytecode
 *.tsbuildinfo
 next-env.d.ts
 __pycache__/
 *.pyc
-AGENTS.md
+*.pyo
+
+# Heavy weights, checkpoints, & raw datasets
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
 data/glove/
 data/wikitext-2-raw/
+
+# Local / internal scratch files
+AGENTS.md
 public/data/experiment_phase2_text.json
 public/data/experiment_phase2_acquire.json
+
+# Track public R-ready CSV dataset and builder
+!results/
+!results/*.csv
+!results/build_results.py
+!results/README.md

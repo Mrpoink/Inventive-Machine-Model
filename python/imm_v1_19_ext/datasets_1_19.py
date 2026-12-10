@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import glob
 import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[2] / "scratch")))
 from typing import Any
 
 import numpy as np
@@ -22,9 +24,7 @@ BLOCK_SIZE = 8
 MAX_TRAIN_SEQ_LEN = 512
 VOCAB_SIZE = 2048
 
-DEFAULT_DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_19_ext_datasets"
-)
+DEFAULT_DATASET_DIR = _SCRATCH_ROOT / "v1_19_ext_datasets"
 
 STATEBENCH_CONFIGS: tuple[str, ...] = (
     "integer-code-modular--r-trivial",

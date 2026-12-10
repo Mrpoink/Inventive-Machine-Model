@@ -153,4 +153,4 @@ repeat_gap_cuda_deterministic = 0.0
 - Schema note: Builder docs/v1.18-core-numbers.json cuda_summary.cuda_repeat_gap=0.0 matches independent repeat_gap_cuda_deterministic=0.0.
 - Schema note: Both CausalTF-RoPE-Fair and GatedDeltaNet-Fair are benchmarked on S1..S4 and 2A (T=512, 2048, 4096) with peak_vram_mib recorded per split and per T.
 
-Machine-readable report with `atlas_inputs`: `/home/mrpoink/Projects/CPA/.worktrees/v1.18-bilinear-and-silent-rollout/public/data/verify_v1_18_2_postpool.json`
+Machine-readable report with `atlas_inputs`: `.worktrees/v1.18-bilinear-and-silent-rollout/public/data/verify_v1_18_2_postpool.json`

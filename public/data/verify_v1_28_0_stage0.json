@@ -1,0 +1,485 @@
+{
+  "stage": "v1_28_0_stage0_independent_audit",
+  "POST_STAGE0_AUDIT": "VERIFIED_CLEAN",
+  "failures": 0,
+  "failure_details": [],
+  "stage1_unlocked": false,
+  "funnel_decision": "STAGE0_HARD_STOP",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "wall_clock_s": 34.17473346204497,
+  "C1_baseline_and_governance": {
+    "baseline_manifest": {
+      "path": "<scratch>/v1_28_serial_ckpts/baseline_sha256_manifest.json",
+      "total": 370,
+      "matches": 370,
+      "mismatches": 0,
+      "missing": 0,
+      "mismatch_samples": [],
+      "missing_samples": []
+    },
+    "git_tracked_clean": {
+      "dirty_tracked_count": 0,
+      "dirty_tracked": [],
+      "diff_files": []
+    },
+    "gates_honesty": {
+      "checks": {
+        "public_beat_claim_is_false": true,
+        "is_general_model_is_false": true,
+        "pos_emb_zero": true,
+        "min_d_ff_ge_64": true,
+        "min_d_ff_kv_ge_32": true,
+        "future_peek_max_le_1e5": true,
+        "y_test_scramble_gap_exact_zero": true,
+        "repeat_diff_max_zero": true,
+        "o1_byte_diff_exact_zero": true,
+        "promote_p_max_005": true
+      },
+      "tiers": {
+        "Core_88k": {
+          "target": 88300,
+          "band": [
+            85651,
+            90949
+          ],
+          "band_valid": true,
+          "d_model": 64,
+          "H_cab": 1,
+          "L_cab": 1
+        },
+        "S_250k": {
+          "target": 250000,
+          "band": [
+            242500,
+            257500
+          ],
+          "band_valid": true,
+          "d_model": 64,
+          "H_cab": 2,
+          "L_cab": 2
+        },
+        "M_1M": {
+          "target": 1000000,
+          "band": [
+            970000,
+            1030000
+          ],
+          "band_valid": true,
+          "d_model": 128,
+          "H_cab": 4,
+          "L_cab": 2
+        },
+        "L_4M": {
+          "target": 4000000,
+          "band": [
+            3880000,
+            4120000
+          ],
+          "band_valid": true,
+          "d_model": 256,
+          "H_cab": 4,
+          "L_cab": 2
+        },
+        "XL_10M": {
+          "target": 10000000,
+          "band": [
+            9700000,
+            10300000
+          ],
+          "band_valid": true,
+          "d_model": 384,
+          "H_cab": 8,
+          "L_cab": 2
+        }
+      },
+      "nonfinite_count": 0
+    }
+  },
+  "C2_ast_and_unification": {
+    "ast_independent": {
+      "scanned_files": [
+        "persistent_cabinet_v128_cuda.py",
+        "__init__.py",
+        "baselines_1_28.py",
+        "datasets_1_28.py",
+        "diagnostics_1_28.py",
+        "micro_pools_1_28.py",
+        "models_1_28.py",
+        "napkin_probes_1_28.py"
+      ],
+      "kernel_model_violations": [],
+      "kernel_model_violation_count": 0,
+      "package_unexpected_violations": [],
+      "package_unexpected_violation_count": 0,
+      "non_model_helper_notes": [
+        "baselines_1_28.py:773: .detach (non-model helper/telemetry)",
+        "baselines_1_28.py:904: .detach (non-model helper/telemetry)",
+        "baselines_1_28.py:1048: .detach (non-model helper/telemetry)",
+        "baselines_1_28.py:1085: .detach (non-model helper/telemetry)",
+        "baselines_1_28.py:1086: .detach (non-model helper/telemetry)",
+        "diagnostics_1_28.py:55: .detach (non-model helper/telemetry)",
+        "diagnostics_1_28.py:165: .detach (non-model helper/telemetry)",
+        "diagnostics_1_28.py:259: .detach (non-model helper/telemetry)",
+        "diagnostics_1_28.py:458: .detach (non-model helper/telemetry)",
+        "diagnostics_1_28.py:168: .detach (non-model helper/telemetry)",
+        "micro_pools_1_28.py:93: .detach (non-model helper/telemetry)",
+        "micro_pools_1_28.py:164: .detach (non-model helper/telemetry)",
+        "micro_pools_1_28.py:597: .detach (non-model helper/telemetry)",
+        "micro_pools_1_28.py:94: .detach (non-model helper/telemetry)",
+        "micro_pools_1_28.py:320: .detach (non-model helper/telemetry)",
+        "napkin_probes_1_28.py:1438: max() wall_clock_s summary in main()"
+      ],
+      "cuda_banned_hits": [],
+      "block_dims": {
+        "fns['cabinet_v128_fwd_kernel']": [
+          256
+        ],
+        "fns['cabinet_v128_bwd_kernel']": [
+          256
+        ]
+      },
+      "block_dim_256_ok": true,
+      "test_split_access_hits": [],
+      "zero_test_access": true,
+      "assert_no_eager_fns": {
+        "diagnostics_1_28.py:extract_babilong_diagnostics_v128": true,
+        "diagnostics_1_28.py:extract_core_diagnostics_v128": true,
+        "micro_pools_1_28.py:eval_neural_bb": true,
+        "micro_pools_1_28.py:_train_bb_model_core": true,
+        "micro_pools_1_28.py:_train_core_arm_128": true,
+        "micro_pools_1_28.py:_eval_core_model": true,
+        "napkin_probes_1_28.py:run_probe4_unified_toys": true,
+        "napkin_probes_1_28.py:run_probe5a_core_val": true,
+        "napkin_probes_1_28.py:run_probe5b_s250k_val": true
+      },
+      "eager_true_training_hits": [],
+      "zero_eager_training": true
+    },
+    "ast_kernel_builtin": {
+      "passed": true,
+      "violations": [],
+      "violation_count": 0,
+      "block_dims": {
+        "fns['cabinet_v128_fwd_kernel']": [
+          256
+        ],
+        "fns['cabinet_v128_bwd_kernel']": [
+          256
+        ]
+      }
+    },
+    "ast_models_builtin": {
+      "passed": true,
+      "violations": [],
+      "violation_count": 0
+    },
+    "op2_absent": true,
+    "block_dim_x_256": true,
+    "compute_o1_state_bytes_v128_4_2": 16672,
+    "o1_tiers": {
+      "Core_88k": 2084,
+      "S_250k": 8336,
+      "M_1M": 16672,
+      "L_4M": 16672,
+      "XL_10M": 33344
+    },
+    "o1_byte_diff": 0,
+    "shared_layer_unified": true,
+    "zero_test_access": true,
+    "zero_eager_training": true,
+    "iso_params": {
+      "Core_88k": {
+        "IMM-v128-Core": {
+          "total": 93111,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88119
+        },
+        "J2-Ref": {
+          "total": 93309,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88317
+        },
+        "GatedDeltaNetCoreSnapModel": {
+          "total": 93145,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88153
+        },
+        "CausalTFRoPECoreSnapModel": {
+          "total": 93129,
+          "emb": 4992,
+          "train_entity_bank": 0,
+          "non_emb": 88137
+        }
+      },
+      "S_250k": {
+        "IMM-v128": {
+          "total": 381194,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250122
+        },
+        "IMM-v123-Control": {
+          "total": 381111,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250039
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 381350,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250278
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 381318,
+          "emb": 131072,
+          "train_entity_bank": 0,
+          "non_emb": 250246
+        }
+      },
+      "M_1M": {
+        "IMM-v128": {
+          "total": 1262606,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 1000462
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 1261398,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 999254
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 1261318,
+          "emb": 262144,
+          "train_entity_bank": 0,
+          "non_emb": 999174
+        }
+      },
+      "L_4M": {
+        "IMM-v128": {
+          "total": 4524814,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4000526
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 4525766,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4001478
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 4525574,
+          "emb": 524288,
+          "train_entity_bank": 0,
+          "non_emb": 4001286
+        }
+      },
+      "XL_10M": {
+        "IMM-v128": {
+          "total": 10787094,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 10000662
+        },
+        "GatedDeltaNet-Fair": {
+          "total": 10780758,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 9994326
+        },
+        "CausalTF-RoPE-Fair": {
+          "total": 10791174,
+          "emb": 786432,
+          "train_entity_bank": 0,
+          "non_emb": 10004742
+        }
+      }
+    }
+  },
+  "C3_dual_gpu_live_parity": {
+    "cuda:0": {
+      "device": "cuda:0",
+      "device_name": "NVIDIA GeForce RTX 5070",
+      "capability": [
+        12,
+        0
+      ],
+      "fp64_max_fwd": 3.2782554626464844e-06,
+      "fp64_max_rel_grad": 1.0716962084191917e-05,
+      "fp64_min_cos": 0.999999999979109,
+      "j2_a1_limit_t32": {
+        "init_none": {
+          "vhat_abs": 1.9818544387817383e-06,
+          "mut_abs": 5.245208740234375e-06,
+          "lamt_rel": 2.682209014892578e-07,
+          "max_rel_grad": 7.667661928384557e-06,
+          "worst_param": "v0_seq",
+          "min_cos": 0.9999999999779787
+        },
+        "with_init": {
+          "vhat_abs": 5.513429641723633e-07,
+          "mut_abs": 3.516674041748047e-06,
+          "lamt_rel": 2.384185791015625e-07,
+          "max_rel_grad": 8.821239265700137e-06,
+          "worst_param": "jp0",
+          "min_cos": 0.9999999999891245
+        }
+      },
+      "j2_a1_max_vhat": 1.9818544387817383e-06,
+      "j2_a1_max_mut": 5.245208740234375e-06,
+      "j2_a1_max_lam_rel": 2.682209014892578e-07,
+      "j2_a1_max_rel_grad": 8.821239265700137e-06,
+      "j2_a1_min_cos": 0.9999999999779787,
+      "a0_drift_max": 0.0,
+      "a0_drift": {
+        "phi_drift": 0.0,
+        "k_drift": 0.0,
+        "v_drift": 0.0,
+        "el_drift": 0.0,
+        "mu_drift": 0.0,
+        "lam_drift": 0.0,
+        "min_eig": 0.3500010061104648
+      },
+      "kernel_repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "smem": {
+        "fwd_static_smem_bytes": 28432,
+        "bwd_static_smem_bytes": 0,
+        "bwd_dynamic_smem_c8": 26304,
+        "bwd_dynamic_smem_c16": 32608
+      },
+      "model_s250k_repeat_fwd_diff": 0.0,
+      "model_s250k_repeat_bwd_diff": 0.0,
+      "model_s250k_cuda_vs_eager_mean_diff": 5.854914775227371e-07,
+      "model_s250k_cuda_vs_eager_max_diff": 2.086162567138672e-06,
+      "model_core_repeat_fwd_diff": 0.0,
+      "model_core_cuda_vs_eager_diff": 4.76837158203125e-07,
+      "future_peek_max": 0.0,
+      "hook_invoked_count": 6,
+      "hook_input_preserved": true,
+      "nan_inf_count": 0,
+      "oom_count": 0
+    },
+    "cuda:1": {
+      "device": "cuda:1",
+      "device_name": "NVIDIA GeForce RTX 3060",
+      "capability": [
+        8,
+        6
+      ],
+      "fp64_max_fwd": 3.2782554626464844e-06,
+      "fp64_max_rel_grad": 7.39226326138594e-06,
+      "fp64_min_cos": 0.9999999999819805,
+      "j2_a1_limit_t32": {
+        "init_none": {
+          "vhat_abs": 1.9818544387817383e-06,
+          "mut_abs": 5.245208740234375e-06,
+          "lamt_rel": 2.682209014892578e-07,
+          "max_rel_grad": 7.369376325089055e-06,
+          "worst_param": "v0_seq",
+          "min_cos": 0.9999999999783388
+        },
+        "with_init": {
+          "vhat_abs": 5.513429641723633e-07,
+          "mut_abs": 3.516674041748047e-06,
+          "lamt_rel": 2.384185791015625e-07,
+          "max_rel_grad": 8.973047395580999e-06,
+          "worst_param": "jp0",
+          "min_cos": 0.9999999999892217
+        }
+      },
+      "j2_a1_max_vhat": 1.9818544387817383e-06,
+      "j2_a1_max_mut": 5.245208740234375e-06,
+      "j2_a1_max_lam_rel": 2.682209014892578e-07,
+      "j2_a1_max_rel_grad": 8.973047395580999e-06,
+      "j2_a1_min_cos": 0.9999999999783388,
+      "a0_drift_max": 0.0,
+      "a0_drift": {
+        "phi_drift": 0.0,
+        "k_drift": 0.0,
+        "v_drift": 0.0,
+        "el_drift": 0.0,
+        "mu_drift": 0.0,
+        "lam_drift": 0.0,
+        "min_eig": 0.3500010061104644
+      },
+      "kernel_repeat_diff": 0.0,
+      "no_grad_ckpt_bytes": 0,
+      "smem": {
+        "fwd_static_smem_bytes": 28432,
+        "bwd_static_smem_bytes": 0,
+        "bwd_dynamic_smem_c8": 26304,
+        "bwd_dynamic_smem_c16": 32608
+      },
+      "model_s250k_repeat_fwd_diff": 0.0,
+      "model_s250k_repeat_bwd_diff": 0.0,
+      "model_s250k_cuda_vs_eager_mean_diff": 6.165355443954468e-07,
+      "model_s250k_cuda_vs_eager_max_diff": 1.2740492820739746e-06,
+      "model_core_repeat_fwd_diff": 0.0,
+      "model_core_cuda_vs_eager_diff": 6.183981895446777e-07,
+      "future_peek_max": 0.0,
+      "hook_invoked_count": 6,
+      "hook_input_preserved": true,
+      "nan_inf_count": 0,
+      "oom_count": 0
+    }
+  },
+  "C4_stage0_artifacts_and_hard_stop": {
+    "revision_ledger": {
+      "revisions": [
+        "rev_0",
+        "rev_1"
+      ],
+      "cumulative_gpu_wall_s": 749.906417230377,
+      "max_gpu_wall_s": 900.0,
+      "stage1_unlocked": false,
+      "funnel_decision": "STAGE0_HARD_STOP",
+      "public_beat_claim": false,
+      "is_general_model": false,
+      "ok": true
+    },
+    "probes_strict_verdicts": {
+      "1A": false,
+      "1B": true,
+      "2": false,
+      "3": true,
+      "4A": false,
+      "4B": false,
+      "5a": false,
+      "5b": false
+    },
+    "diagnostics_schema_ok": {
+      "core_88k": true,
+      "s_250k_babilong": true
+    },
+    "three_bucket_forensics_5b": {
+      "n_total": 600,
+      "n_errors": 308,
+      "err_unwritten_or_evicted_frac": 0.17207792207792208,
+      "err_slot_collision_smear_frac": 0.775974025974026,
+      "err_isolated_readout_miss_frac": 0.05194805194805195,
+      "sum": 1.0,
+      "abs_diff_from_1": 0.0,
+      "ok": true
+    },
+    "val_only_zero_test_access": true,
+    "zero_stage1_stage2_pool_files": {
+      "ok": true,
+      "public_files": [
+        "napkin_probes_1_28.json",
+        "stage0_revision_ledger.json"
+      ],
+      "results_files": [],
+      "ckpt_files": [
+        "baseline_sha256_manifest.json"
+      ]
+    }
+  }
+}

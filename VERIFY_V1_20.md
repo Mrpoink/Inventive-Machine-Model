@@ -73,4 +73,4 @@ repeat_gap_eval_deterministic = 0.0
 | `IMM-Control` | 0.1775 | 0.1650 | 0.1475 | 0.3767 | 0.2567 | 0.1367 |
 | `IMM-BilinearZeroScaffold` | 0.1900 | 0.1700 | 0.1975 | 0.4467 | 0.1633 | 0.1433 |
 
-Machine-readable audit & `atlas_inputs`: `/home/mrpoink/Projects/CPA/.worktrees/v1.20-backward-cuda-and-grok/public/data/verify_v1_20_2_postpool.json`
+Machine-readable audit & `atlas_inputs`: `.worktrees/v1.20-backward-cuda-and-grok/public/data/verify_v1_20_2_postpool.json`

@@ -103,4 +103,4 @@ repeat_gap_eval = 0.0
 | `IMM-Analog-v120` | 0.2125 | 0.1800 | 0.1525 | 0.2900 | 0.1600 | 0.1567 |
 | `IMM-Snap-v121` | 0.1900 | 0.1900 | 0.1725 | 0.3133 | 0.1500 | 0.1700 |
 
-Machine-readable audit JSON: `/home/mrpoink/Projects/CPA/.worktrees/v1.21-discrete-snap-and-algebra/public/data/verify_v1_21_2_postpool.json`
+Machine-readable audit JSON: `.worktrees/v1.21-discrete-snap-and-algebra/public/data/verify_v1_21_2_postpool.json`

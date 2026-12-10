@@ -909,7 +909,7 @@ if __name__ == "__main__":
     dev = torch.device("cuda:0")
     print(f"Device: {torch.cuda.get_device_name(dev)}, cap={torch.cuda.get_device_capability(dev)}")
     res = _run_verification_suite(dev)
-    out_dir = "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_21_snap_results"
+    out_dir = os.path.join(os.environ.get("IMM_SCRATCH_DIR", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scratch")), "v1_21_snap_results")
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, "kernel_self_test_gdn.json")
     existing: dict[str, Any] = {}

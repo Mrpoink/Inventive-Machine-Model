@@ -9,13 +9,14 @@ Strict Separation of Powers:
   - VERIFY_V1_20.md
 
 Usage:
-  /home/mrpoink/Projects/CPA/.venv/bin/python python/verify_v1_20_2_postpool.py
+  python python/verify_v1_20_2_postpool.py
 
 Exit code 0 iff POST_POOL_AUDIT == "VERIFIED_CLEAN", failures == 0, and max_recompute_err == 0.0.
 """
 
 from __future__ import annotations
 
+import os
 import glob
 import hashlib
 import itertools
@@ -24,12 +25,13 @@ import math
 import sys
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
 import pyarrow.parquet as pq
 
-WORKTREE = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.20-backward-cuda-and-grok")
+WORKTREE = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 if str(WORKTREE / "python") not in sys.path:
     sys.path.insert(0, str(WORKTREE / "python"))
 
@@ -53,15 +55,9 @@ DISTRACTOR_MANIFEST_PATH = DATA / "distractor_manifest_sha256.json"
 BENCH_5070_PATH = DATA / "bench_bwd_1_20_2_rtx5070.json"
 BENCH_3060_PATH = DATA / "bench_bwd_1_20_2_rtx3060.json"
 
-SCRATCH_CKPT_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_20_bwd_ckpts"
-)
-SCRATCH_DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_19_ext_datasets"
-)
-SCRATCH_V120_DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_20_bwd_datasets"
-)
+SCRATCH_CKPT_DIR = _SCRATCH_ROOT / "v1_20_bwd_ckpts"
+SCRATCH_DATASET_DIR = _SCRATCH_ROOT / "v1_19_ext_datasets"
+SCRATCH_V120_DATASET_DIR = _SCRATCH_ROOT / "v1_20_bwd_datasets"
 BASELINE_MANIFEST_PATH = SCRATCH_CKPT_DIR / "baseline_sha256_manifest.json"
 SCRATCH_DATASET_MANIFEST_PATH = SCRATCH_DATASET_DIR / "dataset_manifest_sha256.json"
 

@@ -24,25 +24,23 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
 
-WORKTREE = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.16-endomorphic-riccati-core")
+WORKTREE = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 sys.path.insert(0, str(WORKTREE / "python"))
 from imm_v1_11_1_stress.stats_utils import exact_wilcoxon_two_sided  # noqa: E402
 
-CPA_ROOT = Path("/home/mrpoink/Projects/CPA")
+CPA_ROOT = Path(__file__).resolve().parents[1]
 PY = CPA_ROOT / ".venv" / "bin" / "python"
 DATA = WORKTREE / "public" / "data" / "v1_16_core"
 PKG = WORKTREE / "python" / "imm_v1_16_core"
 GATES_PATH = PKG / "gates.json"
 NUMBERS_PATH = WORKTREE / "docs" / "v1.16-core-numbers.json"
 VERDICT_PATH = WORKTREE / "docs" / "v1.16-core-verdict.md"
-MANIFEST_PATH = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/"
-    "v1_16_core_ckpts/baseline_sha256_manifest.json"
-)
+MANIFEST_PATH = _SCRATCH_ROOT / "v1_16_core_ckpts/baseline_sha256_manifest.json"
 PREPOOL_SCRIPT = CPA_ROOT / "python" / "verify_v1_16_1_prepool.py"
 PREPOOL_JSON = CPA_ROOT / "public" / "data" / "verify_v1_16_1_prepool.json"
 OUT_JSON = CPA_ROOT / "public" / "data" / "verify_v1_16_2_postpool.json"

@@ -27,7 +27,7 @@ repeat_gap_cuda_deterministic = 0.0
 | 4c | Baseline SHA-256 manifest unchanged (94/94 files v1.11-v1.16) | **PASS** | 94/94 unchanged; problems=none |
 | 4d | Exact invariants (future_peek/scramble/g0_n7/byte_diff/nan_inf/cuda_repeat_gap) + min_eig_lam_eff >= 0.25 on H1..H5 | **PASS** | value_violations=none; missing=none; counts={'future_peek_max': {'core': 12, 'cuda': 12}, 'byte_diff': {'core': 132, 'cuda': 24}, 'nan_inf_count': {'core': 1032, 'cuda': 144}, 'y_test_scramble_gap': {'core': 12, 'cuda': 0}, 'g0_n7_parity_diff': {'core': 12, 'cuda': 0}, 'repeat_gap': {'core': 0, 'cuda': 12}}; H1..H5 min_eig_lam_eff min=0.298087 (>=0.25); H0 legacy CI counterfactual min=-0.920432 (<0) |
 | 5 | 1.17:3 CUDA kernel 10-seed RTX 3060 parity & speed audit (mean_logit_diff<=1e-4, min_acc_diff>=-1e-3, 0 NaNs) | **PASS** | violations=none; 10-seed max_mean_logit_diff=6.967e-05 (<=1e-4); worst per-seed min_acc_diff=-2.428e-04 (>=-1e-3); 2A_T2048 min_ms H1_cuda=231.69±4.95 ms, H5_cuda=275.56±6.92 ms, CTF=187.61 ms, GDN=2526.95 ms |
-| 6 | verify_v1_17_1_prepool.py fresh re-run across both GPUs: 11/11 laws PASS, 0 violations | **PASS** | reused /home/mrpoink/Projects/CPA/public/data/verify_v1_17_1_prepool.json (age 0.37 h; log n/a); device=cuda:0 (NVIDIA GeForce RTX 5070); verdict=PASS; violations=0; laws passed=11/11 |
+| 6 | verify_v1_17_1_prepool.py fresh re-run across both GPUs: 11/11 laws PASS, 0 violations | **PASS** | reused public/data/verify_v1_17_1_prepool.json (age 0.37 h; log n/a); device=cuda:0 (NVIDIA GeForce RTX 5070); verdict=PASS; violations=0; laws passed=11/11 |
 | 7 | All 26 raw seed JSONs SHA-256 unchanged during audit | **PASS** | sha256 before == after for 26/26 files |
 
 ## Promotion verdict (recomputed from raw seed JSONs)
@@ -143,4 +143,4 @@ repeat_gap_cuda_deterministic = 0.0
 - Schema note: seed_209_cuda_smoke.json (pre-pool smoke artifact) omits gates_summary.strict_zero_acc_drop (with min_acc_diff_cuda_minus_ref == 0.0).
 - Schema note: s1_s4_timing records CausalTF-RoPE-Fair, H1_cuda, H5_cuda, H1_eager, H5_eager (GatedDeltaNet-Fair latency is measured on 2A_T512 and 2A_T2048).
 
-Machine-readable report with `atlas_inputs`: `/home/mrpoink/Projects/CPA/public/data/verify_v1_17_2_postpool.json`
+Machine-readable report with `atlas_inputs`: `public/data/verify_v1_17_2_postpool.json`

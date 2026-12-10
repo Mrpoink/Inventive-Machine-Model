@@ -32,6 +32,7 @@ import re
 import sys
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
@@ -43,7 +44,7 @@ import torch.nn.functional as F
 torch.backends.cuda.matmul.allow_tf32 = False
 torch.backends.cudnn.allow_tf32 = False
 
-WORKTREE_ROOT = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.20-backward-cuda-and-grok")
+WORKTREE_ROOT = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 PKG_DIR = WORKTREE_ROOT / "python" / "imm_v1_20_bwd"
 KERNEL_PATH = WORKTREE_ROOT / "python" / "imm_kernels" / "persistent_cabinet_autograd_cuda.py"
 DATA_OUT_DIR = WORKTREE_ROOT / "public" / "data" / "v1_20_bwd"
@@ -55,15 +56,9 @@ TRAIN_SMOKE_PATH = DATA_OUT_DIR / "seed_209_train_smoke.json"
 EVAL_SMOKE_PATH = DATA_OUT_DIR / "seed_209_eval_smoke.json"
 OUT_JSON_PATH = WORKTREE_ROOT / "public" / "data" / "verify_v1_20_1_prepool.json"
 
-V119_DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_19_ext_datasets"
-)
-V120_DATASET_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_20_bwd_datasets"
-)
-V120_CKPT_DIR = Path(
-    "/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_20_bwd_ckpts"
-)
+V119_DATASET_DIR = _SCRATCH_ROOT / "v1_19_ext_datasets"
+V120_DATASET_DIR = _SCRATCH_ROOT / "v1_20_bwd_datasets"
+V120_CKPT_DIR = _SCRATCH_ROOT / "v1_20_bwd_ckpts"
 CKPT_209_PATH = V120_CKPT_DIR / "seed_209_smoke.pt"
 BASELINE_MANIFEST_PATH = V120_CKPT_DIR / "baseline_sha256_manifest.json"
 

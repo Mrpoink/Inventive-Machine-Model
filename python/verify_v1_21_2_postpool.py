@@ -9,7 +9,7 @@ Strict Separation of Powers:
   - VERIFY_V1_21.md
 
 Usage:
-  /home/mrpoink/Projects/CPA/.venv/bin/python python/verify_v1_21_2_postpool.py
+  python python/verify_v1_21_2_postpool.py
 
 Exit code 0 iff POST_POOL_AUDIT == "VERIFIED_CLEAN", failures == 0,
 max_recompute_err == 0.0, and all repeat_gap == 0.0.
@@ -17,6 +17,7 @@ max_recompute_err == 0.0, and all repeat_gap == 0.0.
 
 from __future__ import annotations
 
+import os
 import hashlib
 import itertools
 import json
@@ -25,11 +26,12 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 import numpy as np
 
-WORKTREE = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.21-discrete-snap-and-algebra")
+WORKTREE = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 if str(WORKTREE / "python") not in sys.path:
     sys.path.insert(0, str(WORKTREE / "python"))
 
@@ -48,7 +50,7 @@ GATES_PATH = PKG / "gates.json"
 PREPOOL_JSON = WORKTREE / "public" / "data" / "verify_v1_21_1_prepool.json"
 PUB_SUMMARY_PATH = WORKTREE / "public" / "data" / "v1_21_snap" / "v1_21_summary.json"
 
-SCRATCH_ROOT = Path("/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch")
+SCRATCH_ROOT = _SCRATCH_ROOT
 SCRATCH_RESULTS_DIR = SCRATCH_ROOT / "v1_21_snap_results"
 SCRATCH_CKPT_DIR = SCRATCH_ROOT / "v1_21_snap_ckpts"
 SCRATCH_SUMMARY_PATH = SCRATCH_RESULTS_DIR / "v1_21_summary.json"

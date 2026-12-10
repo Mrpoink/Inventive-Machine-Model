@@ -72,4 +72,4 @@ repeat_gap_eval_deterministic = 0.0
 | `IMM-Control` | 0.1950 | 0.1725 | 0.1950 | 0.2933 | 0.1933 | 0.1700 |
 | `IMM-ZeroScaffold` | 0.2350 | 0.2025 | 0.2050 | 0.3167 | 0.1900 | 0.1400 |
 
-Machine-readable audit & `atlas_inputs`: `/home/mrpoink/Projects/CPA/.worktrees/v1.19-external-statebench-babilong/public/data/verify_v1_19_2_postpool.json`
+Machine-readable audit & `atlas_inputs`: `.worktrees/v1.19-external-statebench-babilong/public/data/verify_v1_19_2_postpool.json`

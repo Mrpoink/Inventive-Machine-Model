@@ -13,6 +13,7 @@ import math
 import os
 import sys
 from pathlib import Path
+_SCRATCH_ROOT = Path(os.environ.get("IMM_SCRATCH_DIR", str(Path(__file__).resolve().parents[1] / "scratch")))
 from typing import Any
 
 for _k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -25,13 +26,13 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-WORKTREE_ROOT = Path("/home/mrpoink/Projects/CPA/.worktrees/v1.16-endomorphic-riccati-core")
+WORKTREE_ROOT = Path(os.environ.get("IMM_WORKTREE_ROOT", str(Path(__file__).resolve().parents[1])))
 PKG_DIR = WORKTREE_ROOT / "python" / "imm_v1_16_core"
 CORE_SMOKE_PATH = WORKTREE_ROOT / "public" / "data" / "v1_16_core" / "seed_209_core_smoke.json"
 EXT_SMOKE_PATH = WORKTREE_ROOT / "public" / "data" / "v1_16_core" / "seed_209_ext_smoke.json"
-CKPT_209_PATH = Path("/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_16_core_ckpts/seed_209.pt")
-MANIFEST_PATH = Path("/home/mrpoink/.gemini/antigravity/brain/4dfdd19d-fbe5-4503-9000-7d47ba03e10d/scratch/v1_16_core_ckpts/baseline_sha256_manifest.json")
-OUT_JSON_PATH = Path("/home/mrpoink/Projects/CPA/public/data/verify_v1_16_1_prepool.json")
+CKPT_209_PATH = _SCRATCH_ROOT / "v1_16_core_ckpts/seed_209.pt"
+MANIFEST_PATH = _SCRATCH_ROOT / "v1_16_core_ckpts/baseline_sha256_manifest.json"
+OUT_JSON_PATH = WORKTREE_ROOT / "public" / "data" / "verify_v1_16_1_prepool.json"
 
 if str(WORKTREE_ROOT / "python") not in sys.path:
     sys.path.insert(0, str(WORKTREE_ROOT / "python"))
