@@ -242,15 +242,3 @@ Rebuild all five CSV tables deterministically using Python 3 standard library on
 ```bash
 python3 results/build_results.py
 ```
-
-Load cleanly in R with explicit `NA` handling:
-
-```r
-library(readr)
-
-summary_df   <- read_csv("results/imm_summary_metrics.csv", na = "NA")
-seed_df      <- read_csv("results/imm_seed_runs.csv", na = "NA")
-kernel_df    <- read_csv("results/imm_kernel_telemetry.csv", na = "NA")
-dynamics_df  <- read_csv("results/imm_training_dynamics.csv", na = "NA")
-forensics_df <- read_csv("results/imm_failure_forensics.csv", na = "NA")
-```
