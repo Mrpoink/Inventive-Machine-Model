@@ -13,16 +13,16 @@ Constant-memory $O(1)$ Lie-group and precision-tracked recurrent memory architec
 
 ## Verified Headline Benchmarks
 
-All numbers below come directly from the tidy dataset in [`results/imm_summary_metrics.csv`](results/imm_summary_metrics.csv) and [`results/imm_kernel_telemetry.csv`](results/imm_kernel_telemetry.csv), audited by independent pre-pool and post-pool verifier scripts (`VERIFY_V1_*.md`).
+All numbers below come directly from the tidy dataset in [`results/imm_summary_metrics.csv`](results/imm_summary_metrics.csv) and [`results/imm_kernel_telemetry.csv`](results/imm_kernel_telemetry.csv), audited by independent pre-pool and post-pool verifier scripts (`docs/verification/VERIFY_V1_*.md`).
 
 ### 1. Core Algebraic & Contextual State-Tracking (`v1.21:1`, `Core_88k`, `n = 10` Seeds)
 
 | Model Variant | Active Params | `test_composite` Accuracy (Mean ± SD) | Source |
 |---|---:|---:|---|
-| `J2` (Cayley-Schur + Congruent Precision Decay, `n_iters=1`) | `88,317` | **35.02% ± 2.96%** | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
-| `J0` (Standing Control) | — | 33.94% ± 3.14% | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
-| `J3` | `88,354` | 33.68% ± 3.44% | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
-| `J1` | `88,317` | 32.38% ± 2.88% | [`VERIFY_V1_21.md`](VERIFY_V1_21.md) |
+| `J2` (Cayley-Schur + Congruent Precision Decay, `n_iters=1`) | `88,317` | **35.02% ± 2.96%** | [`VERIFY_V1_21.md`](docs/verification/VERIFY_V1_21.md) |
+| `J0` (Standing Control) | — | 33.94% ± 3.14% | [`VERIFY_V1_21.md`](docs/verification/VERIFY_V1_21.md) |
+| `J3` | `88,354` | 33.68% ± 3.44% | [`VERIFY_V1_21.md`](docs/verification/VERIFY_V1_21.md) |
+| `J1` | `88,317` | 32.38% ± 2.88% | [`VERIFY_V1_21.md`](docs/verification/VERIFY_V1_21.md) |
 
 ### 2. External `BABILong` (`0k -> 32k`) & `StateBench` (`~250k`, `n = 6` Seeds)
 
@@ -53,10 +53,11 @@ All numbers below come directly from the tidy dataset in [`results/imm_summary_m
 
 - [`results/`](results/) — Clean, R/tidyverse-ready experimental CSV dataset (`imm_summary_metrics.csv`, `imm_seed_runs.csv`, `imm_kernel_telemetry.csv`, `imm_training_dynamics.csv`, `imm_failure_forensics.csv`), schema guide ([`results/README.md`](results/README.md)), and deterministic parser ([`results/build_results.py`](results/build_results.py)).
 - [`docs/experiment-ledger.md`](docs/experiment-ledger.md) & [`docs/experiment-ledger.json`](docs/experiment-ledger.json) — Complete machine- and human-readable audit catalog covering `155` campaigns (`v1.11`–`v1.30`, `0` pending).
-- [`docs/`](docs/) — Technical research atlases (`v1.11`–`v1.30`) documenting both verified advances (`v1.11`–`v1.21`) and negative scaling/kernel-dynamics controls (`v1.22`–`v1.30`).
+- [`docs/`](docs/) — Technical research atlases (`v1.11`–`v1.30`) documenting both verified advances (`v1.11`–`v1.21`) and negative scaling/kernel-dynamics controls (`v1.22`–`v1.30`), plus [`docs/INDEX.md`](docs/INDEX.md).
+- [`docs/verification/`](docs/verification/) & `python/verify_v1_*.py` — Independent pre-pool and post-pool verifier scripts and signed audit reports (`VERIFY_*.md`).
+- [`docs/archive/`](docs/archive/) — Archived early-phase exploratory notes, `PHASE*`, and `RESULTS*` writeups.
 - [`python/imm_kernels/`](python/imm_kernels/) — Persistent IEEE FP32 CUDA C++ / NVRTC forward and segment-checkpointed backward kernels (`persistent_cabinet_cuda.py`, `persistent_cabinet_autograd_cuda.py`, `persistent_cabinet_snap_cuda.py`, `gated_deltanet_autograd_cuda.py`).
 - [`python/imm_v1_11_1_stress/`](python/imm_v1_11_1_stress/) through [`python/imm_v1_21_snap/`](python/imm_v1_21_snap/) — Verified core, external benchmark, and CUDA kernel campaign packages.
-- `VERIFY_*.md` & `python/verify_v1_*.py` — Independent pre-pool and post-pool verifier scripts and signed audit reports.
 - `public/data/` — Raw JSON audit and per-seed experiment outputs harvested by `results/build_results.py`.
 
 ---
