@@ -82,20 +82,6 @@ python results/build_results.py
 
 If running standalone verifier scripts that reference local checkpoints or external datasets, set `IMM_SCRATCH_DIR` to your scratch directory (defaults to `<repo>/scratch`).
 
-### Analyzing Results in R
-
-```r
-library(tidyverse)
-
-summary_df <- read_csv("results/imm_summary_metrics.csv", na = "NA")
-seeds_df   <- read_csv("results/imm_seed_runs.csv", na = "NA")
-kernel_df  <- read_csv("results/imm_kernel_telemetry.csv", na = "NA")
-
-summary_df |>
-  filter(campaign_version == "v1.21:1", benchmark == "core_4slice", split == "test_composite") |>
-  select(model_variant, active_params, primary_score, primary_score_sd, n_seeds)
-```
-
 ---
 
 ## Adversarial 4-Phase Governance & Diagnostic PRs
