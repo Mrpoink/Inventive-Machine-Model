@@ -1,0 +1,88 @@
+"""CLI & Frozen Pool Job Dispatcher for Stage 1.32 (Stage 0 probes + Stage-1 1A/1B/1C + Stage-2 2A/2B)."""
+
+from __future__ import annotations
+
+import os
+
+for _env_k in (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ.setdefault(_env_k, "1")
+os.environ.setdefault("PYTHONHASHSEED", "0")
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+os.environ.setdefault("TRITON_DEFAULT_FP_FUSION", "1")
+os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+
+import argparse
+from typing import Any
+
+from imm_v1_32_scaling.diagnostics_1_32 import _REPEAT_IGNORE_KEYS
+from imm_v1_32_scaling.micro_pools_1_32 import (
+    aggregate_pool,
+    load_gates,
+    run_pool_seed,
+)
+from imm_v1_32_scaling.napkin_probes_1_32 import run_probe5a_core_val, run_probe5b_s250k_val
+
+
+def run_single_job(
+    stage: str,
+    seed: int = 209,
+    device: str = "cuda:0",
+    repeat: bool = False,
+    smoke: bool = False,
+) -> dict[str, Any]:
+    """Dispatch a single Stage 1.32 job (Stage-0 probe5a/5b or frozen Stage-1/2 pools pinned to fixed GPU)."""
+    for k in (
+        "OMP_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "VECLIB_MAXIMUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+    ):
+        os.environ[k] = "1"
+    os.environ["PYTHONHASHSEED"] = "0"
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+    os.environ["TRITON_DEFAULT_FP_FUSION"] = "1"
+
+    from imm_v1_11_1_stress.stats_utils import set_device
+
+    gates = load_gates()
+    dev = set_device(device)
+    if stage == "probe5a":
+        assert int(seed) == 209
+        return run_probe5a_core_val(gates, dev)
+    if stage == "probe5b":
+        assert int(seed) == 209
+        return run_probe5b_s250k_val(gates, dev)
+    if stage in ("1A", "1B", "1C", "2A", "2B"):
+        return run_pool_seed(stage, seed=int(seed), repeat=bool(repeat), smoke=bool(smoke), gates=gates, device_str=device)
+    if stage in ("agg_1A", "agg_1B", "agg_1C", "agg_2A", "agg_2B"):
+        return aggregate_pool(stage.split("_", 1)[1], gates=gates, smoke=bool(smoke))
+    raise ValueError(f"Unsupported Stage 1.32 job stage={stage!r}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Stage 1.32 Frozen Job Dispatcher")
+    p.add_argument(
+        "--stage",
+        required=True,
+        choices=("probe5a", "probe5b", "1A", "1B", "1C", "2A", "2B", "agg_1A", "agg_1B", "agg_1C", "agg_2A", "agg_2B"),
+    )
+    p.add_argument("--seed", type=int, default=209)
+    p.add_argument("--device", default="cuda:0")
+    p.add_argument("--repeat", action="store_true")
+    p.add_argument("--smoke", action="store_true")
+    args = p.parse_args()
+    out = run_single_job(args.stage, seed=int(args.seed), device=args.device, repeat=bool(args.repeat), smoke=bool(args.smoke))
+    print(f"[1.32-{args.stage} seed={args.seed}] passed={out.get('passed', out.get('output_path'))}")
+
+
+__all__ = ["_REPEAT_IGNORE_KEYS", "main", "run_single_job"]
+
+if __name__ == "__main__":
+    main()
