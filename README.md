@@ -1,13 +1,13 @@
 # Inventive Machine Model (IMM)
 
-Constant-memory $O(1)$ Lie-group and precision-tracked recurrent memory architecture, paired with deterministic strict IEEE FP32 CUDA forward/backward kernels and an independently audited experimental ledger (`v1.11`–`v1.30`, `155` finished campaigns, `0` pending).
+Constant-memory $O(1)$ Lie-group and precision-tracked recurrent memory architecture, paired with deterministic strict IEEE FP32 CUDA forward/backward kernels and an independently audited experimental ledger (`v1.11`–`v1.34`, `159` finished campaigns, `0` pending).
 
 > [!IMPORTANT]
 > **Research Status & Honest Claim Governance**
 > - `is_general_model = false` | `public_beat_claim = false`
 > - IMM achieves reproducible, scaffold-free improvements on controlled `Core_88k` algebraic/contextual state-tracking (`J2` = `35.02% ± 2.96%` across `n = 10` seeds) and achieves `~192x` CUDA autograd training speedup (`T = 32,768` tokens, `allow_tf32 = False`) with `7.3x` lower VRAM than eager PyTorch and lower training VRAM than `CausalTF-RoPE-Fair`.
 > - However, **multi-scale (`250k -> 10M`) external `StateBench` / `BABILong` (`0k -> 32k`) scaling laws are NOT yet established**, and `StateBench` neural arms remain below the zero-parameter `0p-LastMention` baseline (`27.25%`).
-> - Negative diagnostic and scaling-control campaigns (`v1.22`–`v1.30`) are intentionally preserved openly—rather than buried—as full writeups in [`docs/`](docs/) and open unmerged diagnostic control PRs (`#142`–`#159`).
+> - Negative diagnostic and scaling-control campaigns (`v1.22`–`v1.34`) are intentionally preserved openly—rather than buried—as full writeups in [`docs/`](docs/) and open unmerged diagnostic control PRs (`#142`–`#166`).
 
 ---
 
@@ -52,8 +52,8 @@ All numbers below come directly from the tidy dataset in [`results/imm_summary_m
 ## Repository Layout
 
 - [`results/`](results/) — Clean, R/tidyverse-ready experimental CSV dataset (`imm_summary_metrics.csv`, `imm_seed_runs.csv`, `imm_kernel_telemetry.csv`, `imm_training_dynamics.csv`, `imm_failure_forensics.csv`), schema guide ([`results/README.md`](results/README.md)), and deterministic parser ([`results/build_results.py`](results/build_results.py)).
-- [`docs/experiment-ledger.md`](docs/experiment-ledger.md) & [`docs/experiment-ledger.json`](docs/experiment-ledger.json) — Complete machine- and human-readable audit catalog covering `155` campaigns (`v1.11`–`v1.30`, `0` pending).
-- [`docs/`](docs/) — Technical research atlases (`v1.11`–`v1.30`) documenting both verified advances (`v1.11`–`v1.21`) and negative scaling/kernel-dynamics controls (`v1.22`–`v1.30`), plus [`docs/INDEX.md`](docs/INDEX.md).
+- [`docs/experiment-ledger.md`](docs/experiment-ledger.md) & [`docs/experiment-ledger.json`](docs/experiment-ledger.json) — Complete machine- and human-readable audit catalog covering `159` campaigns (`v1.11`–`v1.34`, `0` pending).
+- [`docs/`](docs/) — Technical research atlases (`v1.11`–`v1.33`) documenting both verified advances (`v1.11`–`v1.21`) and negative scaling/kernel-dynamics controls (`v1.22`–`v1.33`, plus the `v1.34` Stage-0/1 intercept in the ledger), plus [`docs/INDEX.md`](docs/INDEX.md).
 - [`docs/verification/`](docs/verification/) & `python/verify_v1_*.py` — Independent pre-pool and post-pool verifier scripts and signed audit reports (`VERIFY_*.md`).
 - [`docs/archive/`](docs/archive/) — Archived early-phase exploratory notes, `PHASE*`, and `RESULTS*` writeups.
 - [`python/imm_kernels/`](python/imm_kernels/) — Persistent IEEE FP32 CUDA C++ / NVRTC forward and segment-checkpointed backward kernels (`persistent_cabinet_cuda.py`, `persistent_cabinet_autograd_cuda.py`, `persistent_cabinet_snap_cuda.py`, `gated_deltanet_autograd_cuda.py`).
@@ -88,7 +88,12 @@ If running standalone verifier scripts that reference local checkpoints or exter
 
 Every campaign from `v1.11` onward is governed by a 4-phase separation of powers (`Worker L` ledger/git lock, `Worker B` CUDA kernel builder, `Worker A` benchmark runner, `Worker V` independent pre-pool & post-pool auditor) with zero runtime scaffolds (`clamp`, `round`, `masked_fill`, `logdet`, `detach` banned in model/kernel math) and exact deterministic repeat verification (`ddof = 1` sample SD, exact two-sided Wilcoxon tests).
 
-The diagnostic campaigns from `v1.22` through `v1.30` (multi-scale `10M` scaling attempts, ringless decay, Lie homotopy, and single-kernel Fire-Marshal clicker designs) triggered hard Stage-0/1 stop gates and are preserved unmerged on GitHub as open diagnostic control PRs (`#142`–`#159`), while their verified writeups and CSV telemetry are included in `docs/` and `results/`.
+The diagnostic campaigns from `v1.22` through `v1.34` (multi-scale `10M` scaling attempts, ringless decay, Lie homotopy, single-kernel Fire-Marshal clicker designs, and Dual-Speed `L0`/`L1` scaling controls) triggered hard Stage-0/1 stop gates or spec-audit intercepts and are preserved unmerged on GitHub as open diagnostic control PRs (`#142`–`#166`), while their verified writeups (`v1.22`–`v1.33`) and validated CSV telemetry (`v1.02_repaired`–`v1.33:0`) are included in `docs/` and `results/`.
+
+### `v1.31`–`v1.34` Diagnostic Summary (`is_general_model = false`, `public_beat_claim = false`)
+
+- **`v1.31`–`v1.33` (`STAGE0_HARD_STOP`, `ARCHITECTURAL_HARD_STOP`):** Separating Layer 0 (`fast_working`) and Layer 1 (`slow_archival`) in `v1.31` initially reduced `Probe 2` $\mu$P spread (`14.78% -> 6.53%`), but left `L1` starved (`a_dist_L1 = 0.0065`, `a_diff_L1 = 0.0851`). Adding `L0` skip-drop (`0.35`) + `L1_aux = 0.20` (`v1.32`) lifted `4B_S250k = 0.8359` and `5b val_short = 0.5133`, yet saturated `L1` onto distractors (`a_dist_L1 = 0.9863`) and failed `C3` $\mu$P (`15.26% >= 12.0%`). Closing the `2x2` matrix in `v1.33` with around-`L1` bypass drop (`50%`) + `L1_aux = 0.0` reached `5b val_short = 0.5367` (`a_dist_stack = 0.0484`, `a_diff_stack = +0.3974`, `0` wiring bugs), yet left `L1` starved (`a_fact_L1 = 0.1086`, `a_diff_L1 = +0.0979`) and failed `C3` $\mu$P (`16.35%` / `12.12%`).
+- **`v1.34` (`STAGE1_ABORTED_SPEC_AUDIT_INTERCEPT` -> `v1.35`):** Introducing an `L0` short-term fade (`tau = 48`) with exact `C3` $\mu$P fixed width spread to **`<= 5.80%`** (`< 12.0%`, `0` saturated heads) and awakened `L1` selectively on `5b S_250k` BABILong (`DualSpeed val_short = 0.5083`, **`a_fact_L1 = 0.403`**, **`a_dist_L1 = 0.043`**, `a_diff_L1 = 0.360`), while `4A` (`0.3750`), `4B Core_88k` (`0.2031`), and `5a Core_88k` (`0.2998 < 0.345`) failed; Stage-1 micro-pools were cleanly intercepted and aborted before `Worker V` audit (excluded from `results/`), handing off to `v1.35`.
 
 ---
 

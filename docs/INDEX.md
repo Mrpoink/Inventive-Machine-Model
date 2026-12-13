@@ -5,7 +5,7 @@ Start here to navigate the experimental ledger, results dataset, verification au
 | Doc | Purpose |
 |-----|---------|
 | [`../README.md`](../README.md) | Project overview, verified headline benchmarks, quickstart |
-| [`experiment-ledger.md`](experiment-ledger.md) | Full audit ledger across 155 finished campaigns (`v1.11`–`v1.30`, `0` pending) |
+| [`experiment-ledger.md`](experiment-ledger.md) | Full audit ledger across 159 finished campaigns (`v1.11`–`v1.34`, `0` pending) |
 | [`../results/README.md`](../results/README.md) | Data dictionary & schema guide for the 5 R-ready CSV tables |
 | [`CURRENT_STATUS.md`](CURRENT_STATUS.md) | Early spine milestone state and priorities |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Compose lattice, motion, emit, stacking |
@@ -14,7 +14,15 @@ Start here to navigate the experimental ledger, results dataset, verification au
 
 ## Verification Reports (`docs/verification/`)
 
-Independent pre-pool and post-pool verifier reports (`VERIFY_*.md`) live in [`verification/`](verification/), including [`VERIFY_V1_21.md`](verification/VERIFY_V1_21.md), [`VERIFY_V1_30.md`](verification/VERIFY_V1_30.md), and [`VERIFY_HARSH_FAIRNESS.md`](verification/VERIFY_HARSH_FAIRNESS.md).
+Independent pre-pool and post-pool verifier reports (`VERIFY_*.md`) live in [`verification/`](verification/), including [`VERIFY_V1_21.md`](verification/VERIFY_V1_21.md), [`VERIFY_V1_30.md`](verification/VERIFY_V1_30.md), [`VERIFY_V1_31.md`](verification/VERIFY_V1_31.md), [`VERIFY_V1_32.md`](verification/VERIFY_V1_32.md), [`VERIFY_V1_33.md`](verification/VERIFY_V1_33.md), and [`VERIFY_HARSH_FAIRNESS.md`](verification/VERIFY_HARSH_FAIRNESS.md).
+
+## Stage Atlases (`v1.31`–`v1.33`)
+
+| Atlas | Stage / Verdict |
+|---|---|
+| [`v1.31-dualspeed-and-10m-scaling-atlas.md`](v1.31-dualspeed-and-10m-scaling-atlas.md) | `v1.31` Dual-Speed (`L0_fast` + `L1_slow`) vs `IMM-Standard` (`STAGE0_HARD_STOP`) |
+| [`v1.32-dualspeed-10m-scaling-atlas.md`](v1.32-dualspeed-10m-scaling-atlas.md) | `v1.32` `L0` Skip-Drop + Unnormalized `aux_mse` (`STAGE0_HARD_STOP`) |
+| [`v1.33-around-l1-dualspeed-10m-scaling-atlas.md`](v1.33-around-l1-dualspeed-10m-scaling-atlas.md) | `v1.33` Around-`L1` Dual-Speed `2x2` Matrix Closure (`ARCHITECTURAL_HARD_STOP` / `STAGE0_HARD_STOP`) |
 
 ## Design / Recipe Notes (`docs/archive/notes/`)
 
@@ -38,4 +46,4 @@ Independent pre-pool and post-pool verifier reports (`VERIFY_*.md`) live in [`ve
 | [`RESULTS_MOTION_EMIT_TRAIN.md`](archive/results/RESULTS_MOTION_EMIT_TRAIN.md) | `MOTION_EMIT_VERIFIED` |
 | [`VERIFY_HARSH_FAIRNESS.md`](verification/VERIFY_HARSH_FAIRNESS.md) | Speed illusion debunked |
 
-Historical `RESULTS_*.md` / `PHASE_*.md` / design notes and `VERIFY_*.md` reports are archived under `docs/archive/` (`results/`, `phases/`, `notes/`) and `docs/verification/` so the repository root stays clean. Prefer [`experiment-ledger.md`](experiment-ledger.md) and the `v1.11`–`v1.30` atlases in [`docs/`](.) when claims conflict with earlier exploratory phases.
+Historical `RESULTS_*.md` / `PHASE_*.md` / design notes and `VERIFY_*.md` reports are archived under `docs/archive/` (`results/`, `phases/`, `notes/`) and `docs/verification/` so the repository root stays clean. Prefer [`experiment-ledger.md`](experiment-ledger.md) and the `v1.11`–`v1.33` atlases (plus `v1.34` ledger entry) in [`docs/`](.) when claims conflict with earlier exploratory phases.

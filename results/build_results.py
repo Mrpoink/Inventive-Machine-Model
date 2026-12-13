@@ -3,7 +3,7 @@
 
 Uses only Python 3 standard library modules. Reads recorded JSON artifacts from
 canonical repo-relative paths (`public/data/`, `docs/`) and finalized versioned
-worktrees (including `v1.26*`, `v1.27*`, `v1.28*`, `v1.29*`, and `v1.30*`), deduplicating canonical
+worktrees (including `v1.26*`, `v1.27*`, `v1.28*`, `v1.29*`, `v1.30*`, `v1.31*`, `v1.32*`, and `v1.33*`), deduplicating canonical
 paths and emitting strictly sanitized, tidy CSV tables in `results/`.
 """
 
@@ -1701,13 +1701,16 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
                                 )
                             )
 
-    # 16. v1.26, v1.27, v1.28, v1.29 & v1.30 Stage-0 diagnostic probes (STAGE0_HARD_STOP)
+    # 16. v1.26, v1.27, v1.28, v1.29, v1.30, v1.31, v1.32 & v1.33 Stage-0 diagnostic probes (STAGE0_HARD_STOP)
     stage0_specs = [
         ("v1_26_unify", "v1.26:0", "1.26:0", "public/data/v1_26_unify/napkin_probes_1_26.json", "IMM-v126", "IMM-v126-Core"),
         ("v1_27_single_kernel", "v1.27:0", "1.27:0", "public/data/v1_27_single_kernel/napkin_probes_1_27.json", "IMM-v127", "IMM-v127-Core"),
         ("v1_28_serial_kernel", "v1.28:0", "1.28:0", "public/data/v1_28_serial_kernel/napkin_probes_1_28.json", "IMM-v128", "IMM-v128-Core"),
         ("v1_29_marshal_clicker", "v1.29:0", "1.29:0", "public/data/v1_29_marshal_clicker/napkin_probes_1_29.json", "IMM-v129", "IMM-v129-Core"),
         ("v1_30_bar_marshal", "v1.30:0", "1.30:0", "public/data/v1_30_bar_marshal/napkin_probes_1_30.json", "IMM-v130", "IMM-v130-Core"),
+        ("v1_31_dualspeed_scaling", "v1.31:0", "1.31:0", "public/data/v1_31_dualspeed_scaling/napkin_probes_1_31.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1_32_dualspeed_scaling", "v1.32:0", "1.32:0", "public/data/v1_32_dualspeed_scaling/napkin_probes_1_32.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1_33_around_l1_scaling", "v1.33:0", "1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
     ]
     for stg, cver, vid, rel_np, imm_model, imm_core_model in stage0_specs:
         npd = load_json_rel(rel_np)
@@ -1725,6 +1728,7 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
         p4 = npd.get("probe4_unified_toys", {})
         p4a = p4.get("probe4a_sparse_two_entity", {})
         if isinstance(p4a, dict) and "best_val_acc" in p4a:
+            bd4a = p4a.get("beta_sep") if "beta_sep" in p4a else p4a.get("a_sep", p4a.get("a_sep_L1"))
             rows.append(
                 make_summary_row(
                     stage=stg,
@@ -1741,7 +1745,7 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
                     o1_state_bytes=sb_s250,
                     primary_score=p4a.get("best_val_acc"),
                     nll_or_loss=p4a.get("last_train_loss"),
-                    beta_diff=p4a.get("beta_sep") if "beta_sep" in p4a else p4a.get("a_sep"),
+                    beta_diff=bd4a,
                 )
             )
         p4b = p4.get("probe4b_dense_nonabelian", {})
@@ -1788,28 +1792,29 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
 
         p5 = npd.get("probe5_val_only_benchmark", {})
         p5_seed = p5.get("seed")
-        core5 = p5.get("core_88k", {})
-        if isinstance(core5, dict) and "val_composite" in core5:
-            tlog = core5.get("train_log", {})
+
+        def _append_p5_core_summary(c_sub: dict[str, Any], mvar_c: str) -> None:
+            ap_c, tp_c, ep_c = extract_params((iso.get("Core_88k") or {}).get(mvar_c))
+            tlog = c_sub.get("train_log", {})
             rows.append(
                 make_summary_row(
                     stage=stg,
                     campaign_version=cver,
                     benchmark="core_4slice_stage0_val",
                     split="val_composite",
-                    model_variant=imm_core_model,
+                    model_variant=mvar_c,
                     gate_status=verdict,
                     source_path=rel_np,
                     n_seeds=1 if p5_seed is not None else None,
-                    active_params=ap_core,
-                    total_params=tp_core,
-                    embedding_params=ep_core,
+                    active_params=ap_c,
+                    total_params=tp_c,
+                    embedding_params=ep_c,
                     o1_state_bytes=sb_core,
-                    primary_score=core5.get("val_composite"),
+                    primary_score=c_sub.get("val_composite"),
                     nll_or_loss=tlog.get("loss_last") if isinstance(tlog, dict) else None,
                 )
             )
-            for sl_grp, sub_d in sorted((core5.get("val_slices") or {}).items()):
+            for sl_grp, sub_d in sorted((c_sub.get("val_slices") or {}).items()):
                 if not isinstance(sub_d, dict):
                     continue
                 for sub_k, sm in sorted(sub_d.items()):
@@ -1821,37 +1826,48 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
                             campaign_version=cver,
                             benchmark="core_4slice_stage0_val",
                             split=f"{sl_grp}_{sub_k}",
-                            model_variant=imm_core_model,
+                            model_variant=mvar_c,
                             gate_status=verdict,
                             source_path=rel_np,
                             n_seeds=1 if p5_seed is not None else None,
-                            active_params=ap_core,
-                            total_params=tp_core,
-                            embedding_params=ep_core,
+                            active_params=ap_c,
+                            total_params=tp_c,
+                            embedding_params=ep_c,
                             o1_state_bytes=sb_core,
                             primary_score=sm.get("acc"),
                             nll_or_loss=sm.get("nll"),
                         )
                     )
-        bb5 = p5.get("s_250k_babilong", {})
-        if isinstance(bb5, dict) and "val_short_acc" in bb5:
-            tmeta = bb5.get("train_meta", {})
-            bd_val = bb5.get("beta_diff_fact_minus_dist", bb5.get("a_diff_fact_minus_dist"))
+
+        core5 = p5.get("core_88k", {})
+        if isinstance(core5, dict):
+            if "dualspeed" in core5 or "standard" in core5:
+                for sub_arm_k, default_mvar in [("dualspeed", imm_core_model), ("standard", "IMM-Standard-Core")]:
+                    sub_c = core5.get(sub_arm_k)
+                    if isinstance(sub_c, dict) and "val_composite" in sub_c:
+                        _append_p5_core_summary(sub_c, sub_c.get("arm", default_mvar))
+            elif "val_composite" in core5:
+                _append_p5_core_summary(core5, imm_core_model)
+
+        def _append_p5_bb_summary(b_sub: dict[str, Any], mvar_b: str) -> None:
+            ap_b, tp_b, ep_b = extract_params((iso.get("S_250k") or {}).get(mvar_b))
+            tmeta = b_sub.get("train_meta", {})
+            bd_val = b_sub.get("beta_diff_fact_minus_dist", b_sub.get("a_diff_fact_minus_dist"))
             rows.append(
                 make_summary_row(
                     stage=stg,
                     campaign_version=cver,
                     benchmark="babilong_stage0_val",
                     split="val_short_haystack",
-                    model_variant=imm_model,
+                    model_variant=mvar_b,
                     gate_status=verdict,
                     source_path=rel_np,
                     n_seeds=1 if p5_seed is not None else None,
-                    active_params=ap_s250,
-                    total_params=tp_s250,
-                    embedding_params=ep_s250,
+                    active_params=ap_b,
+                    total_params=tp_b,
+                    embedding_params=ep_b,
                     o1_state_bytes=sb_s250,
-                    primary_score=bb5.get("val_short_acc"),
+                    primary_score=b_sub.get("val_short_acc"),
                     beta_diff=bd_val,
                 )
             )
@@ -1862,13 +1878,13 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
                         campaign_version=cver,
                         benchmark="babilong_stage0_val",
                         split="val_0k",
-                        model_variant=imm_model,
+                        model_variant=mvar_b,
                         gate_status=verdict,
                         source_path=rel_np,
                         n_seeds=1 if p5_seed is not None else None,
-                        active_params=ap_s250,
-                        total_params=tp_s250,
-                        embedding_params=ep_s250,
+                        active_params=ap_b,
+                        total_params=tp_b,
+                        embedding_params=ep_b,
                         o1_state_bytes=sb_s250,
                         primary_score=tmeta.get("val_0k_acc"),
                     )
@@ -1880,17 +1896,27 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
                         campaign_version=cver,
                         benchmark="babilong_stage0_val",
                         split="val_composite",
-                        model_variant=imm_model,
+                        model_variant=mvar_b,
                         gate_status=verdict,
                         source_path=rel_np,
                         n_seeds=1 if p5_seed is not None else None,
-                        active_params=ap_s250,
-                        total_params=tp_s250,
-                        embedding_params=ep_s250,
+                        active_params=ap_b,
+                        total_params=tp_b,
+                        embedding_params=ep_b,
                         o1_state_bytes=sb_s250,
                         primary_score=tmeta.get("best_val_comp"),
                     )
                 )
+
+        bb5 = p5.get("s_250k_babilong", {})
+        if isinstance(bb5, dict):
+            if "dualspeed" in bb5 or "standard" in bb5:
+                for sub_arm_k, default_mvar in [("dualspeed", imm_model), ("standard", "IMM-Standard")]:
+                    sub_b = bb5.get(sub_arm_k)
+                    if isinstance(sub_b, dict) and "val_short_acc" in sub_b:
+                        _append_p5_bb_summary(sub_b, sub_b.get("arm", default_mvar))
+            elif "val_short_acc" in bb5:
+                _append_p5_bb_summary(bb5, imm_model)
 
     rows.sort(
         key=lambda r: (
@@ -2628,13 +2654,16 @@ def collect_seed_rows() -> list[dict[str, str]]:
                     )
                 )
 
-    # Also harvest seed=209 Stage-0 VAL-ONLY runs for v1.26, v1.27, v1.28, v1.29 & v1.30!
+    # Also harvest seed=209 Stage-0 VAL-ONLY runs for v1.26, v1.27, v1.28, v1.29, v1.30, v1.31, v1.32 & v1.33!
     for stg, cver, rel_np, imm_model, imm_core_model in [
         ("v1_26_unify", "v1.26:0", "public/data/v1_26_unify/napkin_probes_1_26.json", "IMM-v126", "IMM-v126-Core"),
         ("v1_27_single_kernel", "v1.27:0", "public/data/v1_27_single_kernel/napkin_probes_1_27.json", "IMM-v127", "IMM-v127-Core"),
         ("v1_28_serial_kernel", "v1.28:0", "public/data/v1_28_serial_kernel/napkin_probes_1_28.json", "IMM-v128", "IMM-v128-Core"),
         ("v1_29_marshal_clicker", "v1.29:0", "public/data/v1_29_marshal_clicker/napkin_probes_1_29.json", "IMM-v129", "IMM-v129-Core"),
         ("v1_30_bar_marshal", "v1.30:0", "public/data/v1_30_bar_marshal/napkin_probes_1_30.json", "IMM-v130", "IMM-v130-Core"),
+        ("v1_31_dualspeed_scaling", "v1.31:0", "public/data/v1_31_dualspeed_scaling/napkin_probes_1_31.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1_32_dualspeed_scaling", "v1.32:0", "public/data/v1_32_dualspeed_scaling/napkin_probes_1_32.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1_33_around_l1_scaling", "v1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
     ]:
         npd = load_json_rel(rel_np)
         if not isinstance(npd, dict):
@@ -2642,16 +2671,15 @@ def collect_seed_rows() -> list[dict[str, str]]:
         p3 = npd.get("probe3_parity_o1_and_32k", {})
         iso = p3.get("iso_params", {})
         o1b = p3.get("o1_bytes", {})
-        ap_core, _, _ = extract_params((iso.get("Core_88k") or {}).get(imm_core_model))
-        ap_s250, _, _ = extract_params((iso.get("S_250k") or {}).get(imm_model))
         sb_core = o1b.get("Core_88k") if isinstance(o1b, dict) else None
         sb_s250 = o1b.get("S_250k") if isinstance(o1b, dict) else None
         p5 = npd.get("probe5_val_only_benchmark", {})
         seed_val = int(p5.get("seed", 209))
+        core_bs = 1 if cver in ("v1.31:0", "v1.32:0", "v1.33:0") else 16
 
-        core5 = p5.get("core_88k", {})
-        if isinstance(core5, dict) and "val_composite" in core5:
-            tlog = core5.get("train_log", {})
+        def _append_p5_core_seed(c_sub: dict[str, Any], mvar_c: str) -> None:
+            ap_c, _, _ = extract_params((iso.get("Core_88k") or {}).get(mvar_c))
+            tlog = c_sub.get("train_log", {})
             rows.append(
                 make_seed_row(
                     seed=seed_val,
@@ -2660,16 +2688,16 @@ def collect_seed_rows() -> list[dict[str, str]]:
                     campaign_version=cver,
                     benchmark="core_4slice_stage0_val",
                     split="val_composite",
-                    model_variant=imm_core_model,
+                    model_variant=mvar_c,
                     source_path=rel_np,
-                    block_size=16,
-                    active_params=ap_core,
+                    block_size=core_bs,
+                    active_params=ap_c,
                     o1_state_bytes=sb_core,
-                    accuracy=core5.get("val_composite"),
+                    accuracy=c_sub.get("val_composite"),
                     nll_or_loss=tlog.get("loss_last") if isinstance(tlog, dict) else None,
                 )
             )
-            for sl_grp, sub_d in sorted((core5.get("val_slices") or {}).items()):
+            for sl_grp, sub_d in sorted((c_sub.get("val_slices") or {}).items()):
                 if not isinstance(sub_d, dict):
                     continue
                 for sub_k, sm in sorted(sub_d.items()):
@@ -2683,19 +2711,30 @@ def collect_seed_rows() -> list[dict[str, str]]:
                             campaign_version=cver,
                             benchmark="core_4slice_stage0_val",
                             split=f"{sl_grp}_{sub_k}",
-                            model_variant=imm_core_model,
+                            model_variant=mvar_c,
                             source_path=rel_np,
-                            block_size=16,
-                            active_params=ap_core,
+                            block_size=core_bs,
+                            active_params=ap_c,
                             o1_state_bytes=sb_core,
                             accuracy=sm.get("acc"),
                             nll_or_loss=sm.get("nll"),
                         )
                     )
-        bb5 = p5.get("s_250k_babilong", {})
-        if isinstance(bb5, dict) and "val_short_acc" in bb5:
-            tmeta = bb5.get("train_meta", {})
-            bdiag = bb5.get("beta_diag_val_short_haystack") or bb5.get("gate_stats") or {}
+
+        core5 = p5.get("core_88k", {})
+        if isinstance(core5, dict):
+            if "dualspeed" in core5 or "standard" in core5:
+                for sub_arm_k, default_mvar in [("dualspeed", imm_core_model), ("standard", "IMM-Standard-Core")]:
+                    sub_c = core5.get(sub_arm_k)
+                    if isinstance(sub_c, dict) and "val_composite" in sub_c:
+                        _append_p5_core_seed(sub_c, sub_c.get("arm", default_mvar))
+            elif "val_composite" in core5:
+                _append_p5_core_seed(core5, imm_core_model)
+
+        def _append_p5_bb_seed(b_sub: dict[str, Any], mvar_b: str) -> None:
+            ap_b, _, _ = extract_params((iso.get("S_250k") or {}).get(mvar_b))
+            tmeta = b_sub.get("train_meta", {})
+            bdiag = b_sub.get("beta_diag_val_short_haystack") or b_sub.get("gate_stats") or {}
             b_fact = bdiag.get("mean_beta_fact", bdiag.get("a_fact_mean"))
             b_dist = bdiag.get("mean_beta_distractor", bdiag.get("a_distractor_mean"))
             b_diff = bdiag.get("beta_diff_fact_minus_dist", bdiag.get("a_diff"))
@@ -2707,12 +2746,12 @@ def collect_seed_rows() -> list[dict[str, str]]:
                     campaign_version=cver,
                     benchmark="babilong_stage0_val",
                     split="val_short_haystack",
-                    model_variant=imm_model,
+                    model_variant=mvar_b,
                     source_path=rel_np,
                     block_size=tmeta.get("block_size", 16) if isinstance(tmeta, dict) else 16,
-                    active_params=ap_s250,
+                    active_params=ap_b,
                     o1_state_bytes=sb_s250,
-                    accuracy=bb5.get("val_short_acc"),
+                    accuracy=b_sub.get("val_short_acc"),
                     beta_fact=b_fact,
                     beta_distractor=b_dist,
                     beta_diff=b_diff,
@@ -2727,10 +2766,10 @@ def collect_seed_rows() -> list[dict[str, str]]:
                         campaign_version=cver,
                         benchmark="babilong_stage0_val",
                         split="val_0k",
-                        model_variant=imm_model,
+                        model_variant=mvar_b,
                         source_path=rel_np,
                         block_size=tmeta.get("block_size", 16),
-                        active_params=ap_s250,
+                        active_params=ap_b,
                         o1_state_bytes=sb_s250,
                         accuracy=tmeta.get("val_0k_acc"),
                     )
@@ -2744,14 +2783,24 @@ def collect_seed_rows() -> list[dict[str, str]]:
                         campaign_version=cver,
                         benchmark="babilong_stage0_val",
                         split="val_composite",
-                        model_variant=imm_model,
+                        model_variant=mvar_b,
                         source_path=rel_np,
                         block_size=tmeta.get("block_size", 16),
-                        active_params=ap_s250,
+                        active_params=ap_b,
                         o1_state_bytes=sb_s250,
                         accuracy=tmeta.get("best_val_comp"),
                     )
                 )
+
+        bb5 = p5.get("s_250k_babilong", {})
+        if isinstance(bb5, dict):
+            if "dualspeed" in bb5 or "standard" in bb5:
+                for sub_arm_k, default_mvar in [("dualspeed", imm_model), ("standard", "IMM-Standard")]:
+                    sub_b = bb5.get(sub_arm_k)
+                    if isinstance(sub_b, dict) and "val_short_acc" in sub_b:
+                        _append_p5_bb_seed(sub_b, sub_b.get("arm", default_mvar))
+            elif "val_short_acc" in bb5:
+                _append_p5_bb_seed(bb5, imm_model)
 
     rows.sort(
         key=lambda r: (
@@ -3292,7 +3341,7 @@ def collect_kernel_rows() -> list[dict[str, str]]:
                     )
                 )
 
-    # 9. v1.26, v1.27, v1.28, v1.29 & v1.30 32k throughput & dual-GPU parity audits
+    # 9. v1.26, v1.27, v1.28, v1.29, v1.30, v1.31, v1.32 & v1.33 32k throughput & dual-GPU parity audits
     tier_prefix_map = {
         "S250k": ("S_250k", 2, 2),
         "M1M": ("M_1M", 4, 2),
@@ -3305,6 +3354,9 @@ def collect_kernel_rows() -> list[dict[str, str]]:
         ("v1.28:0", "public/data/v1_28_serial_kernel/napkin_probes_1_28.json", "IMM-v128"),
         ("v1.29:0", "public/data/v1_29_marshal_clicker/napkin_probes_1_29.json", "IMM-v129"),
         ("v1.30:0", "public/data/v1_30_bar_marshal/napkin_probes_1_30.json", "IMM-v130"),
+        ("v1.31:0", "public/data/v1_31_dualspeed_scaling/napkin_probes_1_31.json", "IMM-DualSpeed"),
+        ("v1.32:0", "public/data/v1_32_dualspeed_scaling/napkin_probes_1_32.json", "IMM-DualSpeed"),
+        ("v1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed"),
     ]:
         npd = load_json_rel(rel_np)
         if not isinstance(npd, dict):
@@ -3737,6 +3789,112 @@ def collect_kernel_rows() -> list[dict[str, str]]:
                 )
             )
 
+    for cver_v, rel_v, m_single, m_j2 in [
+        ("v1.31:0", "public/data/verify_v1_31_0_stage0.json", "IMM-v131-SingleKernel", "IMM-v131-J2Limit"),
+        ("v1.32:0", "public/data/verify_v1_32_0_stage0.json", "IMM-v132-SingleKernel", "IMM-v132-J2Limit"),
+        ("v1.33:0", "public/data/verify_v1_33_0_stage0.json", "IMM-v133-SingleKernel", "IMM-v133-J2Limit"),
+    ]:
+        dv = load_json_rel(rel_v)
+        if not isinstance(dv, dict):
+            continue
+        c2_v = dv.get("C2_ast_around_l1_unification_isoparam_o1") or dv.get("C2_ast_unification_isoparam_o1") or {}
+        o1_tiers_v = c2_v.get("o1_by_tier") or {}
+        o1_h4_l2_v = o1_tiers_v.get("M_1M", 16928)
+        gpus_v = (dv.get("C3_live_dual_gpu_and_mup") or {}).get("gpus") or {}
+        for _, gm in sorted(gpus_v.items()):
+            if not isinstance(gm, dict):
+                continue
+            dev = gm.get("device")
+            cap = gm.get("capability")
+            cap_s = f"{cap[0]}.{cap[1]}" if isinstance(cap, list) and len(cap) >= 2 else fmt_str(cap)
+            rows.append(
+                make_kernel_row(
+                    campaign_version=cver_v,
+                    kernel_name="live_dual_gpu_fp64_parity",
+                    model_variant=m_single,
+                    device_label=dev,
+                    compute_cap=cap_s,
+                    precision_mode="fp32",
+                    block_size=16,
+                    h_cab=4,
+                    l_cab=2,
+                    o1_state_bytes=o1_h4_l2_v,
+                    max_fwd_diff=gm.get("fp64_max_fwd"),
+                    max_rel_grad_err=gm.get("fp64_max_rel_grad"),
+                    min_cos=gm.get("fp64_min_cos"),
+                    repeat_diff=gm.get("dualspeed_repeat_diff", gm.get("kernel_repeat_diff")),
+                    parity_pass=True,
+                    source_path=rel_v,
+                )
+            )
+            for jkey, jname in [("init_none", "j2_a1_limit_t32_init_none"), ("with_init", "j2_a1_limit_t32_with_init")]:
+                jm = (gm.get("j2_a1_limit") or {}).get(jkey, {})
+                if isinstance(jm, dict) and ("vhat_abs" in jm or "mut_abs" in jm):
+                    fwd_max_j2 = max(
+                        float(jm[k]) for k in ("vhat_abs", "mut_abs", "lamt_rel") if k in jm and jm[k] is not None
+                    )
+                    rows.append(
+                        make_kernel_row(
+                            campaign_version=cver_v,
+                            kernel_name=jname,
+                            model_variant=m_j2,
+                            device_label=dev,
+                            compute_cap=cap_s,
+                            precision_mode="fp32",
+                            seq_len_tokens=32,
+                            max_fwd_diff=fwd_max_j2,
+                            max_rel_grad_err=jm.get("max_rel_grad"),
+                            min_cos=jm.get("min_cos"),
+                            repeat_diff=gm.get("kernel_repeat_diff"),
+                            parity_pass=True,
+                            source_path=rel_v,
+                        )
+                    )
+            for arm_s250, pm_s250 in sorted((gm.get("s250k_parity") or {}).items()):
+                if not isinstance(pm_s250, dict):
+                    continue
+                rows.append(
+                    make_kernel_row(
+                        campaign_version=cver_v,
+                        kernel_name="model_s250k_cuda_vs_eager",
+                        model_variant=arm_s250,
+                        tier="S_250k",
+                        device_label=dev,
+                        compute_cap=cap_s,
+                        precision_mode="fp32",
+                        block_size=16,
+                        h_cab=2,
+                        l_cab=2,
+                        o1_state_bytes=o1_tiers_v.get("S_250k", 8464),
+                        max_fwd_diff=pm_s250.get("cuda_vs_eager_mean_diff"),
+                        repeat_diff=pm_s250.get("repeat_diff"),
+                        parity_pass=True,
+                        source_path=rel_v,
+                    )
+                )
+            for arm_core, pm_core in sorted((gm.get("core88k_parity") or {}).items()):
+                if not isinstance(pm_core, dict):
+                    continue
+                rows.append(
+                    make_kernel_row(
+                        campaign_version=cver_v,
+                        kernel_name="model_core88k_cuda_vs_eager",
+                        model_variant=arm_core,
+                        tier="Core_88k",
+                        device_label=dev,
+                        compute_cap=cap_s,
+                        precision_mode="fp32",
+                        block_size=1,
+                        h_cab=1,
+                        l_cab=2,
+                        o1_state_bytes=o1_tiers_v.get("Core_88k", 4232),
+                        max_fwd_diff=pm_core.get("cuda_vs_eager_mean_diff"),
+                        repeat_diff=pm_core.get("repeat_diff"),
+                        parity_pass=True,
+                        source_path=rel_v,
+                    )
+                )
+
     rows.sort(
         key=lambda r: (
             r["campaign_version"],
@@ -3753,13 +3911,16 @@ def collect_kernel_rows() -> list[dict[str, str]]:
 
 
 def collect_training_dynamics_rows() -> list[dict[str, str]]:
-    """Harvest v1.27, v1.28, v1.29 & v1.30 epoch-by-epoch pathway & gradient dynamics from Probe 5 telemetry."""
+    """Harvest v1.27, v1.28, v1.29, v1.30, v1.31, v1.32 & v1.33 epoch-by-epoch pathway & gradient dynamics from Probe 5 telemetry."""
     rows: list[dict[str, str]] = []
     dyn_specs = [
         ("v1.27:0", "public/data/v1_27_single_kernel/napkin_probes_1_27.json", "IMM-v127", "IMM-v127-Core"),
         ("v1.28:0", "public/data/v1_28_serial_kernel/napkin_probes_1_28.json", "IMM-v128", "IMM-v128-Core"),
         ("v1.29:0", "public/data/v1_29_marshal_clicker/napkin_probes_1_29.json", "IMM-v129", "IMM-v129-Core"),
         ("v1.30:0", "public/data/v1_30_bar_marshal/napkin_probes_1_30.json", "IMM-v130", "IMM-v130-Core"),
+        ("v1.31:0", "public/data/v1_31_dualspeed_scaling/napkin_probes_1_31.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1.32:0", "public/data/v1_32_dualspeed_scaling/napkin_probes_1_32.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
     ]
     for cver, rel_np, imm_model, imm_core_model in dyn_specs:
         npd = load_json_rel(rel_np)
@@ -3768,85 +3929,93 @@ def collect_training_dynamics_rows() -> list[dict[str, str]]:
         p5 = npd.get("probe5_val_only_benchmark", {})
         seed = p5.get("seed", 209)
         specs = [
-            ("core_88k", "statebench_core", "core_4slice_stage0_val", "Core_88k", imm_core_model),
-            ("s_250k_babilong", "babilong", "babilong_stage0_val", "S_250k", imm_model),
+            ("core_88k", "statebench_core", "core_4slice_stage0_val", "Core_88k", imm_core_model, "IMM-Standard-Core"),
+            ("s_250k_babilong", "babilong", "babilong_stage0_val", "S_250k", imm_model, "IMM-Standard"),
         ]
-        for sec_k, regime, bmk, tier, mvar in specs:
+        for sec_k, regime, bmk, tier, mvar, mvar_std in specs:
             sec = p5.get(sec_k, {})
-            curve = sec.get("dynamics_curve", []) if isinstance(sec, dict) else []
-            if not curve:
+            if not isinstance(sec, dict):
                 continue
-            max_ep = max(int(e["epoch"]) for e in curve)
-            for pt in curve:
-                ep = int(pt["epoch"])
-                g_lie = pt.get("grad_rms_lie_monoid")
-                g_wk = pt.get("grad_rms_kv_wk")
-                g_ratio = (float(g_lie) / float(g_wk)) if (g_lie is not None and g_wk not in (None, 0, 0.0)) else None
-                rows.append(
-                    {
-                        "campaign_version": cver,
-                        "regime": regime,
-                        "benchmark": bmk,
-                        "tier": tier,
-                        "seed": fmt_int(seed),
-                        "model_variant": mvar,
-                        "epoch": fmt_int(ep),
-                        "is_final_epoch": fmt_bool(ep == max_ep),
-                        "train_loss": fmt_num(pt.get("train_loss")),
-                        "val_loss": fmt_num(pt.get("val_loss")),
-                        "val_acc": fmt_num(pt.get("val_acc")),
-                        "val_0k_acc": fmt_num(pt.get("val_0k_acc")),
-                        "val_s1": fmt_num(pt.get("val_S1")),
-                        "val_s2": fmt_num(pt.get("val_S2")),
-                        "val_s3": fmt_num(pt.get("val_S3")),
-                        "val_s4": fmt_num(pt.get("val_S4")),
-                        "corpus_dead_slots_frac": fmt_num(pt.get("corpus_dead_slots_frac")),
-                        "per_trace_active_slots_mean": fmt_num(pt.get("per_trace_active_slots_mean")),
-                        "a_fact_mean": fmt_num(pt.get("a_fact_mean")),
-                        "a_distractor_mean": fmt_num(pt.get("a_distractor_mean")),
-                        "a_diff": fmt_num(pt.get("a_diff")),
-                        "w_kv_mean": fmt_num(pt.get("w_kv_mean")),
-                        "gamma_rot_mean": fmt_num(pt.get("gamma_rot_mean")),
-                        "pointer_step_rad_mean": fmt_num(pt.get("pointer_step_rad_mean")),
-                        "rho_ptr_mean": fmt_num(pt.get("rho_ptr_mean")),
-                        "kappa_ptr_mean": fmt_num(pt.get("kappa_ptr_mean")),
-                        "occ_total_mean": fmt_num(pt.get("occ_total_mean")),
-                        "occ_max_slot_mean": fmt_num(pt.get("occ_max_slot_mean")),
-                        "c_marshal_mean": fmt_num(pt.get("c_marshal_mean")),
-                        "kappa_marshal_mean": fmt_num(pt.get("kappa_marshal_mean")),
-                        "gamma_vip_mean": fmt_num(pt.get("gamma_vip_mean")),
-                        "b_open_mean": fmt_num(pt.get("b_open_mean")),
-                        "backpressure_p_mean": fmt_num(pt.get("backpressure_p_mean")),
-                        "vip_score_fact_mean": fmt_num(pt.get("vip_score_fact_mean")),
-                        "vip_score_distractor_mean": fmt_num(pt.get("vip_score_distractor_mean")),
-                        "eta_vip_mean": fmt_num(pt.get("eta_vip_mean")),
-                        "b_bar_mean": fmt_num(pt.get("b_bar_mean")),
-                        "bar_sink_share_fact_mean": fmt_num(pt.get("bar_sink_share_fact_mean")),
-                        "bar_sink_share_distractor_mean": fmt_num(pt.get("bar_sink_share_distractor_mean")),
-                        "turnover_delta_mean": fmt_num(pt.get("turnover_delta_mean")),
-                        "kv_to_lie_coupling_rms": fmt_num(pt.get("kv_to_lie_coupling_rms")),
-                        "rms_lie_out": fmt_num(pt.get("rms_lie_out")),
-                        "rms_kv_out": fmt_num(pt.get("rms_kv_out")),
-                        "lie_to_kv_rms_ratio": fmt_num(pt.get("lie_to_kv_rms_ratio")),
-                        "alpha_kv_mean": fmt_num(pt.get("alpha_kv_mean")),
-                        "min_eig_lambda": fmt_num(pt.get("min_eig_lambda")),
-                        "grad_rms_lie_monoid": fmt_num(g_lie),
-                        "grad_rms_iekf_theta_q": fmt_num(pt.get("grad_rms_iekf_theta_q")),
-                        "grad_rms_kv_wk": fmt_num(g_wk),
-                        "grad_rms_kv_wv": fmt_num(pt.get("grad_rms_kv_wv")),
-                        "grad_rms_gate_a": fmt_num(pt.get("grad_rms_gate_a")),
-                        "grad_rms_kv2lie": fmt_num(pt.get("grad_rms_kv2lie")),
-                        "grad_rms_marshal_vip": fmt_num(pt.get("grad_rms_marshal_vip")),
-                        "lie_to_kv_wk_grad_ratio": fmt_num(g_ratio),
-                        "source_path": rel_np,
-                    }
-                )
-    rows.sort(key=lambda r: (r["campaign_version"], r["regime"], int(r["epoch"])))
+            curves_to_emit: list[tuple[str, list[dict[str, Any]]]] = []
+            if sec.get("dynamics_curve"):
+                curves_to_emit.append((mvar, sec["dynamics_curve"]))
+            else:
+                for sub_k, def_m in [("dualspeed", mvar), ("standard", mvar_std)]:
+                    sub_d = sec.get(sub_k)
+                    if isinstance(sub_d, dict) and sub_d.get("dynamics_curve"):
+                        curves_to_emit.append((sub_d.get("arm", def_m), sub_d["dynamics_curve"]))
+            for cur_mvar, curve in curves_to_emit:
+                max_ep = max(int(e["epoch"]) for e in curve)
+                for pt in curve:
+                    ep = int(pt["epoch"])
+                    g_lie = pt.get("grad_rms_lie_monoid")
+                    g_wk = pt.get("grad_rms_kv_wk")
+                    g_ratio = (float(g_lie) / float(g_wk)) if (g_lie is not None and g_wk not in (None, 0, 0.0)) else None
+                    rows.append(
+                        {
+                            "campaign_version": cver,
+                            "regime": regime,
+                            "benchmark": bmk,
+                            "tier": tier,
+                            "seed": fmt_int(seed),
+                            "model_variant": cur_mvar,
+                            "epoch": fmt_int(ep),
+                            "is_final_epoch": fmt_bool(ep == max_ep),
+                            "train_loss": fmt_num(pt.get("train_loss")),
+                            "val_loss": fmt_num(pt.get("val_loss")),
+                            "val_acc": fmt_num(pt.get("val_acc")),
+                            "val_0k_acc": fmt_num(pt.get("val_0k_acc")),
+                            "val_s1": fmt_num(pt.get("val_S1")),
+                            "val_s2": fmt_num(pt.get("val_S2")),
+                            "val_s3": fmt_num(pt.get("val_S3")),
+                            "val_s4": fmt_num(pt.get("val_S4")),
+                            "corpus_dead_slots_frac": fmt_num(pt.get("corpus_dead_slots_frac")),
+                            "per_trace_active_slots_mean": fmt_num(pt.get("per_trace_active_slots_mean")),
+                            "a_fact_mean": fmt_num(pt.get("a_fact_mean")),
+                            "a_distractor_mean": fmt_num(pt.get("a_distractor_mean")),
+                            "a_diff": fmt_num(pt.get("a_diff")),
+                            "w_kv_mean": fmt_num(pt.get("w_kv_mean")),
+                            "gamma_rot_mean": fmt_num(pt.get("gamma_rot_mean")),
+                            "pointer_step_rad_mean": fmt_num(pt.get("pointer_step_rad_mean")),
+                            "rho_ptr_mean": fmt_num(pt.get("rho_ptr_mean")),
+                            "kappa_ptr_mean": fmt_num(pt.get("kappa_ptr_mean")),
+                            "occ_total_mean": fmt_num(pt.get("occ_total_mean")),
+                            "occ_max_slot_mean": fmt_num(pt.get("occ_max_slot_mean")),
+                            "c_marshal_mean": fmt_num(pt.get("c_marshal_mean")),
+                            "kappa_marshal_mean": fmt_num(pt.get("kappa_marshal_mean")),
+                            "gamma_vip_mean": fmt_num(pt.get("gamma_vip_mean")),
+                            "b_open_mean": fmt_num(pt.get("b_open_mean")),
+                            "backpressure_p_mean": fmt_num(pt.get("backpressure_p_mean")),
+                            "vip_score_fact_mean": fmt_num(pt.get("vip_score_fact_mean")),
+                            "vip_score_distractor_mean": fmt_num(pt.get("vip_score_distractor_mean")),
+                            "eta_vip_mean": fmt_num(pt.get("eta_vip_mean")),
+                            "b_bar_mean": fmt_num(pt.get("b_bar_mean")),
+                            "bar_sink_share_fact_mean": fmt_num(pt.get("bar_sink_share_fact_mean")),
+                            "bar_sink_share_distractor_mean": fmt_num(pt.get("bar_sink_share_distractor_mean")),
+                            "turnover_delta_mean": fmt_num(pt.get("turnover_delta_mean")),
+                            "kv_to_lie_coupling_rms": fmt_num(pt.get("kv_to_lie_coupling_rms")),
+                            "rms_lie_out": fmt_num(pt.get("rms_lie_out")),
+                            "rms_kv_out": fmt_num(pt.get("rms_kv_out")),
+                            "lie_to_kv_rms_ratio": fmt_num(pt.get("lie_to_kv_rms_ratio")),
+                            "alpha_kv_mean": fmt_num(pt.get("alpha_kv_mean")),
+                            "min_eig_lambda": fmt_num(pt.get("min_eig_lambda")),
+                            "grad_rms_lie_monoid": fmt_num(g_lie),
+                            "grad_rms_iekf_theta_q": fmt_num(pt.get("grad_rms_iekf_theta_q")),
+                            "grad_rms_kv_wk": fmt_num(g_wk),
+                            "grad_rms_kv_wv": fmt_num(pt.get("grad_rms_kv_wv")),
+                            "grad_rms_gate_a": fmt_num(pt.get("grad_rms_gate_a")),
+                            "grad_rms_kv2lie": fmt_num(pt.get("grad_rms_kv2lie")),
+                            "grad_rms_marshal_vip": fmt_num(pt.get("grad_rms_marshal_vip")),
+                            "lie_to_kv_wk_grad_ratio": fmt_num(g_ratio),
+                            "source_path": rel_np,
+                        }
+                    )
+    rows.sort(key=lambda r: (r["campaign_version"], r["regime"], r["model_variant"], int(r["epoch"])))
     return rows
 
 
 def collect_failure_forensics_rows() -> list[dict[str, str]]:
-    """Harvest v1.27, v1.28, v1.29 & v1.30 Stage-0 revision probe verdicts, slot health, and error taxonomy."""
+    """Harvest v1.27, v1.28, v1.29, v1.30, v1.31, v1.32 & v1.33 Stage-0 revision probe verdicts, slot health, and error taxonomy."""
     rows: list[dict[str, str]] = []
 
     def _base_forensics_row(
@@ -3940,6 +4109,9 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
         ("v1.28:0", "public/data/v1_28_serial_kernel/stage0_revision_ledger.json", "IMM-v128", "rev_1"),
         ("v1.29:0", "public/data/v1_29_marshal_clicker/stage0_revision_ledger.json", "IMM-v129", "rev_2"),
         ("v1.30:0", "public/data/v1_30_bar_marshal/stage0_revision_ledger.json", "IMM-v130", "rev_2"),
+        ("v1.31:0", "public/data/v1_31_dualspeed_scaling/stage0_revision_ledger.json", "IMM-DualSpeed", "rev_1"),
+        ("v1.32:0", "public/data/v1_32_dualspeed_scaling/stage0_revision_ledger.json", "IMM-DualSpeed", "rev_0"),
+        ("v1.33:0", "public/data/v1_33_around_l1_scaling/stage0_revision_ledger.json", "IMM-DualSpeed", "rev_0"),
     ]:
         rev_d = load_json_rel(rel_rev)
         if not isinstance(rev_d, dict):
@@ -4680,7 +4852,388 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
             ),
         ])
 
-    rows.sort(key=lambda r: (r["campaign_version"], r["revision"], r["probe_id"], r["tier"]))
+    for (
+        cver_f,
+        rev_f,
+        rel_np_f,
+        m_kern_f,
+        fm_4a,
+        fm_4b_s250,
+        fm_5b_ds,
+        mname_5b_std,
+        mval_5b_std_k,
+        mthr_5b_std_k,
+        mthr_5b_std_def,
+        fm_5b_std,
+    ) in [
+        (
+            "v1.31:0",
+            "rev_1",
+            "public/data/v1_31_dualspeed_scaling/napkin_probes_1_31.json",
+            "IMM-v131-Kernel",
+            "SPARSE_TWO_ENTITY_A_SEP_L1_0_1395_MISSES_0_95",
+            "DENSE_NONABELIAN_S250K_UNDER_0_80",
+            "L1_GATE_STARVATION_A_DIFF_L1_0_0851_SMEAR_0_7049",
+            "val_short_acc",
+            "val_short_acc",
+            "val_short_threshold",
+            0.485,
+            "STANDARD_VAL_SHORT_0_4667_A_DIFF_L1_0_1405_SMEAR_0_5875",
+        ),
+        (
+            "v1.32:0",
+            "rev_0",
+            "public/data/v1_32_dualspeed_scaling/napkin_probes_1_32.json",
+            "IMM-v132-Kernel",
+            "SPARSE_TWO_ENTITY_A_SEP_L1_NEG_0_3275_MISSES_0_95",
+            "NONE",
+            "L1_GATE_SATURATION_A_DIST_L1_0_9863_A_DIFF_L1_NEG_0_0453_SMEAR_0_9589",
+            "a_diff_L1",
+            "a_diff_L1",
+            "a_diff_L1_min",
+            0.18,
+            "STANDARD_L1_SATURATION_A_DIST_L1_0_9749_A_DIFF_L1_NEG_0_0624_SMEAR_0_8779",
+        ),
+        (
+            "v1.33:0",
+            "rev_0",
+            "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json",
+            "IMM-v133-Kernel",
+            "SPARSE_TWO_ENTITY_A_SEP_L1_0_0242_MISSES_0_95",
+            "DENSE_NONABELIAN_S250K_UNDER_0_80",
+            "L1_STARVATION_A_FACT_L1_0_1086_A_DIFF_L1_0_0979_SMEAR_0_9460",
+            "a_diff_L1",
+            "a_diff_L1",
+            "a_diff_L1_min",
+            0.18,
+            "STANDARD_L1_STARVATION_A_FACT_L1_0_0270_A_DIFF_L1_0_0238_SMEAR_0_8200",
+        ),
+    ]:
+        npd_f = load_json_rel(rel_np_f)
+        if not isinstance(npd_f, dict):
+            continue
+        fdec_f = npd_f.get("funnel_decision", "STAGE0_HARD_STOP")
+        p1a_f = npd_f.get("probe1a_noop_persistence", {})
+        p1b_f = npd_f.get("probe1b_j2_a1_limit", {})
+        p2_f = npd_f.get("probe2_mup_dual_gpu", {})
+        p3_f = npd_f.get("probe3_parity_o1_and_32k", {})
+        p4_f = npd_f.get("probe4_unified_toys", {})
+        p4a_f = p4_f.get("probe4a_sparse_two_entity", {})
+        p4b_f = p4_f.get("probe4b_dense_nonabelian", {})
+        p5_f = npd_f.get("probe5_val_only_benchmark", {})
+        p5a_f = p5_f.get("core_88k", {})
+        p5a_ds_f = p5a_f.get("dualspeed", {})
+        p5a_std_f = p5a_f.get("standard", {})
+        p5b_f = p5_f.get("s_250k_babilong", {})
+        p5b_ds_f = p5b_f.get("dualspeed", {})
+        p5b_std_f = p5b_f.get("standard", {})
+        dev_p2_f = ((p2_f.get("dual_gpu_kernel_parity") or {}).get("cuda:0") or {}).get("device", "RTX_5070")
+        ds_w_sp = (p2_f.get("dualspeed_width") or {}).get("spreads_pct") or {}
+        std_w_sp = (p2_f.get("standard_width") or {}).get("spreads_pct") or {}
+
+        rows.extend([
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="1A",
+                regime="noop_persistence_t4096",
+                tier="SingleHead",
+                model_variant=m_kern_f,
+                device_label=dev_p2_f,
+                gate_passed=p1a_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="leak_max_drift",
+                metric_value=p1a_f.get("leak_max_drift"),
+                gate_threshold=0.005,
+                primary_failure_mode="NONE",
+                wall_clock_s=p1a_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="1B",
+                regime="j2_a1_wkv2lie0_limit_t32",
+                tier="SingleHead",
+                model_variant=m_kern_f,
+                device_label=dev_p2_f,
+                gate_passed=p1b_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="lamt_rel",
+                metric_value=p1b_f.get("Lambda_T_rel"),
+                gate_threshold=1e-5,
+                primary_failure_mode="NONE",
+                wall_clock_s=p1b_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="2",
+                regime="mup_width_invariance_1000init",
+                tier="MultiTier_64_384",
+                model_variant="IMM-DualSpeed",
+                device_label=dev_p2_f,
+                gate_passed=(p2_f.get("dualspeed_width") or {}).get("passed", p2_f.get("passed")),
+                funnel_decision=fdec_f,
+                metric_name="max_width_spread_pct",
+                metric_value=max(ds_w_sp.values()) if ds_w_sp else None,
+                gate_threshold=12.0 if cver_f == "v1.33:0" else 10.0,
+                primary_failure_mode=(
+                    "MUP_L1_MEAN_ABS_Z_PATRON_16_35PCT_GE_12"
+                    if (cver_f == "v1.33:0" and not (p2_f.get("dualspeed_width") or {}).get("passed", True))
+                    else "NONE"
+                ),
+                wall_clock_s=p2_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="2",
+                regime="mup_width_invariance_1000init",
+                tier="MultiTier_64_384",
+                model_variant="IMM-Standard",
+                device_label=dev_p2_f,
+                gate_passed=(p2_f.get("standard_width") or {}).get("passed", p2_f.get("passed")),
+                funnel_decision=fdec_f,
+                metric_name="max_width_spread_pct",
+                metric_value=max(std_w_sp.values()) if std_w_sp else None,
+                gate_threshold=12.0 if cver_f == "v1.33:0" else 10.0,
+                primary_failure_mode=(
+                    "MUP_L1_GRAD_NORM_W_A_12_12PCT_GE_12"
+                    if (cver_f == "v1.33:0" and not (p2_f.get("standard_width") or {}).get("passed", True))
+                    else "NONE"
+                ),
+                wall_clock_s=p2_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="3",
+                regime="throughput_32k_b1",
+                tier="L_4M",
+                model_variant="IMM-DualSpeed",
+                device_label=p3_f.get("bench_device_rtx3060", "RTX_3060"),
+                gate_passed=p3_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="l4m_32k_b1_ms_per_query",
+                metric_value=(p3_f.get("rtx3060_l4m_32k") or {}).get("B1", {}).get("ms_per_query"),
+                gate_threshold=145.0,
+                primary_failure_mode="NONE",
+                wall_clock_s=p3_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="4A",
+                regime="toy_sparse_2ent_50noise",
+                tier="S_250k",
+                model_variant="IMM-DualSpeed",
+                device_label=dev_p2_f,
+                gate_passed=p4a_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="best_val_acc",
+                metric_value=p4a_f.get("best_val_acc"),
+                gate_threshold=0.95,
+                primary_failure_mode=fm_4a,
+                slot_health=p4a_f.get("slot_health"),
+                gate_stats={
+                    "vip_score_fact_mean": p4a_f.get("vip_score_fact_L1"),
+                    "vip_score_distractor_mean": p4a_f.get("vip_score_distractor_L1"),
+                    "bar_sink_share_fact_mean": p4a_f.get("bar_sink_share_fact_L1"),
+                    "bar_sink_share_distractor_mean": p4a_f.get("bar_sink_share_distractor_L1"),
+                },
+                wall_clock_s=p4a_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="4B_s250k",
+                regime="toy_dense_s3_8hop",
+                tier="S_250k",
+                model_variant="IMM-DualSpeed",
+                device_label=dev_p2_f,
+                gate_passed=(p4b_f.get("s_250k") or {}).get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="best_val_acc",
+                metric_value=(p4b_f.get("s_250k") or {}).get("best_val_acc"),
+                gate_threshold=0.80,
+                primary_failure_mode=fm_4b_s250,
+                wall_clock_s=(p4b_f.get("s_250k") or {}).get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="4B_core88k",
+                regime="toy_dense_s3_8hop",
+                tier="Core_88k",
+                model_variant="IMM-DualSpeed-Core",
+                device_label=dev_p2_f,
+                gate_passed=(p4b_f.get("core_88k") or {}).get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="best_val_acc",
+                metric_value=(p4b_f.get("core_88k") or {}).get("best_val_acc"),
+                gate_threshold=0.80,
+                primary_failure_mode="DENSE_NONABELIAN_CORE88K_UNDER_0_80",
+                wall_clock_s=(p4b_f.get("core_88k") or {}).get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="5a",
+                regime="statebench_core_val_only",
+                tier="Core_88k",
+                model_variant="IMM-DualSpeed-Core",
+                device_label=p5a_ds_f.get("device", dev_p2_f),
+                gate_passed=p5a_ds_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="val_composite",
+                metric_value=p5a_ds_f.get("val_composite"),
+                gate_threshold=p5a_ds_f.get("threshold", 0.345),
+                primary_failure_mode="CORE_TIMESCALE_ABLATION_UNDER_0_345",
+                slot_health=p5a_ds_f.get("slot_health"),
+                error_tax=p5a_ds_f.get("error_taxonomy"),
+                gate_stats=p5a_ds_f.get("gate_stats"),
+                wall_clock_s=p5a_ds_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="5a",
+                regime="statebench_core_val_only",
+                tier="Core_88k",
+                model_variant="IMM-Standard-Core",
+                device_label=p5a_std_f.get("device", dev_p2_f),
+                gate_passed=p5a_std_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="val_composite",
+                metric_value=p5a_std_f.get("val_composite"),
+                gate_threshold=p5a_std_f.get("threshold", 0.345),
+                primary_failure_mode="CORE_STANDARD_UNDER_0_345",
+                slot_health=p5a_std_f.get("slot_health"),
+                error_tax=p5a_std_f.get("error_taxonomy"),
+                gate_stats=p5a_std_f.get("gate_stats"),
+                wall_clock_s=p5a_std_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="5b",
+                regime="babilong_val_only",
+                tier="S_250k",
+                model_variant="IMM-DualSpeed",
+                device_label=p5b_ds_f.get("device", dev_p2_f),
+                gate_passed=p5b_ds_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name="a_diff_L1",
+                metric_value=p5b_ds_f.get("a_diff_L1"),
+                gate_threshold=p5b_ds_f.get("a_diff_L1_min", 0.25 if cver_f == "v1.31:0" else 0.18),
+                primary_failure_mode=fm_5b_ds,
+                slot_health=p5b_ds_f.get("slot_health"),
+                error_tax=p5b_ds_f.get("error_taxonomy"),
+                gate_stats=p5b_ds_f.get("gate_stats"),
+                wall_clock_s=p5b_ds_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+            _base_forensics_row(
+                campaign_version=cver_f,
+                revision=rev_f,
+                probe_id="5b",
+                regime="babilong_val_only",
+                tier="S_250k",
+                model_variant="IMM-Standard",
+                device_label=p5b_std_f.get("device", dev_p2_f),
+                gate_passed=p5b_std_f.get("passed"),
+                funnel_decision=fdec_f,
+                metric_name=mname_5b_std,
+                metric_value=p5b_std_f.get(mval_5b_std_k),
+                gate_threshold=p5b_std_f.get(mthr_5b_std_k, mthr_5b_std_def),
+                primary_failure_mode=fm_5b_std,
+                slot_health=p5b_std_f.get("slot_health"),
+                error_tax=p5b_std_f.get("error_taxonomy"),
+                gate_stats=p5b_std_f.get("gate_stats"),
+                wall_clock_s=p5b_std_f.get("wall_clock_s"),
+                source_path=rel_np_f,
+            ),
+        ])
+
+    rel_v32_f = "public/data/verify_v1_32_0_stage0.json"
+    dv32_f = load_json_rel(rel_v32_f)
+    if isinstance(dv32_f, dict):
+        fdec32_v = dv32_f.get("funnel_decision", "STAGE0_HARD_STOP")
+        c3_v32 = dv32_f.get("C3_live_dual_gpu_and_mup") or {}
+        dev_c0_32 = ((c3_v32.get("gpus") or {}).get("cuda:0") or {}).get("device", "RTX_5070")
+        mup_live_32 = c3_v32.get("live_per_role_mup_spotcheck") or {}
+        for arm_mup, fm_mup in [
+            ("IMM-DualSpeed", "C3_LIVE_PER_ROLE_MUP_L1_SPREAD_15_26PCT_GE_12"),
+            ("IMM-Standard", "NONE"),
+        ]:
+            am_d = mup_live_32.get(arm_mup)
+            if isinstance(am_d, dict):
+                l1_spread = (am_d.get("spreads_pct") or {}).get("L1_mean_abs_z_patron_spread_pct")
+                passed_c3 = (l1_spread is not None and float(l1_spread) < 12.0 and float(am_d.get("max_spread_pct", 0.0)) < 12.0)
+                rows.append(
+                    _base_forensics_row(
+                        campaign_version="v1.32:0",
+                        revision="rev_0",
+                        probe_id="C3_mup_live",
+                        regime="c3_live_per_role_mup_spotcheck",
+                        tier="MultiTier_64_384",
+                        model_variant=arm_mup,
+                        device_label=dev_c0_32,
+                        gate_passed=passed_c3,
+                        funnel_decision=fdec32_v,
+                        metric_name="L1_mean_abs_z_patron_spread_pct",
+                        metric_value=l1_spread,
+                        gate_threshold=12.0,
+                        primary_failure_mode=fm_mup,
+                        source_path=rel_v32_f,
+                    )
+                )
+
+    rel_v33_f = "public/data/verify_v1_33_0_stage0.json"
+    dv33_f = load_json_rel(rel_v33_f)
+    if isinstance(dv33_f, dict):
+        fdec33_v = dv33_f.get("funnel_decision", "STAGE0_HARD_STOP")
+        c3_v33 = dv33_f.get("C3_live_dual_gpu_and_mup") or {}
+        dev_c0_33 = ((c3_v33.get("gpus") or {}).get("cuda:0") or {}).get("device", "RTX_5070")
+        mup_live_33 = (c3_v33.get("live_per_role_mup_v133") or {}).get("arms") or {}
+        for arm_mup, mname_33, mkey_33, fm_mup in [
+            ("IMM-DualSpeed", "L1_mean_abs_z_patron_spread_pct", "L1_mean_abs_z_patron_spread_pct", "C3_LIVE_PER_ROLE_MUP_L1_SPREAD_16_35PCT_GE_12"),
+            ("IMM-Standard", "L1_grad_norm_w_a_spread_pct", "L1_grad_norm_w_a_spread_pct", "C3_LIVE_PER_ROLE_MUP_STANDARD_L1_GRAD_12_12PCT_GE_12"),
+        ]:
+            am_d = mup_live_33.get(arm_mup)
+            if isinstance(am_d, dict):
+                mval_33 = (am_d.get("spreads_pct") or {}).get(mkey_33)
+                passed_c3 = bool(am_d.get("passed"))
+                rows.append(
+                    _base_forensics_row(
+                        campaign_version="v1.33:0",
+                        revision="rev_0",
+                        probe_id="C3_mup_live",
+                        regime="c3_live_per_role_mup_v133",
+                        tier="MultiTier_64_384",
+                        model_variant=arm_mup,
+                        device_label=dev_c0_33,
+                        gate_passed=passed_c3,
+                        funnel_decision=fdec33_v,
+                        metric_name=mname_33,
+                        metric_value=mval_33,
+                        gate_threshold=12.0,
+                        primary_failure_mode="NONE" if passed_c3 else fm_mup,
+                        source_path=rel_v33_f,
+                    )
+                )
+
+    rows.sort(key=lambda r: (r["campaign_version"], r["revision"], r["probe_id"], r["tier"], r["model_variant"]))
     return rows
 
 
