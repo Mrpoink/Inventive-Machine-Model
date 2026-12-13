@@ -3,7 +3,7 @@
 
 Uses only Python 3 standard library modules. Reads recorded JSON artifacts from
 canonical repo-relative paths (`public/data/`, `docs/`) and finalized versioned
-worktrees (including `v1.26*`, `v1.27*`, `v1.28*`, `v1.29*`, `v1.30*`, `v1.31*`, `v1.32*`, `v1.33*`, `v1.34*`, and `v1.35*`), deduplicating canonical
+worktrees (including `v1.26*`, `v1.27*`, `v1.28*`, `v1.29*`, `v1.30*`, `v1.31*`, `v1.32*`, `v1.33*`, `v1.34*`, `v1.35*`, and `v1.36*`), deduplicating canonical
 paths and emitting strictly sanitized, tidy CSV tables in `results/`.
 """
 
@@ -1701,7 +1701,7 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
                                 )
                             )
 
-    # 16. v1.26..v1.35 Stage-0 diagnostic probes (STAGE0_HARD_STOP; v1.34:0 Stage-0 only, excluding aborted Stage-1 micro_pool_*)
+    # 16. v1.26..v1.36 Stage-0 diagnostic probes (STAGE0_HARD_STOP; v1.34:0 Stage-0 only, excluding aborted Stage-1 micro_pool_*)
     stage0_specs = [
         ("v1_26_unify", "v1.26:0", "1.26:0", "public/data/v1_26_unify/napkin_probes_1_26.json", "IMM-v126", "IMM-v126-Core"),
         ("v1_27_single_kernel", "v1.27:0", "1.27:0", "public/data/v1_27_single_kernel/napkin_probes_1_27.json", "IMM-v127", "IMM-v127-Core"),
@@ -1713,6 +1713,7 @@ def collect_summary_rows(verdict_map: dict[str, str]) -> list[dict[str, str]]:
         ("v1_33_around_l1_scaling", "v1.33:0", "1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
         ("v1_34_fade_scaling", "v1.34:0", "1.34:0", "public/data/v1_34_fade_scaling/napkin_probes_1_34.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
         ("v1_35_linear_key_scaling", "v1.35:0", "1.35:0", "public/data/v1_35_linear_key_scaling/napkin_probes_1_35.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1_36_dualspeed_2004b_scaling", "v1.36:0", "1.36:0", "public/data/v1_36_dualspeed_2004b_scaling/napkin_probes_1_36.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
     ]
     for stg, cver, vid, rel_np, imm_model, imm_core_model in stage0_specs:
         npd = load_json_rel(rel_np)
@@ -2656,7 +2657,7 @@ def collect_seed_rows() -> list[dict[str, str]]:
                     )
                 )
 
-    # Also harvest seed=209 Stage-0 VAL-ONLY runs for v1.26..v1.35 (v1.34:0 Stage-0 only, excluding aborted Stage-1 micro_pool_*)!
+    # Also harvest seed=209 Stage-0 VAL-ONLY runs for v1.26..v1.36 (v1.34:0 Stage-0 only, excluding aborted Stage-1 micro_pool_*)!
     for stg, cver, rel_np, imm_model, imm_core_model in [
         ("v1_26_unify", "v1.26:0", "public/data/v1_26_unify/napkin_probes_1_26.json", "IMM-v126", "IMM-v126-Core"),
         ("v1_27_single_kernel", "v1.27:0", "public/data/v1_27_single_kernel/napkin_probes_1_27.json", "IMM-v127", "IMM-v127-Core"),
@@ -2668,6 +2669,7 @@ def collect_seed_rows() -> list[dict[str, str]]:
         ("v1_33_around_l1_scaling", "v1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
         ("v1_34_fade_scaling", "v1.34:0", "public/data/v1_34_fade_scaling/napkin_probes_1_34.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
         ("v1_35_linear_key_scaling", "v1.35:0", "public/data/v1_35_linear_key_scaling/napkin_probes_1_35.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1_36_dualspeed_2004b_scaling", "v1.36:0", "public/data/v1_36_dualspeed_2004b_scaling/napkin_probes_1_36.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
     ]:
         npd = load_json_rel(rel_np)
         if not isinstance(npd, dict):
@@ -2679,7 +2681,7 @@ def collect_seed_rows() -> list[dict[str, str]]:
         sb_s250 = o1b.get("S_250k") if isinstance(o1b, dict) else None
         p5 = npd.get("probe5_val_only_benchmark", {})
         seed_val = int(p5.get("seed", 209))
-        core_bs = 1 if cver in ("v1.31:0", "v1.32:0", "v1.33:0", "v1.34:0", "v1.35:0") else 16
+        core_bs = 1 if cver in ("v1.31:0", "v1.32:0", "v1.33:0", "v1.34:0", "v1.35:0", "v1.36:0") else 16
 
         def _append_p5_core_seed(c_sub: dict[str, Any], mvar_c: str) -> None:
             ap_c, _, _ = extract_params((iso.get("Core_88k") or {}).get(mvar_c))
@@ -3345,7 +3347,7 @@ def collect_kernel_rows() -> list[dict[str, str]]:
                     )
                 )
 
-    # 9. v1.26..v1.35 32k throughput & dual-GPU parity audits
+    # 9. v1.26..v1.36 32k throughput & dual-GPU parity audits
     tier_prefix_map = {
         "S250k": ("S_250k", 2, 2),
         "M1M": ("M_1M", 4, 2),
@@ -3363,6 +3365,7 @@ def collect_kernel_rows() -> list[dict[str, str]]:
         ("v1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed"),
         ("v1.34:0", "public/data/v1_34_fade_scaling/napkin_probes_1_34.json", "IMM-DualSpeed"),
         ("v1.35:0", "public/data/v1_35_linear_key_scaling/napkin_probes_1_35.json", "IMM-DualSpeed"),
+        ("v1.36:0", "public/data/v1_36_dualspeed_2004b_scaling/napkin_probes_1_36.json", "IMM-DualSpeed"),
     ]:
         npd = load_json_rel(rel_np)
         if not isinstance(npd, dict):
@@ -3378,7 +3381,7 @@ def collect_kernel_rows() -> list[dict[str, str]]:
                     continue
                 pref, arm = (key_name.split("_", 1) + [""])[:2]
                 tier, h_def, l_def = tier_prefix_map.get(pref, ("NA", None, None))
-                if tier == "L_4M" and cver in ("v1.34:0", "v1.35:0"):
+                if tier == "L_4M" and cver in ("v1.34:0", "v1.35:0", "v1.36:0"):
                     h_def = 6
                 ap_v = ((iso.get(tier) or {}).get(arm) or {}).get("non_emb")
                 is_imm_target = arm == imm_lbl
@@ -3802,6 +3805,7 @@ def collect_kernel_rows() -> list[dict[str, str]]:
         ("v1.32:0", "public/data/verify_v1_32_0_stage0.json", "IMM-v132-SingleKernel", "IMM-v132-J2Limit"),
         ("v1.33:0", "public/data/verify_v1_33_0_stage0.json", "IMM-v133-SingleKernel", "IMM-v133-J2Limit"),
         ("v1.35:0", "public/data/verify_v1_35_0_stage0.json", "IMM-v135-SingleKernel", "IMM-v135-J2Limit"),
+        ("v1.36:0", "public/data/verify_v1_36_0_stage0.json", "IMM-v136-SingleKernel", "IMM-v136-J2Limit"),
     ]:
         dv = load_json_rel(rel_v)
         if not isinstance(dv, dict):
@@ -3925,7 +3929,7 @@ def collect_kernel_rows() -> list[dict[str, str]]:
 
 
 def collect_training_dynamics_rows() -> list[dict[str, str]]:
-    """Harvest v1.27..v1.35 epoch-by-epoch pathway & gradient dynamics from Probe 5 telemetry."""
+    """Harvest v1.27..v1.36 epoch-by-epoch pathway & gradient dynamics from Probe 5 telemetry."""
     rows: list[dict[str, str]] = []
     dyn_specs = [
         ("v1.27:0", "public/data/v1_27_single_kernel/napkin_probes_1_27.json", "IMM-v127", "IMM-v127-Core"),
@@ -3937,6 +3941,7 @@ def collect_training_dynamics_rows() -> list[dict[str, str]]:
         ("v1.33:0", "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
         ("v1.34:0", "public/data/v1_34_fade_scaling/napkin_probes_1_34.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
         ("v1.35:0", "public/data/v1_35_linear_key_scaling/napkin_probes_1_35.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
+        ("v1.36:0", "public/data/v1_36_dualspeed_2004b_scaling/napkin_probes_1_36.json", "IMM-DualSpeed", "IMM-DualSpeed-Core"),
     ]
     for cver, rel_np, imm_model, imm_core_model in dyn_specs:
         npd = load_json_rel(rel_np)
@@ -4031,7 +4036,7 @@ def collect_training_dynamics_rows() -> list[dict[str, str]]:
 
 
 def collect_failure_forensics_rows() -> list[dict[str, str]]:
-    """Harvest v1.27..v1.35 Stage-0 revision probe verdicts, slot health, and error taxonomy."""
+    """Harvest v1.27..v1.36 Stage-0 revision probe verdicts, slot health, and error taxonomy."""
     rows: list[dict[str, str]] = []
 
     def _base_forensics_row(
@@ -4130,6 +4135,7 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
         ("v1.33:0", "public/data/v1_33_around_l1_scaling/stage0_revision_ledger.json", "IMM-DualSpeed", "rev_0"),
         ("v1.34:0", "public/data/v1_34_fade_scaling/stage0_revision_ledger.json", "IMM-DualSpeed", "rev_0"),
         ("v1.35:0", "public/data/v1_35_linear_key_scaling/stage0_revision_ledger.json", "IMM-DualSpeed", "rev_0"),
+        ("v1.36:0", "public/data/v1_36_dualspeed_2004b_scaling/stage0_revision_ledger.json", "IMM-DualSpeed", "rev_0"),
     ]:
         rev_d = load_json_rel(rel_rev)
         if not isinstance(rev_d, dict):
@@ -4954,6 +4960,20 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
             0.18,
             "NONE",
         ),
+        (
+            "v1.36:0",
+            "rev_0",
+            "public/data/v1_36_dualspeed_2004b_scaling/napkin_probes_1_36.json",
+            "IMM-v136-Kernel",
+            "NONE",
+            "NONE",
+            "CORPUS_DEAD_SLOTS_0_15625_GT_0_125_ERR_SMEAR_0_9395",
+            "a_diff_L1",
+            "a_diff_L1",
+            "a_diff_L1_min",
+            0.18,
+            "NONE",
+        ),
     ]:
         npd_f = load_json_rel(rel_np_f)
         if not isinstance(npd_f, dict):
@@ -5024,7 +5044,7 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
                 funnel_decision=fdec_f,
                 metric_name="max_width_spread_pct",
                 metric_value=max(ds_w_sp.values()) if ds_w_sp else None,
-                gate_threshold=12.0 if cver_f in ("v1.33:0", "v1.34:0", "v1.35:0") else 10.0,
+                gate_threshold=12.0 if cver_f in ("v1.33:0", "v1.34:0", "v1.35:0", "v1.36:0") else 10.0,
                 primary_failure_mode=(
                     "MUP_L1_MEAN_ABS_Z_PATRON_16_35PCT_GE_12"
                     if (cver_f == "v1.33:0" and not (p2_f.get("dualspeed_width") or {}).get("passed", True))
@@ -5049,7 +5069,7 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
                 funnel_decision=fdec_f,
                 metric_name="max_width_spread_pct",
                 metric_value=max(std_w_sp.values()) if std_w_sp else None,
-                gate_threshold=12.0 if cver_f in ("v1.33:0", "v1.34:0", "v1.35:0") else 10.0,
+                gate_threshold=12.0 if cver_f in ("v1.33:0", "v1.34:0", "v1.35:0", "v1.36:0") else 10.0,
                 primary_failure_mode=(
                     "MUP_L1_GRAD_NORM_W_A_12_12PCT_GE_12"
                     if (cver_f == "v1.33:0" and not (p2_f.get("standard_width") or {}).get("passed", True))
@@ -5070,7 +5090,7 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
                 funnel_decision=fdec_f,
                 metric_name="l4m_32k_b1_ms_per_query",
                 metric_value=(p3_f.get("rtx3060_l4m_32k") or {}).get("B1", {}).get("ms_per_query"),
-                gate_threshold=155.0 if cver_f == "v1.35:0" else 145.0,
+                gate_threshold=155.0 if cver_f in ("v1.35:0", "v1.36:0") else 145.0,
                 primary_failure_mode="NONE",
                 wall_clock_s=p3_f.get("wall_clock_s"),
                 source_path=rel_np_f,
@@ -5183,11 +5203,11 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
                 device_label=p5b_ds_f.get("device", dev_p2_f),
                 gate_passed=p5b_ds_f.get("passed"),
                 funnel_decision=fdec_f,
-                metric_name="corpus_dead_slots_frac" if cver_f == "v1.35:0" else "a_diff_L1",
-                metric_value=p5b_ds_f.get("corpus_dead_slots_frac" if cver_f == "v1.35:0" else "a_diff_L1"),
+                metric_name="corpus_dead_slots_frac" if cver_f in ("v1.35:0", "v1.36:0") else "a_diff_L1",
+                metric_value=p5b_ds_f.get("corpus_dead_slots_frac" if cver_f in ("v1.35:0", "v1.36:0") else "a_diff_L1"),
                 gate_threshold=(
                     p5b_ds_f.get("corpus_dead_slots_frac_max", 0.125)
-                    if cver_f == "v1.35:0"
+                    if cver_f in ("v1.35:0", "v1.36:0")
                     else p5b_ds_f.get("a_diff_L1_min", 0.25 if cver_f == "v1.31:0" else 0.18)
                 ),
                 primary_failure_mode=fm_5b_ds,
@@ -5324,6 +5344,36 @@ def collect_failure_forensics_rows() -> list[dict[str, str]]:
                         gate_threshold=gthr_35,
                         primary_failure_mode=fm_35,
                         source_path=rel_v35_f,
+                    )
+                )
+
+    rel_v36_f = "public/data/verify_v1_36_0_stage0.json"
+    dv36_f = load_json_rel(rel_v36_f)
+    if isinstance(dv36_f, dict):
+        fdec36_v = dv36_f.get("funnel_decision", "STAGE0_HARD_STOP")
+        c3_v36 = dv36_f.get("live_dual_gpu_and_c3_mup") or {}
+        dev_c0_36 = ((c3_v36.get("gpus") or {}).get("cuda:0") or {}).get("device", "RTX_5070")
+        mup_live_36 = (c3_v36.get("live_per_role_mup_v136") or {}).get("arms") or {}
+        for arm_mup in ("IMM-DualSpeed", "IMM-Standard"):
+            am_d = mup_live_36.get(arm_mup)
+            if isinstance(am_d, dict):
+                passed_c3 = bool(am_d.get("passed"))
+                rows.append(
+                    _base_forensics_row(
+                        campaign_version="v1.36:0",
+                        revision="rev_0",
+                        probe_id="C3_mup_live",
+                        regime="c3_live_per_role_mup_v136",
+                        tier="MultiTier_64_384",
+                        model_variant=arm_mup,
+                        device_label=dev_c0_36,
+                        gate_passed=passed_c3,
+                        funnel_decision=fdec36_v,
+                        metric_name="max_spread_pct",
+                        metric_value=am_d.get("max_spread_pct"),
+                        gate_threshold=12.0,
+                        primary_failure_mode="NONE" if passed_c3 else "C3_LIVE_PER_ROLE_MUP_FAIL",
+                        source_path=rel_v36_f,
                     )
                 )
 
