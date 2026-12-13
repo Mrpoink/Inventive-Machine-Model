@@ -1,0 +1,69 @@
+{
+  "stage": "v1_36_dualspeed_2004b_stage0_revision_ledger",
+  "max_revisions": 3,
+  "max_gpu_wall_s": 900.0,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "signed_by_model": "Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)",
+  "pre_rev0_hyperparam_sha256": "adf940227afec6471374843b553edea646500126ce19eb9a7a5b80add97fdf97",
+  "infra_stage0_pass": true,
+  "unification_stage0_pass": false,
+  "scaling_stage0_pass": false,
+  "stage1_unlocked": false,
+  "funnel_decision": "STAGE0_HARD_STOP",
+  "revisions": [
+    {
+      "revision": "rev_0",
+      "timestamp_utc": "2026-12-13T22:45:33Z",
+      "hyperparam_sha256": "adf940227afec6471374843b553edea646500126ce19eb9a7a5b80add97fdf97",
+      "infra_stage0_pass": true,
+      "unification_stage0_pass": false,
+      "scaling_stage0_pass": false,
+      "all_probes_passed": false,
+      "stage1_unlocked": false,
+      "rev_gpu_wall_s": 711.8250497137196,
+      "cumulative_gpu_wall_s": 711.8250497137196,
+      "probe_status": {
+        "1A": true,
+        "1B": true,
+        "2": true,
+        "3": true,
+        "4A": true,
+        "4B": false,
+        "5a": false,
+        "5b": false
+      },
+      "dualspeed_vs_standard": {
+        "core_val_dualspeed": 0.21675565202185867,
+        "core_val_standard": 0.22811864185226788,
+        "bb_vsh_dualspeed": 0.5316666666666666,
+        "bb_vsh_standard": 0.5016666666666667,
+        "a_dist_stack_dualspeed": 0.2577376149814489,
+        "a_diff_stack_dualspeed": 0.2457610341900533,
+        "a_dist_L1_dualspeed": 0.04260578036415864,
+        "a_fact_L1_dualspeed": 0.2912552591987877,
+        "a_diff_L1_dualspeed": 0.24864947883462907,
+        "a_dist_L1_standard": 0.12659717481599214,
+        "a_fact_L1_standard": 0.4147180295082237,
+        "a_diff_L1_standard": 0.28812085469223153,
+        "err_unwritten_dualspeed": 0.010676156583629894,
+        "err_unwritten_standard": 0.05351170568561873
+      },
+      "notes": "rev_0: v1.36 DualSpeed L0 b_open=0.75 + L0 gamma_vip=1.50 (theta_vip=null, frozen) + 2004B SPD8 utri state_T + 4D v0_seq",
+      "triage_classification": "ARCHITECTURAL_HARD_STOP",
+      "triage_forensics": {
+        "triage_classification": "ARCHITECTURAL_HARD_STOP",
+        "code_wiring_bugs": 0,
+        "bug_location": null,
+        "root_cause_forensics": "All 4 v1.36 upgrades faithfully implemented with 0 spec deviations and immutable pre_rev0_hyperparam_sha256. Upgrades 1-4 passed Probes 1A, 1B, 2 (XL_10M init_a_0_L0-L1=0.0877>=0.05, DualSpeed C3 spread=9.86%, Standard=10.10%), and 3 (2,004 B/head SPD8 utri state pack_diff=0.0, 4D v0_seq VRAM 176.2->50.5 MB, RTX 3060 145.52/46.75 ms/q). On Probe 5b, DualSpeed lifted val_short_acc=0.5317, kept err_unwritten=0.0107, a_diff_L1=+0.2486, and reduced dead slots 0.1875->0.15625 (5/32), while Standard passed Probe 5b (0.5017, dead=0.0, a_diff_L1=+0.2881). Because DualSpeed corpus_dead_slots_frac=0.15625>0.125 and cum_gpu_wall_s=711.83s/900s, triggered honest STAGE0_HARD_STOP without tuning."
+      }
+    }
+  ],
+  "triage_classification": "ARCHITECTURAL_HARD_STOP",
+  "triage_forensics": {
+    "triage_classification": "ARCHITECTURAL_HARD_STOP",
+    "code_wiring_bugs": 0,
+    "bug_location": null,
+    "root_cause_forensics": "All 4 v1.36 upgrades faithfully implemented with 0 spec deviations and immutable pre_rev0_hyperparam_sha256. Upgrades 1-4 passed Probes 1A, 1B, 2 (XL_10M init_a_0_L0-L1=0.0877>=0.05, DualSpeed C3 spread=9.86%, Standard=10.10%), and 3 (2,004 B/head SPD8 utri state pack_diff=0.0, 4D v0_seq VRAM 176.2->50.5 MB, RTX 3060 145.52/46.75 ms/q). On Probe 5b, DualSpeed lifted val_short_acc=0.5317, kept err_unwritten=0.0107, a_diff_L1=+0.2486, and reduced dead slots 0.1875->0.15625 (5/32), while Standard passed Probe 5b (0.5017, dead=0.0, a_diff_L1=+0.2881). Because DualSpeed corpus_dead_slots_frac=0.15625>0.125 and cum_gpu_wall_s=711.83s/900s, triggered honest STAGE0_HARD_STOP without tuning."
+  }
+}
