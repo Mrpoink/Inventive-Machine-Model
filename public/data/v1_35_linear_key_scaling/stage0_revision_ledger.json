@@ -1,0 +1,68 @@
+{
+  "stage": "v1_35_linear_key_stage0_revision_ledger",
+  "max_revisions": 3,
+  "max_gpu_wall_s": 900.0,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "pre_rev0_hyperparam_sha256": "78a0d5d72d37f81832a5095f7348102cb4d87c305d15339d0828ea45207f5fad",
+  "infra_stage0_pass": false,
+  "unification_stage0_pass": false,
+  "scaling_stage0_pass": false,
+  "stage1_unlocked": false,
+  "funnel_decision": "STAGE0_HARD_STOP",
+  "revisions": [
+    {
+      "revision": "rev_0",
+      "timestamp_utc": "2026-12-13T21:36:34Z",
+      "hyperparam_sha256": "78a0d5d72d37f81832a5095f7348102cb4d87c305d15339d0828ea45207f5fad",
+      "infra_stage0_pass": false,
+      "unification_stage0_pass": false,
+      "scaling_stage0_pass": false,
+      "all_probes_passed": false,
+      "stage1_unlocked": false,
+      "rev_gpu_wall_s": 702.3547306661494,
+      "cumulative_gpu_wall_s": 702.3547306661494,
+      "probe_status": {
+        "1A": true,
+        "1B": true,
+        "2": false,
+        "3": true,
+        "4A": false,
+        "4B": false,
+        "5a": false,
+        "5b": false
+      },
+      "dualspeed_vs_standard": {
+        "core_val_dualspeed": 0.23409626709431894,
+        "core_val_standard": 0.22270511244607688,
+        "bb_vsh_dualspeed": 0.5033333333333333,
+        "bb_vsh_standard": 0.5066666666666667,
+        "a_dist_stack_dualspeed": 0.5188330410670348,
+        "a_diff_stack_dualspeed": 0.19015059120535915,
+        "a_dist_L1_dualspeed": 0.05528236365712173,
+        "a_fact_L1_dualspeed": 0.4641733291063343,
+        "a_diff_L1_dualspeed": 0.40889096544921255,
+        "a_dist_L1_standard": 0.02473813619957587,
+        "a_fact_L1_standard": 0.25656158180054056,
+        "a_diff_L1_standard": 0.23182344560096468,
+        "err_unwritten_dualspeed": 0.0,
+        "err_unwritten_standard": 0.02027027027027027
+      },
+      "notes": "rev_0: v1.35 linear-O(g) key write + L0 tau=48 fade + kv_wz std=0.05/un-choked + Core post_init Fix 4 + Exact C3 muP + Fix 1/5",
+      "triage_classification": "ARCHITECTURAL_HARD_STOP",
+      "triage_forensics": {
+        "triage_classification": "ARCHITECTURAL_HARD_STOP",
+        "code_wiring_bugs": 0,
+        "bug_location": null,
+        "root_cause_forensics": "All 5 v1.35 fixes faithfully implemented with 0 spec deviations and immutable pre_rev0_hyperparam_sha256. Fix 2 (eta_k linear key-write) collapsed err_unwritten_or_evicted_frac from 0.7661 to 0.0000 (DualSpeed) / 0.0203 (Standard), DualSpeed L1 achieved a_fact_L1=0.4642, a_dist_L1=0.0553, a_diff_L1=+0.4089, val_short=0.5033, and Standard passed Probe 5b (0.5067, a_diff_L1=+0.2318, dead=0.000, unwritten=0.0203). However, DualSpeed tripped Probe 5b corpus_dead_slots_frac=0.1875>0.125 (L0 unshielded gamma_vip=0.0 + unrestricted kv_wz lr collapsed 3 slots/head) and Probe 2 XL_10M init_a_0_L0-L1=0.0457<0.05 (cum wall 702.4s/900s). Triggered honest STAGE0_HARD_STOP without tuning."
+      }
+    }
+  ],
+  "triage_classification": "ARCHITECTURAL_HARD_STOP",
+  "triage_forensics": {
+    "triage_classification": "ARCHITECTURAL_HARD_STOP",
+    "code_wiring_bugs": 0,
+    "bug_location": null,
+    "root_cause_forensics": "All 5 v1.35 fixes faithfully implemented with 0 spec deviations and immutable pre_rev0_hyperparam_sha256. Fix 2 (eta_k linear key-write) collapsed err_unwritten_or_evicted_frac from 0.7661 to 0.0000 (DualSpeed) / 0.0203 (Standard), DualSpeed L1 achieved a_fact_L1=0.4642, a_dist_L1=0.0553, a_diff_L1=+0.4089, val_short=0.5033, and Standard passed Probe 5b (0.5067, a_diff_L1=+0.2318, dead=0.000, unwritten=0.0203). However, DualSpeed tripped Probe 5b corpus_dead_slots_frac=0.1875>0.125 (L0 unshielded gamma_vip=0.0 + unrestricted kv_wz lr collapsed 3 slots/head) and Probe 2 XL_10M init_a_0_L0-L1=0.0457<0.05 (cum wall 702.4s/900s). Triggered honest STAGE0_HARD_STOP without tuning."
+  }
+}
