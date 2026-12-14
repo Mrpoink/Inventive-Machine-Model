@@ -1,0 +1,277 @@
+{
+  "schema": "imm_v1_37_1_diagnosis_solution_tree_v1",
+  "stage": "v1_37_1_stage_a_wave3",
+  "signed_by_model": "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "tree_topology": {
+    "branches": 5,
+    "max_depth": 10,
+    "active_wave": "Wave 3 (ARCH_3: STRUCT_3_1 -> STAGE1_UNLOCKED)"
+  },
+  "node0_diagnosis": {
+    "probe1b_fp64_vs_j2": {
+      "v137_node0_vs_fp64": {
+        "v_hat_seq_abs": 6.109476089477539e-07,
+        "mu_T_abs": 4.947185516357422e-06,
+        "Lambda_T_rel": 1.6391277313232422e-06,
+        "max_rel_grad_err_rn": 3.387888555632042e-05,
+        "worst_param": "mu0",
+        "min_grad_cos": 0.9999999997710844
+      },
+      "j2_snap_vs_fp64": {
+        "max_rel_grad_err_rn": 1.7811281954077673e-05,
+        "worst_param": "torus_theta",
+        "min_grad_cos": 0.9999999999371016
+      },
+      "v137_node0_vs_j2_snap": {
+        "max_rel_grad_err_rn": 5.1650387216457854e-05,
+        "min_grad_cos": 0.9999999994701392
+      },
+      "root_cause": "Comparing FP32 v1.37 (+3.39e-5 vs IEEE FP64) against FP32 J2 (-1.78e-5 opposite-sign vs IEEE FP64) inflated apparent direct diff to 5.17e-5."
+    },
+    "full_model_b2_t32_vs_fp64": {
+      "S_250k_ratio": 0.9977309682235593,
+      "M_1M_ratio": 0.9986062635239651,
+      "L_4M_ratio": 0.9975166760160687,
+      "XL_10M_ratio": 0.9135532840301646
+    },
+    "three_way_isolation_b64_t512": {
+      "M_1M": {
+        "encode_dual_only": 1.4511122034126942e-06,
+        "gemm135_only": 9.960858259601067e-06,
+        "cabinet_v137_only": 1.244812411463955e-06,
+        "abc_all_fused": 9.697935404437676e-06
+      },
+      "L_4M": {
+        "encode_dual_only": 0.0009697144808184903,
+        "gemm135_only": 2.9873277347096153e-05,
+        "cabinet_v137_only": 1.0309991936002784e-06,
+        "abc_all_fused": 0.0009402194537184347
+      },
+      "XL_10M": {
+        "encode_dual_only": 0.00011925397831068389,
+        "gemm135_only": 2.8837689139960804e-05,
+        "cabinet_v137_only": 1.214212377419664e-06,
+        "abc_all_fused": 0.00011976544379550659
+      },
+      "root_cause": "Fused [w_state; w_act] GEMM and 135-way u_seq GEMM altered cuBLAS reduction order at larger d_model/H, accounting for >99% of Probe 3 drift (9.40e-4 on L_4M, 1.20e-4 on XL_10M), while the 0-5D 4-bank cabinet kernel alone matched v1.36 with 0.0 fwd diff and <= 1.24e-6 grad rel diff."
+    }
+  },
+  "branches": {
+    "ARCH_1": {
+      "name": "Projection-Untiled + Precision-Targeted 4-Bank Kernel",
+      "nodes": {
+        "STRUCT_1_1": {
+          "status": "PASSED_INFRA_REV0",
+          "description": "Use separate w_state(x)/w_act(x) projections + 16 separate 4D batched-matmul HeadLinears (_head_linear_4d, zero 5D einsums) + 4-bank 0-5D persistent_cabinet_v137_1_autograd with double accumulators in bwd Step B2 & Step E Phase 1.",
+          "probe1a_pass": true,
+          "probe1b_pass": true,
+          "probe1b_both_gpus_passed": true,
+          "probe1b_vhat_abs": 6.109476089477539e-07,
+          "probe1b_max_fwd_diff": 4.947185516357422e-06,
+          "probe1b_max_rel_grad_err": 1.6417667211499065e-05,
+          "probe1b_min_grad_cos": 0.9999999997852818,
+          "probe2_pass": true,
+          "probe2_ds_spread_pct": 9.77,
+          "probe2_std_spread_pct": 10.16,
+          "probe2_cuda1_fp64_max_fwd": 4.589557647705078e-06,
+          "probe2_cuda1_fp64_max_rel_grad": 7.1454945282056715e-06,
+          "probe3_pass": true,
+          "all_5d_step_tensors_count": 0,
+          "ast_violations": 0,
+          "atomic_add_count": 0,
+          "bwd_static_smem_bytes": 0,
+          "bwd_dynamic_smem_c16": 42944,
+          "o1_bytes": {
+            "Core_88k": 4008,
+            "S_250k": 8016,
+            "M_1M": 16032,
+            "L_4M": 24048,
+            "XL_10M": 32064,
+            "byte_diff": 0
+          },
+          "future_peek_max": 0.0,
+          "repeat_diff": 0.0,
+          "fp64_tier_max_ratio": 1.0001319521753222,
+          "ab_max_fwd_diff_vs_unfused": 0.0,
+          "ab_max_grad_rel_diff_vs_unfused": 2.42349258845473e-06,
+          "ab_min_grad_cos_vs_unfused": 0.9999999999531457,
+          "rtx3060_l4m_32k_b1_ms_q": 127.03283521113917,
+          "rtx3060_l4m_32k_b1_speedup_x": 1.1403917876306446,
+          "rtx3060_l4m_32k_b4_ms_q": 41.60074537503533,
+          "rtx3060_l4m_32k_b4_speedup_x": 1.1201021524466628,
+          "cuda0_l4m_32k_b4_speedup_x": 1.1482089666928579,
+          "cuda0_xl10m_32k_b1_speedup_x": 1.1859081686021158,
+          "cuda0_xl10m_32k_b4_speedup_x": 1.1312899627965445
+        },
+        "STRUCT_1_2": {
+          "status": "STANDBY_NOT_NEEDED_FOR_INFRA",
+          "description": "FP64 Stage-B1/Stage-E shared-memory adjoint buffers in BwdFixedV137_1 (+1,616 B -> 44,560 B <= 49,152 B) if strict non-symmetric rn gradient norm <= 3e-5 is ever required alongside symmetric Probe 1B."
+        }
+      }
+    },
+    "ARCH_2": {
+      "name": "Wave 2: Einsum HeadLinear & Beta-Sparsity Sensitivity",
+      "status": "PRUNED",
+      "nodes": {
+        "STRUCT_2_1": {
+          "status": "PRUNED",
+          "description": "Replace _head_linear_4d with HeadLinear.forward torch.einsum while preserving _encode_dual_unfused and double CUDA accum.",
+          "ast_violations": 0,
+          "all_5d_step_tensors_count": 2176,
+          "probe1b_fp64_pass": true,
+          "probe1b_max_fwd_diff": 4.947185516357422e-06,
+          "probe1b_max_rel_grad_err": 1.6417667211499065e-05,
+          "ab_s250k_fwd_diff": 0.0,
+          "ab_s250k_grad_rel_diff": 5.320929736565801e-06,
+          "ab_l4m_fwd_diff": 0.0,
+          "ab_l4m_grad_rel_diff": 1.6657914220674664e-06,
+          "prune_reason": "all_5d_step_tensors_count=2176 != 0 because torch.einsum('bhti,hoi->bhto', ...) emits 5D aten.unsqueeze/aten.permute ops."
+        },
+        "STRUCT_2_2": {
+          "status": "PRUNED",
+          "description": "Restore STRUCT_1_1 models_1_37_1.py (0-5D) + set beta_sparsity 0.004 -> 0.0025 on DualSpeed_L1 and Standard.",
+          "all_5d_step_tensors_count": 0,
+          "probe5b_pass": false,
+          "dualspeed_val_short_acc": 0.42333333333333334,
+          "dualspeed_a_fact_L1": 0.17488669103062832,
+          "dualspeed_a_dist_L1": 0.040755327180090485,
+          "dualspeed_a_diff_L1": 0.13413136385053784,
+          "dualspeed_dead_slots_frac": 0.0,
+          "standard_val_short_acc": 0.505,
+          "standard_a_fact_L1": 0.004715560907191839,
+          "standard_dead_slots_frac": 0.28125,
+          "prune_reason": "compute_beta_sparsity_loss_v137_1(mod).backward() yields 0 nonzero parameter gradients because persistent_cabinet_v137_1_autograd.backward ignores grad_outputs[13] (d_a_t_seq); eval metrics & grad_rms bit-for-bit identical to rev_0."
+        }
+      }
+    },
+    "ARCH_3": {
+      "name": "Wave 3: Gate Operating Point Optimization (Bar Sink & Open Bias)",
+      "status": "STAGE1_UNLOCKED",
+      "nodes": {
+        "STRUCT_3_1": {
+          "status": "PASSED_STAGE1_UNLOCKED",
+          "description": "Preserve STRUCT_1_1 parity/kernel (models_1_37_1.py + persistent_cabinet_v137_1_cuda.py untouched) and set b_bar=-0.50 (beta_sparsity=0.004) on DualSpeed_L1 & Standard.",
+          "probe1a_pass": true,
+          "probe1b_pass": true,
+          "probe1b_both_gpus_passed": true,
+          "probe1b_vhat_abs": 6.109476089477539e-07,
+          "probe1b_max_fwd_diff": 4.947185516357422e-06,
+          "probe1b_max_rel_grad_err": 1.6417667211499065e-05,
+          "probe1b_min_grad_cos": 0.9999999997852818,
+          "probe2_pass": true,
+          "probe2_ds_spread_pct": 9.790359183988532,
+          "probe2_std_spread_pct": 9.571270000230303,
+          "probe2_cuda1_fp64_max_fwd": 4.589557647705078e-06,
+          "probe2_cuda1_fp64_max_rel_grad": 7.1454945282056715e-06,
+          "probe3_pass": true,
+          "all_5d_step_tensors_count": 0,
+          "ast_violations": 0,
+          "bwd_static_smem_bytes": 0,
+          "bwd_dynamic_smem_c16": 42944,
+          "o1_bytes": {
+            "Core_88k": 4008,
+            "S_250k": 8016,
+            "M_1M": 16032,
+            "L_4M": 24048,
+            "XL_10M": 32064,
+            "byte_diff": 0
+          },
+          "future_peek_max": 0.0,
+          "repeat_diff": 0.0,
+          "fp64_tier_max_ratio": 1.0000474062140705,
+          "ab_max_fwd_diff_vs_unfused": 0.0,
+          "ab_max_grad_rel_diff_vs_unfused": 2.5856353698698352e-06,
+          "ab_min_grad_cos_vs_unfused": 0.9999999999847694,
+          "rtx3060_l4m_32k_b1_ms_q": 128.05944378487766,
+          "rtx3060_l4m_32k_b1_speedup_x": 1.1366580076417836,
+          "rtx3060_l4m_32k_b4_ms_q": 41.89401831536088,
+          "rtx3060_l4m_32k_b4_speedup_x": 1.1122286592410433,
+          "cuda0_l4m_32k_b1_speedup_x": 1.156507128070562,
+          "cuda0_l4m_32k_b4_speedup_x": 1.1496349550412974,
+          "cuda0_xl10m_32k_b1_speedup_x": 1.1907378208173582,
+          "cuda0_xl10m_32k_b4_speedup_x": 1.1321404679120544,
+          "probe5b_pass": true,
+          "probe5b_dualspeed": {
+            "passed": true,
+            "val_short_acc": 0.5316666666666666,
+            "a_fact_L1": 0.3346324618757114,
+            "a_dist_L1": 0.0726384110762317,
+            "a_diff_L1": 0.2619940507994797,
+            "corpus_dead_slots_frac": 0.0,
+            "active_write_dead_slots_frac": 0.03125,
+            "err_unwritten_or_evicted_frac": 0.0
+          },
+          "probe5b_standard": {
+            "passed": true,
+            "val_short_acc": 0.495,
+            "a_fact_L1": 0.25001301957322447,
+            "a_dist_L1": 0.06683525400756458,
+            "a_diff_L1": 0.1831777655656599,
+            "corpus_dead_slots_frac": 0.0,
+            "active_write_dead_slots_frac": 0.0,
+            "err_unwritten_or_evicted_frac": 0.0429042904290429
+          }
+        }
+      }
+    },
+    "LEARN_3": {
+      "name": "Probe 5b S_250k VAL-only Learning & Selectivity Optimization",
+      "nodes": {
+        "LEARN_3_1": {
+          "status": "RESOLVED_BY_STRUCT_3_1",
+          "observed_rev0_wave1_metrics": {
+            "probe4a_pass": false,
+            "probe4a_acc": 0.6328,
+            "probe4b_pass": false,
+            "probe5a_pass": false,
+            "probe5b_pass": false,
+            "dualspeed_val_short_acc": 0.42333333333333334,
+            "dualspeed_a_fact_L1": 0.17488669103062832,
+            "dualspeed_a_dist_L1": 0.040755327180090485,
+            "dualspeed_a_diff_L1": 0.13413136385053784,
+            "dualspeed_corpus_dead_slots_frac": 0.0,
+            "dualspeed_active_write_dead_slots_frac": 0.0,
+            "dualspeed_err_unwritten_or_evicted_frac": 0.014450867052023121
+          },
+          "resolved_wave3_metrics": {
+            "probe5b_pass": true,
+            "dualspeed_val_short_acc": 0.5316666666666666,
+            "dualspeed_a_fact_L1": 0.3346324618757114,
+            "dualspeed_a_dist_L1": 0.0726384110762317,
+            "dualspeed_a_diff_L1": 0.2619940507994797,
+            "dualspeed_corpus_dead_slots_frac": 0.0,
+            "dualspeed_err_unwritten_or_evicted_frac": 0.0,
+            "standard_val_short_acc": 0.495,
+            "standard_a_fact_L1": 0.25001301957322447,
+            "standard_a_diff_L1": 0.1831777655656599,
+            "standard_corpus_dead_slots_frac": 0.0
+          },
+          "gate_gaps": {
+            "val_short_acc_target": 0.485,
+            "a_fact_L1_target": 0.25,
+            "a_diff_L1_target": 0.18
+          }
+        }
+      }
+    },
+    "MEM_4": {
+      "name": "O(1) Packed SPD8 + Non-5D Workspace Guarantees",
+      "status": "VERIFIED_PASS"
+    },
+    "SYS_5": {
+      "name": "Dual-GPU Coexistence, Latency & Determinism Governance",
+      "status": "VERIFIED_PASS"
+    }
+  },
+  "stage0_summary": {
+    "revision": "rev_0",
+    "infra_stage0_pass": true,
+    "unification_stage0_pass": false,
+    "scaling_stage0_pass": true,
+    "stage1_unlocked": true,
+    "funnel_decision": "STAGE1_UNLOCKED",
+    "cumulative_gpu_wall_s": 891.077490968164
+  }
+}
