@@ -1,0 +1,174 @@
+{
+  "schema": "imm_v1_37_1_gate_v1_verification_v1",
+  "stage": "v1_37_1_stage_b_gate_v1",
+  "timestamp_utc": "2026-12-14T06:48:19Z",
+  "LAUNCH_VERDICT": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "worktree": "cursor/v1.37.1-fused-10m-overnight",
+  "check_summary": {
+    "static_and_governance_passed": 10,
+    "static_and_governance_total": 10,
+    "live_smoke_passed": 5,
+    "live_smoke_total": 5,
+    "sigkill_resume_passed": 5,
+    "sigkill_resume_total": 5,
+    "total_checks_passed": 20,
+    "total_checks": 20,
+    "failure_count": 0
+  },
+  "prior_gate_v1_blockers_resolved": [
+    "BLOCKER_1_IMMCONTROL_V123_O1_MISMATCH: resolved (1A IMM-v123-Control empirically measured o1_state_bytes=12705, o1_byte_diff=0)",
+    "BLOCKER_2_SMOKE_LATENCY_KWARG_TYPEERROR: resolved (_run_latency_vram_job(smoke=True) uses n_warmup=1, n_iters=2 and completed cleanly)",
+    "BLOCKER_3_SMOKE_WALL_CLOCK_EXCEEDS_90S: resolved (--smoke completed all 5 pools / 22 arms + latency + Stage-1/full verifiers + 5 CSVs in 66.02s <= 90.0s)"
+  ],
+  "static_and_governance_checks": {
+    "immutable_invariants_sha256": {
+      "passed": true,
+      "expected": "bdd275604b895a6298b890ba210d2f5284825fec8e3802f4eed04f453a299b37",
+      "observed": "bdd275604b895a6298b890ba210d2f5284825fec8e3802f4eed04f453a299b37"
+    },
+    "frozen_code_sha256": {
+      "passed": true,
+      "matched": 13,
+      "total": 13,
+      "mismatches": [],
+      "run_10h_scaling_supervisor_sha256": "36d43f8d63141fc445777a34392c2ed22c89d67cc3d19f23cec467750f6b3dde"
+    },
+    "baseline_sha256_manifest": {
+      "passed": true,
+      "matched": 370,
+      "total": 370,
+      "mismatches": []
+    },
+    "wave3_and_stage0_ledger": {
+      "passed": true,
+      "WAVE3_VERDICT": "VERIFIED_CLEAN",
+      "wave3_failure_count": 0,
+      "stage1_unlocked": true,
+      "funnel_decision": "STAGE1_UNLOCKED",
+      "cumulative_gpu_wall_s": 891.077490968164,
+      "gates_sha256": "46cd099528761615d15522eef3b8a962e8db4a30cb4b00db8ad65b821b24619a",
+      "gates_sha256_match_ledger": true
+    },
+    "ast_and_determinism": {
+      "passed": true,
+      "kernel_ast_violations": 0,
+      "models_ast_violations": 0,
+      "atomicAdd_count": 0,
+      "allow_tf32_matmul": false,
+      "allow_tf32_cudnn": false,
+      "ddof": 1,
+      "ddof_non1_or_bare_std_hits": 0,
+      "scaffold_attr_hits": 0
+    },
+    "live_5d_and_o1": {
+      "passed": true,
+      "all_5d_ops_count": 0,
+      "tiers_checked": [
+        "Core_88k",
+        "S_250k",
+        "M_1M",
+        "L_4M",
+        "XL_10M"
+      ],
+      "o1_by_tier": {
+        "Core_88k": 4008,
+        "S_250k": 8016,
+        "M_1M": 16032,
+        "L_4M": 24048,
+        "XL_10M": 32064
+      },
+      "o1_byte_diff": 0
+    },
+    "signature_and_regex_audit": {
+      "passed": true,
+      "worker_regex_hits": 0,
+      "placeholder_role_alias_hits": 0,
+      "model_signatures_present": true
+    },
+    "seed_209_valuerror_guard": {
+      "passed": true,
+      "entrypoints_verified": 13,
+      "all_raised_value_error": true
+    },
+    "csv_schema_and_sanitization": {
+      "passed": true,
+      "schema_headers_matched": "5/5",
+      "forbidden_home_in_filter": true
+    },
+    "git_and_worktree_isolation": {
+      "passed": true,
+      "worktree_dirty_tracked": [],
+      "origin_main_untouched": true,
+      "v138_worktrees_untouched": true
+    }
+  },
+  "live_smoke_test": {
+    "passed": true,
+    "command": "run_10h_scaling_supervisor --smoke --out-dir /tmp/imm_1_37_1_smoke_v1",
+    "exit_code": 0,
+    "wall_clock_s": 66.02,
+    "budget_max_s": 90.0,
+    "pools_completed": [
+      "1A",
+      "1B",
+      "1C",
+      "2A",
+      "2B"
+    ],
+    "trained_arms_completed": 22,
+    "imm_control_v123_o1_state_bytes": 12705,
+    "imm_control_v123_o1_byte_diff": 0,
+    "stage1_verifier_verdict": "VERIFIED_CLEAN",
+    "stage1_verifier_failures": 0,
+    "full_verifier_verdict": "VERIFIED_CLEAN",
+    "full_verifier_failures": 0,
+    "csv_row_counts_stage1": {
+      "imm_summary_metrics.csv": 156,
+      "imm_seed_runs.csv": 143,
+      "imm_kernel_telemetry.csv": 16,
+      "imm_training_dynamics.csv": 12,
+      "imm_failure_forensics.csv": 6
+    },
+    "csv_row_counts_full": {
+      "imm_summary_metrics.csv": 240,
+      "imm_seed_runs.csv": 215,
+      "imm_kernel_telemetry.csv": 18,
+      "imm_training_dynamics.csv": 20,
+      "imm_failure_forensics.csv": 10
+    },
+    "csv_home_leaks": 0,
+    "valid_atomic_jsons": 36,
+    "nan_inf_count": 0,
+    "leftover_tmp_files": 0,
+    "gpus_clean_after_exit": true
+  },
+  "sigkill_and_resume_test": {
+    "passed": true,
+    "supervisor_pid": 2227884,
+    "child_pids_before_sigkill": [
+      2228284,
+      2228289
+    ],
+    "surviving_children_after_sigkill": [],
+    "pr_set_pdeathsig_verified": true,
+    "post_sigkill_valid_jsons": 11,
+    "post_sigkill_invalid_jsons": 0,
+    "post_sigkill_nan_inf_count": 0,
+    "resume_exit_code": 0,
+    "resume_wall_clock_s": 61.42,
+    "resume_state": "COMPLETED",
+    "resume_skipped_jobs": [
+      "1C_seed_51_smoke"
+    ],
+    "resume_preserved_unchanged_files": 8,
+    "resume_stage1_verdict": "VERIFIED_CLEAN",
+    "resume_full_verdict": "VERIFIED_CLEAN",
+    "temp_dirs_cleaned": true,
+    "public_v1_37_1_scaling_unpolluted": true,
+    "scratch_dirs_clean": true,
+    "gpus_clean_after_exit": true
+  }
+}

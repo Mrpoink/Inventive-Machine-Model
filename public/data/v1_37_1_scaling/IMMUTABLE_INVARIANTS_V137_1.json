@@ -1,0 +1,93 @@
+{
+  "schema": "imm_v1_37_1_invariants_v1",
+  "signed_by_model": "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)",
+  "determinism": {
+    "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+    "TRITON_DEFAULT_FP_FUSION": "1",
+    "PYTHONHASHSEED": "0",
+    "allow_tf32": false,
+    "ddof": 1
+  },
+  "tier_dominance": {
+    "builder_model": "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)",
+    "builder_tier_rank": 2,
+    "verifier_model": "Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)",
+    "verifier_tier_rank": 3
+  },
+  "tree_limits": {
+    "max_arch": 5,
+    "max_struct_per_arch": 10,
+    "max_patch_attempts_per_candidate": 1,
+    "stop_on_first_stage1_unlock": true
+  },
+  "invariants": {
+    "baseline_files": 370,
+    "ast_violations": 0,
+    "all_5d_step_tensors_count": 0,
+    "o1_bytes_per_head": 2004,
+    "o1_byte_diff": 0,
+    "repeat_diff": 0.0,
+    "future_peek_max": 0.0,
+    "atomicAdd_count": 0,
+    "banned_test_seeds": [
+      209
+    ],
+    "pool_seeds": [
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60
+    ],
+    "repeat_seed": 51
+  },
+  "gates": {
+    "probe1a": {
+      "noop_drift": 0.0,
+      "leak_drift_max": 0.005,
+      "min_eig": 0.3,
+      "fade16_min": 0.99,
+      "pack_unpack_diff_max": 0.0
+    },
+    "probe1b_fp64": {
+      "max_fwd_diff": 1e-05,
+      "max_rel_grad_err": 3e-05,
+      "min_grad_cos": 0.9999999,
+      "b_max": 2,
+      "t_max": 32,
+      "both_gpus": true
+    },
+    "probe2": {
+      "n_probe_seeds": 16,
+      "max_c3_spread_pct": 12.0,
+      "min_init_a0_gap": 0.05,
+      "min_l0_l1_a_gap": 0.1,
+      "max_locked_inits": 0
+    },
+    "probe3": {
+      "param_tol": 0.03,
+      "rtx3060_32k_b1_ms_max": 140.0,
+      "rtx3060_32k_b4_ms_max": 46.0,
+      "min_speedup_vs_v136": 1.1,
+      "fused_fp64_grad_ratio_max_vs_unfused": 1.15,
+      "fused_vs_unfused_fwd_max": 1e-05,
+      "fused_vs_unfused_grad_rel_max": 5e-05,
+      "fused_vs_unfused_min_cos": 0.9999999
+    },
+    "probe5b": {
+      "seed": 209,
+      "val_only": true,
+      "min_val_short": 0.485,
+      "min_a_fact_L1": 0.25,
+      "max_a_dist_L1": 0.2,
+      "min_a_diff_L1": 0.18,
+      "max_corpus_dead_slots_frac": 0.125,
+      "max_err_unwritten_or_evicted_frac": 0.5
+    }
+  }
+}
