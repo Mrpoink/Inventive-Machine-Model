@@ -1,0 +1,766 @@
+{
+  "schema": "imm_v1_38_gate_v2_blinded_angry_v1",
+  "signed_by_model": "Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)",
+  "timestamp_utc": "2026-12-14T18:51:41Z",
+  "wall_s": 222.49465119699016,
+  "LAUNCH_VERDICT": "BLOCKED",
+  "blocking_reasons": [
+    "Check 2 64-step .generate() vs parallel parity > 1e-5 under prime prompt fuzzing: S_250k fails=2/33 (max=7.302e-05), tier_init_max={'S_250k': 4.947185516357422e-06, 'M_1M': 1.004338264465332e-05, 'L_4M': 2.0235776901245117e-05, 'XL_10M': 3.701448440551758e-05, 'XXL_30M': 5.856156349182129e-06} (raw kernel identical-input diff=0.0e+00; amplified cuBLAS ULP drift in untrained L1 IEKF)",
+    "Check 6 NaN/Inf guard gap: run_multiday_pure_lm_campaign.py:run_worker_job lacks per-step torch.isfinite(loss) guard before backward()/opt.step()/ckpt save",
+    "Check 6 multi-GPU hazard: imm_kernels/gated_deltanet_autograd_cuda.py:_get_kernels omits with torch.cuda.device(dev): and dev_idx in _MOD_CACHE (crashes on cuda:1 without prior set_device)"
+  ],
+  "device": {
+    "device": "cuda:0",
+    "gpu_name": "NVIDIA GeForce RTX 5070",
+    "torch": "2.15.0+cu132",
+    "cuda_version": "13.2",
+    "cuda_available": true,
+    "cuda_visible_devices": null,
+    "cublas_workspace_config": ":4096:8",
+    "pythonhashseed": "0",
+    "threads": 1,
+    "cuda_device_index": 0
+  },
+  "checks": {
+    "check_1_prime_causality": {
+      "passed": true,
+      "future_token_peek_max": 0.0,
+      "seq_len_prime": 71,
+      "prime_t_cuts": [
+        1,
+        2,
+        3,
+        5,
+        7,
+        11,
+        13,
+        15,
+        16,
+        17,
+        19,
+        23,
+        29,
+        31,
+        37,
+        41,
+        43,
+        47,
+        53,
+        61,
+        67
+      ],
+      "per_candidate_tier": {
+        "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+          "S_250k": 0.0,
+          "M_1M": 0.0,
+          "L_4M": 0.0,
+          "XL_10M": 0.0,
+          "XXL_30M": 0.0
+        },
+        "gated_deltanet_fair_lm": {
+          "S_250k": 0.0,
+          "M_1M": 0.0,
+          "L_4M": 0.0,
+          "XL_10M": 0.0,
+          "XXL_30M": 0.0
+        },
+        "causal_tf_rope_fair_lm": {
+          "S_250k": 0.0,
+          "M_1M": 0.0,
+          "L_4M": 0.0,
+          "XL_10M": 0.0,
+          "XXL_30M": 0.0
+        }
+      }
+    },
+    "check_2_generate_vs_parallel_parity": {
+      "passed": false,
+      "tolerance": 1e-05,
+      "rollover_tokens": 64,
+      "s250k_fuzz": {
+        "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+          "n_cases": 33,
+          "fail_count": 2,
+          "max_diff": 7.301568984985352e-05,
+          "p2_standard_11_16_max": 4.567205905914307e-06,
+          "top_failures": [
+            {
+              "seed": 73,
+              "prompt_len": 3,
+              "max_diff": 7.301568984985352e-05,
+              "pass": false
+            },
+            {
+              "seed": 72,
+              "prompt_len": 1,
+              "max_diff": 2.047419548034668e-05,
+              "pass": false
+            }
+          ]
+        },
+        "gated_deltanet_fair_lm": {
+          "n_cases": 33,
+          "fail_count": 0,
+          "max_diff": 5.7220458984375e-06,
+          "p2_standard_11_16_max": 5.7220458984375e-06,
+          "top_failures": []
+        },
+        "causal_tf_rope_fair_lm": {
+          "n_cases": 33,
+          "fail_count": 0,
+          "max_diff": 5.7220458984375e-06,
+          "p2_standard_11_16_max": 4.76837158203125e-06,
+          "top_failures": []
+        }
+      },
+      "tier_init_max": {
+        "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+          "S_250k": 4.947185516357422e-06,
+          "M_1M": 1.004338264465332e-05,
+          "L_4M": 2.0235776901245117e-05,
+          "XL_10M": 3.701448440551758e-05,
+          "XXL_30M": 5.856156349182129e-06
+        },
+        "gated_deltanet_fair_lm": {
+          "S_250k": 5.7220458984375e-06,
+          "M_1M": 9.5367431640625e-06,
+          "L_4M": 1.1444091796875e-05,
+          "XL_10M": 1.33514404296875e-05,
+          "XXL_30M": 5.7220458984375e-06
+        },
+        "causal_tf_rope_fair_lm": {
+          "S_250k": 5.7220458984375e-06,
+          "M_1M": 9.5367431640625e-06,
+          "L_4M": 1.1444091796875e-05,
+          "XL_10M": 1.239776611328125e-05,
+          "XXL_30M": 5.066394805908203e-06
+        }
+      },
+      "imm_s250k_trained25_max": 1.1444091796875e-05,
+      "raw_kernel_identical_input_diff": 0.0
+    },
+    "check_3_o1_bytes_and_vram": {
+      "passed": true,
+      "o1_byte_diff": 0,
+      "imm_analytical_formula_match": true,
+      "xxl_30m_peak_vram_mib": 1283.9462890625,
+      "vram_cap_mib": 10752.0,
+      "o1_bytes_by_tier": {
+        "S_250k": {
+          "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+            "o1_state_bytes": 32426,
+            "o1_bytes_len_a": 32426,
+            "o1_bytes_len_b": 32426,
+            "o1_byte_diff": 0
+          },
+          "gated_deltanet_fair_lm": {
+            "o1_state_bytes": 16384,
+            "o1_bytes_len_a": 16384,
+            "o1_bytes_len_b": 16384,
+            "o1_byte_diff": 0
+          },
+          "causal_tf_rope_fair_lm": {
+            "o1_state_bytes": 0,
+            "o1_bytes_len_a": 0,
+            "o1_bytes_len_b": 0,
+            "o1_byte_diff": 0,
+            "kv_cache_bytes_t16": 32832,
+            "kv_cache_bytes_t4096": 8404992
+          }
+        },
+        "M_1M": {
+          "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+            "o1_state_bytes": 40276,
+            "o1_bytes_len_a": 40276,
+            "o1_bytes_len_b": 40276,
+            "o1_byte_diff": 0
+          },
+          "gated_deltanet_fair_lm": {
+            "o1_state_bytes": 40960,
+            "o1_bytes_len_a": 40960,
+            "o1_bytes_len_b": 40960,
+            "o1_byte_diff": 0
+          },
+          "causal_tf_rope_fair_lm": {
+            "o1_state_bytes": 0,
+            "o1_bytes_len_a": 0,
+            "o1_bytes_len_b": 0,
+            "o1_byte_diff": 0,
+            "kv_cache_bytes_t16": 82000,
+            "kv_cache_bytes_t4096": 20992000
+          }
+        },
+        "L_4M": {
+          "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+            "o1_state_bytes": 61950,
+            "o1_bytes_len_a": 61950,
+            "o1_bytes_len_b": 61950,
+            "o1_byte_diff": 0
+          },
+          "gated_deltanet_fair_lm": {
+            "o1_state_bytes": 98304,
+            "o1_bytes_len_a": 98304,
+            "o1_bytes_len_b": 98304,
+            "o1_byte_diff": 0
+          },
+          "causal_tf_rope_fair_lm": {
+            "o1_state_bytes": 0,
+            "o1_bytes_len_a": 0,
+            "o1_bytes_len_b": 0,
+            "o1_byte_diff": 0,
+            "kv_cache_bytes_t16": 196704,
+            "kv_cache_bytes_t4096": 50356224
+          }
+        },
+        "XL_10M": {
+          "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+            "o1_state_bytes": 83624,
+            "o1_bytes_len_a": 83624,
+            "o1_bytes_len_b": 83624,
+            "o1_byte_diff": 0
+          },
+          "gated_deltanet_fair_lm": {
+            "o1_state_bytes": 172032,
+            "o1_bytes_len_a": 172032,
+            "o1_bytes_len_b": 172032,
+            "o1_byte_diff": 0
+          },
+          "causal_tf_rope_fair_lm": {
+            "o1_state_bytes": 0,
+            "o1_bytes_len_a": 0,
+            "o1_bytes_len_b": 0,
+            "o1_byte_diff": 0,
+            "kv_cache_bytes_t16": 344176,
+            "kv_cache_bytes_t4096": 88109056
+          }
+        },
+        "XXL_30M": {
+          "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+            "o1_state_bytes": 111272,
+            "o1_bytes_len_a": 111272,
+            "o1_bytes_len_b": 111272,
+            "o1_byte_diff": 0
+          },
+          "gated_deltanet_fair_lm": {
+            "o1_state_bytes": 327680,
+            "o1_bytes_len_a": 327680,
+            "o1_bytes_len_b": 327680,
+            "o1_byte_diff": 0
+          },
+          "causal_tf_rope_fair_lm": {
+            "o1_state_bytes": 0,
+            "o1_bytes_len_a": 0,
+            "o1_bytes_len_b": 0,
+            "o1_byte_diff": 0,
+            "kv_cache_bytes_t16": 655520,
+            "kv_cache_bytes_t4096": 167813120
+          }
+        }
+      },
+      "xxl_30m_vram_detail": {
+        "cuda:0": {
+          "device_name": "NVIDIA GeForce RTX 5070",
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "train_seq512_peak_mib": 701.8671875,
+              "eval_t4096_peak_mib": 1283.9462890625,
+              "peak_mib": 1283.9462890625
+            },
+            "gated_deltanet_fair_lm": {
+              "train_seq512_peak_mib": 765.322265625,
+              "eval_t4096_peak_mib": 781.611328125,
+              "peak_mib": 781.611328125
+            },
+            "causal_tf_rope_fair_lm": {
+              "train_seq512_peak_mib": 779.93017578125,
+              "eval_t4096_peak_mib": 931.78564453125,
+              "peak_mib": 931.78564453125
+            }
+          }
+        },
+        "cuda:1": {
+          "device_name": "NVIDIA GeForce RTX 3060",
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "train_seq512_peak_mib": 539.0791015625,
+              "eval_t4096_peak_mib": 1120.6640625,
+              "peak_mib": 1120.6640625
+            },
+            "gated_deltanet_fair_lm": {
+              "train_seq512_peak_mib": 600.3544921875,
+              "eval_t4096_peak_mib": 616.4150390625,
+              "peak_mib": 616.4150390625
+            },
+            "causal_tf_rope_fair_lm": {
+              "train_seq512_peak_mib": 617.14208984375,
+              "eval_t4096_peak_mib": 769.56005859375,
+              "peak_mib": 769.56005859375
+            }
+          }
+        }
+      }
+    },
+    "check_4_vocab_permutation": {
+      "passed": true,
+      "worst_logit_diff": 0.0,
+      "total_token_mismatches": 0,
+      "per_tier_candidate": {
+        "S_250k": {
+          "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+            "fwd_logit_diff": 0.0,
+            "gen_logit_diff": 0.0,
+            "gen_token_mismatches": 0
+          },
+          "gated_deltanet_fair_lm": {
+            "fwd_logit_diff": 0.0,
+            "gen_logit_diff": 0.0,
+            "gen_token_mismatches": 0
+          },
+          "causal_tf_rope_fair_lm": {
+            "fwd_logit_diff": 0.0,
+            "gen_logit_diff": 0.0,
+            "gen_token_mismatches": 0
+          }
+        },
+        "M_1M": {
+          "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+            "fwd_logit_diff": 0.0,
+            "gen_logit_diff": 0.0,
+            "gen_token_mismatches": 0
+          },
+          "gated_deltanet_fair_lm": {
+            "fwd_logit_diff": 0.0,
+            "gen_logit_diff": 0.0,
+            "gen_token_mismatches": 0
+          },
+          "causal_tf_rope_fair_lm": {
+            "fwd_logit_diff": 0.0,
+            "gen_logit_diff": 0.0,
+            "gen_token_mismatches": 0
+          }
+        }
+      }
+    },
+    "check_5_baseline_fairness_and_corpus": {
+      "passed": true,
+      "param_failures": [],
+      "corpus_failures": [],
+      "tiers": {
+        "XS_125k": {
+          "target": 125000,
+          "d_model": 64,
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "non_emb": 124964,
+              "rel_to_target_pct": -0.0288,
+              "total": 256036,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "gated_deltanet_fair_lm": {
+              "non_emb": 126112,
+              "rel_to_target_pct": 0.8896,
+              "total": 257184,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "causal_tf_rope_fair_lm": {
+              "non_emb": 126080,
+              "rel_to_target_pct": 0.864,
+              "total": 257152,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            }
+          },
+          "pairwise_spread_pct": 0.9187
+        },
+        "S_250k": {
+          "target": 250000,
+          "d_model": 64,
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "non_emb": 250054,
+              "rel_to_target_pct": 0.0216,
+              "total": 381126,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "gated_deltanet_fair_lm": {
+              "non_emb": 254112,
+              "rel_to_target_pct": 1.6448,
+              "total": 385184,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "causal_tf_rope_fair_lm": {
+              "non_emb": 254080,
+              "rel_to_target_pct": 1.632,
+              "total": 385152,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            }
+          },
+          "pairwise_spread_pct": 1.6228
+        },
+        "M_1M": {
+          "target": 1000000,
+          "d_model": 128,
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "non_emb": 999942,
+              "rel_to_target_pct": -0.0058,
+              "total": 1262086,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.00057375,
+                0.0014,
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "gated_deltanet_fair_lm": {
+              "non_emb": 1000016,
+              "rel_to_target_pct": 0.0016,
+              "total": 1262160,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0019799
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "causal_tf_rope_fair_lm": {
+              "non_emb": 999936,
+              "rel_to_target_pct": -0.0064,
+              "total": 1262080,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0019799
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            }
+          },
+          "pairwise_spread_pct": 0.008
+        },
+        "L_4M": {
+          "target": 4000000,
+          "d_model": 256,
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "non_emb": 3999910,
+              "rel_to_target_pct": -0.0023,
+              "total": 4524198,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.00024559,
+                0.0007,
+                0.00093333,
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "gated_deltanet_fair_lm": {
+              "non_emb": 4000448,
+              "rel_to_target_pct": 0.0112,
+              "total": 4524736,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0014
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "causal_tf_rope_fair_lm": {
+              "non_emb": 4000256,
+              "rel_to_target_pct": 0.0064,
+              "total": 4524544,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0014
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            }
+          },
+          "pairwise_spread_pct": 0.0135
+        },
+        "XL_10M": {
+          "target": 10000000,
+          "d_model": 384,
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "non_emb": 10000198,
+              "rel_to_target_pct": 0.002,
+              "total": 10786630,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.00013884,
+                0.00046667,
+                0.0007,
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "gated_deltanet_fair_lm": {
+              "non_emb": 10000464,
+              "rel_to_target_pct": 0.0046,
+              "total": 10786896,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0011431
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "causal_tf_rope_fair_lm": {
+              "non_emb": 10000128,
+              "rel_to_target_pct": 0.0013,
+              "total": 10786560,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.0011431
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            }
+          },
+          "pairwise_spread_pct": 0.0034
+        },
+        "XXL_30M": {
+          "target": 30000000,
+          "d_model": 512,
+          "arms": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+              "non_emb": 30000134,
+              "rel_to_target_pct": 0.0004,
+              "total": 31048710,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                5.677e-05,
+                0.00035,
+                0.0007,
+                0.0028
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "gated_deltanet_fair_lm": {
+              "non_emb": 30158464,
+              "rel_to_target_pct": 0.5282,
+              "total": 31207040,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.00098995
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            },
+            "causal_tf_rope_fair_lm": {
+              "non_emb": 30004224,
+              "rel_to_target_pct": 0.0141,
+              "total": 31052800,
+              "d_ff_ge_d_model": true,
+              "opt_lrs": [
+                0.00098995
+              ],
+              "opt_wds": [
+                0.0,
+                0.01
+              ]
+            }
+          },
+          "pairwise_spread_pct": 0.5278
+        }
+      },
+      "grad_flow_s250k": {
+        "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": {
+          "missing_grad_params": []
+        },
+        "gated_deltanet_fair_lm": {
+          "missing_grad_params": []
+        },
+        "causal_tf_rope_fair_lm": {
+          "missing_grad_params": []
+        }
+      },
+      "tokens_per_step_by_tier": {
+        "S_250k": 8192,
+        "M_1M": 8192,
+        "L_4M": 8192,
+        "XL_10M": 8192,
+        "XXL_30M": 8192
+      },
+      "corpus": {
+        "manifest_matches_data": true,
+        "tokenizer_sha256_verified": true,
+        "splits": {
+          "train": {
+            "n_tokens": 260340995,
+            "n_books": 1087,
+            "unique_book_hashes": 1087,
+            "intra_dups": 0,
+            "zeros_pad": 0,
+            "max_token_id": 526,
+            "sha256_verified": true
+          },
+          "val": {
+            "n_tokens": 10903791,
+            "n_books": 50,
+            "unique_book_hashes": 50,
+            "intra_dups": 0,
+            "zeros_pad": 0,
+            "max_token_id": 525,
+            "sha256_verified": true
+          },
+          "test": {
+            "n_tokens": 25242039,
+            "n_books": 100,
+            "unique_book_hashes": 100,
+            "intra_dups": 0,
+            "zeros_pad": 0,
+            "max_token_id": 526,
+            "sha256_verified": true
+          }
+        },
+        "recomputed_overlap_counts": {
+          "train_val": 0,
+          "train_test": 0,
+          "val_test": 0
+        }
+      }
+    },
+    "check_6_ast_determinism_disk_and_smoke": {
+      "passed": false,
+      "ast_ok": true,
+      "ast_violations_models_1_38": [],
+      "ast_violations_persistent_cabinet_v136_cuda": [],
+      "cuda_banned_tokens": [],
+      "invariants_sha256": "fbdbbac011afcb73aa9b1820e3360962ba4a87d6873c1f4de005ec77f6081430",
+      "invariants_sha256_match": true,
+      "allow_tf32_matmul": false,
+      "allow_tf32_cudnn": false,
+      "deterministic_algorithms": true,
+      "ddof": 1,
+      "ddof_ok": true,
+      "public_beat_claim": false,
+      "is_general_model": false,
+      "disk_budget": {
+        "single_ckpt_bytes_by_tier": {
+          "S_250k": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": 4701625,
+            "gated_deltanet_fair_lm": 4698151,
+            "causal_tf_rope_fair_lm": 4680167
+          },
+          "M_1M": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": 15274105,
+            "gated_deltanet_fair_lm": 15237175,
+            "causal_tf_rope_fair_lm": 15214679
+          },
+          "L_4M": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": 54420345,
+            "gated_deltanet_fair_lm": 54405383,
+            "causal_tf_rope_fair_lm": 54376135
+          },
+          "XL_10M": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": 129571001,
+            "gated_deltanet_fair_lm": 129565975,
+            "causal_tf_rope_fair_lm": 129531767
+          },
+          "XXL_30M": {
+            "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1": 372716025,
+            "gated_deltanet_fair_lm": 374656647,
+            "causal_tf_rope_fair_lm": 372760903
+          }
+        },
+        "projected_60job_rolling_bytes": 13854480664,
+        "projected_worst_case_bytes": 14603793958,
+        "projected_worst_case_gib": 13.601,
+        "disk_cap_bytes": 32212254720,
+        "within_30gb_cap": true
+      },
+      "guard_and_multigpu_audit": {
+        "external_pretrained_hits": [],
+        "probes_has_isfinite_guards": true,
+        "verify_has_assert_finite": true,
+        "worker_loop_has_per_step_isfinite_guard": false,
+        "full_campaign_computes_repeat_loss_diff": false,
+        "gdn_cuda_uses_device_context_manager": false
+      },
+      "smoke_test": {
+        "returncode": 0,
+        "wall_s": 72.7892333699856,
+        "within_90s": true,
+        "resume_loss_diff": 0.0,
+        "disk_usage_bytes": 66065042,
+        "n_jobs": 7,
+        "grad_rms_all_positive": true,
+        "grad_rms_min": 2.47653024e-05,
+        "paired_ddof1_recompute_ok": true,
+        "home_path_leak": false,
+        "cleaned_up": true
+      }
+    }
+  }
+}
