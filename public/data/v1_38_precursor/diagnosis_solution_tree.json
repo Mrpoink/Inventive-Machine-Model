@@ -1,0 +1,1632 @@
+{
+  "schema": "imm_v1_38_diagnosis_solution_tree_v1",
+  "signed_by_model": "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)",
+  "timestamp_utc": "2026-12-14T17:35:23Z",
+  "invariants_sha256": "fbdbbac011afcb73aa9b1820e3360962ba4a87d6873c1f4de005ec77f6081430",
+  "node0_candidate": "baseline_v136_dual_speed",
+  "dev_seeds": [
+    71,
+    72
+  ],
+  "eval_seed_untouched": 73,
+  "primary_diagnosis_code": "ARCH_1",
+  "primary_diagnosis_summary": "Node 0 fails P1..P4 (0/4) due to structural block-16 quantization in ClauseRespectingLocalBlockStemMS, 1-block-delayed h_hist[:, :-1] readout in CausalNextTokenHead, and 10x embedding scaling.",
+  "observed_node0_failures": {
+    "P1": {
+      "passed": false,
+      "acc": 0.15,
+      "min_lag_acc": 0.0,
+      "lag_1_acc": 1.0,
+      "lag_2_to_24_acc_range": [
+        0.01,
+        0.0508
+      ],
+      "single_block_lt16_acc": 0.35,
+      "seam_nll_ratio": 1.0075
+    },
+    "P2": {
+      "passed": false,
+      "future_token_peek_max": 0.0,
+      "gen_vs_parallel_max_logit_diff": 4.57763671875e-05,
+      "relative_logit_diff": 2.085e-07,
+      "o1_state_bytes_analytic": 8016,
+      "o1_state_bytes_runtime_tensors": 12628,
+      "o1_byte_diff": 0,
+      "repeat_diff": 0.0
+    },
+    "P3": {
+      "passed": false,
+      "free_gen_exact_match": 0.145,
+      "memoryless_baseline_exact_match": 0.1525,
+      "gain_over_memoryless_pp": -0.75,
+      "eos_clean_stop_rate": 0.9175,
+      "a_diff_L1": -0.1898,
+      "corpus_dead_slots_frac": 0.0,
+      "err_unwritten_or_evicted_frac": 0.0,
+      "err_slot_collision_smear_frac_mean": 0.5329,
+      "err_isolated_readout_miss_frac_mean": 0.4671
+    },
+    "P4": {
+      "passed": false,
+      "tok_ppl_xs125k": 29757.44,
+      "tok_ppl_s250k": 15172.36,
+      "s250k_lt_xs125k_all": true,
+      "rep_4gram_rate_s250k": 0.8617
+    }
+  },
+  "root_causes": [
+    {
+      "id": "RC1_BLOCK16_STEM_BLINDNESS",
+      "probes_affected": [
+        "P1",
+        "P3",
+        "P4"
+      ],
+      "mechanism": "ClauseRespectingLocalBlockStemMS resets depthwise convs (k=3, d=1,2) every 16 tokens and pools 16 tokens into one vector h_blk, destroying intra-block associative lookup for d>=2 (P1 d=2..15 acc=0.01..0.05) and mixing facts with PG-19 distractors."
+    },
+    {
+      "id": "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+      "probes_affected": [
+        "P1",
+        "P3",
+        "P4"
+      ],
+      "mechanism": "CausalNextTokenHead shifts h_hist by 1 full block (h_hist[:, :-1]), so the question block ('Where is John?') in P3 and current block tokens in P1/P4 never query IMMDualSpeed before emitting next-token logits. Result: P3 matches chance (14.5% vs 15.25% memoryless), L1 gate inverts (a_diff_L1=-0.190), and P4 degenerates into 86.2% 4-gram loops."
+    },
+    {
+      "id": "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION",
+      "probes_affected": [
+        "P2",
+        "P4"
+      ],
+      "mechanism": "IMMDualSpeedV136Model scales emb.weight by 10.0, inflating tied-embedding LM logits to ~146.3 magnitude. Even 2.09e-7 relative FP32 reduction difference across batched vs incremental GEMM/Conv becomes 4.58e-5 absolute logit diff (> 1e-5 P2 gate) and explodes initial PG-19 PPL (> 15,000)."
+    }
+  ],
+  "tree_limits": {
+    "max_arch": 5,
+    "max_struct_per_arch": 10,
+    "wave_min_candidates": 1,
+    "wave_max_candidates": 3,
+    "max_patch_attempts_per_candidate": 1,
+    "stop_on_first_all_pass": true
+  },
+  "wave1_outcomes": {
+    "STRUCT_1_1": {
+      "candidate": "token_step_immd_conv_ring",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.1473,
+        "min_lag_acc": 0.0093,
+        "lag_1_acc": 0.7319,
+        "lag_2_acc": 0.1695,
+        "lag_4_acc": 0.161,
+        "seam_nll_ratio": 0.9894
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 3.04e-06,
+        "o1_state_bytes": 13396,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0
+      },
+      "P3": {
+        "free_gen_exact_match": 0.1575,
+        "gain_over_memoryless_pp": 0.5,
+        "eos_clean_stop_rate": 1.0,
+        "a_diff_L1": 0.0271
+      },
+      "P4": {
+        "tok_ppl_xs125k": 93.54,
+        "tok_ppl_s250k": 85.52,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.001,
+        "tok_ppl_gdn_s250k": 23.1,
+        "tok_ppl_tf_rope_s250k": 31.52
+      }
+    },
+    "STRUCT_1_2": {
+      "candidate": "token_step_immd_ms_conv_normhead",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": false
+      },
+      "pass_count": 1,
+      "P1": {
+        "acc": 0.2688,
+        "min_lag_acc": 0.0093,
+        "lag_1_acc": 0.9855,
+        "lag_2_acc": 0.9322,
+        "lag_4_acc": 0.1102,
+        "lag_6_acc": 0.1377,
+        "single_block_lt16_acc": 0.5667,
+        "seam_nll_ratio": 1.0204
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 9.83e-06,
+        "o1_state_bytes": 13652,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0
+      },
+      "P3": {
+        "free_gen_exact_match": 0.1525,
+        "gain_over_memoryless_pp": 0.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_diff_L1": 0.1012
+      },
+      "P4": {
+        "tok_ppl_xs125k": 40.85,
+        "tok_ppl_s250k": 38.78,
+        "s250k_lt_xs125k_all": false,
+        "p4_seed_pass": "1/2",
+        "rep_4gram_rate_s250k": 0.0,
+        "tok_ppl_gdn_s250k": 23.1,
+        "tok_ppl_tf_rope_s250k": 31.52
+      }
+    },
+    "wave1_residual_diagnosis": "Wave 1 eliminates P2 causality/parity failure (2/2 PASS for both), eliminates P4 repetition collapse (rep_4gram 0.8617 -> 0.0010/0.0000) and slashes PG-19 PPL (15,172 -> 85.52 / 38.78), and lifts P3 eos_stop to 1.000 and a_diff_L1 from -0.190 to +0.101. Remaining Wave 1 failure on P1 (d>=6: 0.02..0.07) and P3 (EM=0.1575) stems from token-cadence L0 saturation (a_dist_L0=0.88..0.99, tau=48 too slow at t=1 -> L1 backpressure=1.51..2.97, err_collision=1.0) and uncalibrated phi_ptr step rotation (~0.38 rad/tok wraps mod ~16)."
+  },
+  "wave2_outcomes": {
+    "STRUCT_2_1": {
+      "candidate": "rotary_monoid_gated_lin_plus_v136_l1",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": false
+      },
+      "pass_count": 1,
+      "P1": {
+        "acc": 0.5652,
+        "min_lag_acc": 0.07,
+        "lag_1_acc": 0.8478,
+        "lag_2_acc": 0.8559,
+        "lag_9_acc": 0.8333,
+        "lag_24_acc": 0.09,
+        "single_block_lt16_acc": 0.8833,
+        "seam_nll_ratio": 0.985
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 1.13e-06,
+        "o1_state_bytes": 15530,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 630.53
+      },
+      "P3": {
+        "free_gen_exact_match": 0.155,
+        "gain_over_memoryless_pp": 0.25,
+        "eos_clean_stop_rate": 1.0,
+        "a_diff_L1": 0.052,
+        "occ_total_L1": 4.0611,
+        "backpressure_p_L1": 3.4806
+      },
+      "P4": {
+        "tok_ppl_xs125k": 41.92,
+        "tok_ppl_s250k": 45.06,
+        "s250k_lt_xs125k_all": false,
+        "rep_4gram_rate_s250k": 0.0
+      }
+    },
+    "STRUCT_2_2": {
+      "candidate": "rotary_monoid_gated_delta_plus_v136_l1",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9598,
+        "min_lag_acc": 0.59,
+        "lag_1_to_17_acc_range": [
+          0.97,
+          1.0
+        ],
+        "lag_24_acc": 0.59,
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 0.9761
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.98e-06,
+        "o1_state_bytes": 15530,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 822.42
+      },
+      "P3": {
+        "free_gen_exact_match": 0.155,
+        "gain_over_memoryless_pp": 0.25,
+        "eos_clean_stop_rate": 1.0,
+        "a_diff_L1": 0.0361,
+        "occ_total_L1": 4.3349,
+        "backpressure_p_L1": 3.7098
+      },
+      "P4": {
+        "tok_ppl_xs125k": 38.0,
+        "tok_ppl_s250k": 35.89,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.0021,
+        "tok_ppl_gdn_s250k": 23.1,
+        "tok_ppl_tf_rope_s250k": 31.52
+      }
+    },
+    "wave2_residual_diagnosis": "STRUCT_2_2 (L0_rot_delta + L1_cab + cosine head) passes P2 (2/2, 2.98e-6, 822 tok/s) and P4 (2/2, XS=38.00 -> S=35.89, rep=0.0021), and lifts P1 overall acc to 0.9598 with d=1..17 at 0.97..1.00 and single_block_lt16=1.000. Only P1 d=24 (0.590) misses 0.85 because L0_rot gamma_bias=2.2 (sig=0.90) decays to 0.08 over 24 tokens. On P3, L1_cab b_bar=-1.5 + t=1 token cadence drives occ_total_L1=4.06..4.33 > C=2.25 -> backpressure_p_L1=3.48..3.71, suppressing L1 gate (a_fact_L1=0.049..0.066, L1_wk grad=6e-7..2e-6) and causing EM=0.155."
+  },
+  "solution_tree": [
+    {
+      "wave": 1,
+      "arch_id": "ARCH_TOKEN_NATIVE_V1",
+      "node_id": "STRUCT_1_1",
+      "candidate": "token_step_immd_conv_ring",
+      "status": "EVALUATED_2_OF_4",
+      "title": "Token-Granular DualSpeed IMM (t=1, O(1) k=4 Causal Conv Ring, unit-scale tied emb)",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "block_size=1 continuous O(1) k=4 causal conv ring ([B, D, 3]) -> 2-layer IMMDualSpeedTokenLayerV138 (smooth (-3,+3) z_slot, L0 gamma_vip=3.0, b_open=0.75, b_bar=-8.0) -> unit-std (0.02) tied embedding."
+    },
+    {
+      "wave": 1,
+      "arch_id": "ARCH_TOKEN_NATIVE_QUERY_KV",
+      "node_id": "STRUCT_1_2",
+      "candidate": "token_step_immd_ms_conv_normhead",
+      "status": "EVALUATED_1_OF_4",
+      "title": "Token-Granular DualSpeed IMM + O(1) Multi-Scale Conv Ring + Residual Cosine Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "block_size=1 continuous O(1) multi-scale conv ring (k=3 d=1 + k=3 d=2, [B, D, 4]) -> 2-layer IMMDualSpeedTokenLayerV138 -> multi-level residual (h_l1 + h_l0 + h_stem) cosine-normalized temperature-bounded tied head."
+    },
+    {
+      "wave": 2,
+      "arch_id": "ARCH_2_ROTARY_MONOID_PLUS_V136_L1",
+      "node_id": "STRUCT_2_1",
+      "candidate": "rotary_monoid_gated_lin_plus_v136_l1",
+      "status": "VERIFIED_PRUNE",
+      "title": "CausalMSConvRing -> L0_rot (Chunk-16/Step-1 Gated Linear Rotary-Monoid) -> L1_cab (2,004 B/head) -> Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS"
+      ],
+      "design": "Exact chunk-16/step-1 SO(D_k) linear rotary-monoid L0_rot (gamma_bias=2.2) + L1_cab (b_open=0.55, b_bar=-1.5, beta_sparsity=0.0005, aux_mse=0.0) + L0 skip dropout 0.25."
+    },
+    {
+      "wave": 2,
+      "arch_id": "ARCH_2_ROTARY_MONOID_PLUS_V136_L1",
+      "node_id": "STRUCT_2_2",
+      "candidate": "rotary_monoid_gated_delta_plus_v136_l1",
+      "status": "VERIFIED_PRUNE",
+      "title": "CausalMSConvRing -> L0_rot_delta (Chunk-16/Step-1 Gated Delta Rotary-Monoid) -> L1_cab (2,004 B/head) -> Cosine Norm Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "Exact chunk-16/step-1 WY Gated-Delta rotary-monoid L0_rot_delta (gamma_bias=2.2) + L1_cab (b_open=0.55, b_bar=-1.5, beta_sparsity=0.0005, aux_mse=0.0) + cosine-normalized residual head."
+    },
+    {
+      "wave": 3,
+      "arch_id": "ARCH_3",
+      "node_id": "STRUCT_3_1",
+      "candidate": "arch3_rotary_delta_open_l1_tied",
+      "status": "VERIFIED_PRUNE",
+      "title": "CausalMSConvRing -> Split-Head L0_rot_delta (H_r=4/2, D_v=16, periods 2..64) -> Open L1_cab (C=5.0) -> PAD-Safe Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS"
+      ],
+      "design": "L0_rot_delta (H_r=4 S_250k / 2 XS_125k, D_k=32, D_v=16, periods 2..64, gamma_bias=+1.6/+3.5) + open L1_cab (C=5.0, b_open=0.0, b_bar=0.0, eta_vip=1.6, beta_sparsity=0.001) + PAD-safe 0.35 L0 skip tied linear head."
+    },
+    {
+      "wave": 3,
+      "arch_id": "ARCH_3",
+      "node_id": "STRUCT_3_2",
+      "candidate": "arch3_rotary_delta_open_l1_normed",
+      "status": "VERIFIED_PRUNE",
+      "title": "CausalMSConvRing -> Split-Head L0_rot_delta (H_r=4/2, D_v=16, periods 2..64) -> Open L1_cab (C=5.0) -> PAD-Safe RMS-Clamped Cosine Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "Same L0_rot_delta + open L1_cab as STRUCT_3_1, with PAD-safe RMS-clamped cosine head (rsqrt(sum(emb^2)+0.04)) and wd=0 tau_lm = 4 + 16*sigmoid(theta_lm)."
+    },
+    {
+      "wave": 4,
+      "arch_id": "ARCH_4",
+      "node_id": "STRUCT_4_1",
+      "candidate": "arch4_split2_dk64_par_l1_tied",
+      "status": "VERIFIED_PRUNE",
+      "title": "6-tok ConvRing -> (Split-2 Dk=64 Wave2-Rot+Static L0 || Open L1_cab) -> TrunkMLP -> Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "CausalMSConvRing6Stem (k=3 d=1,2,3; [B,D,6]) -> parallel L0_rot_delta (H_r=2, D_k=64, D_v=32; H0 n_rot=16 wave2 gamma=+2.8,beta=0; H1 n_rot=0 gamma=+4.5,beta=-2.5) || L1_cab (C=7.5, b_open=0.25, b_bar=1.0, turn_bias=-1.5, beta_sp=0.002) -> TrunkMLPBlock -> emb_std=0.08 PAD-safe tied head."
+    },
+    {
+      "wave": 4,
+      "arch_id": "ARCH_4",
+      "node_id": "STRUCT_4_2",
+      "candidate": "arch4_split2_dk64_par_l1_normed",
+      "status": "VERIFIED_PRUNE",
+      "title": "6-tok ConvRing -> (Split-2 Dk=64 Wave2-Rot+Static L0 || Open L1_cab) -> TrunkMLP -> Damped Cosine Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "Same parallel L0_rot_delta + L1_cab as STRUCT_4_1, with TrunkMLPBlock mixer on [h_stem + drop(ln(h_l0)) + ln(h_l1)] and PAD-safe damped cosine head (rsqrt(sum(emb^2)+0.04), tau_lm=2+14*sig)."
+    },
+    {
+      "wave": 4,
+      "arch_id": "ARCH_4",
+      "node_id": "STRUCT_4_3",
+      "candidate": "arch4_split4_dk32_par_l1_normed",
+      "status": "VERIFIED_PRUNE",
+      "title": "6-tok ConvRing -> (Split-4 Dk=32 2-Rot+2-Static L0 || Open L1_cab) -> TrunkMLP -> Damped Cosine Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "H_r=4, D_k=32, D_v=32 (S_250k: 2 wave2 rotary n_rot=16 gamma=+2.8 + 2 pure static n_rot=0 gamma=+4.5,beta=-2.5; XS_125k: H_r=2, D_k=32, D_v=16) || open L1_cab + TrunkMLPBlock + PAD-safe damped cosine head."
+    },
+    {
+      "wave": 3,
+      "arch_id": "ARCH_MICROCHUNK4_CAUSAL_XATTN",
+      "node_id": "Node 4",
+      "status": "PENDING",
+      "title": "Micro-Chunk (block_size=4) with Intra-Chunk Causal Attention + Immediate Token Readout",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS"
+      ],
+      "design": "Fallback if t=1 decode/prefill throughput requires micro-chunking while keeping full intra-chunk causal token visibility and immediate query readout."
+    },
+    {
+      "wave": 3,
+      "arch_id": "ARCH_DUAL_NORM_TIED_HEAD",
+      "node_id": "Node 5",
+      "status": "PENDING",
+      "title": "Calibrated Cosine-Scaled Tied LM Head + DualSpeed Token Stack",
+      "targets_root_causes": [
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "L2-normalized or temperature-bounded tied LM output projection ensuring P2 gen-vs-parallel diff <= 1e-6 and clean P4 PG-19 optimization."
+    },
+    {
+      "wave": 5,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_1",
+      "candidate": "arch5_nodrop_3h_dk64_dv24_par_l1_tied",
+      "status": "EVALUATED_3_OF_4",
+      "title": "6-tok ConvRing -> nodrop (3h Dk64 Dv24 L0_rot_delta || Open L1_cab C=7.99 temp_r=6.0) -> Tied LN Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "emb_std=0.08 + CausalMSConvRing6Stem -> nodrop parallel L0_rot_delta (S_250k: H_r=3, D_k=64, D_v=24, n_rot=(16,16,0), gamma=(2.4,3.2,4.5), beta=(0,0,-1.2); XS_125k: H_r=2, D_k=32, D_v=16) || L1_cab (C=7.99 [8*sig asymptote], b_open=0.55, b_bar=0.5, turn=-1.5, eta_vip=1.6, gamma_vip=2.2, temp_r=6.0, beta_sp=5e-4, aux_mse=0.0) -> ln_out(h_l1)+l0_proj(ln_l0(h_l0))+stem_proj(ln_stem(h_stem)) tied head."
+    },
+    {
+      "wave": 5,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_2",
+      "candidate": "arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied",
+      "status": "EVALUATED_2_OF_4",
+      "title": "6-tok ConvRing -> nodrop (4h Dk64 Dv16 L0_rot_delta || Selective L1_cab C=6.0 temp_r=6.0) -> Tied LN Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "emb_std=0.08 + CausalMSConvRing6Stem -> nodrop parallel L0_rot_delta (S_250k: H_r=4, D_k=64, D_v=16, n_rot=(16,16,0,0), gamma=(2.4,3.2,4.2,5.0), beta=(0,0,-1.2,-2.0); XS_125k: H_r=2, D_k=32, D_v=16) || selective L1_cab (C=6.0, b_open=0.35, b_bar=0.25, turn=-1.5, eta_vip=1.6, gamma_vip=2.2, temp_r=6.0, beta_sp=0.002, aux_mse=0.0) -> ln_out(h_l1)+l0_proj(ln_l0(h_l0))+stem_proj(ln_stem(h_stem)) tied head."
+    },
+    {
+      "wave": 6,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_3",
+      "candidate": "arch5_nodrop_3h_dk64_dv32_id_par_l1_tied",
+      "status": "EVALUATED_2_OF_4",
+      "title": "6-tok ConvRing -> nodrop (3h Dk64 Dv32 L0_rot_delta || L1_cab C=7.99 b_bar=0.50) -> l0_proj=I, stem_proj=0, l1_scale=0.35 Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "l0_proj=I, stem_proj=0, l1_scale=0.35, D_v=32, rot=(16,16,0), gamma=(2.4,3.8,4.5), beta=(0,0,-2.2), L1_cab(C=7.99, b_open=0.55, b_bar=0.50, beta_sp=5e-4, temp_r=6.0)."
+    },
+    {
+      "wave": 6,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_4",
+      "candidate": "arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied",
+      "status": "EVALUATED_2_OF_4",
+      "title": "6-tok ConvRing -> nodrop (3h Dk64 Dv32 slowrot L0_rot_delta || L1_cab C=7.99 b_bar=0.50) -> l0_proj=I, stem_proj=0, l1_scale=0.35 Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "l0_proj=I, stem_proj=0, l1_scale=0.35, D_v=32, rot=(16,16,0), gamma=(2.8,4.2,4.8), beta=(0,0,-2.0), L1_cab(C=7.99, b_open=0.55, b_bar=0.50, beta_sp=5e-4, temp_r=6.0)."
+    },
+    {
+      "wave": 6,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_5",
+      "candidate": "arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied",
+      "status": "EVALUATED_3_OF_4",
+      "title": "6-tok ConvRing -> nodrop (3h Dk64 Dv32 rot=(16,24,0) || L1_cab C=7.99 b_bar=-0.50) -> l0_proj=I, stem_proj=0, l1_scale=0.35 Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "l0_proj=I, stem_proj=0, l1_scale=0.35, D_v=32, rot=(16,24,0), gamma=(2.4,4.0,4.8), beta=(0,0,-1.8), L1_cab(C=7.99, b_open=0.55, b_bar=-0.50, beta_sp=5e-4, temp_r=6.0)."
+    },
+    {
+      "wave": 7,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_6",
+      "candidate": "arch5_w7_trunk_l1s20_bbarneg_par_l1_tied",
+      "status": "EVALUATED_2_OF_4",
+      "title": "Wave 7 TrunkMLP+ln_head, l1_scale=0.20, gamma=(2.8,4.4,5.0), b_bar=-0.50",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "l0_proj=I, stem_proj=0, l1_scale=0.20, TrunkMLP(64,64)+ln_head, D_v=32, rot=(16,16,0), gamma=(2.8,4.4,5.0), beta=(0,0,-2.0), L1_cab(C=7.99, b_open=0.55, b_bar=-0.50, beta_sp=5e-4, temp_r=6.0)."
+    },
+    {
+      "wave": 7,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_7",
+      "candidate": "arch5_w7_trunk_lowbeta_l1s20_par_l1_tied",
+      "status": "EVALUATED_2_OF_4",
+      "title": "Wave 7 TrunkMLP+ln_head, l1_scale=0.20, gamma=(2.8,4.6,5.0), beta=(0,-0.7,-2.0), b_bar=-0.50",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "l0_proj=I, stem_proj=0, l1_scale=0.20, TrunkMLP(64,64)+ln_head, D_v=32, rot=(16,16,0), gamma=(2.8,4.6,5.0), beta=(0,-0.7,-2.0), L1_cab(C=7.99, b_open=0.55, b_bar=-0.50, beta_sp=5e-4, temp_r=6.0)."
+    },
+    {
+      "wave": 7,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_8",
+      "candidate": "arch5_w7_trunk_2rot_l1s15_par_l1_tied",
+      "status": "EVALUATED_2_OF_4",
+      "title": "Wave 7 TrunkMLP+ln_head, l1_scale=0.15, gamma=(3.0,4.8,5.0), beta=(0,-0.8,-2.0), b_bar=-0.50",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "l0_proj=I, stem_proj=0, l1_scale=0.15, TrunkMLP(64,64)+ln_head, D_v=32, rot=(16,16,0), gamma=(3.0,4.8,5.0), beta=(0,-0.8,-2.0), L1_cab(C=7.99, b_open=0.55, b_bar=-0.50, beta_sp=5e-4, temp_r=6.0)."
+    },
+    {
+      "wave": 8,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_9",
+      "candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied",
+      "status": "EVALUATED_3_OF_4",
+      "title": "6-tok ConvRing -> nodrop (3h Dk64 Dv32 (dft64,dft64,static) || L1_cab C=7.99 b_bar=-0.50) -> l0_proj=I, stem_proj=0, l1_scale=0.35 Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "S_250k: (dft64,dft64,static), rot=(32,32,0), gamma=(2.8,4.2,4.8), beta=(0,0,-1.8); XS_125k: (dft64,static), rot=(16,0), gamma=(3.4,4.8), beta=(0,-1.8); L1_cab(C=7.99,b_open=0.55,b_bar=-0.50,beta_sp=5e-4,temp_r=6.0); l0_proj=I, stem_proj=0, l1_scale=0.35.",
+      "patch_attempts": 1,
+      "patch_child_node_id": "STRUCT_5_9_patch1"
+    },
+    {
+      "wave": 8,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_10",
+      "candidate": "arch5_dft64_hybrid_bbarneg_par_l1_tied",
+      "status": "EVALUATED_3_OF_4",
+      "title": "6-tok ConvRing -> nodrop (3h Dk64 Dv32 (dft64,wave2,static) || L1_cab C=7.99 b_bar=-0.50) -> l0_proj=I, stem_proj=0, l1_scale=0.35 Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "S_250k: (dft64,wave2,static), rot=(32,16,0), gamma=(4.2,2.4,4.8), beta=(0,0,-1.8); XS_125k: (dft64,static), rot=(16,0), gamma=(3.6,4.8), beta=(0,-1.8); L1_cab(C=7.99,b_open=0.55,b_bar=-0.50,beta_sp=5e-4,temp_r=6.0); l0_proj=I, stem_proj=0, l1_scale=0.35."
+    },
+    {
+      "wave": 8,
+      "arch_id": "ARCH_5",
+      "node_id": "STRUCT_5_9_patch1",
+      "parent_node_id": "STRUCT_5_9",
+      "patch_attempt": 1,
+      "candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1",
+      "status": "ALL_PASSED_4_OF_4",
+      "title": "6-tok ConvRing -> nodrop (3h Dk64 Dv32 (dft64,dft64,static) || L1_cab C=7.99 b_bar=-0.50) -> l0_proj=I, stem_proj=0, l1_scale=0.50 Tied Head",
+      "targets_root_causes": [
+        "RC1_BLOCK16_STEM_BLINDNESS",
+        "RC2_SHIFTED_BLOCK_READOUT_QUERY_BLINDNESS",
+        "RC3_EMB_10X_LOGIT_SCALE_AMPLIFICATION"
+      ],
+      "design": "1-shot patch on STRUCT_5_9: l1_scale=0.50, s_gamma=(2.2,3.6,4.8), s_beta=(0,0,-1.8); XS_125k: xs_gamma=(3.4,4.8), xs_beta=(0,-1.8); L1_cab(C=7.99,b_open=0.55,b_bar=-0.50,beta_sp=5e-4,temp_r=6.0); l0_proj=I, stem_proj=0."
+    }
+  ],
+  "wave3_outcomes": {
+    "STRUCT_3_1": {
+      "candidate": "arch3_rotary_delta_open_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": false
+      },
+      "pass_count": 1,
+      "P1": {
+        "acc": 0.5875,
+        "min_lag_acc": 0.09,
+        "lag_1_acc": 0.9203,
+        "lag_2_acc": 0.9915,
+        "lag_6_acc": 0.8841,
+        "lag_12_acc": 0.37,
+        "lag_24_acc": 0.09,
+        "single_block_lt16_acc": 0.9417,
+        "seam_nll_ratio": 1.0877
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 4.041939973831177e-06,
+        "o1_state_bytes": 15530,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 828.7
+      },
+      "P3": {
+        "free_gen_exact_match": 0.1525,
+        "gain_over_memoryless_pp": 0.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_diff_L1": -0.1019,
+        "occ_total_L1": 6.1028,
+        "backpressure_p_L1": 2.3562
+      },
+      "P4": {
+        "tok_ppl_xs125k": 51.66,
+        "tok_ppl_s250k": 43.42,
+        "s250k_lt_xs125k_all": false,
+        "rep_4gram_rate_s250k": 0.0
+      }
+    },
+    "STRUCT_3_2": {
+      "candidate": "arch3_rotary_delta_open_l1_normed",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.683,
+        "min_lag_acc": 0.2,
+        "lag_1_acc": 1.0,
+        "lag_2_acc": 1.0,
+        "lag_6_acc": 0.9493,
+        "lag_12_acc": 0.65,
+        "lag_24_acc": 0.2,
+        "single_block_lt16_acc": 0.9917,
+        "seam_nll_ratio": 0.9538
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 9.953975677490234e-06,
+        "o1_state_bytes": 15530,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 388.4
+      },
+      "P3": {
+        "free_gen_exact_match": 0.1775,
+        "gain_over_memoryless_pp": 2.5,
+        "eos_clean_stop_rate": 1.0,
+        "a_diff_L1": 0.023,
+        "occ_total_L1": 6.284,
+        "backpressure_p_L1": 2.2977
+      },
+      "P4": {
+        "tok_ppl_xs125k": 29.22,
+        "tok_ppl_s250k": 27.0,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.0094,
+        "s250k_beats_tf_rope_all": true,
+        "tok_ppl_gdn_s250k": 23.1,
+        "tok_ppl_tf_rope_s250k": 31.52
+      }
+    },
+    "wave3_residual_diagnosis": "PAD-safe RMS-clamped cosine head (STRUCT_3_2) eliminates PAD_ID=0 grad spike (1,173 -> 4.06e-3), passes P2 (2/2, 9.95e-6, o1=15,530B), achieves best P4 PG-19 scaling (XS=29.22 -> S=27.00, 2/2 PASS, beating TF-RoPE=31.52, rep=0.0094), and lifts P3 EM to 0.1775 (+2.50 pp, seed 72=0.190). However: (1) P1 regressed (d=24: 0.59 -> 0.20) because splitting to H_r=4, D_v=16 with half fast heads (gamma_bias=1.6, 0.83^15=0.06) and period-64 (theta_7=pi/32) left only 2 D_v=16 mid heads with low-frequency key aliasing; (2) L1_cab b_open=0.0, b_bar=0.0 still accumulates occ_L1=5.86..6.71 > C=5.0 -> bp_L1=1.54..3.05 over 256 token steps."
+  },
+  "wave4_outcomes": {
+    "STRUCT_4_1": {
+      "candidate": "arch4_split2_dk64_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9526785714285715,
+        "min_lag_acc": 0.55,
+        "lag_1_to_17_acc_range": [
+          0.97,
+          1.0
+        ],
+        "lag_24_acc": 0.55,
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 1.0429923442333289
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.2649765014648438e-06,
+        "o1_state_bytes": 24234,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 623.2816002601072
+      },
+      "P3": {
+        "free_gen_exact_match": 0.18,
+        "gain_over_memoryless_pp": 2.75,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.36643709392610124,
+        "a_dist_L1": 0.5384470709536796,
+        "a_diff_L1": -0.17200997702757836,
+        "occ_total_L1": 6.046963523030281,
+        "backpressure_p_L1": 0.3455166806153509
+      },
+      "P4": {
+        "tok_ppl_xs125k": 26.155361548028182,
+        "tok_ppl_s250k": 25.289513355563802,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.027984673934520587,
+        "s250k_beats_tf_rope_all": true,
+        "tok_ppl_gdn_s250k": 23.10006959578093,
+        "tok_ppl_tf_rope_s250k": 31.517396527518105
+      }
+    },
+    "STRUCT_4_2": {
+      "candidate": "arch4_split2_dk64_par_l1_normed",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9455357142857143,
+        "min_lag_acc": 0.51,
+        "lag_1_to_17_acc_range": [
+          0.8999999999999999,
+          1.0
+        ],
+        "lag_24_acc": 0.51,
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 1.0057905919992791
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.7418136596679688e-06,
+        "o1_state_bytes": 24234,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 616.642246646565
+      },
+      "P3": {
+        "free_gen_exact_match": 0.155,
+        "gain_over_memoryless_pp": 0.2500000000000002,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.1633996315432945,
+        "a_dist_L1": 0.1747056936912204,
+        "a_diff_L1": -0.01130606214792592,
+        "occ_total_L1": 6.326207590699196,
+        "backpressure_p_L1": 0.31159644111819595
+      },
+      "P4": {
+        "tok_ppl_xs125k": 47.312619160745896,
+        "tok_ppl_s250k": 45.65063996106622,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.0010373443983402453,
+        "s250k_beats_tf_rope_all": false,
+        "tok_ppl_gdn_s250k": 23.100068232232104,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "STRUCT_4_3": {
+      "candidate": "arch4_split4_dk32_par_l1_normed",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9624999999999999,
+        "min_lag_acc": 0.6799999999999999,
+        "lag_1_to_17_acc_range": [
+          0.8999999999999999,
+          1.0
+        ],
+        "lag_24_acc": 0.6799999999999999,
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 0.9639443380006489
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 4.246830940246582e-06,
+        "o1_state_bytes": 24234,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 820.0329607795179
+      },
+      "P3": {
+        "free_gen_exact_match": 0.1525,
+        "gain_over_memoryless_pp": 0.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.22041448530568591,
+        "a_dist_L1": 0.23353539749492408,
+        "a_diff_L1": -0.013120912189238172,
+        "occ_total_L1": 5.66686890244484,
+        "backpressure_p_L1": 0.2617072636001307
+      },
+      "P4": {
+        "tok_ppl_xs125k": 47.24340825771145,
+        "tok_ppl_s250k": 44.94615266247372,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.0,
+        "s250k_beats_tf_rope_all": false,
+        "tok_ppl_gdn_s250k": 23.100068232232104,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "wave4_residual_diagnosis": "All 3 ARCH_4 candidates pass P2 (2/2, gvp=2.26e-6..4.25e-6, o1=24,234B diff=0, 617..820 tok/s) and P4 (2/2, S<XS; STRUCT_4_1 achieves best-in-series PPL XS=26.16 -> S=25.29 beating TF-RoPE=31.52). Parallel L0_rot + 6-tok stem restores P1 lag 1..17 to 0.90..1.00 (acc=0.9455..0.9625, lt16=1.000, d24=0.51..0.68), while unblocked L1_cab drops P3 backpressure from 2.30 to 0.26..0.35 (occ=5.67..6.33 < C=7.5) and lifts STRUCT_4_1 a_fact_L1 to 0.366 (>=0.25) and EM=0.1800 (+2.75 pp). Remaining gaps: (1) P1 d=24 (0.55..0.68 < 0.85) still sees unmuted L1 variance in the combined head (out_proj_scale=1.0) and only 1 rotary head in 4_1/4_2; (2) P3 a_dist_L1=0.538 in 4_1 exceeds a_fact_L1=0.366 (a_diff_L1=-0.172) and EM=0.1525..0.1800 still trails 0.45."
+  },
+  "spec_aligned_p3_baselines": {
+    "spec_note": "8-turn User/Assistant/EOS dialogues, assistant-only loss_ans (zero loss_ctx), batch_size=8 (512 steps in locked epochs=8), dev_seeds=[71,72].",
+    "node0_baseline_v136_dual_speed": {
+      "passed": false,
+      "pass_count": 0,
+      "n_seeds": 2,
+      "free_gen_exact_match": 0.145,
+      "per_seed_exact_match": [
+        0.175,
+        0.115
+      ],
+      "memoryless_baseline_exact_match": 0.0,
+      "gain_over_memoryless_pp": 14.5,
+      "eos_clean_stop_rate": 1.0,
+      "a_fact_L1": 0.49739802563989766,
+      "a_dist_L1": 0.35027205102896397,
+      "a_diff_L1": 0.1471259746109337,
+      "occ_total_L1": 2.973954212963581,
+      "backpressure_p_L1": 1.2955572723965063,
+      "corpus_dead_slots_frac": 0.109375,
+      "err_unwritten_or_evicted_frac": 0.0
+    },
+    "causal_tf_rope_fair_lm_seed71_reference": {
+      "seed": 71,
+      "free_gen_exact_match": 0.975,
+      "memoryless_baseline_exact_match": 0.0,
+      "gain_over_memoryless_pp": 97.5,
+      "eos_clean_stop_rate": 1.0,
+      "acc": 0.975,
+      "cal_nll": 0.1539383707492236
+    }
+  },
+  "wave5_outcomes": {
+    "STRUCT_5_1": {
+      "candidate": "arch5_nodrop_3h_dk64_dv24_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": true,
+        "P4": true
+      },
+      "pass_count": 3,
+      "P1": {
+        "acc": 0.7098214285714286,
+        "min_lag_acc": 0.21,
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 0.923728813559322,
+          "4": 0.923728813559322,
+          "6": 0.8840579710144928,
+          "9": 0.8055555555555556,
+          "12": 0.64,
+          "15": 0.54,
+          "16": 0.54,
+          "17": 0.37,
+          "24": 0.21
+        },
+        "single_block_lt16_acc": 0.9333333333333333,
+        "seam_nll_ratio": 0.9193442021337747
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 3.933906555175781e-06,
+        "o1_state_bytes": 26282,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 678.4593706309422
+      },
+      "P3": {
+        "free_gen_exact_match": 0.6575,
+        "per_seed_exact_match": [
+          0.575,
+          0.74
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 65.75,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.6451540761342982,
+        "a_dist_L1": 0.31643649864202356,
+        "a_diff_L1": 0.32871757749227465,
+        "occ_total_L1": 6.63976539850235,
+        "backpressure_p_L1": 0.3898162554878473,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.0
+      },
+      "P4": {
+        "tok_ppl_xs125k": 24.203360582214735,
+        "tok_ppl_s250k": 22.056786660394433,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.021784232365145206,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true,
+        "tok_ppl_gdn_s250k": 23.100068232232104,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "STRUCT_5_2": {
+      "candidate": "arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.7883928571428571,
+        "min_lag_acc": 0.29,
+        "lag_acc_by_d_mean": {
+          "1": 0.9927536231884058,
+          "2": 0.9661016949152542,
+          "4": 0.9661016949152542,
+          "6": 0.9057971014492754,
+          "9": 0.9074074074074074,
+          "12": 0.8,
+          "15": 0.64,
+          "16": 0.71,
+          "17": 0.51,
+          "24": 0.29
+        },
+        "single_block_lt16_acc": 0.9916666666666667,
+        "seam_nll_ratio": 1.041898212196958
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 7.137656211853027e-06,
+        "o1_state_bytes": 24234,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 586.5797337439203
+      },
+      "P3": {
+        "free_gen_exact_match": 0.935,
+        "per_seed_exact_match": [
+          1.0,
+          0.87
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 93.5,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.2555280980385521,
+        "a_dist_L1": 0.001684535064410414,
+        "a_diff_L1": 0.2538435629741417,
+        "occ_total_L1": 5.009701822400093,
+        "backpressure_p_L1": 0.6259779676892854,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.5
+      },
+      "P4": {
+        "tok_ppl_xs125k": 23.662548654943805,
+        "tok_ppl_s250k": 22.019372971254803,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.02413785509799604,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true,
+        "tok_ppl_gdn_s250k": 23.10006959578093,
+        "tok_ppl_tf_rope_s250k": 31.517396527518105
+      }
+    },
+    "wave5_residual_diagnosis": "Spec-aligning P3 (8-turn User/Assistant/EOS with 2-3 mid-dialogue recalls, assistant-only loss_ans, bs=8) separates CausalTF-RoPE (seed 71 EM=0.9750) from Node 0 (EM=0.1450, a_diff_L1=+0.1471 < 0.15, FAIL 0/2) and MemorylessSingleTurnLM (0.0000). STRUCT_5_1 passes 3/4 (P2, P3, P4): first candidate in series to pass P3 (2/2, EM=0.6575, +65.75 pp, eos=1.000, a_diff_L1=+0.3287, dead=0.0, err_unw=0.0) and achieves best-in-series P4 PPL (XS=24.20 -> S=22.06, beating both TF-RoPE=31.52 and GDN=23.10). STRUCT_5_2 passes 2/4 (P2, P4: XS=23.66 -> S=22.02 beating GDN/TF-RoPE) and hits P3 EM=0.9350 (seed 71=1.0000 PASS, seed 72=0.8700 with a_diff_L1=+0.2538, a_dist_L1=0.0017, missing P3 2/2 only on seed 72 err_unwritten_or_evicted_frac=1.0 > 0.25). Remaining gap for both ARCH_5 nodes is P1 long-lag d>=12 (min_lag=0.210/0.290 < 0.85, acc=0.710/0.788) caused by direct un-gated stem_proj(ln_stem(h_stem)) + full ln_out(h_l1) interference in the head."
+  },
+  "wave6_outcomes": {
+    "STRUCT_5_3": {
+      "candidate": "arch5_nodrop_3h_dk64_dv32_id_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9571428571428571,
+        "min_lag_acc": 0.66,
+        "d24_per_seed": [
+          0.64,
+          0.68
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 0.99,
+          "16": 0.96,
+          "17": 0.9099999999999999,
+          "24": 0.66
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 1.428060313574337
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.384185791015625e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 592.0356961176916
+      },
+      "P3": {
+        "free_gen_exact_match": 0.98,
+        "per_seed_exact_match": [
+          0.965,
+          0.995
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 98.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.4930025618344032,
+        "a_dist_L1": 0.3706518791117599,
+        "a_diff_L1": 0.12235068272264332,
+        "per_seed_a_diff_L1": [
+          -0.0053782145546704685,
+          0.2500795799999571
+        ],
+        "occ_total_L1": 6.637014454007149,
+        "backpressure_p_L1": 0.4374514475038992,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.0
+      },
+      "P4": {
+        "tok_ppl_xs125k": 23.59061023190568,
+        "tok_ppl_s250k": 21.792720418387,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.02076849930843705,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true,
+        "tok_ppl_gdn_s250k": 23.100067883544035,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "STRUCT_5_4": {
+      "candidate": "arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9517857142857142,
+        "min_lag_acc": 0.6799999999999999,
+        "d24_per_seed": [
+          0.62,
+          0.74
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 0.97,
+          "16": 0.95,
+          "17": 0.86,
+          "24": 0.6799999999999999
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 1.1101337671547657
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.4437904357910156e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 369.7104160221396
+      },
+      "P3": {
+        "free_gen_exact_match": 0.99,
+        "per_seed_exact_match": [
+          0.99,
+          0.99
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 99.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.3235672315998918,
+        "a_dist_L1": 0.1741998001529165,
+        "a_diff_L1": 0.1493674314469753,
+        "per_seed_a_diff_L1": [
+          0.1335755331527005,
+          0.16515932974125014
+        ],
+        "occ_total_L1": 6.545410221815109,
+        "backpressure_p_L1": 0.3235638129592081,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.0
+      },
+      "P4": {
+        "tok_ppl_xs125k": 23.43267055085063,
+        "tok_ppl_s250k": 21.910427954564895,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.026176942712033913,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true,
+        "tok_ppl_gdn_s250k": 23.100067883544035,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "STRUCT_5_5": {
+      "candidate": "arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": true,
+        "P4": true
+      },
+      "pass_count": 3,
+      "P1": {
+        "acc": 0.9464285714285714,
+        "min_lag_acc": 0.5700000000000001,
+        "d24_per_seed": [
+          0.58,
+          0.56
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 0.98,
+          "16": 0.96,
+          "17": 0.89,
+          "24": 0.5700000000000001
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 1.317491873110904
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.384185791015625e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 845.5223824347424
+      },
+      "P3": {
+        "free_gen_exact_match": 0.9824999999999999,
+        "per_seed_exact_match": [
+          0.985,
+          0.98
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 98.25,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.5278393111028,
+        "a_dist_L1": 0.2057135072811435,
+        "a_diff_L1": 0.32212580382165656,
+        "per_seed_a_diff_L1": [
+          0.20728390358549348,
+          0.43696770405781965
+        ],
+        "occ_total_L1": 7.180186809897423,
+        "backpressure_p_L1": 0.5734612322134114,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.0
+      },
+      "P4": {
+        "tok_ppl_xs125k": 23.501446821165118,
+        "tok_ppl_s250k": 21.578374705072218,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.025845695806170133,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true,
+        "tok_ppl_gdn_s250k": 23.100067883544035,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "wave6_residual_diagnosis": "Setting l0_proj=I, stem_proj=0, l1_scale=0.35, D_v=32 recovers P1 d=1..17 (0.78..1.00) and boosts P3 EM to 0.980..0.990 and P4 PPL to 21.58..21.91 (beating both GDN=23.10 and TF-RoPE=31.52). STRUCT_5_5 (b_bar=-0.50) passes 3/4 (P2, P3 EM=0.9825 a_diff_L1=+0.3221 dead=0.0 err_unw=0.0, P4 XS=23.50->S=21.58), while STRUCT_5_3/5_4 pass 2/4 (P2, P4; P3 1/2 with EM=0.980/0.990 and a_diff_L1=0.1224/0.1494). All three miss P1 (min_lag=0.57..0.68 < 0.85, seam=1.11..1.43 > 1.10 from d=24 errors)."
+  },
+  "wave7_outcomes": {
+    "STRUCT_5_6": {
+      "candidate": "arch5_w7_trunk_l1s20_bbarneg_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9705357142857143,
+        "min_lag_acc": 0.69,
+        "d24_per_seed": [
+          0.72,
+          0.66
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 1.0,
+          "16": 1.0,
+          "17": 0.98,
+          "24": 0.69
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 0.9616810987217244
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.8014183044433594e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 630.8290605469172
+      },
+      "P3": {
+        "free_gen_exact_match": 0.9299999999999999,
+        "per_seed_exact_match": [
+          0.885,
+          0.975
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 93.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.32845996195719207,
+        "a_dist_L1": 0.3892072204840071,
+        "a_diff_L1": -0.06074725852681499,
+        "per_seed_a_diff_L1": [
+          -0.05202690164751306,
+          -0.06946761540611693
+        ],
+        "occ_total_L1": 7.042743183970451,
+        "backpressure_p_L1": 0.5145235909189972,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.9782608695652174
+      },
+      "P4": {
+        "tok_ppl_xs125k": 24.938710343015153,
+        "tok_ppl_s250k": 23.46788898970168,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.03950103950103945,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": false,
+        "tok_ppl_gdn_s250k": 23.100068232232104,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "STRUCT_5_7": {
+      "candidate": "arch5_w7_trunk_lowbeta_l1s20_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.96875,
+        "min_lag_acc": 0.69,
+        "d24_per_seed": [
+          0.76,
+          0.62
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 0.99,
+          "16": 0.98,
+          "17": 0.99,
+          "24": 0.69
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 0.8199343919639306
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 1.9073486328125e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 882.931273642472
+      },
+      "P3": {
+        "free_gen_exact_match": 0.9924999999999999,
+        "per_seed_exact_match": [
+          0.995,
+          0.99
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 99.25,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.42464373295165536,
+        "a_dist_L1": 0.46910085022285913,
+        "a_diff_L1": -0.04445711727120377,
+        "per_seed_a_diff_L1": [
+          -0.010659740183644295,
+          -0.07825449435876325
+        ],
+        "occ_total_L1": 6.620583890080452,
+        "backpressure_p_L1": 0.46622959034312095,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.5
+      },
+      "P4": {
+        "tok_ppl_xs125k": 25.003118370659948,
+        "tok_ppl_s250k": 23.546314780813482,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.03415041067761804,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": false,
+        "tok_ppl_gdn_s250k": 23.100069944469002,
+        "tok_ppl_tf_rope_s250k": 31.517396527518105
+      }
+    },
+    "STRUCT_5_8": {
+      "candidate": "arch5_w7_trunk_2rot_l1s15_par_l1_tied",
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 2,
+      "P1": {
+        "acc": 0.9705357142857143,
+        "min_lag_acc": 0.7,
+        "d24_per_seed": [
+          0.74,
+          0.66
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 1.0,
+          "16": 1.0,
+          "17": 0.97,
+          "24": 0.7
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 0.9240267832828032
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 2.682209014892578e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 824.288180022321
+      },
+      "P3": {
+        "free_gen_exact_match": 0.98,
+        "per_seed_exact_match": [
+          0.965,
+          0.995
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 98.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.3445325080967372,
+        "a_dist_L1": 0.33791229587904786,
+        "a_diff_L1": 0.0066202122176892975,
+        "per_seed_a_diff_L1": [
+          -0.004963007946284792,
+          0.018203432381663387
+        ],
+        "occ_total_L1": 7.1962326484918595,
+        "backpressure_p_L1": 0.499838662384003,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.9285714285714286
+      },
+      "P4": {
+        "tok_ppl_xs125k": 25.147719225074965,
+        "tok_ppl_s250k": 23.578034445578886,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.03305827635724545,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": false,
+        "tok_ppl_gdn_s250k": 23.100067883544035,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "wave7_residual_diagnosis": "Adding TrunkMLPBlock(64,64)+ln_head with l1_scale=0.15..0.20 resolves P1 seam_nll_ratio across all 6 runs (0.8199..0.9617 <= 1.10), lifts P1 acc to 0.9688..0.9705 (d=1..17 at 0.97..1.00, d=24=0.69..0.70, seed 71=0.76), and reaches P3 EM=0.9925 on STRUCT_5_7. However, d=24 (0.69..0.70 < 0.85) remains ~15 pp below gate, while l1_scale=0.15..0.20 + TrunkMLP removes P3 L1 gate contrast (a_diff_L1=-0.061..+0.007) and shifts P4 PPL from 21.58 (STRUCT_5_5) to 23.47..23.58."
+  },
+  "wave8_outcomes": {
+    "STRUCT_5_9": {
+      "candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied",
+      "probes_passed": {
+        "P1": true,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 3,
+      "P1": {
+        "acc": 1.0,
+        "min_lag_acc": 1.0,
+        "d24_per_seed": [
+          1.0,
+          1.0
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 1.0,
+          "16": 1.0,
+          "17": 1.0,
+          "24": 1.0
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 0.8737093404883565
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 3.814697265625e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 381.2076447783055
+      },
+      "P3": {
+        "free_gen_exact_match": 0.73,
+        "per_seed_exact_match": [
+          0.92,
+          0.54
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 73.0,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.5052121336711953,
+        "a_dist_L1": 0.3064912418327712,
+        "a_diff_L1": 0.19872089183842417,
+        "per_seed_a_diff_L1": [
+          0.1148748096064077,
+          0.2825669740704406
+        ],
+        "occ_total_L1": 6.361550682783127,
+        "backpressure_p_L1": 0.36148491566834895,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.34375
+      },
+      "P4": {
+        "tok_ppl_xs125k": 23.49894470960112,
+        "tok_ppl_s250k": 21.398832242718203,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.02292121538983466,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true,
+        "tok_ppl_gdn_s250k": 23.100067883544035,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "STRUCT_5_10": {
+      "candidate": "arch5_dft64_hybrid_bbarneg_par_l1_tied",
+      "probes_passed": {
+        "P1": true,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "pass_count": 3,
+      "P1": {
+        "acc": 1.0,
+        "min_lag_acc": 1.0,
+        "d24_per_seed": [
+          1.0,
+          1.0
+        ],
+        "lag_acc_by_d_mean": {
+          "1": 1.0,
+          "2": 1.0,
+          "4": 1.0,
+          "6": 1.0,
+          "9": 1.0,
+          "12": 1.0,
+          "15": 1.0,
+          "16": 1.0,
+          "17": 1.0,
+          "24": 1.0
+        },
+        "single_block_lt16_acc": 1.0,
+        "seam_nll_ratio": 0.9321169650615038
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 4.589557647705078e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 813.0143764379164
+      },
+      "P3": {
+        "free_gen_exact_match": 0.8225,
+        "per_seed_exact_match": [
+          0.745,
+          0.9
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 82.25,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.6339326152354195,
+        "a_dist_L1": 0.5464661383798359,
+        "a_diff_L1": 0.08746647685558359,
+        "per_seed_a_diff_L1": [
+          -0.036339457934762454,
+          0.21127241164592964
+        ],
+        "occ_total_L1": 5.819110777378082,
+        "backpressure_p_L1": 0.24257321025460396,
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.0
+      },
+      "P4": {
+        "tok_ppl_xs125k": 23.602267460981256,
+        "tok_ppl_s250k": 21.618705830527063,
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.03122617810117806,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true,
+        "tok_ppl_gdn_s250k": 23.100067883544035,
+        "tok_ppl_tf_rope_s250k": 31.51739329892288
+      }
+    },
+    "wave8_residual_diagnosis": "Orthonormal SO(64) DFT spectrum ('dft64') completely solves P1 across EVERY lag d=1..24 and BOTH seeds: STRUCT_5_9 and STRUCT_5_10 both achieve P1 PASS (2/2, acc=1.0000, min_lag=1.0000, d=24=[1.0,1.0], seam=0.8737/0.9321 <= 1.10), P2 PASS (2/2, peek=0.0, gvp=3.81e-6/4.59e-6, o1=32,426 B diff=0), and P4 PASS (2/2, best-in-series S_250k PPL=21.40/21.62 beating both GDN=23.10 and TF-RoPE=31.52). On P3, both clear 1/2 seeds (STRUCT_5_9: EM=0.730 [0.920,0.540], a_diff_L1=+0.1987 [+0.1149,+0.2826], seed 72 PASS, seed 71 misses a_diff=0.1149 < 0.15 & err_unw; STRUCT_5_10: EM=0.8225 [0.745,0.900], a_diff_L1=+0.0875 [-0.0363,+0.2113], err_unw=0.0, seed 72 PASS, seed 71 misses a_diff=-0.0363 < 0.15)."
+  },
+  "winning_candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1",
+  "winning_node_id": "STRUCT_5_9_patch1",
+  "patch_attempts": 1,
+  "wave8_patch1_outcomes": {
+    "patch_attempts": 1,
+    "stop_on_first_all_pass_triggered": true,
+    "STRUCT_5_9_patch1": {
+      "candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1",
+      "probes_passed": {
+        "P1": true,
+        "P2": true,
+        "P3": true,
+        "P4": true
+      },
+      "pass_count": 4,
+      "P1": {
+        "acc": 1.0,
+        "min_lag_acc": 1.0,
+        "per_seed_min_lag": [
+          1.0,
+          1.0
+        ],
+        "per_seed_seam": [
+          0.8995931848621825,
+          0.8558182504188643
+        ],
+        "seam_nll_ratio": 0.8777057176405234
+      },
+      "P2": {
+        "future_token_peek_max": 0.0,
+        "gen_vs_parallel_max_logit_diff": 4.567205905914307e-06,
+        "o1_state_bytes": 32426,
+        "o1_byte_diff": 0,
+        "repeat_diff": 0.0,
+        "decode_tok_s": 783.3378491305989
+      },
+      "P3": {
+        "free_gen_exact_match": 0.6925,
+        "per_seed_exact_match": [
+          0.75,
+          0.635
+        ],
+        "memoryless_baseline_exact_match": 0.0,
+        "gain_over_memoryless_pp": 69.25,
+        "eos_clean_stop_rate": 1.0,
+        "a_fact_L1": 0.5638997763135689,
+        "a_dist_L1": 0.31927564715673723,
+        "a_diff_L1": 0.24462412915683174,
+        "per_seed_a_diff_L1": [
+          0.1969434073327637,
+          0.29230485098089976
+        ],
+        "corpus_dead_slots_frac": 0.0,
+        "err_unwritten_or_evicted_frac": 0.0,
+        "per_seed_err_unwritten": [
+          0.0,
+          0.0
+        ]
+      },
+      "P4": {
+        "tok_ppl_xs125k": 23.33599992978914,
+        "tok_ppl_s250k": 21.12115397779442,
+        "per_seed_xs125k": [
+          23.538778033472482,
+          23.133221826105796
+        ],
+        "per_seed_s250k": [
+          20.987805374482438,
+          21.254502581106404
+        ],
+        "s250k_lt_xs125k_all": true,
+        "rep_4gram_rate_s250k": 0.033264033264033266,
+        "s250k_beats_tf_rope_all": true,
+        "s250k_beats_gdn_all": true
+      }
+    },
+    "STRUCT_5_10_patch1": {
+      "candidate": "arch5_dft64_hybrid_bbarneg_par_l1_tied_p1",
+      "status": "SKIPPED_STOP_ON_FIRST_ALL_PASS"
+    }
+  }
+}

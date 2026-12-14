@@ -1,0 +1,93 @@
+{
+  "schema": "imm_v1_38_precursor_invariants_v1",
+  "signed_by_model": "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)",
+  "determinism": {
+    "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+    "TRITON_DEFAULT_FP_FUSION": "1",
+    "PYTHONHASHSEED": "0",
+    "allow_tf32": false,
+    "ddof": 1,
+    "dev_seeds": [71, 72],
+    "eval_seed": 73
+  },
+  "tier_dominance": {
+    "builder_model": "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)",
+    "builder_tier_rank": 2,
+    "verifier_model": "Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)",
+    "verifier_tier_rank": 3
+  },
+  "tree_limits": {
+    "max_arch": 5,
+    "max_struct_per_arch": 10,
+    "wave_min_candidates": 1,
+    "wave_max_candidates": 3,
+    "max_patch_attempts_per_candidate": 1,
+    "stop_on_first_all_pass": true
+  },
+  "pure_imm_rules": {
+    "zero_external_pretrained": true,
+    "zero_grafted_backbones": true,
+    "zero_ot_kv_cache": true,
+    "banned_ast_calls": [
+      "clamp",
+      "min",
+      "max",
+      "round",
+      "floor",
+      "masked_fill",
+      "logdet",
+      "slogdet",
+      "detach"
+    ]
+  },
+  "gates": {
+    "P1": {
+      "tier": "S_250k",
+      "lags_d": [1, 2, 4, 6, 9, 12, 15, 16, 17, 24],
+      "block_phases_mod16": [0, 1, 7, 14, 15],
+      "include_single_block_lt16": true,
+      "min_acc_every_lag": 0.85,
+      "max_seam_nll_ratio": 1.10
+    },
+    "P2": {
+      "tier": "S_250k",
+      "t_cuts": [1, 3, 7, 11, 14, 15, 16, 17, 31, 47],
+      "generate_rollover_tokens": 64,
+      "rollover_chunks": 4,
+      "o1_len_a": 16,
+      "o1_len_b": 4096,
+      "max_future_token_peek": 0.0,
+      "max_gen_vs_parallel_logit_diff": 1e-05,
+      "max_o1_byte_diff": 0,
+      "max_repeat_diff": 0.0
+    },
+    "P3": {
+      "tier": "S_250k",
+      "n_train": 512,
+      "n_val": 200,
+      "turns": 8,
+      "max_tokens": 256,
+      "epochs": 8,
+      "min_free_gen_exact_match": 0.45,
+      "min_gain_over_memoryless_pp": 20.0,
+      "min_eos_clean_stop_rate": 0.95,
+      "min_a_diff_L1": 0.15,
+      "max_corpus_dead_slots_frac": 0.125,
+      "max_err_unwritten_or_evicted_frac": 0.25
+    },
+    "P4": {
+      "tiers": ["XS_125k", "S_250k"],
+      "iso_param_tol": 0.03,
+      "n_train": 1024,
+      "n_val": 256,
+      "seq_len": 256,
+      "epochs": 4,
+      "require_s250k_tok_ppl_lt_xs125k": true,
+      "gen_sample_tokens": 64,
+      "gen_temp": 0.8,
+      "gen_top_p": 0.9,
+      "max_rep_4gram_rate": 0.25,
+      "allow_nan_inf": false
+    }
+  }
+}
