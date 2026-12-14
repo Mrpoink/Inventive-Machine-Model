@@ -1,6 +1,6 @@
 {
   "schema": "imm-experiment-ledger/v1",
-  "generated_at": "2026-12-13T18:06:27-05:00",
+  "generated_at": "2026-12-13T21:11:02-05:00",
   "timezone": "America/Indianapolis",
   "repo": "Mrpoink/Inventive-Machine-Model",
   "honesty": "Labels are the standing result after later hostile audits, not the friendliest sentence in the original note. A PASS on a scoped gate stays on that gate. Query-only k, open naming without bind, free emit, and an IMM public beat do not get partial credit. VERIFIED means the recompute matched. It does not mean the method got better.",
@@ -17,10 +17,10 @@
     "VERIFIED"
   ],
   "counts": {
-    "campaigns": 161,
+    "campaigns": 162,
     "campaigns_by_verdict": {
       "PASS": 20,
-      "FAIL": 36,
+      "FAIL": 37,
       "PARTIAL": 65,
       "SURVIVE": 7,
       "FALSIFIED": 8,
@@ -28,11 +28,11 @@
       "PENDING": 0,
       "VERIFIED": 18
     },
-    "campaigns_excluding_pending": 161,
+    "campaigns_excluding_pending": 162,
     "arms_by_verdict": {
-      "VERIFIED": 38,
-      "PASS": 150,
-      "FAIL": 191,
+      "VERIFIED": 39,
+      "PASS": 154,
+      "FAIL": 195,
       "SURVIVE": 96,
       "VOID": 6,
       "FALSIFIED": 57,
@@ -14797,6 +14797,174 @@
             "branch": "cursor/v1.36-dualspeed-2004b-10m-scaling",
             "standing_note": "FAIL (ARCHITECTURAL_HARD_STOP / STAGE0_HARD_STOP) / verify VERIFIED_CLEAN (spec_diff_violations=0). Lossless 2,004 B/head SPD8 packing (pack/unpack=0.0), 4D v0_seq contraction (grad diff=4.77e-7, VRAM 176.2->50.5 MB), and DualSpeed_L0 VIP shielding (b_open=0.75, gamma_vip=1.50 frozen) passed Probes 1A, 1B, 2 (XL_10M a0_gap=0.0877, C3 spreads 9.86%/10.10%), 3 (RTX 3060 145.52/46.75 ms/q), and 4A (0.9531 >= 0.95). On Probe 5b, DualSpeed lifted val_short=0.5317, held a_diff_L1=+0.2486 and err_unwritten=0.0107, and lowered dead slots 0.1875->0.15625 (5/32), while Standard PASSED (0.5017, dead=0.0, a_diff_L1=+0.2881); DualSpeed corpus_dead_slots_frac=0.15625 > 0.125, Probe 4B Core_88k=0.2305 < 0.80, and Probe 5a Core_88k=0.2168/0.2281 < 0.345 triggered honest STAGE0_HARD_STOP (rev_0=711.825s / 900.0s, stage1_unlocked=False, Stages 1 & 2 skipped). Model Signatures: Planning=Gemini 4 Neon (gemini-4-neon-high); Orchestration=Gemini 4 Hydrogen (gemini-4-hydrogen-high); Worktrees/Closeout/Ledger/Docs=Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high); CUDA/Stage-0/Gate-0 Audit=Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh). Preserves PRs #142..#168 OPEN. public_beat_claim=false. is_general_model=false."
           }
+        },
+        {
+          "id": "v1-37-0-fused-4bank-latency-10m-scaling-stage0",
+          "title": "Stage 1.37:0-Fused-4Bank-Latency-10M-Scaling-Stage0 — 5D-Free Fused 4-Bank + 135-Way GEMM + Smooth z_slot & gamma_vip=3.00, Gate-0 VERIFIED_CLEAN (Gemini 4 Hydrogen XHigh, spec_diff_violations=0) & ARCHITECTURAL_HARD_STOP",
+          "version_id": "1.37:0",
+          "imm": null,
+          "verdict": "FAIL",
+          "original_verdict": "FAIL",
+          "verify": "VERIFIED_CLEAN",
+          "gates_passed": false,
+          "summary": "Stage 0 5D-free in-kernel 4-bank fusion (all_5d_step_tensors_count=0 in eval() & train() across S_250k..XL_10M, cuda_atomicAdd_count=0, bwd_static_smem=0 B, bwd_dynamic_smem_c16=42944<=49152 B, repeat_diff=0.0) + 135-way single-GEMM u_seq + 2-to-1 encode_dual (gemm135_fwd<=9.537e-7, gemm135_grad<=7.629e-6, dual_fwd=0.0) + lossless 2,004 B/head SPD8 upper packing (pack/unpack=0.0, o1_byte_diff=0) + smooth (-3, +3) z_slot (unit slope 1.000000 at z_c=0) + DualSpeed_L0 frozen gamma_vip=3.00 (b_open=0.75, theta_vip=None, b_bar=-8.0 frozen, tau=48, rho_persist=0.7165; rev_0=747.390s / 900.0s, pre_rev0_hyperparam_sha256=0443abcffb0f57fb..., 1/3 revisions, zero Bucket C tuning) & independent Gate-0 audit by Gemini 4 Hydrogen XHigh (verify_v1_37_0_stage0.py: POST_STAGE0_AUDIT=VERIFIED_CLEAN, spec_diff_violations=0, failures=0, triage_classification=ARCHITECTURAL_HARD_STOP, code_wiring_bugs=0 verified via register_forward_pre_hook + torch.equal; 370/370 baseline SHA-256, 449/449 shards, 2,900 PG-19 distractors [0 overlap], 0/0/0 AST violations, op2_absent=True, shared_layer_unified=True, p_l0_bypass_drop=0.0, val_only_zero_test_access=True, zero_eager_training=True; dual-GPU IEEE FP32 parity PASS on cuda:0 RTX 5070 [fp64_fwd=5.186e-06, rel_grad=1.328e-05, eta_k_err=2.718e-08/2.975e-08, rep=0.0] & cuda:1 RTX 3060 [fp64_fwd=5.186e-06, rel_grad=1.429e-05, eta_k_err=2.718e-08/2.975e-08, rep=0.0]). Scaling & throughput breakthroughs (scaling_stage0_pass=True): Probe 1A PASS (a=0 drift=0.0, a=1e-5 V_mem=1.324e-08, min_eig=0.4219), Probe 2 C3 PASS (DualSpeed=9.77% [9.7695%], Standard=10.16% [10.1571%], 0 saturated, 0/1000 locked, XL_10M init_a_0_L0_minus_L1=0.0877>=0.05), Probe 3 32k latency PASS (RTX 3060 L4M 32k B1=128.14 ms/q<=155 [vs 145.91 unfused], B4=41.10 ms/q<=52 [vs 46.02 unfused]; RTX 5070 L4M B4 1.16x [33.51->28.96 ms/q], XL_10M B1=1.19x [117.51->98.54 ms/q], T=512 B=64 train 1.04x..1.23x speedup), Probe 4A=0.9922 PASS (dead=0.0000), Probe 4B S_250k=0.8516 PASS, and Probe 5b S_250k BABILong VAL-ONLY (seed=209) PASSED on BOTH arms: DualSpeed val_short=0.5100, a_fact_L1=0.5066, a_dist_L1=0.0814, a_diff_L1=+0.4253, corpus_dead_slots_frac=0.0000, active_write_dead_slots_frac=0.0000, err_unwritten=0.1701 (collision_smear=0.7653, isolated=0.0646); Standard val_short=0.5067, a_fact_L1=0.2766, a_dist_L1=0.0564, a_diff_L1=+0.2202, dead=0.0000, err_unwritten=0.0236. STAGE0_HARD_STOP blockers (0 code bugs): Probe 1B mu0 max_rel_grad_err=2.58e-5 > 1e-5 (cos=0.99999988); Probe 3 T=512 B=64 fused-vs-unfused rel grad diff M_1M=4.44e-5 / L_4M=7.38e-4 / XL_10M=1.66e-3 > 3e-5 (abs<=2.15e-7, cos>=0.999999996, fwd<=9.89e-6<=1e-5; FP32 accumulation order); Probe 4B Core_88k=0.2188 < 0.80; Probe 5a Core_88k VAL-ONLY DualSpeed=0.2752 / Standard=0.2416 < 0.345 (stage1_unlocked=False, Stages 1 & 2 skipped). Preserves PRs #142..#170 OPEN. public_beat_claim=false. is_general_model=false.",
+          "key_numbers": {
+            "post_stage0_audit": "VERIFIED_CLEAN",
+            "spec_diff_violations": 0,
+            "audit_failures": 0,
+            "triage_classification": "ARCHITECTURAL_HARD_STOP",
+            "funnel_decision": "STAGE0_HARD_STOP",
+            "all_probes_passed": false,
+            "infra_stage0_pass": false,
+            "unification_stage0_pass": false,
+            "scaling_stage0_pass": true,
+            "stage1_unlocked": false,
+            "cumulative_gpu_wall_s": 747.390420505777,
+            "code_wiring_bugs": 0,
+            "all_5d_step_tensors_count": 0,
+            "eta_k_err_cuda0_r8": 2.718061253847992e-08,
+            "eta_k_err_cuda1_r8": 2.718061253847992e-08,
+            "spd8_pack_unpack_diff": 0.0,
+            "probe1a_zero_noop_drift": 0.0,
+            "probe1a_leak_max_drift": 1.3239812801657536e-08,
+            "probe1a_min_eig_lam": 0.4219449758529663,
+            "probe1b_lam_rel": 2.2590820663026534e-06,
+            "probe1b_max_rel_grad_err": 2.5824614567682147e-05,
+            "probe1b_min_grad_cos": 0.9999998807907104,
+            "probe2_dualspeed_max_spread_pct": 9.769529919862418,
+            "probe2_standard_max_spread_pct": 10.157107724009666,
+            "probe2_xl10m_init_a0_gap": 0.08766908757388592,
+            "probe2_saturated_heads_total": 0,
+            "probe3_o1_bytes_core_88k": 4008,
+            "probe3_o1_bytes_s250k": 8016,
+            "probe3_o1_bytes_m1m": 16032,
+            "probe3_o1_bytes_l4m": 24048,
+            "probe3_o1_bytes_xl10m": 32064,
+            "probe3_rtx3060_l4m_32k_b1_ms_per_q": 128.13518149778247,
+            "probe3_rtx3060_l4m_32k_b4_ms_per_q": 41.09537063050084,
+            "probe3_rtx5070_l4m_32k_b4_speedup_x": 1.1570884046176177,
+            "probe3_rtx5070_xl10m_32k_b1_fused_ms_per_q": 98.53582998039201,
+            "probe3_rtx5070_xl10m_32k_b4_fused_ms_per_q": 32.666005252394825,
+            "probe3_ab_max_fwd_diff_vs_unfused": 9.894371032714844e-06,
+            "probe3_ab_max_grad_rel_diff_vs_unfused": 0.0016613510324520516,
+            "probe3_ab_xl10m_near_zero_grad_abs_diff": 2.1458981791511178e-07,
+            "probe3_future_peek_max": 0.0,
+            "probe4a_best_val_acc": 0.9921875,
+            "probe4b_s250k_best_val_acc": 0.8515625,
+            "probe4b_core88k_best_val_acc": 0.21875,
+            "probe5a_core88k_dualspeed_val_composite": 0.2752486811015822,
+            "probe5a_core88k_standard_val_composite": 0.2416135923739267,
+            "probe5b_s250k_dualspeed_val_short_acc": 0.51,
+            "probe5b_s250k_standard_val_short_acc": 0.5066666666666667,
+            "probe5b_s250k_dualspeed_a_fact_l1": 0.5066459392194317,
+            "probe5b_s250k_dualspeed_a_dist_l1": 0.0813738089333133,
+            "probe5b_s250k_dualspeed_a_diff_l1": 0.4252721302861184,
+            "probe5b_s250k_dualspeed_corpus_dead_slots_frac": 0.0,
+            "probe5b_s250k_dualspeed_active_write_dead_slots_frac": 0.0,
+            "probe5b_s250k_dualspeed_err_unwritten": 0.17006802721088435,
+            "probe5b_s250k_dualspeed_err_collision_smear": 0.7653061224489796,
+            "probe5b_s250k_dualspeed_err_isolated_readout": 0.06462585034013606,
+            "probe5b_s250k_standard_a_fact_l1": 0.2766381511682312,
+            "probe5b_s250k_standard_a_dist_l1": 0.05644987521708753,
+            "probe5b_s250k_standard_a_diff_l1": 0.22018827595114368,
+            "probe5b_s250k_standard_corpus_dead_slots_frac": 0.0,
+            "probe5b_s250k_standard_err_unwritten": 0.02364864864864865,
+            "baseline_verified": 370,
+            "baseline_expected": 370,
+            "dataset_shards_verified": 449,
+            "pg19_distractors_total": 2900,
+            "public_beat_claim": false,
+            "is_general_model": false
+          },
+          "arms": [
+            {
+              "name": "Dual-GPU CUDA Kernel & Model Parity (5D-Free 4-Bank Fusion + 135-Way GEMM + 2,004 B SPD8 + Smooth z_slot + gamma_vip=3.00 on RTX 5070 & RTX 3060)",
+              "verdict": "PASS",
+              "note": "cuda:0 RTX 5070 fp64_fwd=5.186e-06, rel_grad=1.328e-05, eta_k_err=2.718e-08/2.975e-08; cuda:1 RTX 3060 fp64_fwd=5.186e-06, rel_grad=1.429e-05; all_5d_step_tensors_count=0, atomicAdd=0, bwd_static_smem=0 B, bwd_dyn_c16=42944 B, repeat_diff=0.0; 0 AST violations; 0 B no_grad ckpt"
+            },
+            {
+              "name": "Probe 1A (T=4096 No-Op Persistence)",
+              "verdict": "PASS",
+              "note": "a=0 drift=0.0 across all 7 states, a=1e-5 V_mem leak=1.324e-08 < 0.005, min_eig=0.4219 >= 0.30, pack_diff=0.0, occ_in_0_1=True"
+            },
+            {
+              "name": "Probe 1B (J2 a=1, W_kv2lie=0 Limit, T=32 -> FP32 mu0 Rel Grad)",
+              "verdict": "FAIL",
+              "note": "v_hat=1.296e-06, mu_T=9.000e-06, lam_rel=2.259e-06, cos=0.99999988, yet mu0 max_rel_grad_err=2.582e-05 > 1e-5 (FP32 accumulation)"
+            },
+            {
+              "name": "Probe 2 (Per-Role Exact C3 muP Width-Invariance 250k..10M, Step-0 Grads & 1,000-Init Sweep)",
+              "verdict": "PASS",
+              "note": "C3 spreads <= 12.0% (DualSpeed=9.77%, Standard=10.16%, 0 saturated, 0/1000 locked); DualSpeed XL_10M init_a_0_L0_minus_L1=0.0877 >= 0.05"
+            },
+            {
+              "name": "Probe 3 (5-Tier Iso-Param, 32k Latency & Unfused-vs-Fused A/B Parity)",
+              "verdict": "FAIL",
+              "note": "RTX 3060 L4M 32k B1=128.14 <= 155, B4=41.10 <= 52 (vs 145.91/46.02 unfused); RTX 5070 L4M B4 1.16x, XL_10M B1 1.19x, all_5d=0; S_250k grad_rel=1.37e-5 PASS, yet M_1M=4.44e-5 / L_4M=7.38e-4 / XL_10M=1.66e-3 > 3e-5 (abs<=2.15e-7, cos>=0.999999996, fwd<=9.89e-6)"
+            },
+            {
+              "name": "Probe 4 (4A Sparse 2-Entity vs 4B Dense Non-Abelian S_3 8-Hop)",
+              "verdict": "FAIL",
+              "note": "4A PASS (best_val_acc=0.9922 >= 0.95 in 100 steps, dead=0.0000); 4B S_250k PASS (0.8516 >= 0.80 in 240 steps), Core_88k FAIL (0.2188 < 0.80)"
+            },
+            {
+              "name": "Probe 5a (Core_88k Timescale-Symmetry Ablation VAL-ONLY, seed=209 -> STAGE0_HARD_STOP)",
+              "verdict": "FAIL",
+              "note": "DualSpeed=0.2752 (S1=0.2615, S2=0.3434, S3=0.3242, S4=0.1719) vs Standard=0.2416 (< 0.345)"
+            },
+            {
+              "name": "Probe 5b (S_250k BABILong DualSpeed L0 gamma_vip=3.00 vs Standard VAL-ONLY, seed=209)",
+              "verdict": "PASS",
+              "note": "BOTH arms PASS: DualSpeed val_short=0.5100, a_fact_L1=0.5066, a_dist_L1=0.0814, a_diff_L1=+0.4253, corpus_dead_slots_frac=0.0000, active_write_dead_slots_frac=0.0000, err_unwritten=0.1701, smear=0.7653; Standard val_short=0.5067, a_diff_L1=+0.2202, dead=0.0000, err_unwritten=0.0236"
+            },
+            {
+              "name": "Independent Stage-0 Audit (Gemini 4 Hydrogen XHigh, POST_STAGE0_AUDIT=VERIFIED_CLEAN, spec_diff_violations=0, ARCHITECTURAL_HARD_STOP)",
+              "verdict": "VERIFIED",
+              "note": "POST_STAGE0_AUDIT=VERIFIED_CLEAN (spec_diff_violations=0, failures=0): 370/370 manifest, 449/449 shards, 0 AST violations, 0 wiring bugs via hooks/torch.equal, all_5d=0, dual-GPU parity PASS, stage1_unlocked=False, ARCHITECTURAL_HARD_STOP, STAGE0_HARD_STOP"
+            }
+          ],
+          "code": [
+            {
+              "file": "python/imm_kernels/persistent_cabinet_v137_cuda.py",
+              "lines": "105-7504",
+              "symbol": "pack_spd8_upper / unpack_spd8_upper / compute_o1_state_bytes_v137 / _verify_indep_frozen_backward / _verify_v137_vs_v136_parity / verify_kernel_parity_v137",
+              "branch": "cursor/v1.37-fused-4bank-latency-10m-scaling"
+            },
+            {
+              "file": "python/imm_v1_37_scaling/models_1_37.py",
+              "lines": "111-2240",
+              "symbol": "LayerRoleConfig / _smooth_bounded_z_slot / IMMDualSpeedSingleKernelLayerV137 / IMMDualSpeedV137Model / IMMCoreV137Model / build_mup_optimizer_v137 / build_v137_model",
+              "branch": "cursor/v1.37-fused-4bank-latency-10m-scaling"
+            },
+            {
+              "file": "python/imm_v1_37_scaling/diagnostics_1_37.py",
+              "lines": "87-1297",
+              "symbol": "extract_babilong_diagnostics_v137 / extract_core_diagnostics_v137 / probe_grad_rms_babilong_v137 / evaluate_per_role_mup_v137",
+              "branch": "cursor/v1.37-fused-4bank-latency-10m-scaling"
+            },
+            {
+              "file": "python/imm_v1_37_scaling/napkin_probes_1_37.py",
+              "lines": "111-2306",
+              "symbol": "run_probe1a_noop_persistence .. run_probe5b_s250k_val / append_revision_ledger",
+              "branch": "cursor/v1.37-fused-4bank-latency-10m-scaling"
+            },
+            {
+              "file": "python/verify_v1_37_0_stage0.py",
+              "lines": "143-2911",
+              "symbol": "Independent Gate-0 audit (Gemini 4 Hydrogen XHigh: spec_diff_violations=0, C1..C4, 5D-free 4-bank fusion & dual-GPU parity)",
+              "branch": "cursor/v1.37-fused-4bank-latency-10m-scaling"
+            }
+          ],
+          "source_files": {
+            "results": null,
+            "verdict_note": null,
+            "verdict_json": "public/data/verify_v1_37_0_stage0.json",
+            "atlas": "docs/v1.37-fused-4bank-latency-10m-scaling-atlas.md",
+            "verify": "VERIFY_V1_37_STAGE0.md",
+            "pr": null,
+            "branch": "cursor/v1.37-fused-4bank-latency-10m-scaling",
+            "standing_note": "FAIL (ARCHITECTURAL_HARD_STOP / STAGE0_HARD_STOP) / verify VERIFIED_CLEAN (spec_diff_violations=0). 5D-free fused 4-bank kernel (all_5d_step_tensors_count=0, atomicAdd=0, bwd_static_smem=0 B, bwd_dyn_c16=42944 B) + 135-way single-GEMM u_seq + 2,004 B SPD8 + smooth (-3,+3) z_slot + DualSpeed_L0 gamma_vip=3.00 achieved RTX 3060 L4M 32k B1=128.14 / B4=41.10 ms/q (vs 145.91/46.02 unfused), RTX 5070 L4M B4 1.16x & XL_10M B1 1.19x, Probe 1A PASS, Probe 2 C3 PASS (9.77%/10.16%, XL_10M a0_gap=0.0877), Probe 4A=0.9922 PASS, Probe 4B S_250k=0.8516 PASS, and Probe 5b PASS on BOTH arms (DualSpeed val_short=0.5100, a_fact_L1=0.5066, a_dist_L1=0.0814, a_diff_L1=+0.4253, corpus_dead_slots_frac=0.0000, active_write_dead_slots_frac=0.0000; Standard 0.5067, a_diff_L1=+0.2202, dead=0.0000). Blocked strictly by FP32 accumulation parity (0 code bugs: Probe 1B mu0 2.58e-5 > 1e-5, cos=0.99999988; Probe 3 M_1M/L_4M/XL_10M 4.44e-5..1.66e-3 > 3e-5, abs<=2.15e-7, cos>=0.999999996), Probe 4B Core_88k=0.2188 < 0.80, and Probe 5a Core_88k=0.2752/0.2416 < 0.345 -> honest STAGE0_HARD_STOP (rev_0=747.390s / 900.0s, stage1_unlocked=False, Stages 1 & 2 skipped). Model Signatures: Planning=Gemini 4 Neon (gemini-4-neon-high); Orchestration=Gemini 4 Hydrogen (gemini-4-hydrogen-high); Worktree/Closeout/Ledger=Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high); CUDA/Stage-0/Gate-0 Audit=Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh). Preserves PRs #142..#170 OPEN. public_beat_claim=false. is_general_model=false."
+          }
         }
       ]
     }
@@ -15628,7 +15796,7 @@
     "docs/modular-imm-directory.md"
   ],
   "versioning_scheme": {
-    "ledger_version": "1.36.0",
+    "ledger_version": "1.37.0",
     "scheme": {
       "1.00": "Baseline IMM spine, query-k, invent-bind, CES/Hopfield/Delta, RLS-fused, public benchmarks, modular-imm, and pre-Stage-1 geometry-bank probes",
       "1.01": "Stage 1 / 1e orthogonal subspace encoder-bridge campaigns",
@@ -15729,7 +15897,9 @@
       "1.35.0": "Stage 1.35:0 Gate-0 independent audit (POST_STAGE0_AUDIT=VERIFIED_CLEAN, spec_diff_violations=0, failures=0, ARCHITECTURAL_HARD_STOP, STAGE0_HARD_STOP, public_beat_claim=False, is_general_model=False, 160 campaigns, PENDING=0)",
       "1.35:0": "Stage 1.35:0 Linear key-write (eta_k) + L0 tau=48 fade + Exact C3 muP Stage-0 rev_0 (702.35s / 900.0s; 1A/1B/3 PASS [RTX 3060 L4M 32k B1=138.79, B4=43.19 ms/q], C3 spreads <= 12.0% [10.74% / 10.10%], 5b err_unwritten 0.7661->0.0000/0.0203, Standard 5b PASS [0.5067, a_diff_L1=+0.2318], DualSpeed a_fact_L1=0.4642, yet DualSpeed corpus_dead=0.1875>0.125, XL_10M init_a0_gap=0.0457<0.05, 4A=0.3672, 4B=0.2070/0.8164, 5a=0.2341/0.2227 -> STAGE0_HARD_STOP)",
       "1.36.0": "Stage 1.36:0 Gate-0 independent audit (Gemini 4 Hydrogen XHigh: POST_STAGE0_AUDIT=VERIFIED_CLEAN, spec_diff_violations=0, failures=0, ARCHITECTURAL_HARD_STOP, STAGE0_HARD_STOP, public_beat_claim=False, is_general_model=False, 161 campaigns, PENDING=0)",
-      "1.36:0": "Stage 1.36:0 DualSpeed_L0 VIP (b_open=0.75, gamma_vip=1.50 frozen) + 2,004 B/head SPD8 utri packing (pack/unpack=0.0) + 4D v0_seq (grad diff=4.77e-7, VRAM 176.2->50.5 MB) Stage-0 rev_0 (711.825s / 900.0s; 1A/1B/2/3/4A PASS [XL_10M a0_gap=0.0877, C3 spreads 9.86%/10.10%, RTX 3060 145.52/46.75 ms/q, 4A=0.9531], 4B_S250k=0.8359 PASS, Standard 5b PASS [0.5017, dead=0.0, a_diff_L1=+0.2881], DualSpeed 5b val_short=0.5317, a_diff_L1=+0.2486, err_unwritten=0.0107 yet corpus_dead=0.15625>0.125, 4B_Core=0.2305, 5a=0.2168/0.2281 -> STAGE0_HARD_STOP)"
+      "1.36:0": "Stage 1.36:0 DualSpeed_L0 VIP (b_open=0.75, gamma_vip=1.50 frozen) + 2,004 B/head SPD8 utri packing (pack/unpack=0.0) + 4D v0_seq (grad diff=4.77e-7, VRAM 176.2->50.5 MB) Stage-0 rev_0 (711.825s / 900.0s; 1A/1B/2/3/4A PASS [XL_10M a0_gap=0.0877, C3 spreads 9.86%/10.10%, RTX 3060 145.52/46.75 ms/q, 4A=0.9531], 4B_S250k=0.8359 PASS, Standard 5b PASS [0.5017, dead=0.0, a_diff_L1=+0.2881], DualSpeed 5b val_short=0.5317, a_diff_L1=+0.2486, err_unwritten=0.0107 yet corpus_dead=0.15625>0.125, 4B_Core=0.2305, 5a=0.2168/0.2281 -> STAGE0_HARD_STOP)",
+      "1.37.0": "Stage 1.37.0 ledger sync, Gate-0 independent verification (VERIFIED_CLEAN, spec_diff_violations=0), and Stage-0 hard-stop closeout",
+      "1.37:0": "Stage 1.37:0 5D-free in-kernel 4-bank fusion + 135-way GEMM + 2,004 B SPD8 + smooth z_slot & DualSpeed_L0 gamma_vip=3.00 Stage-0 probes (1A..5b, STAGE0_HARD_STOP)"
     }
   },
   "v1_11_0_preflight": {
@@ -16719,6 +16889,64 @@
       ],
       "pending": 0,
       "campaigns": 161
+    },
+    "1.37.0": {
+      "ledger_version": "1.37.0",
+      "base_branch": "cursor/v1.36.0-ledger-sync",
+      "base_commit": "b67fe0a",
+      "verify_report": "VERIFY_V1_37_STAGE0.md",
+      "verify_json": "public/data/verify_v1_37_0_stage0.json",
+      "verdict": "VERIFIED_CLEAN",
+      "spec_diff_violations": 0,
+      "failures": 0,
+      "triage_classification": "ARCHITECTURAL_HARD_STOP",
+      "funnel_decision": "STAGE0_HARD_STOP",
+      "code_wiring_bugs": 0,
+      "baseline_manifest_matched": "370/370",
+      "dataset_shards_matched": "449/449",
+      "pg19_distractors": "2,900 (2,465 train + 435 val, 0 overlap)",
+      "ast_violations": 0,
+      "gate_sha256": "0443abcffb0f57fbc08b413fcafb39cf55d51c0458ccd940143a70f97923bbfb",
+      "public_beat_claim": false,
+      "is_general_model": false,
+      "model_signatures": {
+        "planning": "Gemini 4 Neon (gemini-4-neon-high)",
+        "orchestration": "Gemini 4 Hydrogen (gemini-4-hydrogen-high)",
+        "worktree_closeout_ledger": "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)",
+        "cuda_stage0_gate0_audit": "Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)"
+      },
+      "preserved_open_prs": [
+        "#142",
+        "#143",
+        "#144",
+        "#145",
+        "#146",
+        "#147",
+        "#148",
+        "#149",
+        "#150",
+        "#151",
+        "#152",
+        "#153",
+        "#154",
+        "#155",
+        "#156",
+        "#157",
+        "#158",
+        "#159",
+        "#161",
+        "#162",
+        "#163",
+        "#164",
+        "#165",
+        "#166",
+        "#167",
+        "#168",
+        "#169",
+        "#170"
+      ],
+      "pending": 0,
+      "campaigns": 162
     }
   },
   "v1_13_0_preflight": {
