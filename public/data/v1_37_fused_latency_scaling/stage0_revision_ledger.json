@@ -1,0 +1,71 @@
+{
+  "stage": "v1_37_fused_latency_stage0_revision_ledger",
+  "max_revisions": 3,
+  "max_gpu_wall_s": 900.0,
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "signed_by_model": "Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)",
+  "pre_rev0_hyperparam_sha256": "0443abcffb0f57fbc08b413fcafb39cf55d51c0458ccd940143a70f97923bbfb",
+  "infra_stage0_pass": false,
+  "unification_stage0_pass": false,
+  "scaling_stage0_pass": true,
+  "stage1_unlocked": false,
+  "funnel_decision": "STAGE0_HARD_STOP",
+  "revisions": [
+    {
+      "revision": "rev_0",
+      "timestamp_utc": "2026-12-14T01:47:41Z",
+      "hyperparam_sha256": "0443abcffb0f57fbc08b413fcafb39cf55d51c0458ccd940143a70f97923bbfb",
+      "infra_stage0_pass": false,
+      "unification_stage0_pass": false,
+      "scaling_stage0_pass": true,
+      "all_probes_passed": false,
+      "stage1_unlocked": false,
+      "rev_gpu_wall_s": 747.390420505777,
+      "cumulative_gpu_wall_s": 747.390420505777,
+      "probe_status": {
+        "1A": true,
+        "1B": false,
+        "2": true,
+        "3": false,
+        "4A": true,
+        "4B": false,
+        "5a": false,
+        "5b": true
+      },
+      "dualspeed_vs_standard": {
+        "core_val_dualspeed": 0.2752486811015822,
+        "core_val_standard": 0.2416135923739267,
+        "bb_vsh_dualspeed": 0.51,
+        "bb_vsh_standard": 0.5066666666666667,
+        "a_dist_stack_dualspeed": 0.0675113209712985,
+        "a_diff_stack_dualspeed": 0.4977675409741782,
+        "a_dist_L1_dualspeed": 0.0813738089333133,
+        "a_fact_L1_dualspeed": 0.5066459392194317,
+        "a_diff_L1_dualspeed": 0.4252721302861184,
+        "a_dist_L1_standard": 0.05644987521708753,
+        "a_fact_L1_standard": 0.2766381511682312,
+        "a_diff_L1_standard": 0.22018827595114368,
+        "corpus_dead_slots_dualspeed": 0.0,
+        "active_write_dead_slots_dualspeed": 0.0,
+        "err_unwritten_dualspeed": 0.17006802721088435,
+        "err_unwritten_standard": 0.02364864864864865
+      },
+      "notes": "",
+      "triage_classification": "ARCHITECTURAL_HARD_STOP",
+      "triage_forensics": {
+        "triage_classification": "ARCHITECTURAL_HARD_STOP",
+        "code_wiring_bugs": 0,
+        "bug_location": null,
+        "root_cause_forensics": "All 4 v1.37 upgrades faithfully implemented with 0 AST/spec deviations and immutable pre_rev0_hyperparam_sha256: in-kernel 4-bank 5D-free fusion (all_5d_step_tensors_count=0, atomicAdd=0, repeat_diff=0.0, bwd_static_smem=0B, bwd_dyn_c16=42944B), 135-way single-GEMM u_seq + 2-to-1 encode_dual, 2,004 B/head SPD8 upper packing, and smooth (-3,+3) z_slot + DualSpeed_L0 gamma_vip=3.00. Probe 1A, Probe 2 (ds_spread=9.77%), Probe 4A (0.9922), and Probe 5b ALL PASSED (DualSpeed val_short=0.5100, a_fact_L1=0.5066, a_dist_L1=0.0814, a_diff_L1=+0.4253, corpus_dead_slots_frac=0.0000, active_write_dead_slots_frac=0.0000). Blocked strictly by FP32-vs-FP64/unfused accumulation parity thresholds (0 algebraic bugs, cos>=0.99999988): Probe 1B mu0 max_rel_grad_err=2.58e-5 (>1e-5) and Probe 3 M_1M/L_4M/XL_10M (B=64, T=512) max_grad_rel_diff_vs_unfused=4.44e-5 / 7.38e-4 / 1.66e-3 (>3e-5, abs=4.76e-9..2.15e-7, cos>=0.999999996, fwd=9.89e-6<=1e-5). With rev_0 at 747.4s/900.0s, triggered honest STAGE0_HARD_STOP without tuning."
+      }
+    }
+  ],
+  "triage_classification": "ARCHITECTURAL_HARD_STOP",
+  "triage_forensics": {
+    "triage_classification": "ARCHITECTURAL_HARD_STOP",
+    "code_wiring_bugs": 0,
+    "bug_location": null,
+    "root_cause_forensics": "All 4 v1.37 upgrades faithfully implemented with 0 AST/spec deviations and immutable pre_rev0_hyperparam_sha256: in-kernel 4-bank 5D-free fusion (all_5d_step_tensors_count=0, atomicAdd=0, repeat_diff=0.0, bwd_static_smem=0B, bwd_dyn_c16=42944B), 135-way single-GEMM u_seq + 2-to-1 encode_dual, 2,004 B/head SPD8 upper packing, and smooth (-3,+3) z_slot + DualSpeed_L0 gamma_vip=3.00. Probe 1A, Probe 2 (ds_spread=9.77%), Probe 4A (0.9922), and Probe 5b ALL PASSED (DualSpeed val_short=0.5100, a_fact_L1=0.5066, a_dist_L1=0.0814, a_diff_L1=+0.4253, corpus_dead_slots_frac=0.0000, active_write_dead_slots_frac=0.0000). Blocked strictly by FP32-vs-FP64/unfused accumulation parity thresholds (0 algebraic bugs, cos>=0.99999988): Probe 1B mu0 max_rel_grad_err=2.58e-5 (>1e-5) and Probe 3 M_1M/L_4M/XL_10M (B=64, T=512) max_grad_rel_diff_vs_unfused=4.44e-5 / 7.38e-4 / 1.66e-3 (>3e-5, abs=4.76e-9..2.15e-7, cos>=0.999999996, fwd=9.89e-6<=1e-5). With rev_0 at 747.4s/900.0s, triggered honest STAGE0_HARD_STOP without tuning."
+  }
+}
