@@ -207,3 +207,23 @@
 - **Planning Orchestrator:** `Gemini 4 Neon (gemini-4-neon-high)`
 - **Execution Orchestrator:** `Gemini 4 Hydrogen (gemini-4-hydrogen-high)`
 - **Adversarial Verifiers (Wave 1, Wave 3, Gate V1, Gate V2):** `Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)`
+
+
+## Phase 1 — CPU-Only Post-Campaign Closeout, Exploratory `IMM-Standard` Wilcoxon & Postmortem Atlas
+
+- **Timestamp (UTC):** `2026-12-14T16:42:22Z`
+- **Signed By:** `Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)`
+- **Campaign Completion (`supervisor_status.json`):** `state=COMPLETED`, **`55/55` jobs completed** (`0` failed, `0` skipped, `0` pending; `1A/1B/1C/2A/2B` x `seeds 51..60` + `5` `seed_51_repeat` checks). `verify_v1_37_1_campaign_stage1.json` & `verify_v1_37_1_campaign_full.json` (`sha256=75733acfac4c7230673a8281df4e135ff08d38a6cefeb692f32cff4bd8ef2171`) both **`VERIFIED_CLEAN`** (`failure_count=0`, `repeat_diff=0.0`, `future_peek_max=0.0`, `o1_byte_diff=0`, `nan_inf_count=0`, `primary_arm="IMM-DualSpeed"`, `public_beat_claim=false`).
+- **Immutability & Sanitization:** `frozen_code_sha256.json` `13/13` MATCH; `IMMUTABLE_INVARIANTS_V137_1.json` `bdd275604b895a6298b890ba210d2f5284825fec8e3802f4eed04f453a299b37` MATCH; `5/5` CSVs in `public/data/v1_37_1_scaling/staged_csvs/` (`240/2365/64/70/10` rows) have `0` `/home/` leaks; `0` regex hits of `r"\bWorker\s*[#A-Z0-9]\b"` across all `v1.37.1` `.md`/`.json` artifacts.
+- **CPU-Only Exploratory `IMM-Standard` Wilcoxon (`python/imm_v1_37_1_scaling/analyze_imm_standard_wilcoxon.py`):**
+  - Output: `public/data/v1_37_1_scaling/imm_standard_supplementary_wilcoxon.json` (`sha256=6bfcbbb71b27b14d790a50f022d53232afa966d27ee8512e3462ec12ef21c6e1`, `is_exploratory_supplement=true`, `preregistered_primary_arm="IMM-DualSpeed"`, `preregistered_public_beat_claim=false`, log `/tmp/imm_1_37_1_closeout.log`).
+  - `M_1M` (`2A`): `IMM-Standard` (`0.4070`) beats `IMM-DualSpeed` (`0.3191`, `p=0.001953`), `0p-LastMention` (`0.3161`, `comp/16k/32k p=0.001953`), `CausalTF-RoPE-Fair` (`0.3425`, `p=0.001953`), and `GatedDeltaNet-Fair` (`0.3970`) on `cal_nll` (`p=0.001953`), `16k` (`p=0.003906`), and `32k` (`p=0.001953`; `comp p=0.083984`).
+  - `XL_10M` (`2B`): `IMM-Standard` (`0.3926`, `32k=0.2717`) beats `IMM-DualSpeed` (`0.3127`, `p=0.001953`), `CausalTF-RoPE-Fair` (`0.3616`, `p=0.003906`), `0p-LastMention` (`comp p=0.001953`), and ties `GatedDeltaNet-Fair` (`0.3962`, `comp p=0.695312`, `32k p=0.250000`).
+  - `Core_88k` (`1C`): `J2-Ref` (`0.3560`) beats `IMM-Standard-Core` (`0.2192`, `p=0.001953`).
+- **Postmortem Atlas:** `docs/v1.37.1-full-10m-campaign-postmortem-atlas.md` (`sha256=e8263208435a123a06a9f38e14bdc9f1fcd7d4d67987aab112e84b28e6d65068`).
+
+## Model Signatures
+- **Phase 1 CPU-Only Post-Campaign Closeout:** `Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)`
+- **Planning Orchestrator:** `Gemini 4 Neon (gemini-4-neon-high)`
+- **Execution Orchestrator:** `Gemini 4 Hydrogen (gemini-4-hydrogen-high)`
+- **Adversarial Verifiers (Wave 1, Wave 3, Gate V1, Gate V2):** `Gemini 4 Hydrogen XHigh (gemini-4-hydrogen-tiered-xhigh)`
