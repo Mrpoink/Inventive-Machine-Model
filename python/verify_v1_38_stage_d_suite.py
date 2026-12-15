@@ -37,6 +37,15 @@ from imm_v1_38_precursor.models_1_38 import (
 )
 from imm_v1_38_stage_d import SIGNED_BY_MODEL
 from imm_v1_38_stage_d.code_sandbox import run_python_in_sandbox
+from imm_v1_38_stage_d.phase_d6_general_viability import (
+    _build_p3_comp_icl_cases,
+    assert_non_verbatim_conclusion,
+    assert_zero_grad_eval,
+    hash_model_params,
+    run_d6a_compositional_icl,
+    run_d6b_mqar_passkey,
+    run_d6d_spd8_abstention,
+)
 from imm_v1_38_stage_d.session_persistence import (
     advance_session_prefix,
     generate_from_session,
@@ -73,6 +82,7 @@ def _check_ast_stage_d_modules(banned: list[str]) -> dict[str, Any]:
         "phase_d1_kinematics.py",
         "phase_d2_d3_d4_chat.py",
         "phase_d5_code.py",
+        "phase_d6_general_viability.py",
         "run_stage_d_suite.py",
     )
     banned_set = set(banned)
@@ -123,6 +133,11 @@ def verify_stage_d(smoke_dir: Path | None = None) -> dict[str, Any]:
     _chk(_sha256_file(inv_p) == inv_lock.get("sha256"), "Stage-D invariants SHA mismatch")
     _chk(inv.get("signed_by_model") == SIGNED_BY_MODEL, "Invariants bad signature")
     _chk(inv.get("allow_tf32") is False and int(inv.get("ddof", 0)) == 1, "Invalid FP32/ddof invariants")
+    _chk(inv.get("d6_zero_grad_enforced") is True, "Missing d6_zero_grad_enforced invariant")
+    _chk(int(inv.get("d6a_non_verbatim_leakage_max", 1)) == 0, "Invalid d6a_non_verbatim_leakage_max")
+    _chk(inv.get("d6a_l1_ablation_control_present") is True, "Missing d6a_l1_ablation_control_present")
+    _chk(inv.get("d6b_k_grid") == [4, 8, 16, 32, 64, 128], f"Invalid d6b_k_grid: {inv.get('d6b_k_grid')}")
+    _chk(inv.get("d6d_auroc_exact_rank") is True, "Missing d6d_auroc_exact_rank")
 
     # 2. AST zero-scaffold compliance
     pre_ast = check_ast_zero_scaffold_v138_models()
@@ -289,11 +304,126 @@ def verify_stage_d(smoke_dir: Path | None = None) -> dict[str, Any]:
         _chk(s_obj.get("signed_by_model") == SIGNED_BY_MODEL, "Smoke bad signature")
         _chk(float(s_obj.get("wall_s", 999.0)) < float(inv["smoke_max_wall_s"]), f"Smoke wall_s={s_obj.get('wall_s')} >= 90s")
         _chk(float(s_obj.get("resume_loss_diff", 1.0)) <= float(inv["resume_loss_diff_max"]), f"resume_loss_diff={s_obj.get('resume_loss_diff')}")
+        _chk("D6" in list(s_obj.get("phases_completed", [])), "D6 missing from smoke phases_completed")
+        if (smoke_dir / "phase_d6_report.json").exists():
+            d6_txt = (smoke_dir / "phase_d6_report.json").read_text(encoding="utf-8")
+            _chk("Worker #" not in d6_txt, "Placeholder string in phase_d6_report")
+            d6_obj = json.loads(d6_txt)
+            _assert_finite(d6_obj, "phase_d6_report")
+            _chk(d6_obj.get("zero_grad_enforced") is True, "phase_d6_report zero_grad_enforced != True")
         smoke_metrics = {
             "wall_s": s_obj.get("wall_s"),
             "resume_loss_diff": s_obj.get("resume_loss_diff"),
             "phases_completed": s_obj.get("phases_completed"),
         }
+
+    # 8. Phase D6 Zero-Gradient Guard, Non-Verbatim ICL, L1=0 Ablation & SPD8 AUROC checks
+    mod_d6 = build_v138_model("arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1", tier_name="S_250k", device="cpu")
+    mod_d6.eval()
+    d6_sha_before = hash_model_params(mod_d6)
+    orig_l1_scale = float(mod_d6.l1_scale)
+
+    @assert_zero_grad_eval
+    def _probe_tensor_backward(model: torch.nn.Module) -> None:
+        with torch.enable_grad():
+            x = torch.ones((1, 4), dtype=torch.float32, requires_grad=True)
+            x.sum().backward()
+
+    @assert_zero_grad_eval
+    def _probe_autograd_backward(model: torch.nn.Module) -> None:
+        with torch.enable_grad():
+            x = torch.ones((1, 4), dtype=torch.float32, requires_grad=True)
+            torch.autograd.backward(x.sum())
+
+    @assert_zero_grad_eval
+    def _probe_autograd_grad(model: torch.nn.Module) -> None:
+        with torch.enable_grad():
+            x = torch.ones((1, 4), dtype=torch.float32, requires_grad=True)
+            torch.autograd.grad(x.sum(), x)
+
+    @assert_zero_grad_eval
+    def _probe_optimizer_step(model: torch.nn.Module) -> None:
+        opt = torch.optim.SGD(model.parameters(), lr=0.01)
+        opt.step()
+
+    @assert_zero_grad_eval
+    def _probe_base_optimizer_step(model: torch.nn.Module) -> None:
+        torch.optim.Optimizer.step(None)  # type: ignore[arg-type]
+
+    backward_rejected = False
+    autograd_backward_rejected = False
+    autograd_grad_rejected = False
+    optimizer_step_rejected = False
+    base_optimizer_step_rejected = False
+    for attr_name, probe_fn in (
+        ("tensor_backward", _probe_tensor_backward),
+        ("autograd_backward", _probe_autograd_backward),
+        ("autograd_grad", _probe_autograd_grad),
+        ("optimizer_step", _probe_optimizer_step),
+        ("base_optimizer_step", _probe_base_optimizer_step),
+    ):
+        caught = False
+        try:
+            probe_fn(mod_d6)
+        except RuntimeError as exc:
+            caught = "ZERO_GRAD_VIOLATION" in str(exc)
+        if attr_name == "tensor_backward":
+            backward_rejected = caught
+        elif attr_name == "autograd_backward":
+            autograd_backward_rejected = caught
+        elif attr_name == "autograd_grad":
+            autograd_grad_rejected = caught
+        elif attr_name == "optimizer_step":
+            optimizer_step_rejected = caught
+        elif attr_name == "base_optimizer_step":
+            base_optimizer_step_rejected = caught
+        _chk(caught, f"D6 assert_zero_grad_eval did not reject {attr_name}")
+
+    @assert_zero_grad_eval
+    def _probe_param_mutation(model: torch.nn.Module) -> None:
+        with torch.no_grad():
+            model.emb.weight[1, 0] += 1.0
+
+    mut_rejected = False
+    try:
+        _probe_param_mutation(mod_d6)
+    except RuntimeError as exc:
+        mut_rejected = "ZERO_GRAD_VIOLATION" in str(exc)
+    _chk(mut_rejected, "D6 assert_zero_grad_eval did not reject parameter mutation")
+    # Rebuild clean S_250k IMM model after intentional mutation probe
+    mod_d6 = build_v138_model("arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1", tier_name="S_250k", device="cpu")
+    mod_d6.eval()
+    d6_sha_before = hash_model_params(mod_d6)
+
+    p3_probe_cases = _build_p3_comp_icl_cases(16, 2, 101)
+    for case in p3_probe_cases:
+        pr_full = f"{case['premise_a']}\n{case['distractor']}\n{case['premise_b']}"
+        assert_non_verbatim_conclusion(pr_full, case["conclusion"])
+    leak_caught = False
+    try:
+        assert_non_verbatim_conclusion("Premise A gives answer 472 directly.", "472")
+    except AssertionError:
+        leak_caught = True
+    _chk(leak_caught, "assert_non_verbatim_conclusion did not catch verbatim leakage")
+
+    d6a_v = run_d6a_compositional_icl(mod_d6, "IMM-PureLM", torch.device("cpu"), smoke=True, seed=101)
+    _chk(int(d6a_v["non_verbatim_leakage_count"]) == 0, "D6a non_verbatim_leakage_count != 0")
+    abl_ctrl = d6a_v.get("l1_ablated_control") or {}
+    _chk(float(abl_ctrl.get("restored_l1_scale", -1.0)) == orig_l1_scale, "D6a L1 ablation failed to restore l1_scale")
+    _chk(float(mod_d6.l1_scale) == orig_l1_scale, "D6a model.l1_scale not restored")
+    _chk(hash_model_params(mod_d6) == d6_sha_before, "D6a mutated model parameter SHA-256")
+
+    d6b_v = run_d6b_mqar_passkey(mod_d6, "IMM-PureLM", torch.device("cpu"), smoke=True, seed=101)
+    _chk(int(d6b_v["o1_byte_diff"]) == 0, f"D6b IMM o1_byte_diff={d6b_v['o1_byte_diff']}")
+
+    d6d_v = run_d6d_spd8_abstention(mod_d6, "IMM-PureLM", torch.device("cpu"), smoke=True)
+    _assert_finite(d6d_v, "d6d_verify")
+    auroc_c = float(d6d_v["selective_abstention_auroc_combined"])
+    auroc_s = float(d6d_v["selective_abstention_auroc_spd8_trace_sigma"])
+    tr_ret = float(d6d_v["buckets"]["retained"]["mean_trace_sigma"])
+    _chk(0.0 <= auroc_c <= 1.0 and 0.0 <= auroc_s <= 1.0, f"D6d AUROC out of [0,1]: {auroc_c}, {auroc_s}")
+    _chk(math.isfinite(tr_ret) and tr_ret > 0.0, f"D6d SPD8 trace(Sigma) invalid: {tr_ret}")
+    _chk(hash_model_params(mod_d6) == d6_sha_before, "D6 mutated model parameter SHA-256")
 
     report = {
         "schema": "imm_v1_38_stage_d_verification_v1",
@@ -306,6 +436,21 @@ def verify_stage_d(smoke_dir: Path | None = None) -> dict[str, Any]:
         "xxl_imm_o1_bytes": int(b_xxl["o1_state_bytes"]),
         "arm_session_metrics": arm_metrics,
         "sandbox_escape_blocked": True,
+        "d6_verification": {
+            "backward_rejected": backward_rejected,
+            "autograd_backward_rejected": autograd_backward_rejected,
+            "autograd_grad_rejected": autograd_grad_rejected,
+            "optimizer_step_rejected": optimizer_step_rejected,
+            "base_optimizer_step_rejected": base_optimizer_step_rejected,
+            "param_mutation_rejected": mut_rejected,
+            "non_verbatim_leak_caught": leak_caught,
+            "l1_scale_restored": float(mod_d6.l1_scale),
+            "param_sha256_preserved": hash_model_params(mod_d6) == d6_sha_before,
+            "d6b_o1_byte_diff": int(d6b_v["o1_byte_diff"]),
+            "d6d_spd8_trace_sigma_retained": tr_ret,
+            "d6d_auroc_spd8": auroc_s,
+            "d6d_auroc_combined": auroc_c,
+        },
         "smoke_metrics": smoke_metrics,
     }
     PUBLIC_STAGE_D_DIR.mkdir(parents=True, exist_ok=True)

@@ -610,6 +610,234 @@ class ImmGpuQueueTests(unittest.TestCase):
         if prod_status_before is not None:
             self.assertEqual(q.DEFAULT_STATUS_JSON.read_bytes(), prod_status_before)
 
+    def test_hold_after_stage_d_never_dequeued_by_run_next_or_drain(self) -> None:
+        q.register_experiment(self.conn, "D6_general_viability", "Stage D6", "IMMUTABLE_CONFIRMATORY")
+        q.register_experiment(self.conn, "E1_anchor_20x", "Stage E1 Anchor", "IMMUTABLE_CONFIRMATORY")
+
+        self._run_cli(
+            "enqueue",
+            "--job-id", "stage_d__D6_general_viability",
+            "--priority", "60",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "both-idle",
+            "--experiment-id", "D6_general_viability",
+            "--cmd", "echo STAGE_D6_DONE",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self._run_cli(
+            "enqueue",
+            "--job-id", "e1_anchor_hold_1",
+            "--priority", "100",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "both-idle",
+            "--initial-status", "HOLD_AFTER_STAGE_D",
+            "--experiment-id", "E1_anchor_20x",
+            "--cmd", "echo SHOULD_NEVER_RUN_WHILE_HELD",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+
+        res_drain = self._run_cli("drain", "--timeout-s", "10", "--poll-sec", "0.25", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(res_drain.returncode, 0, res_drain.stdout + res_drain.stderr)
+        self.assertIn("DRAIN_COMPLETE", res_drain.stdout)
+
+        r_d6 = self.conn.execute("SELECT status FROM jobs WHERE job_id='stage_d__D6_general_viability'").fetchone()
+        r_e1 = self.conn.execute("SELECT status FROM jobs WHERE job_id='e1_anchor_hold_1'").fetchone()
+        self.assertEqual(r_d6["status"], "DONE")
+        self.assertEqual(r_e1["status"], "HOLD_AFTER_STAGE_D")
+
+        # run-next must also never dequeue HOLD_AFTER_STAGE_D
+        res_next = self._run_cli("run-next", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(res_next.returncode, 0, res_next.stderr)
+        self.assertEqual(res_next.stdout.strip(), "NO_QUEUED_JOBS")
+        r_e1_after = self.conn.execute("SELECT status FROM jobs WHERE job_id='e1_anchor_hold_1'").fetchone()
+        self.assertEqual(r_e1_after["status"], "HOLD_AFTER_STAGE_D")
+
+    def test_release_stage_e_and_hold_stage_e_audit_and_filtering(self) -> None:
+        q.register_experiment(self.conn, "E1_anchor_20x", "E1 Anchor", "IMMUTABLE_CONFIRMATORY")
+        q.register_experiment(self.conn, "E1_confirm_20x", "E1 Confirm", "ADAPTIVE_WAVE")
+        q.register_experiment(self.conn, "other_hold_exp", "Unrelated Held", "ADAPTIVE_WAVE")
+
+        # Stage-E held job (should be released)
+        self._run_cli(
+            "enqueue", "--job-id", "e1_anchor_j1", "--priority", "50", "--vram-mib", "256",
+            "--est-sec", "5", "--gpu-pref", "both-idle", "--initial-status", "HOLD_AFTER_STAGE_D",
+            "--experiment-id", "E1_anchor_20x", "--cmd", "echo E1_A", mock_payload=MOCK_IDLE_GPUS,
+        )
+        # Stage-E job in HOLD_ALTERING (must NOT be released by release-stage-e)
+        self._run_cli(
+            "enqueue", "--job-id", "e1_confirm_alter", "--priority", "40", "--vram-mib", "256",
+            "--est-sec", "5", "--gpu-pref", "both-idle", "--initial-status", "QUEUED",
+            "--experiment-id", "E1_confirm_20x", "--cmd", "echo E1_C", mock_payload=MOCK_IDLE_GPUS,
+        )
+        q.propose_mutation(
+            self.conn,
+            proposal_id="prop_e1_alter",
+            experiment_id="E1_confirm_20x",
+            trigger_job_id="e1_trigger",
+            bad_metrics={"loss": 9.0},
+            proposed_job_patch={"cmd": "echo PATCH"},
+            db_path=self.db_path,
+        )
+        # Non-Stage-E job in HOLD_AFTER_STAGE_D (must NOT be released by release-stage-e)
+        self._run_cli(
+            "enqueue", "--job-id", "other_held_job", "--priority", "50", "--vram-mib", "256",
+            "--est-sec", "5", "--gpu-pref", "both-idle", "--initial-status", "HOLD_AFTER_STAGE_D",
+            "--experiment-id", "other_hold_exp", "--cmd", "echo OTHER", mock_payload=MOCK_IDLE_GPUS,
+        )
+        # Non-Stage-E QUEUED job (must NOT be re-held by hold-stage-e)
+        self._run_cli(
+            "enqueue", "--job-id", "other_queued_job", "--priority", "50", "--vram-mib", "256",
+            "--est-sec", "5", "--gpu-pref", "both-idle", "--initial-status", "QUEUED",
+            "--experiment-id", "other_hold_exp", "--cmd", "echo OTHER_Q", mock_payload=MOCK_IDLE_GPUS,
+        )
+
+        # Worker role MUST be rejected on release_stage_e / hold_stage_e (API & CLI)
+        with self.assertRaises(q.WorkerApprovalForbiddenError):
+            q.release_stage_e(self.db_path, actor_role="worker")
+        with self.assertRaises(q.WorkerApprovalForbiddenError):
+            q.hold_stage_e(self.db_path, actor_role="worker")
+        res_rel_worker = self._run_cli(
+            "release-stage-e",
+            "--actor-role", "worker",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self.assertNotEqual(res_rel_worker.returncode, 0)
+        self.assertEqual(
+            self.conn.execute("SELECT status FROM jobs WHERE job_id='e1_anchor_j1'").fetchone()["status"],
+            "HOLD_AFTER_STAGE_D",
+        )
+
+        res_rel = self._run_cli(
+            "release-stage-e",
+            "--actor-role", "orchestrator",
+            "--runtime-model", "Gemini 4 Flash",
+            "--rationale", "Stage D passed; release Stage E",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self.assertEqual(res_rel.returncode, 0, res_rel.stderr)
+        rel_out = json.loads(res_rel.stdout)
+        self.assertEqual(rel_out["action"], "RELEASE_STAGE_E")
+        self.assertEqual(rel_out["released_job_ids"], ["e1_anchor_j1"])
+        status_after_rel = json.loads(self.status_json.read_text(encoding="utf-8"))
+        self.assertEqual(status_after_rel["counts"]["HOLD_AFTER_STAGE_D"], 1)
+        self.assertEqual(status_after_rel["counts"]["QUEUED"], 2)
+        self.assertEqual(
+            self.conn.execute("SELECT status FROM jobs WHERE job_id='e1_anchor_j1'").fetchone()["status"],
+            "QUEUED",
+        )
+        self.assertEqual(
+            self.conn.execute("SELECT status FROM jobs WHERE job_id='e1_confirm_alter'").fetchone()["status"],
+            "HOLD_ALTERING",
+        )
+        self.assertEqual(
+            self.conn.execute("SELECT status FROM jobs WHERE job_id='other_held_job'").fetchone()["status"],
+            "HOLD_AFTER_STAGE_D",
+        )
+
+        aud = self.conn.execute(
+            "SELECT action, actor_role, runtime_model_signature, rationale FROM mutation_audit_log WHERE audit_id = ?",
+            (rel_out["audit_id"],),
+        ).fetchone()
+        self.assertIsNotNone(aud)
+        self.assertEqual(aud["action"], "RELEASE_STAGE_E")
+        self.assertEqual(aud["actor_role"], "orchestrator")
+        self.assertEqual(aud["runtime_model_signature"], "Gemini 4 Flash")
+        self.assertIn("Stage D passed", aud["rationale"])
+
+        # Re-hold unstarted Stage-E jobs via CLI hold-stage-e
+        res_hold_worker = self._run_cli(
+            "hold-stage-e",
+            "--actor-role", "worker",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self.assertNotEqual(res_hold_worker.returncode, 0)
+        res_hold = self._run_cli(
+            "hold-stage-e",
+            "--actor-role", "orchestrator",
+            "--runtime-model", "Gemini 4 Flash",
+            "--rationale", "Pause Stage E before launch",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self.assertEqual(res_hold.returncode, 0, res_hold.stderr)
+        hold_out = json.loads(res_hold.stdout)
+        self.assertEqual(hold_out["action"], "HOLD_STAGE_E")
+        self.assertEqual(hold_out["held_job_ids"], ["e1_anchor_j1"])
+        status_after_hold = json.loads(self.status_json.read_text(encoding="utf-8"))
+        self.assertEqual(status_after_hold["counts"]["HOLD_AFTER_STAGE_D"], 2)
+        self.assertEqual(status_after_hold["counts"]["QUEUED"], 1)
+        self.assertEqual(
+            self.conn.execute("SELECT status FROM jobs WHERE job_id='e1_anchor_j1'").fetchone()["status"],
+            "HOLD_AFTER_STAGE_D",
+        )
+        self.assertEqual(
+            self.conn.execute("SELECT status FROM jobs WHERE job_id='other_queued_job'").fetchone()["status"],
+            "QUEUED",
+        )
+
+    def test_run_stage_e_general_lm_enqueue_registers_hold_after_stage_d(self) -> None:
+        custom_dir = self.root / "stage_e_q"
+        custom_dir.mkdir(parents=True, exist_ok=True)
+        custom_db = custom_dir / "queue.db"
+        expected_status_json = custom_dir / "gpu_queue_status.json"
+        prod_status_before = (
+            q.DEFAULT_STATUS_JSON.read_bytes() if q.DEFAULT_STATUS_JSON.exists() else None
+        )
+
+        worktree_root = Path(__file__).resolve().parent.parent
+        cpa_py = Path("/home/mrpoink/Projects/CPA/.venv/bin/python")
+        py_bin = str(cpa_py) if cpa_py.exists() else sys.executable
+        env = dict(os.environ)
+        env["CUDA_VISIBLE_DEVICES"] = ""
+        env["OMP_NUM_THREADS"] = "4"
+        env["PYTHONPATH"] = str(worktree_root / "python")
+        env["IMM_QUEUE_MOCK_APPS_JSON"] = json.dumps(MOCK_IDLE_GPUS)
+
+        res = subprocess.run(
+            [
+                py_bin,
+                "-m",
+                "imm_v1_38_stage_e.run_stage_e_general_lm",
+                "--enqueue",
+                "--db",
+                str(custom_db),
+            ],
+            cwd=str(worktree_root),
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertTrue(expected_status_json.exists())
+        if prod_status_before is not None:
+            self.assertEqual(q.DEFAULT_STATUS_JSON.read_bytes(), prod_status_before)
+
+        conn = q.init_db(custom_db)
+        try:
+            exps = {
+                r["experiment_id"]: dict(r)
+                for r in conn.execute("SELECT * FROM experiments").fetchall()
+            }
+            self.assertEqual(
+                set(exps.keys()),
+                {"E1_anchor_20x", "E1_confirm_20x", "E2_zeroshot_general_eval"},
+            )
+            self.assertEqual(exps["E1_anchor_20x"]["mode"], "IMMUTABLE_CONFIRMATORY")
+            self.assertEqual(exps["E1_confirm_20x"]["mode"], "ADAPTIVE_WAVE")
+            self.assertEqual(exps["E2_zeroshot_general_eval"]["mode"], "IMMUTABLE_CONFIRMATORY")
+
+            jobs = conn.execute("SELECT job_id, experiment_id, status, gpu_pref, cmd FROM jobs").fetchall()
+            self.assertEqual(len(jobs), 25)
+            self.assertTrue(all(r["status"] == "HOLD_AFTER_STAGE_D" for r in jobs))
+            self.assertTrue(all(r["gpu_pref"] == "both-idle" for r in jobs))
+            self.assertTrue(all(".venv/bin/python" in r["cmd"] for r in jobs))
+            self.assertTrue(all("PYTHONPATH=" in r["cmd"] for r in jobs))
+            self.assertTrue(all("--device auto" in r["cmd"] for r in jobs))
+        finally:
+            conn.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -59,9 +59,30 @@ VALID_JOB_STATUSES = (
     "DONE",
     "FAILED",
     "HOLD_ALTERING",
+    "HOLD_AFTER_STAGE_D",
     "STOPPED",
     "CANCELLED",
 )
+VALID_ENQUEUE_INITIAL_STATUSES = ("QUEUED", "HOLD_AFTER_STAGE_D")
+STAGE_E_EXPERIMENT_IDS = (
+    "E1_anchor_20x",
+    "E1_confirm_20x",
+    "E2_zeroshot_general_eval",
+)
+
+
+def is_stage_e_job(experiment_id: str | None, job_id: str | None = None) -> bool:
+    """Return True if a job belongs to Stage E (E1_anchor_20x, E1_confirm_20x, E2_zeroshot_general_eval)."""
+    eid = str(experiment_id or "").strip().lower()
+    jid = str(job_id or "").strip().lower()
+    if eid:
+        return (
+            eid in {"e1_anchor_20x", "e1_confirm_20x", "e2_zeroshot_general_eval"}
+            or eid.startswith("e1_")
+            or eid.startswith("e2_")
+            or "stage_e" in eid
+        )
+    return jid.startswith("e1_") or jid.startswith("e2_") or jid.startswith("stage_e")
 
 GUI_PROCESS_TOKENS = (
     "antigravity",
@@ -1250,6 +1271,145 @@ def cancel_job(
     return {"job_id": job_id, "status": "CANCELLED", "changed": True, "killed_pid": killed_pid}
 
 
+def _toggle_stage_e_gate(
+    db_path: Path | str,
+    *,
+    from_status: str,
+    to_status: str,
+    action: str,
+    reason_prefix: str,
+    actor_role: str = "orchestrator",
+    runtime_model: str = SIGNED_BY_MODEL,
+    rationale: str = "",
+) -> dict[str, Any]:
+    if actor_role != "orchestrator":
+        raise WorkerApprovalForbiddenError(
+            f"Role {actor_role!r} is forbidden from {action}; only 'orchestrator' may toggle Stage-E gate."
+        )
+    db_p = Path(db_path)
+    conn = init_db(db_p)
+    try:
+        rows = conn.execute(
+            "SELECT job_id, experiment_id, status FROM jobs WHERE status = ? ORDER BY priority DESC, rowid ASC",
+            (from_status,),
+        ).fetchall()
+        matched = [r for r in rows if is_stage_e_job(r["experiment_id"], r["job_id"])]
+        changed_ids = [str(r["job_id"]) for r in matched]
+        touched_exps = sorted(
+            {str(r["experiment_id"]) for r in matched if r["experiment_id"]}
+        )
+        now = utc_now_iso()
+        audit_id = f"aud_{uuid.uuid4().hex[:12]}"
+        gate_prop_id = f"stage_e_gate_{uuid.uuid4().hex[:8]}"
+        reason_txt = f"{reason_prefix}:{actor_role}"
+        rationale_txt = rationale or f"{action} by {actor_role} ({from_status} -> {to_status})"
+
+        with conn:
+            for jid in changed_ids:
+                conn.execute(
+                    "UPDATE jobs SET status = ?, reason = ? WHERE job_id = ? AND status = ?",
+                    (to_status, reason_txt, jid, from_status),
+                )
+            conn.execute(
+                """
+                INSERT INTO mutation_audit_log (
+                    audit_id, proposal_id, experiment_id, action, actor_role,
+                    runtime_model_signature, rationale, diff_json, hmac_verified, timestamp_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    audit_id,
+                    gate_prop_id,
+                    ",".join(touched_exps) if touched_exps else "stage_e",
+                    action,
+                    actor_role,
+                    runtime_model,
+                    rationale_txt,
+                    json.dumps(
+                        {
+                            "changed_job_ids": changed_ids,
+                            "from_status": from_status,
+                            "to_status": to_status,
+                        },
+                        sort_keys=True,
+                    ),
+                    now,
+                ),
+            )
+
+        all_stage_e = [
+            r
+            for r in conn.execute("SELECT job_id, experiment_id, status FROM jobs").fetchall()
+            if is_stage_e_job(r["experiment_id"], r["job_id"])
+        ]
+        held_count = sum(1 for r in all_stage_e if str(r["status"]) == "HOLD_AFTER_STAGE_D")
+        released_count = sum(
+            1
+            for r in all_stage_e
+            if str(r["status"]) in ("QUEUED", "RUNNING", "DONE", "FAILED", "HOLD_ALTERING")
+        )
+        seq = _touch_mutation_event(db_p)
+        return {
+            "ok": True,
+            "action": action,
+            "audit_id": audit_id,
+            "actor_role": actor_role,
+            "runtime_model": runtime_model,
+            "rationale": rationale_txt,
+            "changed_job_ids": changed_ids,
+            "changed_count": len(changed_ids),
+            "held_count": held_count,
+            "released_count": released_count,
+            "event_seq": seq,
+        }
+    finally:
+        conn.close()
+
+
+def release_stage_e(
+    db_path: Path | str,
+    *,
+    actor_role: str = "orchestrator",
+    runtime_model: str = SIGNED_BY_MODEL,
+    rationale: str = "",
+) -> dict[str, Any]:
+    """Release Stage E jobs from HOLD_AFTER_STAGE_D -> QUEUED and write an audit receipt."""
+    res = _toggle_stage_e_gate(
+        db_path,
+        from_status="HOLD_AFTER_STAGE_D",
+        to_status="QUEUED",
+        action="RELEASE_STAGE_E",
+        reason_prefix="STAGE_E_RELEASED",
+        actor_role=actor_role,
+        runtime_model=runtime_model,
+        rationale=rationale,
+    )
+    res["released_job_ids"] = res["changed_job_ids"]
+    return res
+
+
+def hold_stage_e(
+    db_path: Path | str,
+    *,
+    actor_role: str = "orchestrator",
+    runtime_model: str = SIGNED_BY_MODEL,
+    rationale: str = "",
+) -> dict[str, Any]:
+    """Re-hold unstarted Stage E jobs from QUEUED -> HOLD_AFTER_STAGE_D and write an audit receipt."""
+    res = _toggle_stage_e_gate(
+        db_path,
+        from_status="QUEUED",
+        to_status="HOLD_AFTER_STAGE_D",
+        action="HOLD_STAGE_E",
+        reason_prefix="STAGE_E_HELD",
+        actor_role=actor_role,
+        runtime_model=runtime_model,
+        rationale=rationale,
+    )
+    res["held_job_ids"] = res["changed_job_ids"]
+    return res
+
+
 def export_state_dict(conn: sqlite3.Connection) -> dict[str, Any]:
     rows = conn.execute(
         "SELECT * FROM jobs ORDER BY priority DESC, rowid ASC"
@@ -1492,6 +1652,13 @@ def cmd_enqueue(
     status_json_path: Path,
     args: argparse.Namespace,
 ) -> int:
+    initial_status = getattr(args, "initial_status", "QUEUED") or "QUEUED"
+    if initial_status not in VALID_ENQUEUE_INITIAL_STATUSES:
+        print(
+            f"ERROR: invalid initial status {initial_status!r}; expected {VALID_ENQUEUE_INITIAL_STATUSES}",
+            file=sys.stderr,
+        )
+        return 1
     try:
         conn.execute(
             """
@@ -1499,7 +1666,7 @@ def cmd_enqueue(
                 job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at,
                 experiment_id, wave_id, step_total, flop_weight, spec_json
             )
-            VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 args.job_id,
@@ -1508,6 +1675,7 @@ def cmd_enqueue(
                 args.est_sec,
                 args.gpu_pref,
                 args.cmd,
+                initial_status,
                 utc_now_iso(),
                 getattr(args, "experiment_id", None),
                 getattr(args, "wave_id", None),
@@ -1524,7 +1692,7 @@ def cmd_enqueue(
     gpus = poll_telemetry(conn, mock_apps_json=args.mock_apps_json)
     freeze = check_rule_a_freeze(gpus)
     write_status_mirror(conn, status_json_path, gpus, freeze)
-    print(f"ENQUEUED {args.job_id} (priority={args.priority}, gpu_pref={args.gpu_pref})")
+    print(f"ENQUEUED {args.job_id} (status={initial_status}, priority={args.priority}, gpu_pref={args.gpu_pref})")
     return 0
 
 
@@ -1553,6 +1721,7 @@ def cmd_status(
     print(
         f"JOBS: QUEUED={c['QUEUED']} RUNNING={c['RUNNING']} "
         f"HOLD_ALTERING={c.get('HOLD_ALTERING', 0)} "
+        f"HOLD_AFTER_STAGE_D={c.get('HOLD_AFTER_STAGE_D', 0)} "
         f"DONE={c['DONE']} FAILED={c['FAILED']} CANCELLED={c.get('CANCELLED', 0)}"
     )
     for j in payload["jobs"]:
@@ -1826,6 +1995,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_enq.add_argument("--step-total", type=int, default=0)
     p_enq.add_argument("--flop-weight", type=float, default=1.0)
     p_enq.add_argument("--spec-json", default=None)
+    p_enq.add_argument(
+        "--initial-status",
+        choices=VALID_ENQUEUE_INITIAL_STATUSES,
+        default="QUEUED",
+        help="Initial job status (QUEUED or HOLD_AFTER_STAGE_D)",
+    )
 
     p_next = sub.add_parser("run-next", parents=[common], help="Run next eligible job")
     p_next.add_argument("--cotenancy-sample-sec", type=float, default=5.0)
@@ -1875,6 +2050,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_cancel = sub.add_parser("cancel-job", parents=[common], help="Cancel a queued or running job safely")
     p_cancel.add_argument("--job-id", required=True)
+
+    p_rel = sub.add_parser("release-stage-e", parents=[common], help="Release HOLD_AFTER_STAGE_D Stage-E jobs to QUEUED")
+    p_rel.add_argument("--actor-role", default="orchestrator")
+    p_rel.add_argument("--runtime-model", default=SIGNED_BY_MODEL)
+    p_rel.add_argument("--rationale", default="")
+
+    p_hold = sub.add_parser("hold-stage-e", parents=[common], help="Re-hold unstarted QUEUED Stage-E jobs to HOLD_AFTER_STAGE_D")
+    p_hold.add_argument("--actor-role", default="orchestrator")
+    p_hold.add_argument("--runtime-model", default=SIGNED_BY_MODEL)
+    p_hold.add_argument("--rationale", default="")
 
     p_wait = sub.add_parser("wait-event", parents=[common], help="Event-driven wait for mutation proposal event")
     p_wait.add_argument("--timeout-s", type=float, default=30.0)
@@ -1971,6 +2156,36 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.subcommand == "cancel-job":
             res = cancel_job(conn, args.job_id)
+            print(json.dumps(res))
+            return 0
+        if args.subcommand == "release-stage-e":
+            try:
+                res = release_stage_e(
+                    args.db_path,
+                    actor_role=args.actor_role,
+                    runtime_model=args.runtime_model,
+                    rationale=args.rationale,
+                )
+            except WorkerApprovalForbiddenError as exc:
+                print(f"ERROR: {exc}", file=sys.stderr)
+                return 1
+            gpus = poll_telemetry(conn, mock_apps_json=args.mock_apps_json)
+            write_status_mirror(conn, status_json, gpus, check_rule_a_freeze(gpus))
+            print(json.dumps(res))
+            return 0
+        if args.subcommand == "hold-stage-e":
+            try:
+                res = hold_stage_e(
+                    args.db_path,
+                    actor_role=args.actor_role,
+                    runtime_model=args.runtime_model,
+                    rationale=args.rationale,
+                )
+            except WorkerApprovalForbiddenError as exc:
+                print(f"ERROR: {exc}", file=sys.stderr)
+                return 1
+            gpus = poll_telemetry(conn, mock_apps_json=args.mock_apps_json)
+            write_status_mirror(conn, status_json, gpus, check_rule_a_freeze(gpus))
             print(json.dumps(res))
             return 0
         if args.subcommand == "wait-event":

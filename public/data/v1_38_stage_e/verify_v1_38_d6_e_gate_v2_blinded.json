@@ -1,0 +1,117 @@
+{
+  "schema": "imm_v1_38_d6_e_gate_v2_blinded_v1",
+  "GATE_V2_VERDICT": "APPROVED_CLEAN",
+  "verifier_model": "Gemini 4 Pro",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model": "Gemini 4 Flash",
+  "builder_rank": 1,
+  "blinded_clean_room": true,
+  "timestamp_utc": "2026-12-15T15:39:37Z",
+  "blockers": 0,
+  "checklist_summary": {
+    "d6_e2_zero_grad_enforcement": {
+      "passed": true,
+      "d6_attacks_caught": 15,
+      "e2_attacks_caught": 15,
+      "vectors_verified": [
+        "Tensor.backward",
+        "torch.autograd.backward",
+        "torch.autograd.grad",
+        "torch.autograd.Variable.backward",
+        "SGD.step",
+        "AdamW.step",
+        "Adam.step",
+        "RMSprop.step",
+        "Optimizer.step",
+        "CustomDynamicOptimizer.step",
+        "inplace_weight_mut",
+        "data_copy_mut",
+        "stealth_grad_set",
+        "swallow_backward_then_mutate",
+        "preexisting_grad"
+      ],
+      "patches_and_training_mode_restored": true
+    },
+    "p3_compositional_icl_and_l1_ablation": {
+      "passed": true,
+      "p3_cases_tested": 3000,
+      "families": [
+        "novel_function_composition",
+        "transitive_2hop_entity_chains",
+        "unseen_symbolic_operators"
+      ],
+      "verbatim_leakage_count": 0,
+      "orig_l1_scale": 0.5,
+      "restored_l1_scale": 0.5,
+      "l1_on_logit_diff": 1.5703396797180176,
+      "l1_off_logit_diff": 0.0,
+      "mann_whitney_tie_auroc_diff": 0.0
+    },
+    "bpe16k_corpus_and_3arm_parity": {
+      "passed": true,
+      "tokenizer_vocab_size": 16384,
+      "tokenizer_sha256": "68b12014c5177d376d03ecee8595226028d5c04adcaf882b03a8d9d52e211b8e",
+      "tokenizer_torture_cases_passed": 208,
+      "tokenizer_unk_on_torture": 0,
+      "corpus_disk_usage_gb": 0.4139002887532115,
+      "train_tokens": 208001897,
+      "val_tokens": 2000644,
+      "test_tokens": 2003056,
+      "blimp_paradigms": 67,
+      "blimp_pairs": 67000,
+      "lambada_examples": 5153,
+      "piqa_examples": 1838,
+      "arc_easy_examples": 2376,
+      "exhaustive_docs_scanned": 305232,
+      "exhaustive_tokens_scanned": 214005597,
+      "exhaustive_e2_contamination_hits": 0,
+      "train_vs_heldout_split_overlap_hits": 0,
+      "generate_vs_forward_parity_16k": {
+        "S_250k": {
+          "IMM-PureLM": 7.152557373046875e-07,
+          "GatedDeltaNet-Fair-LM": 1.9073486328125e-06,
+          "CausalTF-RoPE-Fair-LM": 2.86102294921875e-06
+        },
+        "M_1M": {
+          "IMM-PureLM": 1.1920928955078125e-06,
+          "GatedDeltaNet-Fair-LM": 2.1457672119140625e-06,
+          "CausalTF-RoPE-Fair-LM": 2.0265579223632812e-06
+        }
+      },
+      "session_reload_diff_16k_max": 0.0,
+      "future_turn_peek_16k_max": 0.0,
+      "o1_byte_diff_16k": {
+        "IMM-PureLM_s250k_4096": 0,
+        "GatedDeltaNet-Fair-LM_s250k_4096": 0,
+        "IMM-PureLM_xxl30m_bytes": 111272
+      },
+      "ast_scaffold_files_checked": 14,
+      "ast_scaffold_violations": 0,
+      "models_1_38_sha256": "fe72aa65cd52df109beb51fe45dada8cedc9912ac82ba39e829191a5e3256ef5",
+      "stage_d_invariants_sha256": "ed89ba25a528d78ba68fc9565a806d78a6440d2881aabb4cca59af8b55e06b40",
+      "stage_e_invariants_sha256": "a6ce7eec4329123b802c7e4be0852c1322722ee963b1d9e4629c0b4270a1d51b",
+      "mup_l0_ff2_lr_diff_max": 0.0,
+      "stage_e_cpu_smoke_wall_s": 38.60760092991404,
+      "stage_e_sigkill_resume_loss_diff": 0.0,
+      "stage_d_cpu_smoke_wall_s": 83.1621080308687,
+      "stage_d_sigkill_resume_loss_diff": 0.0,
+      "sandbox_extra_attacks_blocked": 8
+    },
+    "hold_after_stage_d_and_zero_cuda_dashboard": {
+      "passed": true,
+      "stage_d_jobs_drained_to_done": 7,
+      "stage_e_jobs_held_untouched": 26,
+      "sentinel_executed": false,
+      "worker_role_blocked_python_cli_http_403": true,
+      "hmac_and_role_forgeries_blocked": 7,
+      "protected_daemon_stop_403_verified": true,
+      "d6_synthesis_cards_verified": 4,
+      "stage_e_synthesis_cards_verified": 3,
+      "torch_in_sys_modules": false,
+      "inline_onclick_xss_count": 0,
+      "orchestrator_release_rehold_roundtrip": true,
+      "pytest_passed": 23
+    }
+  }
+}

@@ -50,6 +50,17 @@ _SYSTEM_RULES: dict[str, list[tuple[str, str, str]]] = {
         ("end_sig", "End every assistant message with ' [DONE]'.", " [DONE]"),
     ],
 }
+_SPLIT_TOOLS: dict[str, tuple[str, ...]] = {
+    "train": ("lookup_ledger", "update_vault", "route_dispatch"),
+    "val": ("query_index", "patch_beacon", "shift_relay"),
+    "test": ("fetch_manifest", "write_capsule", "bridge_sector"),
+}
+_SPLIT_NUM_BASES: dict[str, int] = {"train": 10, "val": 50, "test": 80}
+_SPLIT_BOOL_VARS: dict[str, tuple[str, str, str]] = {
+    "train": ("alpha", "beta", "gamma"),
+    "val": ("delta", "eps", "zeta"),
+    "test": ("eta", "theta", "iota"),
+}
 
 
 def _sha256_text(s: str) -> str:
@@ -231,6 +242,84 @@ def _build_fact_overwrite_dialogue(
     }
 
 
+def _build_cot_scratchpad_dialogue(split: str, idx: int) -> dict[str, Any]:
+    """Build split-disjoint [THINK]...[/THINK] [ANS]... chain-of-thought SFT example."""
+    base = _SPLIT_NUM_BASES[split]
+    kind = idx % 3
+    if kind == 0:
+        a = base + (idx % 17)
+        b = 2 + (idx % 5)
+        c = 3 + (idx % 4)
+        d = 1 + (idx % 7)
+        s1 = a + b
+        s2 = s1 * c
+        ans = s2 - d
+        u_msg = f"Compute ({a} + {b}) * {c} - {d}. Show reasoning inside [THINK] ... [/THINK] before [ANS]."
+        a_msg = f"[THINK] {a} + {b} = {s1}; {s1} * {c} = {s2}; {s2} - {d} = {ans}. [/THINK] [ANS] {ans}"
+    elif kind == 1:
+        vp, vq, vr = _SPLIT_BOOL_VARS[split]
+        p = (idx % 2) == 0
+        q = ((idx // 2) % 2) == 1
+        r = ((idx // 4) % 2) == 0
+        pq = p and q
+        nr = not r
+        ans_b = pq or nr
+        u_msg = (
+            f"Given {vp}={p}, {vq}={q}, {vr}={r}, evaluate (({vp} AND {vq}) OR (NOT {vr})). "
+            "Think step by step in [THINK] ... [/THINK] then give [ANS]."
+        )
+        a_msg = f"[THINK] ({p} AND {q}) = {pq}; NOT {r} = {nr}; {pq} OR {nr} = {ans_b}. [/THINK] [ANS] {ans_b}"
+    else:
+        s0 = base + (idx % 13)
+        dx = 2 + (idx % 6)
+        my = 2 + ((idx // 2) % 3)
+        dz = 1 + (idx % 5)
+        s1 = s0 + dx
+        s2 = s1 * my
+        ans = s2 - dz
+        u_msg = f"State starts at {s0}. Apply +{dx}, then *{my}, then -{dz}. Use [THINK] ... [/THINK] and [ANS]."
+        a_msg = f"[THINK] start={s0}; +{dx}->{s1}; *{my}->{s2}; -{dz}->{ans}. [/THINK] [ANS] {ans}"
+
+    turns = [
+        {"role": "system", "content": "Reason inside [THINK] ... [/THINK] and output final value after [ANS]."},
+        {"role": "user", "content": u_msg},
+        {"role": "assistant", "content": a_msg},
+    ]
+    return {
+        "id": f"chat_{split}_cot_{idx:05d}",
+        "split": split,
+        "category": "cot_scratchpad",
+        "provenance": f"deterministic_cot_d6c:{split}",
+        "turns": turns,
+    }
+
+
+def _build_json_tool_dialogue(split: str, idx: int) -> dict[str, Any]:
+    """Build split-disjoint multi-turn structured JSON tool-call SFT example."""
+    tools = _SPLIT_TOOLS[split]
+    entities = _SPLIT_ENTITIES[split]
+    places = _SPLIT_PLACES[split]
+    tool_name = tools[idx % len(tools)]
+    ent = entities[idx % len(entities)]
+    place = places[(idx + 1) % len(places)]
+    prio = _SPLIT_NUM_BASES[split] + (idx % 19)
+    payload = json.dumps({"tool": tool_name, "args": {"entity": ent, "target": place, "priority": prio}})
+    turns = [
+        {"role": "system", "content": "Respond with a valid JSON object containing keys 'tool' and 'args'."},
+        {"role": "user", "content": f"Context: entity={ent}, target={place}, priority={prio}. Acknowledge parameters."},
+        {"role": "assistant", "content": f"Parameters noted for {ent}."},
+        {"role": "user", "content": f"Emit JSON tool call for '{tool_name}' using the recorded entity, target, and priority."},
+        {"role": "assistant", "content": payload},
+    ]
+    return {
+        "id": f"chat_{split}_json_{idx:05d}",
+        "split": split,
+        "category": "json_tool_call",
+        "provenance": f"deterministic_json_tool_d6c:{split}",
+        "turns": turns,
+    }
+
+
 def build_chat_corpus(
     out_dir: Path = CHAT_CORPUS_DIR,
     train_n: int = 800,
@@ -250,8 +339,9 @@ def build_chat_corpus(
     for split, total_n, seed in split_specs:
         rng = random.Random(seed)
         mm = _load_pg19_memmap(split)
-        n_conv_long = int(round(0.70 * total_n))
-        n_state = total_n - n_conv_long
+        n_cot_json = max(12, total_n // 10)
+        n_conv_long = int(round(0.60 * total_n))
+        n_state = total_n - n_conv_long - n_cot_json
         n_long_pg = max(12, n_conv_long // 5)
         n_dolly = n_conv_long - n_long_pg
 
@@ -283,6 +373,13 @@ def build_chat_corpus(
                     sharded_constraints=(mode == 2),
                 )
             )
+        n_cot = n_cot_json // 2
+        n_json = n_cot_json - n_cot
+        for i in range(n_cot):
+            rows.append(_build_cot_scratchpad_dialogue(split, i))
+        for i in range(n_json):
+            rows.append(_build_json_tool_dialogue(split, i))
+        rng.shuffle(rows)
 
         out_path = out_dir / f"{split}.jsonl"
         cat_counts: dict[str, int] = {}
@@ -319,7 +416,7 @@ def build_chat_corpus(
         "provenance": {
             "pg19_corpus_dir": str(PG19_CORPUS_DIR),
             "dolly_local_cache_used": any(len(v) > 0 for v in dolly_splits.values()),
-            "note": "70% multi-turn conversational + PG-19 2k..16k reading comprehension (disjoint PG-19 splits + hash-partitioned Dolly-15k), 30% 8..64-turn fact-overwrite / sharded constraints / system-prompt adherence with disjoint entity/place pools.",
+            "note": "60% multi-turn conversational + PG-19 2k..16k reading comprehension (disjoint PG-19 splits + hash-partitioned Dolly-15k), 30% 8..64-turn fact-overwrite / sharded constraints / system-prompt adherence with disjoint entity/place pools, 10% split-disjoint CoT scratchpad ([THINK]...[/THINK] [ANS]) & JSON tool-call formatting.",
         },
         "zero_split_overlap_verified": True,
         "split_overlap_counts": {"train_val": ov_tv, "train_test": ov_tt, "val_test": ov_vt},

@@ -1,4 +1,4 @@
-"""Stage D Suite Runner: --smoke (<90s CPU + SIGKILL resume), --phase <D0..D5>, --enqueue."""
+"""Stage D Suite Runner: --smoke (<90s CPU + SIGKILL resume), --phase <D0..D6>, --enqueue."""
 
 from __future__ import annotations
 
@@ -27,10 +27,26 @@ from imm_v1_38_stage_d.phase_d2_d3_d4_chat import (
     run_phase_d2_d3_d4,
 )
 from imm_v1_38_stage_d.phase_d5_code import run_phase_d5
+from imm_v1_38_stage_d.phase_d6_general_viability import run_phase_d6
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_OUT_DIR = Path("/tmp/imm_v1_38_stage_d_out")
 QUEUE_TOOL = REPO_ROOT / "tools" / "imm_gpu_queue.py"
+CPA_VENV_PYTHON = Path("/home/mrpoink/Projects/CPA/.venv/bin/python")
+
+
+def _resolve_cpa_python() -> str:
+    exe = Path(sys.executable)
+    if exe.exists() and ("CPA" in str(exe) or not CPA_VENV_PYTHON.exists()):
+        return str(exe)
+    return str(CPA_VENV_PYTHON) if CPA_VENV_PYTHON.exists() else sys.executable
+
+
+def resolve_device(device_str: str) -> torch.device:
+    s = str(device_str or "auto").strip().lower()
+    if s == "auto":
+        return torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    return torch.device(device_str)
 
 
 def _d2_resume_worker(args: argparse.Namespace) -> int:
@@ -207,6 +223,7 @@ def run_smoke_suite(out_dir: Path) -> dict[str, Any]:
     d1 = run_phase_d1(out_dir, dev, smoke=True)
     d234 = run_phase_d2_d3_d4(out_dir, dev, smoke=True)
     d5 = run_phase_d5(out_dir, dev, smoke=True)
+    d6 = run_phase_d6(out_dir, dev, smoke=True)
     wall_s = float(time.perf_counter() - t0)
 
     summary = {
@@ -219,11 +236,12 @@ def run_smoke_suite(out_dir: Path) -> dict[str, Any]:
         "within_90s_budget": bool(wall_s < 90.0),
         "resume_loss_diff": float(sigkill_res["resume_loss_diff"]),
         "sigkill_resume": sigkill_res,
-        "phases_completed": ["D0", "D1", "D2", "D3", "D4", "D5"],
+        "phases_completed": ["D0", "D1", "D2", "D3", "D4", "D5", "D6"],
         "d0_wall_s": d0["wall_s"],
         "d1_wall_s": d1["wall_s"],
         "d234_wall_s": d234["wall_s"],
         "d5_wall_s": d5["wall_s"],
+        "d6_wall_s": d6["wall_s"],
     }
     (out_dir / "stage_d_smoke_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
@@ -233,7 +251,7 @@ def enqueue_stage_d_jobs(db_path: Path, out_dir: Path) -> dict[str, Any]:
     """Enqueue all Stage-D D0..D5 experiment groups to queue.db with --gpu-pref both-idle."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    py_exe = sys.executable
+    py_exe = _resolve_cpa_python()
 
     help_proc = subprocess.run(
         [py_exe, str(QUEUE_TOOL), "enqueue", "--help"],
@@ -247,12 +265,13 @@ def enqueue_stage_d_jobs(db_path: Path, out_dir: Path) -> dict[str, Any]:
 
     py_path = str(REPO_ROOT / "python")
     specs = [
-        ("stage_d__D0_equalizer", "D0_equalizer", "IMMUTABLE_CONFIRMATORY", 90, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D0 --out-dir {out_dir}"),
-        ("stage_d__D1_kinematics", "D1_kinematics_g1_g2", "IMMUTABLE_CONFIRMATORY", 85, 6500, 1800, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D1 --out-dir {out_dir}"),
-        ("stage_d__D2_chat_pilot_m1m", "D2_chat_sft_pilot_m1m", "ADAPTIVE_WAVE", 80, 4500, 1800, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D2 --tier M_1M --out-dir {out_dir}"),
-        ("stage_d__D3_p3_long", "D3_p3_long", "IMMUTABLE_CONFIRMATORY", 75, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D3 --out-dir {out_dir}"),
-        ("stage_d__D4_cross_session", "D4_cross_session", "IMMUTABLE_CONFIRMATORY", 70, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D4 --out-dir {out_dir}"),
-        ("stage_d__D5_code_sft", "D5_code_sft_eval", "IMMUTABLE_CONFIRMATORY", 65, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D5 --out-dir {out_dir}"),
+        ("stage_d__D0_equalizer", "D0_equalizer", "IMMUTABLE_CONFIRMATORY", 90, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D0 --device auto --out-dir {out_dir}"),
+        ("stage_d__D1_kinematics", "D1_kinematics_g1_g2", "IMMUTABLE_CONFIRMATORY", 85, 6500, 1800, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D1 --device auto --out-dir {out_dir}"),
+        ("stage_d__D2_chat_pilot_m1m", "D2_chat_sft_pilot_m1m", "ADAPTIVE_WAVE", 80, 4500, 1800, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D2 --tier M_1M --device auto --out-dir {out_dir}"),
+        ("stage_d__D3_p3_long", "D3_p3_long", "IMMUTABLE_CONFIRMATORY", 75, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D3 --device auto --out-dir {out_dir}"),
+        ("stage_d__D4_cross_session", "D4_cross_session", "IMMUTABLE_CONFIRMATORY", 70, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D4 --device auto --out-dir {out_dir}"),
+        ("stage_d__D5_code_sft", "D5_code_sft_eval", "IMMUTABLE_CONFIRMATORY", 65, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D5 --device auto --out-dir {out_dir}"),
+        ("stage_d__D6_general_viability", "D6_general_viability", "IMMUTABLE_CONFIRMATORY", 60, 9500, 3600, f"PYTHONPATH={py_path} {py_exe} -m imm_v1_38_stage_d.run_stage_d_suite --phase D6 --device auto --out-dir {out_dir}"),
     ]
 
     is_prod_db = db_path.resolve() == Path("/tmp/imm_lab_queue/queue.db").resolve()
@@ -331,12 +350,13 @@ def enqueue_stage_d_jobs(db_path: Path, out_dir: Path) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="IMM v1.38 Stage D Runner")
-    parser.add_argument("--smoke", action="store_true", help="Run full CPU-only D0..D5 smoke + SIGKILL resume (<90s)")
-    parser.add_argument("--phase", choices=["D0", "D1", "D2", "D3", "D4", "D5"], default=None)
+    parser.add_argument("--smoke", action="store_true", help="Run full CPU-only D0..D6 smoke + SIGKILL resume (<90s)")
+    parser.add_argument("--phase", choices=["D0", "D1", "D2", "D3", "D4", "D5", "D6"], default=None)
     parser.add_argument("--enqueue", action="store_true", help="Enqueue Stage D jobs into queue.db")
     parser.add_argument("--db", type=Path, default=Path("/tmp/imm_lab_queue/queue.db"))
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--tier", type=str, default="S_250k")
+    parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--d2-resume-worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--steps", type=int, default=6, help=argparse.SUPPRESS)
     parser.add_argument("--ckpt-every", type=int, default=2, help=argparse.SUPPRESS)
@@ -358,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0 if rep["within_90s_budget"] and rep["resume_loss_diff"] == 0.0 else 1
 
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dev = resolve_device(args.device)
     if args.phase == "D0":
         run_phase_d0(args.out_dir, dev, smoke=False)
     elif args.phase == "D1":
@@ -378,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
                 (args.out_dir / "phase_d4_report.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
     elif args.phase == "D5":
         run_phase_d5(args.out_dir, dev, smoke=False, tier=args.tier)
+    elif args.phase == "D6":
+        run_phase_d6(args.out_dir, dev, smoke=False)
     else:
         parser.print_help()
         return 1
