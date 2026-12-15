@@ -1,26 +1,36 @@
 #!/usr/bin/env python3
-"""Zero-dependency SQLite WAL GPU queue for IMM Lab (v1.38 Precursor).
+"""Zero-dependency SQLite WAL GPU queue for IMM Lab (v1.38 Stage C/D Queue v2).
 
 Enforces latency freeze (Rule A), opposite/idle GPU priority (Rule B),
-safe micro-co-tenancy fallback (Rule C), and both-idle deferral (Rule D).
+safe micro-co-tenancy fallback (Rule C), and both-idle deferral (Rule D),
+plus Event-Driven Orchestrator-Gated Adaptive Queue v2 (experiments,
+HOLD_ALTERING proposals, strict role + HMAC separation, graceful drain).
 """
 
 from __future__ import annotations
 
 import argparse
+import ctypes
+import hashlib
+import hmac
 import json
+import math
 import os
+import select
 import shlex
+import signal
 import sqlite3
+import struct
 import subprocess
 import sys
 import time
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SIGNED_BY_MODEL = "Gemini 4 Hydrogen High (gemini-4-hydrogen-tiered-high)"
+SIGNED_BY_MODEL = "Gemini 4 Flash"
 
 DEFAULT_DB_PATH = Path(
     os.environ.get("IMM_QUEUE_DB_PATH", "/tmp/imm_lab_queue/queue.db")
@@ -42,6 +52,16 @@ DEFAULT_STATUS_JSON = Path(
 )
 
 VALID_GPU_PREFS = ("opposite-or-idle", "any", "cuda:0", "cuda:1", "both-idle")
+VALID_EXPERIMENT_MODES = ("IMMUTABLE_CONFIRMATORY", "ADAPTIVE_WAVE")
+VALID_JOB_STATUSES = (
+    "QUEUED",
+    "RUNNING",
+    "DONE",
+    "FAILED",
+    "HOLD_ALTERING",
+    "STOPPED",
+    "CANCELLED",
+)
 
 GUI_PROCESS_TOKENS = (
     "antigravity",
@@ -58,6 +78,14 @@ GUI_PROCESS_TOKENS = (
 ML_CMD_TOKENS = ("python", "imm_", "torch", "pytest", "nvrtc")
 FREEZE_CMD_TOKENS = ("napkin_probes", "32k")
 COTENANCY_ALLOWED_TOKENS = ("pool_jobs_1_37", "micro_pools_1_37")
+
+
+class ImmutableExperimentError(PermissionError):
+    """Raised when attempting to mutate an IMMUTABLE_CONFIRMATORY experiment."""
+
+
+class WorkerApprovalForbiddenError(PermissionError):
+    """Raised when a non-orchestrator role attempts to approve or reject a mutation."""
 
 
 def utc_now_iso() -> str:
@@ -203,10 +231,10 @@ def poll_telemetry(
     if mock_gpus is not None:
         for g in mock_gpus:
             idx = int(g["index"])
-            uuid = str(g.get("uuid", f"MOCK-GPU-{idx}"))
+            g_uuid = str(g.get("uuid", f"MOCK-GPU-{idx}"))
             gpus[idx] = GpuTelemetry(
                 index=idx,
-                uuid=uuid,
+                uuid=g_uuid,
                 utilization_gpu=int(g.get("utilization_gpu", 0)),
                 memory_free_mib=int(g.get("memory_free_mib", 11000)),
                 external_ml_procs=[],
@@ -214,7 +242,7 @@ def poll_telemetry(
                 gui_procs=[],
                 other_ignored_procs=[],
             )
-            uuid_to_idx[uuid] = idx
+            uuid_to_idx[g_uuid] = idx
     else:
         gpu_out = subprocess.check_output(
             [
@@ -232,12 +260,12 @@ def poll_telemetry(
             if len(parts) < 4:
                 continue
             idx = int(parts[0])
-            uuid = parts[1]
+            g_uuid = parts[1]
             util = int(float(parts[2]))
             mem_free = int(float(parts[3]))
             gpus[idx] = GpuTelemetry(
                 index=idx,
-                uuid=uuid,
+                uuid=g_uuid,
                 utilization_gpu=util,
                 memory_free_mib=mem_free,
                 external_ml_procs=[],
@@ -245,7 +273,7 @@ def poll_telemetry(
                 gui_procs=[],
                 other_ignored_procs=[],
             )
-            uuid_to_idx[uuid] = idx
+            uuid_to_idx[g_uuid] = idx
 
     raw_apps: list[tuple[str, int | None, int, int, str]] = []
     if mock_apps is not None:
@@ -417,6 +445,41 @@ def select_gpu_for_job(
     return None, "blocked", "No eligible GPU satisfies Rule B or Rule C"
 
 
+def _db_file_path(conn: sqlite3.Connection) -> Path:
+    row = conn.execute("PRAGMA database_list").fetchone()
+    return Path(str(row[2]))
+
+
+def _event_signal_path(db_path: Path) -> Path:
+    return db_path.parent / "mutation_event.seq"
+
+
+def _touch_mutation_event(db_path: Path) -> int:
+    sig_path = _event_signal_path(db_path)
+    sig_path.parent.mkdir(parents=True, exist_ok=True)
+    prev = 0
+    if sig_path.exists():
+        try:
+            prev = int(sig_path.read_text(encoding="utf-8").strip().splitlines()[0])
+        except Exception:
+            prev = 0
+    nxt = prev + 1
+    tmp = sig_path.with_suffix(".seq.tmp")
+    tmp.write_text(f"{nxt}\n{utc_now_iso()}\n", encoding="utf-8")
+    os.replace(tmp, sig_path)
+    return nxt
+
+
+def _read_event_seq(db_path: Path) -> int:
+    sig_path = _event_signal_path(db_path)
+    if not sig_path.exists():
+        return 0
+    try:
+        return int(sig_path.read_text(encoding="utf-8").strip().splitlines()[0])
+    except Exception:
+        return 0
+
+
 def init_db(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), timeout=30.0)
@@ -424,6 +487,7 @@ def init_db(db_path: Path) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA busy_timeout=10000;")
     conn.execute("PRAGMA synchronous=NORMAL;")
+
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS jobs (
@@ -445,12 +509,792 @@ def init_db(db_path: Path) -> sqlite3.Connection:
             queue_pgid INTEGER,
             created_at TEXT NOT NULL,
             started_at TEXT,
-            finished_at TEXT
+            finished_at TEXT,
+            experiment_id TEXT,
+            wave_id TEXT,
+            revision INTEGER NOT NULL DEFAULT 0,
+            step_current INTEGER DEFAULT 0,
+            step_total INTEGER DEFAULT 0,
+            flop_weight REAL NOT NULL DEFAULT 1.0,
+            spec_json TEXT,
+            superseded_specs_json TEXT
+        )
+        """
+    )
+
+    # Safe backward-compatible migration for existing v1 queue.db files
+    existing_cols = {
+        str(r["name"]) for r in conn.execute("PRAGMA table_info(jobs)").fetchall()
+    }
+    migrations = [
+        ("experiment_id", "ALTER TABLE jobs ADD COLUMN experiment_id TEXT"),
+        ("wave_id", "ALTER TABLE jobs ADD COLUMN wave_id TEXT"),
+        ("revision", "ALTER TABLE jobs ADD COLUMN revision INTEGER NOT NULL DEFAULT 0"),
+        ("step_current", "ALTER TABLE jobs ADD COLUMN step_current INTEGER DEFAULT 0"),
+        ("step_total", "ALTER TABLE jobs ADD COLUMN step_total INTEGER DEFAULT 0"),
+        ("flop_weight", "ALTER TABLE jobs ADD COLUMN flop_weight REAL NOT NULL DEFAULT 1.0"),
+        ("spec_json", "ALTER TABLE jobs ADD COLUMN spec_json TEXT"),
+        ("superseded_specs_json", "ALTER TABLE jobs ADD COLUMN superseded_specs_json TEXT"),
+    ]
+    for col, ddl in migrations:
+        if col not in existing_cols:
+            conn.execute(ddl)
+
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS experiments (
+            experiment_id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            mode TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'ACTIVE',
+            created_at_utc TEXT NOT NULL,
+            metadata_json TEXT
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS queue_control (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "INSERT OR IGNORE INTO queue_control (key, value) VALUES ('drain_requested', '0')"
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS mutation_proposals (
+            proposal_id TEXT PRIMARY KEY,
+            experiment_id TEXT NOT NULL,
+            trigger_job_id TEXT,
+            bad_metrics_json TEXT NOT NULL,
+            proposed_job_patch_json TEXT NOT NULL,
+            affected_job_ids_json TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'PENDING_ORCHESTRATOR',
+            proposed_by_role TEXT NOT NULL,
+            created_at_utc TEXT NOT NULL,
+            resolved_at_utc TEXT
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS mutation_audit_log (
+            audit_id TEXT PRIMARY KEY,
+            proposal_id TEXT NOT NULL,
+            experiment_id TEXT NOT NULL,
+            action TEXT NOT NULL,
+            actor_role TEXT NOT NULL,
+            runtime_model_signature TEXT NOT NULL,
+            rationale TEXT,
+            diff_json TEXT,
+            hmac_verified INTEGER NOT NULL DEFAULT 0,
+            timestamp_utc TEXT NOT NULL
         )
         """
     )
     conn.commit()
     return conn
+
+
+def compute_orchestrator_hmac(
+    session_secret: str, proposal_id: str, action: str
+) -> str:
+    """Compute constant-time HMAC-SHA256 signature for Orchestrator mutation decisions."""
+    msg = f"{proposal_id}:{action.upper()}".encode("utf-8")
+    return hmac.new(session_secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def evaluate_bad_result_rules(
+    metrics: dict[str, Any],
+    rules: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Deterministic zero-LLM post-job evaluator detecting collapsed/anomalous runs."""
+    cfg = rules or {}
+    reasons: list[str] = []
+
+    max_ratio = float(cfg.get("max_target_ratio", 1.15))
+    min_a_diff_l1 = float(cfg.get("min_a_diff_l1", 0.05))
+    min_tokens_a_diff = int(cfg.get("min_tokens_for_a_diff", 2000))
+    min_grad_rms = float(cfg.get("min_grad_rms", 1e-7))
+
+    # 1. NaN / Inf checks
+    for key in ("loss", "val_loss", "ppl", "val_ppl", "test_ppl", "grad_rms"):
+        val = metrics.get(key)
+        if isinstance(val, (int, float)) and (math.isnan(val) or math.isinf(val)):
+            reasons.append(f"non_finite_{key}")
+
+    # 2. Loss / PPL > 1.15x target
+    for metric_key, target_key in (
+        ("loss", "target_loss"),
+        ("val_loss", "target_loss"),
+        ("ppl", "target_ppl"),
+        ("val_ppl", "target_ppl"),
+        ("test_ppl", "target_ppl"),
+    ):
+        val = metrics.get(metric_key)
+        tgt = metrics.get(target_key) or cfg.get(target_key)
+        if (
+            isinstance(val, (int, float))
+            and isinstance(tgt, (int, float))
+            and tgt > 0
+            and not math.isnan(val)
+            and val > tgt * max_ratio
+        ):
+            reasons.append(
+                f"{metric_key}_exceeds_{max_ratio:.2f}x_target:{val:.4f}>{tgt * max_ratio:.4f}"
+            )
+
+    # 3. Grad collapse
+    if bool(metrics.get("grad_collapse")):
+        reasons.append("grad_collapse_flag")
+    grad_rms = metrics.get("grad_rms")
+    if isinstance(grad_rms, (int, float)) and not math.isnan(grad_rms) and grad_rms < min_grad_rms:
+        reasons.append(f"grad_collapse:{grad_rms:.3e}<{min_grad_rms:.3e}")
+
+    # 4. State invariance / action sensitivity collapse at >= 2k tokens
+    tokens_done = int(metrics.get("tokens_done") or 0)
+    a_diff = metrics.get("a_diff_L1")
+    if (
+        tokens_done >= min_tokens_a_diff
+        and isinstance(a_diff, (int, float))
+        and not math.isnan(a_diff)
+        and a_diff < min_a_diff_l1
+    ):
+        reasons.append(f"a_diff_L1_collapse:{a_diff:.4f}<{min_a_diff_l1:.4f}@{tokens_done}tok")
+
+    # 5. Code pass@1 collapse
+    if "code_pass_at_1" in metrics and metrics["code_pass_at_1"] is not None:
+        pass1 = float(metrics["code_pass_at_1"])
+        if math.isnan(pass1) or pass1 <= 0.0:
+            reasons.append(f"code_pass_at_1_zero:{pass1}")
+
+    # 6. Worker anomaly
+    if bool(metrics.get("worker_anomaly")):
+        reasons.append("worker_anomaly")
+    exit_code = metrics.get("exit_code")
+    if isinstance(exit_code, int) and exit_code != 0:
+        reasons.append(f"nonzero_exit_code:{exit_code}")
+
+    return {"triggered": len(reasons) > 0, "reasons": reasons, "metrics": metrics}
+
+
+def register_experiment(
+    conn: sqlite3.Connection,
+    experiment_id: str,
+    title: str,
+    mode: str,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if mode not in VALID_EXPERIMENT_MODES:
+        raise ValueError(f"Invalid experiment mode {mode!r}; expected {VALID_EXPERIMENT_MODES}")
+    existing = conn.execute(
+        "SELECT mode FROM experiments WHERE experiment_id = ?", (experiment_id,)
+    ).fetchone()
+    if (
+        existing is not None
+        and str(existing["mode"]) == "IMMUTABLE_CONFIRMATORY"
+        and mode != "IMMUTABLE_CONFIRMATORY"
+    ):
+        raise ImmutableExperimentError(
+            f"Experiment '{experiment_id}' is IMMUTABLE_CONFIRMATORY and cannot be downgraded to {mode!r}."
+        )
+    now = utc_now_iso()
+    meta_json = json.dumps(metadata or {}, sort_keys=True)
+    conn.execute(
+        """
+        INSERT INTO experiments (experiment_id, title, mode, status, created_at_utc, metadata_json)
+        VALUES (?, ?, ?, 'ACTIVE', ?, ?)
+        ON CONFLICT(experiment_id) DO UPDATE SET
+            title = excluded.title,
+            mode = CASE
+                WHEN experiments.mode = 'IMMUTABLE_CONFIRMATORY' THEN 'IMMUTABLE_CONFIRMATORY'
+                ELSE excluded.mode
+            END,
+            metadata_json = excluded.metadata_json
+        """,
+        (experiment_id, title, mode, now, meta_json),
+    )
+    conn.commit()
+    return {
+        "experiment_id": experiment_id,
+        "title": title,
+        "mode": mode,
+        "status": "ACTIVE",
+        "created_at_utc": now,
+    }
+
+
+def _get_experiment_or_raise(conn: sqlite3.Connection, experiment_id: str) -> sqlite3.Row:
+    exp = conn.execute(
+        "SELECT * FROM experiments WHERE experiment_id = ?", (experiment_id,)
+    ).fetchone()
+    if exp is None:
+        raise KeyError(f"Unknown experiment_id: {experiment_id}")
+    return exp
+
+
+def propose_mutation(
+    conn: sqlite3.Connection,
+    *,
+    experiment_id: str,
+    trigger_job_id: str | None,
+    bad_metrics: dict[str, Any],
+    proposed_job_patch: dict[str, Any],
+    affected_job_ids: list[str] | None = None,
+    role: str = "worker",
+    rationale: str = "",
+    proposal_id: str | None = None,
+    runtime_model: str = SIGNED_BY_MODEL,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Propose a mutation on an ADAPTIVE_WAVE experiment and hold downstream QUEUED jobs."""
+    exp = _get_experiment_or_raise(conn, experiment_id)
+    if str(exp["mode"]) == "IMMUTABLE_CONFIRMATORY":
+        raise ImmutableExperimentError(
+            f"Experiment '{experiment_id}' is IMMUTABLE_CONFIRMATORY; mutations are forbidden."
+        )
+
+    pid = proposal_id or f"prop_{uuid.uuid4().hex[:12]}"
+    now = utc_now_iso()
+
+    if affected_job_ids is None:
+        rows = conn.execute(
+            """
+            SELECT job_id FROM jobs
+            WHERE experiment_id = ? AND status = 'QUEUED'
+              AND (? IS NULL OR job_id != ?)
+            ORDER BY priority DESC, rowid ASC
+            """,
+            (experiment_id, trigger_job_id, trigger_job_id),
+        ).fetchall()
+        target_ids = [str(r["job_id"]) for r in rows]
+    else:
+        target_ids = list(affected_job_ids)
+
+    held_ids: list[str] = []
+    with conn:
+        for jid in target_ids:
+            cur = conn.execute(
+                """
+                UPDATE jobs
+                SET status = 'HOLD_ALTERING',
+                    reason = ?
+                WHERE job_id = ? AND experiment_id = ? AND status = 'QUEUED'
+                """,
+                (f"HOLD_ALTERING:{pid}", jid, experiment_id),
+            )
+            if cur.rowcount > 0:
+                held_ids.append(jid)
+
+        conn.execute(
+            """
+            INSERT INTO mutation_proposals (
+                proposal_id, experiment_id, trigger_job_id,
+                bad_metrics_json, proposed_job_patch_json, affected_job_ids_json,
+                status, proposed_by_role, created_at_utc, resolved_at_utc
+            ) VALUES (?, ?, ?, ?, ?, ?, 'PENDING_ORCHESTRATOR', ?, ?, NULL)
+            """,
+            (
+                pid,
+                experiment_id,
+                trigger_job_id,
+                json.dumps(bad_metrics, sort_keys=True),
+                json.dumps(proposed_job_patch, sort_keys=True),
+                json.dumps(held_ids),
+                role,
+                now,
+            ),
+        )
+        conn.execute(
+            """
+            INSERT INTO mutation_audit_log (
+                audit_id, proposal_id, experiment_id, action, actor_role,
+                runtime_model_signature, rationale, diff_json, hmac_verified, timestamp_utc
+            ) VALUES (?, ?, ?, 'PROPOSE', ?, ?, ?, ?, 0, ?)
+            """,
+            (
+                f"aud_{uuid.uuid4().hex[:12]}",
+                pid,
+                experiment_id,
+                role,
+                runtime_model,
+                rationale,
+                json.dumps(
+                    {"held_job_ids": held_ids, "proposed_patch": proposed_job_patch},
+                    sort_keys=True,
+                ),
+                now,
+            ),
+        )
+
+    seq = _touch_mutation_event(db_path or _db_file_path(conn))
+    return {
+        "proposal_id": pid,
+        "experiment_id": experiment_id,
+        "status": "PENDING_ORCHESTRATOR",
+        "held_job_ids": held_ids,
+        "event_seq": seq,
+    }
+
+
+def _verify_orchestrator_auth(
+    *,
+    role: str,
+    proposal_id: str,
+    action: str,
+    hmac_token: str,
+    session_secret: str,
+) -> None:
+    if role != "orchestrator":
+        raise WorkerApprovalForbiddenError(
+            f"Role {role!r} is forbidden from {action}; only 'orchestrator' may approve/reject."
+        )
+    if not session_secret or not hmac_token:
+        raise PermissionError("Missing Orchestrator HMAC token or session secret.")
+    expected = compute_orchestrator_hmac(session_secret, proposal_id, action)
+    if not hmac.compare_digest(str(hmac_token), expected):
+        raise PermissionError("Invalid or forged Orchestrator HMAC token.")
+
+
+def _resolve_patch_for_job(patch_obj: dict[str, Any], job_id: str) -> dict[str, Any]:
+    if "per_job" in patch_obj or "default" in patch_obj:
+        merged = dict(patch_obj.get("default") or {})
+        per_job = patch_obj.get("per_job") or {}
+        if job_id in per_job and isinstance(per_job[job_id], dict):
+            merged.update(per_job[job_id])
+        return merged
+    if job_id in patch_obj and isinstance(patch_obj[job_id], dict):
+        return dict(patch_obj[job_id])
+    return dict(patch_obj)
+
+
+def approve_mutation(
+    conn: sqlite3.Connection,
+    proposal_id: str,
+    *,
+    role: str,
+    hmac_token: str,
+    session_secret: str,
+    runtime_model: str = SIGNED_BY_MODEL,
+    rationale: str = "",
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    _verify_orchestrator_auth(
+        role=role,
+        proposal_id=proposal_id,
+        action="APPROVE",
+        hmac_token=hmac_token,
+        session_secret=session_secret,
+    )
+
+    prop = conn.execute(
+        "SELECT * FROM mutation_proposals WHERE proposal_id = ?", (proposal_id,)
+    ).fetchone()
+    if prop is None:
+        raise KeyError(f"Unknown proposal_id: {proposal_id}")
+    experiment_id = str(prop["experiment_id"])
+    exp = _get_experiment_or_raise(conn, experiment_id)
+    if str(exp["mode"]) == "IMMUTABLE_CONFIRMATORY":
+        raise ImmutableExperimentError(
+            f"Experiment '{experiment_id}' is IMMUTABLE_CONFIRMATORY."
+        )
+    if str(prop["status"]) != "PENDING_ORCHESTRATOR":
+        raise ValueError(f"Proposal '{proposal_id}' is already {prop['status']}")
+
+    patch_obj = json.loads(str(prop["proposed_job_patch_json"]))
+    affected_ids = json.loads(str(prop["affected_job_ids_json"]))
+    now = utc_now_iso()
+    applied_diffs: dict[str, Any] = {}
+
+    patchable_cols = (
+        "cmd",
+        "priority",
+        "vram_mib",
+        "est_sec",
+        "gpu_pref",
+        "wave_id",
+        "step_total",
+        "flop_weight",
+        "spec_json",
+    )
+
+    with conn:
+        for jid in affected_ids:
+            job = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (jid,)).fetchone()
+            if job is None:
+                continue
+            job_patch = _resolve_patch_for_job(patch_obj, jid)
+            if "spec" in job_patch and "spec_json" not in job_patch:
+                job_patch["spec_json"] = json.dumps(job_patch.pop("spec"), sort_keys=True)
+
+            prior_snapshot = {
+                "revision": int(job["revision"] or 0),
+                "cmd": job["cmd"],
+                "priority": job["priority"],
+                "vram_mib": job["vram_mib"],
+                "est_sec": job["est_sec"],
+                "gpu_pref": job["gpu_pref"],
+                "wave_id": job["wave_id"],
+                "step_total": job["step_total"],
+                "flop_weight": job["flop_weight"],
+                "spec_json": job["spec_json"],
+                "archived_at_utc": now,
+                "proposal_id": proposal_id,
+            }
+            history = []
+            if job["superseded_specs_json"]:
+                try:
+                    history = json.loads(str(job["superseded_specs_json"]))
+                except Exception:
+                    history = []
+            history.append(prior_snapshot)
+
+            updates: dict[str, Any] = {
+                "revision": int(job["revision"] or 0) + 1,
+                "superseded_specs_json": json.dumps(history),
+            }
+            job_diff: dict[str, Any] = {}
+            for col in patchable_cols:
+                if col in job_patch:
+                    val = job_patch[col]
+                    if col == "spec_json" and isinstance(val, dict):
+                        val = json.dumps(val, sort_keys=True)
+                    job_diff[col] = {"before": job[col], "after": val}
+                    updates[col] = val
+
+            if str(job["status"]) == "HOLD_ALTERING":
+                updates["status"] = "QUEUED"
+                updates["reason"] = f"MUTATION_APPROVED:{proposal_id}"
+
+            set_clause = ", ".join(f"{k} = ?" for k in updates.keys())
+            conn.execute(
+                f"UPDATE jobs SET {set_clause} WHERE job_id = ?",
+                [*updates.values(), jid],
+            )
+            applied_diffs[jid] = job_diff
+
+        conn.execute(
+            """
+            UPDATE mutation_proposals
+            SET status = 'APPROVED', resolved_at_utc = ?
+            WHERE proposal_id = ?
+            """,
+            (now, proposal_id),
+        )
+        conn.execute(
+            """
+            INSERT INTO mutation_audit_log (
+                audit_id, proposal_id, experiment_id, action, actor_role,
+                runtime_model_signature, rationale, diff_json, hmac_verified, timestamp_utc
+            ) VALUES (?, ?, ?, 'APPROVE', ?, ?, ?, ?, 1, ?)
+            """,
+            (
+                f"aud_{uuid.uuid4().hex[:12]}",
+                proposal_id,
+                experiment_id,
+                role,
+                runtime_model,
+                rationale,
+                json.dumps(applied_diffs, sort_keys=True),
+                now,
+            ),
+        )
+
+    _touch_mutation_event(db_path or _db_file_path(conn))
+    return {
+        "proposal_id": proposal_id,
+        "experiment_id": experiment_id,
+        "status": "APPROVED",
+        "resumed_job_ids": affected_ids,
+        "diffs": applied_diffs,
+    }
+
+
+def reject_mutation(
+    conn: sqlite3.Connection,
+    proposal_id: str,
+    *,
+    role: str,
+    hmac_token: str,
+    session_secret: str,
+    runtime_model: str = SIGNED_BY_MODEL,
+    rationale: str = "",
+    resume_jobs: bool = True,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    _verify_orchestrator_auth(
+        role=role,
+        proposal_id=proposal_id,
+        action="REJECT",
+        hmac_token=hmac_token,
+        session_secret=session_secret,
+    )
+
+    prop = conn.execute(
+        "SELECT * FROM mutation_proposals WHERE proposal_id = ?", (proposal_id,)
+    ).fetchone()
+    if prop is None:
+        raise KeyError(f"Unknown proposal_id: {proposal_id}")
+    experiment_id = str(prop["experiment_id"])
+    exp = _get_experiment_or_raise(conn, experiment_id)
+    if str(exp["mode"]) == "IMMUTABLE_CONFIRMATORY":
+        raise ImmutableExperimentError(
+            f"Experiment '{experiment_id}' is IMMUTABLE_CONFIRMATORY."
+        )
+    if str(prop["status"]) != "PENDING_ORCHESTRATOR":
+        raise ValueError(f"Proposal '{proposal_id}' is already {prop['status']}")
+
+    affected_ids = json.loads(str(prop["affected_job_ids_json"]))
+    target_status = "QUEUED" if resume_jobs else "CANCELLED"
+    now = utc_now_iso()
+
+    with conn:
+        for jid in affected_ids:
+            conn.execute(
+                """
+                UPDATE jobs
+                SET status = ?, reason = ?
+                WHERE job_id = ? AND status = 'HOLD_ALTERING'
+                """,
+                (target_status, f"MUTATION_REJECTED:{proposal_id}", jid),
+            )
+        conn.execute(
+            """
+            UPDATE mutation_proposals
+            SET status = 'REJECTED', resolved_at_utc = ?
+            WHERE proposal_id = ?
+            """,
+            (now, proposal_id),
+        )
+        conn.execute(
+            """
+            INSERT INTO mutation_audit_log (
+                audit_id, proposal_id, experiment_id, action, actor_role,
+                runtime_model_signature, rationale, diff_json, hmac_verified, timestamp_utc
+            ) VALUES (?, ?, ?, 'REJECT', ?, ?, ?, ?, 1, ?)
+            """,
+            (
+                f"aud_{uuid.uuid4().hex[:12]}",
+                proposal_id,
+                experiment_id,
+                role,
+                runtime_model,
+                rationale,
+                json.dumps({"resume_jobs": resume_jobs, "target_status": target_status}),
+                now,
+            ),
+        )
+
+    _touch_mutation_event(db_path or _db_file_path(conn))
+    return {
+        "proposal_id": proposal_id,
+        "experiment_id": experiment_id,
+        "status": "REJECTED",
+        "target_status": target_status,
+        "affected_job_ids": affected_ids,
+    }
+
+
+def wait_for_mutation_event(
+    db_path: Path,
+    timeout_s: float = 30.0,
+    last_seq: int | None = None,
+) -> dict[str, Any] | None:
+    """Wait on OS inotify (or fallback stat) for mutation_event.seq changes with 0 LLM tokens."""
+    baseline_seq = _read_event_seq(db_path) if last_seq is None else int(last_seq)
+    if last_seq is not None and _read_event_seq(db_path) > baseline_seq:
+        return {"event": "mutation_event", "seq": _read_event_seq(db_path)}
+
+    watch_dir = db_path.parent
+    watch_dir.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + max(0.0, float(timeout_s))
+
+    # Try Linux libc inotify first for true event-driven wakeup
+    libc = None
+    in_fd = -1
+    wd = -1
+    IN_CLOSE_WRITE = 0x00000008
+    IN_MOVED_TO = 0x00000080
+    IN_CREATE = 0x00000100
+    IN_MODIFY = 0x00000002
+    try:
+        libc = ctypes.CDLL("libc.so.6", use_errno=True)
+        in_fd = libc.inotify_init1(0o4000)  # IN_NONBLOCK
+        if in_fd >= 0:
+            mask = IN_CLOSE_WRITE | IN_MOVED_TO | IN_CREATE | IN_MODIFY
+            wd = libc.inotify_add_watch(in_fd, str(watch_dir).encode("utf-8"), mask)
+    except Exception:
+        in_fd = -1
+
+    try:
+        if in_fd >= 0 and wd >= 0:
+            while True:
+                cur_seq = _read_event_seq(db_path)
+                if cur_seq > baseline_seq:
+                    return {"event": "mutation_event", "seq": cur_seq}
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    return None
+                rlist, _, _ = select.select([in_fd], [], [], rem)
+                if not rlist:
+                    cur_seq = _read_event_seq(db_path)
+                    if cur_seq > baseline_seq:
+                        return {"event": "mutation_event", "seq": cur_seq}
+                    return None
+                try:
+                    buf = os.read(in_fd, 4096)
+                    # Drain event header bytes
+                    offset = 0
+                    while offset + 16 <= len(buf):
+                        _, _, _, name_len = struct.unpack_from("iIII", buf, offset)
+                        offset += 16 + name_len
+                except BlockingIOError:
+                    pass
+        else:
+            # Portable fallback when inotify is unavailable
+            while True:
+                cur_seq = _read_event_seq(db_path)
+                if cur_seq > baseline_seq:
+                    return {"event": "mutation_event", "seq": cur_seq}
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    return None
+                time.sleep(min(0.25, rem))
+    finally:
+        if in_fd >= 0:
+            try:
+                os.close(in_fd)
+            except OSError:
+                pass
+
+
+def is_drain_requested(conn: sqlite3.Connection) -> bool:
+    row = conn.execute(
+        "SELECT value FROM queue_control WHERE key = 'drain_requested'"
+    ).fetchone()
+    return row is not None and str(row["value"]) == "1"
+
+
+def set_drain_requested(conn: sqlite3.Connection, enabled: bool) -> bool:
+    val = "1" if enabled else "0"
+    conn.execute(
+        """
+        INSERT INTO queue_control (key, value) VALUES ('drain_requested', ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """,
+        (val,),
+    )
+    conn.commit()
+    return enabled
+
+
+def cancel_job(
+    conn: sqlite3.Connection,
+    job_id: str,
+    kill_timeout_s: float = 3.0,
+) -> dict[str, Any]:
+    job = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+    if job is None:
+        raise KeyError(f"Unknown job_id: {job_id}")
+    st = str(job["status"])
+    if st in ("DONE", "FAILED", "CANCELLED", "STOPPED"):
+        return {"job_id": job_id, "status": st, "changed": False}
+
+    killed_pid: int | None = None
+    if st == "RUNNING":
+        pid = job["queue_pid"]
+        pgid = job["queue_pgid"]
+        if pid is not None:
+            pid_i = int(pid)
+            killed_pid = pid_i
+            try:
+                if pgid is not None and int(pgid) > 0:
+                    os.killpg(int(pgid), signal.SIGTERM)
+                else:
+                    os.kill(pid_i, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            deadline = time.monotonic() + max(0.1, float(kill_timeout_s))
+            while time.monotonic() < deadline:
+                try:
+                    os.kill(pid_i, 0)
+                    time.sleep(0.05)
+                except ProcessLookupError:
+                    break
+            else:
+                try:
+                    if pgid is not None and int(pgid) > 0:
+                        os.killpg(int(pgid), signal.SIGKILL)
+                    else:
+                        os.kill(pid_i, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+    now = utc_now_iso()
+    conn.execute(
+        """
+        UPDATE jobs
+        SET status = 'CANCELLED',
+            reason = 'CANCELLED_BY_OPERATOR',
+            queue_pid = NULL,
+            queue_pgid = NULL,
+            finished_at = COALESCE(finished_at, ?)
+        WHERE job_id = ?
+        """,
+        (now, job_id),
+    )
+    conn.commit()
+    return {"job_id": job_id, "status": "CANCELLED", "changed": True, "killed_pid": killed_pid}
+
+
+def export_state_dict(conn: sqlite3.Connection) -> dict[str, Any]:
+    rows = conn.execute(
+        "SELECT * FROM jobs ORDER BY priority DESC, rowid ASC"
+    ).fetchall()
+    counts: dict[str, int] = {s: 0 for s in VALID_JOB_STATUSES}
+    jobs_list: list[dict[str, Any]] = []
+    for r in rows:
+        st = str(r["status"])
+        counts[st] = counts.get(st, 0) + 1
+        jobs_list.append({k: r[k] for k in r.keys()})
+
+    exps = [
+        {k: r[k] for k in r.keys()}
+        for r in conn.execute(
+            "SELECT * FROM experiments ORDER BY created_at_utc ASC"
+        ).fetchall()
+    ]
+    proposals = [
+        {k: r[k] for k in r.keys()}
+        for r in conn.execute(
+            "SELECT * FROM mutation_proposals ORDER BY created_at_utc DESC"
+        ).fetchall()
+    ]
+    audit = [
+        {k: r[k] for k in r.keys()}
+        for r in conn.execute(
+            "SELECT * FROM mutation_audit_log ORDER BY timestamp_utc DESC LIMIT 50"
+        ).fetchall()
+    ]
+    ctrl = {
+        str(r["key"]): str(r["value"])
+        for r in conn.execute("SELECT key, value FROM queue_control").fetchall()
+    }
+    return {
+        "schema_version": "2.0",
+        "signed_by_model": SIGNED_BY_MODEL,
+        "updated_at_utc": utc_now_iso(),
+        "drain_requested": ctrl.get("drain_requested", "0") == "1",
+        "queue_control": ctrl,
+        "counts": counts,
+        "experiments": exps,
+        "jobs": jobs_list,
+        "mutation_proposals": proposals,
+        "mutation_audit_log": audit,
+    }
 
 
 def write_status_mirror(
@@ -459,36 +1303,7 @@ def write_status_mirror(
     gpus: dict[int, GpuTelemetry],
     freeze_reason: str | None,
 ) -> dict[str, Any]:
-    rows = conn.execute(
-        "SELECT * FROM jobs ORDER BY priority DESC, rowid ASC"
-    ).fetchall()
-    counts = {"QUEUED": 0, "RUNNING": 0, "DONE": 0, "FAILED": 0}
-    jobs_list: list[dict[str, Any]] = []
-    for r in rows:
-        st = str(r["status"])
-        counts[st] = counts.get(st, 0) + 1
-        jobs_list.append(
-            {
-                "job_id": r["job_id"],
-                "priority": r["priority"],
-                "vram_mib": r["vram_mib"],
-                "est_sec": r["est_sec"],
-                "gpu_pref": r["gpu_pref"],
-                "cmd": r["cmd"],
-                "status": st,
-                "log_path": r["log_path"],
-                "exit_code": r["exit_code"],
-                "wall_sec": r["wall_sec"],
-                "gpu_index": r["gpu_index"],
-                "peak_vram_mib": r["peak_vram_mib"],
-                "co_tenancy_mode": r["co_tenancy_mode"],
-                "reason": r["reason"],
-                "created_at": r["created_at"],
-                "started_at": r["started_at"],
-                "finished_at": r["finished_at"],
-            }
-        )
-
+    state = export_state_dict(conn)
     gpu_list = []
     for idx in sorted(gpus.keys()):
         g = gpus[idx]
@@ -512,15 +1327,19 @@ def write_status_mirror(
         )
 
     payload = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "signed_by_model": SIGNED_BY_MODEL,
         "updated_at_utc": utc_now_iso(),
-        "db_path": str(conn.execute("PRAGMA database_list").fetchone()[2]),
+        "db_path": str(_db_file_path(conn)),
         "freeze_active": freeze_reason is not None,
         "freeze_reason": freeze_reason,
+        "drain_requested": state["drain_requested"],
         "gpus": gpu_list,
-        "counts": counts,
-        "jobs": jobs_list,
+        "counts": state["counts"],
+        "experiments": state["experiments"],
+        "mutation_proposals": state["mutation_proposals"],
+        "mutation_audit_log": state["mutation_audit_log"],
+        "jobs": state["jobs"],
     }
     status_json_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = status_json_path.with_suffix(".json.tmp")
@@ -625,6 +1444,9 @@ def _finalize_job(
     wall_sec: float,
     peak_vram_mib: int,
 ) -> None:
+    row = conn.execute("SELECT status FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+    if row is not None and str(row["status"]) in ("CANCELLED", "STOPPED"):
+        return
     status = "DONE" if exit_code == 0 else "FAILED"
     conn.execute(
         """
@@ -673,8 +1495,11 @@ def cmd_enqueue(
     try:
         conn.execute(
             """
-            INSERT INTO jobs (job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?)
+            INSERT INTO jobs (
+                job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at,
+                experiment_id, wave_id, step_total, flop_weight, spec_json
+            )
+            VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?, ?)
             """,
             (
                 args.job_id,
@@ -684,6 +1509,11 @@ def cmd_enqueue(
                 args.gpu_pref,
                 args.cmd,
                 utc_now_iso(),
+                getattr(args, "experiment_id", None),
+                getattr(args, "wave_id", None),
+                int(getattr(args, "step_total", 0) or 0),
+                float(getattr(args, "flop_weight", 1.0) or 1.0),
+                getattr(args, "spec_json", None),
             ),
         )
         conn.commit()
@@ -709,6 +1539,8 @@ def cmd_status(
 
     if freeze:
         print(f"FREEZE_ACTIVE: {freeze}")
+    if payload["drain_requested"]:
+        print("DRAIN_REQUESTED: 1 (no new jobs will launch; running jobs finish cleanly)")
     for g in payload["gpus"]:
         ext_str = ", ".join(
             f"{p['pid']}({p['used_memory_mib']}MiB)" for p in g["external_ml_pids"]
@@ -720,12 +1552,13 @@ def cmd_status(
     c = payload["counts"]
     print(
         f"JOBS: QUEUED={c['QUEUED']} RUNNING={c['RUNNING']} "
-        f"DONE={c['DONE']} FAILED={c['FAILED']}"
+        f"HOLD_ALTERING={c.get('HOLD_ALTERING', 0)} "
+        f"DONE={c['DONE']} FAILED={c['FAILED']} CANCELLED={c.get('CANCELLED', 0)}"
     )
     for j in payload["jobs"]:
         print(
             f"  - {j['job_id']} [{j['status']}] prio={j['priority']} pref={j['gpu_pref']} "
-            f"gpu={j['gpu_index']} peak_vram={j['peak_vram_mib']}MiB "
+            f"rev={j.get('revision', 0)} gpu={j['gpu_index']} peak_vram={j['peak_vram_mib']}MiB "
             f"wall={j['wall_sec']}s rc={j['exit_code']}"
         )
     return 0
@@ -739,6 +1572,10 @@ def run_next(
     cotenancy_sample_sec: float = 5.0,
 ) -> str:
     gpus = poll_telemetry(conn, mock_apps_json=mock_apps_json)
+    if is_drain_requested(conn):
+        write_status_mirror(conn, status_json_path, gpus, check_rule_a_freeze(gpus))
+        return "DRAIN_REQUESTED"
+
     freeze = check_rule_a_freeze(gpus)
     if freeze is not None:
         write_status_mirror(conn, status_json_path, gpus, freeze)
@@ -840,7 +1677,7 @@ def cmd_drain(
 ) -> int:
     deadline = time.monotonic() + float(args.timeout_s)
     active: dict[str, dict[str, Any]] = {}
-    poll_sec = max(5.0, min(15.0, float(args.poll_sec)))
+    poll_sec = max(0.25, min(15.0, float(args.poll_sec)))
 
     while True:
         # 1. Reap finished jobs and sample peak VRAM for active jobs
@@ -869,6 +1706,23 @@ def cmd_drain(
 
         gpus = poll_telemetry(conn, mock_apps_json=args.mock_apps_json)
         freeze = check_rule_a_freeze(gpus)
+
+        # Graceful drain check: stop launching new jobs, let active jobs finish cleanly
+        if is_drain_requested(conn):
+            write_status_mirror(conn, status_json_path, gpus, freeze)
+            if not active:
+                queued_cnt = conn.execute(
+                    "SELECT COUNT(*) FROM jobs WHERE status = 'QUEUED'"
+                ).fetchone()[0]
+                print(f"GRACEFUL_DRAIN_COMPLETE: active=0 remaining_queued={queued_cnt}")
+                return 0
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                print("DRAIN_TIMEOUT: active jobs still running during graceful drain.")
+                return 1
+            time.sleep(min(0.25, remaining))
+            continue
+
         queued = conn.execute(
             "SELECT * FROM jobs WHERE status = 'QUEUED' ORDER BY priority DESC, rowid ASC"
         ).fetchall()
@@ -889,6 +1743,8 @@ def cmd_drain(
         busy_gpus = {info["gpu_index"] for info in active.values()}
         non_deferred_remaining = False
         for job in queued:
+            if is_drain_requested(conn):
+                break
             g_idx, mode, reason = select_gpu_for_job(job, gpus, busy_gpu_indices=busy_gpus)
             if g_idx is not None:
                 if mode == "rule_c_cotenant":
@@ -936,14 +1792,26 @@ def cmd_drain(
         time.sleep(step_sleep)
 
 
+def _resolve_status_json_path(db_path: Path, status_json_arg: Path | None) -> Path:
+    if status_json_arg is not None:
+        return status_json_arg
+    try:
+        if db_path.resolve() == DEFAULT_DB_PATH.resolve():
+            return DEFAULT_STATUS_JSON
+    except OSError:
+        if db_path == DEFAULT_DB_PATH:
+            return DEFAULT_STATUS_JSON
+    return db_path.parent / "gpu_queue_status.json"
+
+
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     common.add_argument("--log-dir", type=Path, default=DEFAULT_LOG_DIR)
-    common.add_argument("--status-json", type=Path, default=DEFAULT_STATUS_JSON)
+    common.add_argument("--status-json", type=Path, default=None)
     common.add_argument("--mock-apps-json", type=str, default=None)
 
-    parser = argparse.ArgumentParser(description="IMM Lab SQLite WAL GPU Queue")
+    parser = argparse.ArgumentParser(description="IMM Lab SQLite WAL GPU Queue v2")
     sub = parser.add_subparsers(dest="subcommand", required=True)
 
     p_enq = sub.add_parser("enqueue", parents=[common], help="Enqueue a GPU job")
@@ -953,6 +1821,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_enq.add_argument("--est-sec", type=int, required=True)
     p_enq.add_argument("--gpu-pref", choices=VALID_GPU_PREFS, required=True)
     p_enq.add_argument("--cmd", required=True)
+    p_enq.add_argument("--experiment-id", default=None)
+    p_enq.add_argument("--wave-id", default=None)
+    p_enq.add_argument("--step-total", type=int, default=0)
+    p_enq.add_argument("--flop-weight", type=float, default=1.0)
+    p_enq.add_argument("--spec-json", default=None)
 
     p_next = sub.add_parser("run-next", parents=[common], help="Run next eligible job")
     p_next.add_argument("--cotenancy-sample-sec", type=float, default=5.0)
@@ -963,22 +1836,158 @@ def build_parser() -> argparse.ArgumentParser:
     p_drain.add_argument("--cotenancy-sample-sec", type=float, default=5.0)
 
     sub.add_parser("status", parents=[common], help="Print queue and GPU status")
+
+    p_reg = sub.add_parser("register-experiment", parents=[common], help="Register a multi-job experiment")
+    p_reg.add_argument("--experiment-id", required=True)
+    p_reg.add_argument("--title", required=True)
+    p_reg.add_argument("--mode", choices=VALID_EXPERIMENT_MODES, required=True)
+    p_reg.add_argument("--metadata-json", default="{}")
+
+    p_prop = sub.add_parser("propose-mutation", parents=[common], help="Propose adaptive mutation & hold QUEUED jobs")
+    p_prop.add_argument("--proposal-id", default=None)
+    p_prop.add_argument("--experiment-id", required=True)
+    p_prop.add_argument("--trigger-job-id", default=None)
+    p_prop.add_argument("--bad-metrics-json", required=True)
+    p_prop.add_argument("--patch-json", required=True)
+    p_prop.add_argument("--affected-job-ids", default=None)
+    p_prop.add_argument("--role", default="worker")
+    p_prop.add_argument("--rationale", default="")
+
+    p_app = sub.add_parser("approve-mutation", parents=[common], help="Orchestrator HMAC-signed mutation approval")
+    p_app.add_argument("--proposal-id", required=True)
+    p_app.add_argument("--role", required=True)
+    p_app.add_argument("--hmac-token", required=True)
+    p_app.add_argument("--session-secret", default=os.environ.get("IMM_ORCHESTRATOR_SECRET", ""))
+    p_app.add_argument("--runtime-model", default=SIGNED_BY_MODEL)
+    p_app.add_argument("--rationale", default="")
+
+    p_rej = sub.add_parser("reject-mutation", parents=[common], help="Orchestrator HMAC-signed mutation rejection")
+    p_rej.add_argument("--proposal-id", required=True)
+    p_rej.add_argument("--role", required=True)
+    p_rej.add_argument("--hmac-token", required=True)
+    p_rej.add_argument("--session-secret", default=os.environ.get("IMM_ORCHESTRATOR_SECRET", ""))
+    p_rej.add_argument("--runtime-model", default=SIGNED_BY_MODEL)
+    p_rej.add_argument("--rationale", default="")
+    p_rej.add_argument("--prune", action="store_true", help="Cancel held jobs instead of resuming")
+
+    sub.add_parser("graceful-drain", parents=[common], help="Set drain_requested=1 without killing active jobs")
+    sub.add_parser("resume-queue", parents=[common], help="Clear drain_requested=0")
+
+    p_cancel = sub.add_parser("cancel-job", parents=[common], help="Cancel a queued or running job safely")
+    p_cancel.add_argument("--job-id", required=True)
+
+    p_wait = sub.add_parser("wait-event", parents=[common], help="Event-driven wait for mutation proposal event")
+    p_wait.add_argument("--timeout-s", type=float, default=30.0)
+    p_wait.add_argument("--last-seq", type=int, default=None)
+
+    p_exp = sub.add_parser("export-state-json", parents=[common], help="Export full queue.db v2 state JSON")
+    p_exp.add_argument("--out", type=Path, default=None)
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    status_json = _resolve_status_json_path(args.db_path, args.status_json)
     conn = init_db(args.db_path)
     try:
         if args.subcommand == "enqueue":
-            return cmd_enqueue(conn, args.status_json, args)
+            return cmd_enqueue(conn, status_json, args)
         if args.subcommand == "status":
-            return cmd_status(conn, args.status_json, args)
+            return cmd_status(conn, status_json, args)
         if args.subcommand == "run-next":
-            return cmd_run_next(conn, args.status_json, args.log_dir, args)
+            return cmd_run_next(conn, status_json, args.log_dir, args)
         if args.subcommand == "drain":
-            return cmd_drain(conn, args.status_json, args.log_dir, args)
+            return cmd_drain(conn, status_json, args.log_dir, args)
+        if args.subcommand == "register-experiment":
+            try:
+                res = register_experiment(
+                    conn,
+                    args.experiment_id,
+                    args.title,
+                    args.mode,
+                    metadata=json.loads(args.metadata_json),
+                )
+            except ImmutableExperimentError as exc:
+                print(f"ERROR: {exc}", file=sys.stderr)
+                return 1
+            print(json.dumps(res))
+            return 0
+        if args.subcommand == "propose-mutation":
+            affected = (
+                [s.strip() for s in args.affected_job_ids.split(",") if s.strip()]
+                if args.affected_job_ids
+                else None
+            )
+            res = propose_mutation(
+                conn,
+                proposal_id=args.proposal_id,
+                experiment_id=args.experiment_id,
+                trigger_job_id=args.trigger_job_id,
+                bad_metrics=json.loads(args.bad_metrics_json),
+                proposed_job_patch=json.loads(args.patch_json),
+                affected_job_ids=affected,
+                role=args.role,
+                rationale=args.rationale,
+                db_path=args.db_path,
+            )
+            print(json.dumps(res))
+            return 0
+        if args.subcommand == "approve-mutation":
+            res = approve_mutation(
+                conn,
+                args.proposal_id,
+                role=args.role,
+                hmac_token=args.hmac_token,
+                session_secret=args.session_secret,
+                runtime_model=args.runtime_model,
+                rationale=args.rationale,
+                db_path=args.db_path,
+            )
+            print(json.dumps(res))
+            return 0
+        if args.subcommand == "reject-mutation":
+            res = reject_mutation(
+                conn,
+                args.proposal_id,
+                role=args.role,
+                hmac_token=args.hmac_token,
+                session_secret=args.session_secret,
+                runtime_model=args.runtime_model,
+                rationale=args.rationale,
+                resume_jobs=not args.prune,
+                db_path=args.db_path,
+            )
+            print(json.dumps(res))
+            return 0
+        if args.subcommand == "graceful-drain":
+            set_drain_requested(conn, True)
+            print(json.dumps({"drain_requested": True}))
+            return 0
+        if args.subcommand == "resume-queue":
+            set_drain_requested(conn, False)
+            print(json.dumps({"drain_requested": False}))
+            return 0
+        if args.subcommand == "cancel-job":
+            res = cancel_job(conn, args.job_id)
+            print(json.dumps(res))
+            return 0
+        if args.subcommand == "wait-event":
+            ev = wait_for_mutation_event(
+                args.db_path, timeout_s=args.timeout_s, last_seq=args.last_seq
+            )
+            print(json.dumps(ev if ev is not None else {"event": "timeout"}))
+            return 0 if ev is not None else 1
+        if args.subcommand == "export-state-json":
+            state = export_state_dict(conn)
+            txt = json.dumps(state, indent=2) + "\n"
+            if args.out:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(txt, encoding="utf-8")
+            else:
+                print(txt, end="")
+            return 0
         return 2
     finally:
         conn.close()
