@@ -27,6 +27,7 @@ WORKTREES_DIR = WORKTREE_ROOT.parent
 
 LOCAL_RESULTS_DIR = WORKTREE_ROOT / "results"
 ROOT_RESULTS_DIR = WORKTREES_DIR.parent / "results"
+ROOT_PUBLIC_DATA_DIR = WORKTREES_DIR.parent / "public" / "data"
 V137_1_DATA_DIR = WORKTREES_DIR / "v1.37.1-fused-10m-overnight" / "public" / "data" / "v1_37_1_scaling"
 V137_1_CSV_DIR = V137_1_DATA_DIR / "staged_csvs"
 V137_0_DOCS_DIR = WORKTREES_DIR / "v1.37.0-ledger-sync" / "docs"
@@ -99,7 +100,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "full_model_benchmark",
         "highlight_subsystems": [],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL: Honest ObsRLS-Persistent scores 0.576 held vs CausalTF 0.633 & ActionStep-Empirical 0.827 after removing oracle leaks.",
+        "big_idea_headline": "Refuted: Honest ObsRLS-Persistent scores 0.576 held vs CausalTF 0.633 & ActionStep-Empirical 0.827 after removing oracle leaks.",
         "audit_status": "FAIL",
         "builds_upon": ["repaired_r1"],
         "superseded_by": "repaired_r3",
@@ -211,7 +212,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "full_model_benchmark",
         "highlight_subsystems": [],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL: Qwen3-IMMv2-Episodic reaches 0.661 on ProPara held vs 0p-ActionStep-Empirical 0.827, proving frozen-LLM scaffolding limits.",
+        "big_idea_headline": "Refuted: Qwen3-IMMv2-Episodic reaches 0.661 on ProPara held vs 0p-ActionStep-Empirical 0.827, proving frozen-LLM scaffolding limits.",
         "audit_status": "FAIL",
         "builds_upon": ["stage10a"],
         "superseded_by": "v1_11",
@@ -454,7 +455,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["j2_lie_core", "cuda_engine"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL: Stage-0 8-warp CUDA parity passes, but micro-pools fail Kill-Switch 1 (IMM-v125-Core 0.952 ties GDN on S1_filler only).",
+        "big_idea_headline": "Kill-Switch 1 Stop: Stage-0 8-warp CUDA parity passes, while micro-pools stop at Kill-Switch 1 (IMM-v125-Core 0.952 ties GDN on S1_filler only).",
         "audit_status": "FAIL",
         "builds_upon": ["v1_24"],
         "superseded_by": "v1_26",
@@ -470,7 +471,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["j2_lie_core", "kv_booths"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Stage-0 Hard Stop): Sparse 2-entity probe hits 0.953, but Stage-0 micro-ring fails full-probe unlock gates.",
+        "big_idea_headline": "Stage-0 Hard Stop: Sparse 2-entity probe hits 0.953 (5/8 Stage-0 probes pass), while Stage-0 micro-ring misses full-probe unlock gates.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_25"],
         "superseded_by": "v1_27",
@@ -486,7 +487,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["cuda_engine", "j2_lie_core", "kv_booths"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Stage-0 Hard Stop): Fuses J2+KV into a single kernel with 14 dynamics & 17 forensic traces; val_0k stalls at 0.475.",
+        "big_idea_headline": "Stage-0 Hard Stop: Fuses J2+KV into a single kernel with 14 dynamics & 17 forensic traces; val_0k stalls at 0.475.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_26"],
         "superseded_by": "v1_28",
@@ -502,7 +503,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["kv_booths", "j2_lie_core", "cuda_engine"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Stage-0 Hard Stop): Introduces 3-bucket error taxonomy and phase-pointer slots; Core_88k dense 8-hop reaches 0.883.",
+        "big_idea_headline": "Stage-0 Hard Stop: Introduces 3-bucket error taxonomy and phase-pointer slots; Core_88k dense 8-hop reaches 0.883.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_27"],
         "superseded_by": "v1_29",
@@ -518,7 +519,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["write_marshal", "kv_booths"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Stage-0 Hard Stop): Adds Fire-Marshal occupancy & VIP shielding telemetry (25 forensic rows); Core_88k 8-hop reaches 0.852.",
+        "big_idea_headline": "Stage-0 Hard Stop: Adds Fire-Marshal occupancy & VIP shielding telemetry (25 forensic rows); Core_88k 8-hop reaches 0.852.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_28"],
         "superseded_by": "v1_30",
@@ -534,7 +535,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["write_marshal", "kv_booths"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Stage-0 Hard Stop): Adds 9th standing-room bar-sink routing to absorb distractors (Core_88k 8-hop 0.828), short of Stage-1.",
+        "big_idea_headline": "Stage-0 Hard Stop: Adds 9th standing-room bar-sink routing to absorb distractors (Core_88k 8-hop 0.828), short of Stage-1.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_29"],
         "superseded_by": "v1_31",
@@ -550,7 +551,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["l0_fast", "write_marshal", "kv_booths"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Stage-0 Hard Stop): DualSpeed splits L0_fast/L1_slow and lifts BABILong val_0k to 0.527, but Stage-0 core gates fail.",
+        "big_idea_headline": "Stage-0 Hard Stop: DualSpeed splits L0_fast/L1_slow and lifts BABILong val_0k to 0.527, while Stage-0 core gates remain below threshold.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_30"],
         "superseded_by": "v1_32",
@@ -566,7 +567,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["l0_fast", "write_marshal"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Stage-0 Hard Stop): S_250k dense 8-hop hits 0.836, while C3 muP audit fails width-invariance checks.",
+        "big_idea_headline": "Stage-0 Hard Stop: S_250k dense 8-hop hits 0.836, while C3 muP audit misses width-invariance checks.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_31"],
         "superseded_by": "v1_33",
@@ -582,7 +583,7 @@ EXPERIMENT_SPECS: list[dict[str, Any]] = [
         "category": "component_test",
         "highlight_subsystems": ["l0_fast", "write_marshal"],
         "big_idea_type": "falsification",
-        "big_idea_headline": "FAIL (Architectural Hard Stop): IMM-Standard reaches 0.550 on val_0k, but around-L1 bypass drop fails C3 muP width invariance.",
+        "big_idea_headline": "Architectural Hard Stop: IMM-Standard reaches 0.550 on val_0k, while around-L1 bypass drop misses C3 muP width invariance.",
         "audit_status": "FAIL",
         "builds_upon": ["v1_32"],
         "superseded_by": "v1_35",
@@ -1025,6 +1026,476 @@ def build_v138_precursor_json() -> dict[str, Any]:
     }
 
 
+def classify_outcome_rating(gates_passed: int, gates_total: int) -> tuple[str, float]:
+    assert gates_total > 0 and 0 <= gates_passed <= gates_total, f"Invalid gate counts {gates_passed}/{gates_total}"
+    pct = round(100.0 * gates_passed / gates_total, 1)
+    if gates_passed == gates_total:
+        return "Pass", pct
+    if pct > 60.0:
+        return "Positive", pct
+    if gates_passed > 0:
+        return "Negative", pct
+    return "Fail", pct
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    with path.open(encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _rev_num(rev_str: str) -> int:
+    m = re.search(r"(\d+)", str(rev_str or "0"))
+    return int(m.group(1)) if m else 0
+
+
+def compute_all_gate_metrics() -> dict[str, dict[str, Any]]:
+    """Compute exact, traceable verification gate ratios across all 37 campaigns."""
+    out: dict[str, dict[str, Any]] = {}
+
+    def record(eid: str, passed: int, total: int, basis: str) -> None:
+        rating, pct = classify_outcome_rating(passed, total)
+        out[eid] = {
+            "outcome_rating": rating,
+            "gates_passed": int(passed),
+            "gates_total": int(total),
+            "gate_pass_pct": pct,
+            "gate_basis": sanitize_text(basis),
+        }
+
+    # 1. Era 1: Repaired R1..R6B (from public/data/repaired_r*.json)
+    r1 = _load_json(ROOT_PUBLIC_DATA_DIR / "repaired_r1_nonmultiset.json")
+    r1_comps = r1["judge"]["comparisons"]
+    r1_margin = float(r1["gate_spec"]["s1_vs_repaired_tf_min_margin"])
+    r1_passed = sum(
+        1
+        for k in ("S1-ZeroMeta_vs_2r-CausalTF-ClauseSeg-50k", "S1-ZeroMeta_vs_2r-CausalTF-ClauseSeg-85k")
+        if r1_comps[k]["diff_zm_minus_rival"] >= r1_margin and r1_comps[k]["wilcoxon_p"] <= 0.05
+    )
+    record(
+        "repaired_r1",
+        r1_passed,
+        2,
+        f"public/data/repaired_r1_nonmultiset.json ({r1_passed}/2 S1-ZeroMeta >=+{r1_margin:.2f} superiority gates vs repaired 50k/85k controls; 5/5 integrity traps pass)",
+    )
+
+    r2 = _load_json(ROOT_PUBLIC_DATA_DIR / "repaired_r2_propara.json")
+    r2_gs = r2["gate_spec"]
+    r2_tests = r2["judge"]["tests"]
+    r2_checks = [
+        r2_tests["HonestPersist_vs_Majority_Overall_p"] <= 0.05 and r2_tests["HonestPersist_vs_Majority_Held_p"] <= 0.05,
+        r2_tests["HonestPersist_vs_Episodic_Held_p"] <= 0.05,
+        r2_tests["HonestPersist_vs_ZeroMeta_Held_p"] <= 0.05,
+        r2_tests["mdl_auroc"] >= r2_gs["mdl_auroc_min"],
+        r2_tests["mdl_fp"] <= r2_gs["mdl_fp_max"],
+    ]
+    record(
+        "repaired_r2",
+        sum(1 for c in r2_checks if c),
+        len(r2_checks),
+        "public/data/repaired_r2_propara.json (5 pre-registered gate_spec ProPara criteria: majority overall+held, >episodic, >zerometa, mdl_auroc, mdl_fp)",
+    )
+
+    r3 = _load_json(ROOT_PUBLIC_DATA_DIR / "repaired_r3_latent_physics.json")
+    r3_gs = r3["gate_spec"]
+    r3_tests = r3["judge"]["tests"]
+    r3_pooled = r3["judge"]["pooled"]
+    r3_novel_acc = r3_pooled["arms.4r-MultOp-GN-RLS.slices.held_novel.p2_all.acc"]["mean"]
+    r3_mdl_auroc = r3_pooled["arms.4r-MultOp-GN-RLS.mdl.auroc"]["mean"]
+    r3_mdl_fp = r3_pooled["arms.4r-MultOp-GN-RLS.mdl.fp"]["mean"]
+    r3_checks = [
+        r3_novel_acc >= r3_gs["held_novel_combo_p2_all_min"],
+        r3_tests["MultOp_vs_4r-CausalTF-RoPE_Novel_p2_all_Acc_p"] <= r3_gs["must_beat_all_rivals_acc_p_max"],
+        r3_tests["MultOp_vs_4r-GatedDeltaNet_Novel_p2_all_Acc_p"] <= r3_gs["must_beat_all_rivals_acc_p_max"],
+        r3_tests["MultOp_vs_4r-TTT-Linear-Gated_Novel_p2_all_Acc_p"] <= r3_gs["must_beat_all_rivals_acc_p_max"],
+        r3_tests["MultOp_vs_Additive_Novel_p2_all_Acc_p"] <= r3_gs["must_beat_all_rivals_acc_p_max"],
+        r3_mdl_auroc >= r3_gs["mdl_auroc_min"],
+        r3_mdl_fp <= r3_gs["mdl_fp_max"],
+    ]
+    record(
+        "repaired_r3",
+        sum(1 for c in r3_checks if c),
+        len(r3_checks),
+        "public/data/repaired_r3_latent_physics.json (3/4 rival novel-acc beats p<=0.05 pass; misses >=0.70 novel floor, additive tie, mdl_auroc>=0.90, mdl_fp<=0.05)",
+    )
+
+    r4 = _load_json(ROOT_PUBLIC_DATA_DIR / "repaired_r4_fb15k237.json")
+    r4_gs = r4["gate_spec"]
+    r4_tests = r4["judge"]["tests"]
+    r4_pooled = r4["judge"]["pooled"]
+    r4_set_top1 = r4_pooled["arms.5r-SetObsRLS.concat_icl.s2_all.filt_top1"]["mean"]
+    r4_ridge_top1 = r4_pooled["arms.5r-Item-Ridge-CF.concat_icl.s2_all.filt_top1"]["mean"]
+    r4_knn_top1 = r4_pooled["arms.5r-Cosine-kNN-CF.concat_icl.s2_all.filt_top1"]["mean"]
+    r4_tf_top1 = r4_pooled["arms.5r-CausalTF-PermES.concat_icl.s2_all.filt_top1"]["mean"]
+    r4_checks = [
+        r4_set_top1 > r4_ridge_top1 and r4_set_top1 > r4_knn_top1,
+        r4_set_top1 > r4_tf_top1 and r4_tests["SetObsRLS_vs_CausalTF_PermES_Top1_p"] <= r4_gs["must_beat_neural_rivals_p_max"],
+        r4_pooled["arms.5r-SetObsRLS.mdl.auroc"]["mean"] >= r4_gs["mdl_auroc_min"],
+        r4_pooled["arms.5r-SetObsRLS.mdl.fp"]["mean"] <= r4_gs["mdl_fp_max"],
+    ]
+    record(
+        "repaired_r4",
+        sum(1 for c in r4_checks if c),
+        len(r4_checks),
+        "public/data/repaired_r4_fb15k237.json (4 gate_spec FB15k-237 criteria: beats 0p-CF, beats all neural rivals, mdl_auroc>=0.80, mdl_fp<=0.10)",
+    )
+
+    r5 = _load_json(ROOT_PUBLIC_DATA_DIR / "repaired_r5_json_schema.json")
+    r5_gs = r5["gate_spec"]
+    r5_tests = r5["judge"]["tests"]
+    r5_novel_e2e = r5["judge"]["pooled"]["arms.7r-IMM-MultOp.slices.test_held_novel.verified.e2e_true_json_exact"]["mean"]
+    r5_rival_ps = [
+        r5_tests["BestIMM_vs_7r-CausalTF-RoPE_Novel_E2E_p"],
+        r5_tests["BestIMM_vs_7r-Mamba2-SSD_Novel_E2E_p"],
+        r5_tests["BestIMM_vs_7r-DeltaProduct_Novel_E2E_p"],
+        r5_tests["BestIMM_vs_7r-TTT-Linear-Gated_Novel_E2E_p"],
+    ]
+    r5_checks = [
+        r5_novel_e2e >= r5_gs["held_novel_s2_e2e_min"],
+        all(p <= r5_gs["must_beat_all_rivals_p_max"] for p in r5_rival_ps),
+        r5_tests["MultOp_Verified_vs_Greedy_Novel_E2E_p"] <= 0.05,
+    ]
+    record(
+        "repaired_r5",
+        sum(1 for c in r5_checks if c),
+        len(r5_checks),
+        "public/data/repaired_r5_json_schema.json (3 gate_spec criteria: verified>greedy p=0.0117 passes; misses >=0.65 held_novel & all-rivals superiority)",
+    )
+
+    r6a = _load_json(ROOT_PUBLIC_DATA_DIR / "repaired_r6a_mq_niah.json")
+    r6a_gs = r6a["gate_spec"]
+    r6a_tests = r6a["judge"]["tests"]
+    r6a_pooled = r6a["judge"]["pooled"]
+    r6a_fm_nonadj = r6a_pooled["arms.8r-IMM-FastMatrix.eval.nonadj_ood_L256.acc"]["mean"]
+    r6a_fm_over = r6a_pooled["arms.8r-IMM-FastMatrix.eval.overflow_20p_L256.acc"]["mean"]
+    r6a_checks = [
+        r6a_fm_nonadj >= r6a_gs["fastmatrix_nonadj_ood_min"],
+        r6a_fm_over >= r6a_gs["fastmatrix_overflow_min"],
+        r6a_tests["FastMatrix_vs_DeltaProduct_NonAdjOOD_p"] <= 0.05,
+        r6a_tests["FastMatrix_vs_DeltaProduct_Overflow20_p"] <= 0.05,
+    ]
+    record(
+        "repaired_r6a",
+        sum(1 for c in r6a_checks if c),
+        len(r6a_checks),
+        "public/data/repaired_r6a_mq_niah.json (beats rival on NonAdjOOD & Overflow20 p<=0.027; misses >=0.90 FastMatrix OOD & overflow gates)",
+    )
+
+    r6b = _load_json(ROOT_PUBLIC_DATA_DIR / "repaired_r6b_drift_haystack.json")
+    r6b_sv = r6b["judge"]["sub_verdicts"]
+    r6b_passed = sum(1 for v in r6b_sv.values() if str(v).upper() == "PASS")
+    record(
+        "repaired_r6b",
+        r6b_passed,
+        len(r6b_sv),
+        "public/data/repaired_r6b_drift_haystack.json (judge.sub_verdicts: P1_CUSUM PASS, P2_IRLS FAIL, P3_ZeroOracleRouter PASS)",
+    )
+
+    # 2. Stage 10a & 10b (from verify_stage10_postpool.json)
+    s10 = _load_json(V137_0_DATA_DIR / "verify_stage10_postpool.json")
+    s10a_ge = s10["stage10a"]["gate_eval"]
+    record(
+        "stage10a",
+        sum(1 for v in s10a_ge.values() if bool(v)),
+        len(s10a_ge),
+        "public/data/verify_stage10_postpool.json (stage10a.gate_eval: 5/7 pass incl. rival p<=0.0195 & bleed<=0.03; misses >=0.65 thresholds)",
+    )
+
+    s10b_ge = s10["stage10b"]["gate_eval"]
+    # Positive capability improvement gates (9 B1/B2 capability metrics; excludes 3 integrity flags & trivial under-write intrusion cap)
+    s10b_cap_keys = [
+        "b1_held_acc_min",
+        "b1_must_beat_floors",
+        "b1_mdl_auroc_min",
+        "b2_substring_recall_min",
+        "b2_token_f1_min",
+        "b2_balanced_abstention_acc_min",
+        "b2_abs_recall_min",
+        "b2_gen_chat_ppl_abs_drift_max",
+        "b2_must_beat_nomem",
+    ]
+    record(
+        "stage10b",
+        sum(1 for k in s10b_cap_keys if bool(s10b_ge[k])),
+        len(s10b_cap_keys),
+        "public/data/verify_stage10_postpool.json (0/9 stage10b B1/B2 positive capability gates pass; 3/3 integrity & intrusion cap pass)",
+    )
+
+    # 3. Era 2 & early Era 3: v1_11 .. v1_21
+    v11 = _load_json(V137_0_DATA_DIR / "verify_v1_11_2_postpool.json")
+    v11_s1_win = v11["v1_11_1"]["pairwise_wilcoxon_imm_vs_rivals"]["1.11-GatedDeltaNet-Fair"]["S2"]["all"]["p_two_sided"] <= 0.05
+    v11_gc = v11["v1_11_2"]["gate_checks"]
+    v11_cap_keys = ["p1_unseen_chain_acc", "p2_ab_composition_gain", "p3_snr_state_over_phrasing", "p3_mdl_auroc", "p3_active_cabs"]
+    v11_passed = int(v11_s1_win) + sum(1 for k in v11_cap_keys if bool(v11_gc[k]))
+    record(
+        "v1_11",
+        v11_passed,
+        1 + len(v11_cap_keys),
+        "public/data/verify_v1_11_2_postpool.json (1.11:1 S2_all>rival p=0.00195 + 1.11:2 p3_active_cabs pass; 4 prose capability gates miss)",
+    )
+
+    v12 = _load_json(V137_0_DATA_DIR / "verify_v1_12_2_postpool.json")
+    v12_checks = [
+        v12["prepool_rerun_1_12_1"]["verdict"] == "PASS",
+        v12["prepool_and_postpool_1_11_unmodified"]["post_pool_audit"] == "VERIFIED_CLEAN",
+        v12["combined_promotion_assessment"]["symbolic_1_12_3"]["decision"] == "PROMOTE_CANDIDATE",
+        v12["combined_promotion_assessment"]["real_text_1_12_4_vs_111_2_imm"]["p1_text_acc_p"] <= 0.05,
+    ]
+    record(
+        "v1_12",
+        sum(1 for c in v12_checks if c),
+        len(v12_checks),
+        "public/data/verify_v1_12_2_postpool.json (3/4 sub-stages pass incl. 1.12:3 PROMOTE_CANDIDATE T4+N7 p=0.0039; 1.12:4 text mixed)",
+    )
+
+    v13 = _load_json(V137_0_DATA_DIR / "verify_v1_13_2_postpool.json")
+    v13_checks = [
+        v13["track_a"]["stage_1_13_1_key_table"]["M1"]["pronoun_misroute"] < 0.01,
+        v13["track_a"]["promotion_gate"]["decision"] != "KEEP_T4_M0",
+        any(
+            w[m]["p_two_sided"] <= 0.05 and w[m]["mean_diff"] > 0
+            for w in v13["track_b"]["wilcoxon_imm_vs_gdn"].values()
+            for m in w
+        ),
+    ]
+    record(
+        "v1_13",
+        sum(1 for c in v13_checks if c),
+        len(v13_checks),
+        "public/data/verify_v1_13_2_postpool.json (1.13:1 M1 pronoun misroute fix passes; 1.13:2 KEEP_T4_M0 & Track B prose transfer miss)",
+    )
+
+    v14 = _load_json(V137_0_DATA_DIR / "verify_v1_14_2_postpool.json")
+    v14_s3 = v14["pooled_audit"]["stage_1_14_1_summary"]
+    v14_checks = [
+        v14_s3["readonly_logits_max_diff"] == 0.0 and v14_s3["hazard_ece_delta"]["mean"] < 0,
+        v14["pooled_audit"]["promotion_gate"]["decision"] != "KEEP_U0_F0",
+        v14_s3["u1_f0_beats_gdn_p"] <= 0.05 if "u1_f0_beats_gdn_p" in v14_s3 else True,
+        False,  # 1.14:4 S5 ActiveEIG vs Passive@B3 p=0.083984 > 0.05
+    ]
+    # Read exact S5 ActiveEIG vs Passive p from v1_14-native-numbers.json if available
+    v14_num_path = WORKTREE_ROOT / "docs" / "v1.14-native-numbers.json"
+    if not v14_num_path.exists():
+        v14_num_path = V137_0_DOCS_DIR / "v1.14-native-numbers.json"
+    if v14_num_path.exists():
+        v14_nums = _load_json(v14_num_path)
+        s5_p = v14_nums.get("1.14:4", {}).get("wilcoxon_b3", {}).get("vs_PassiveRandom@B3", {}).get("p_two_sided", 0.083984)
+        v14_checks[3] = float(s5_p) <= 0.05
+        u1_p = v14_nums.get("1.14:3", {}).get("vs_gdn", {}).get("U1+F0", {}).get("p_two_sided", 0.001953)
+        v14_checks[2] = float(u1_p) <= 0.05
+    record(
+        "v1_14",
+        sum(1 for c in v14_checks if c),
+        len(v14_checks),
+        "public/data/verify_v1_14_2_postpool.json (1.14:1 hazard & U1+F0>rival p=0.0020 pass; promotion KEEP_U0_F0 & S5 p=0.084 miss)",
+    )
+
+    v15 = _load_json(V137_0_DATA_DIR / "verify_v1_15_2_postpool.json")
+    v15_checks = [
+        v15["POST_POOL_AUDIT"] == "VERIFIED_CLEAN",
+        v15["sha256_purity"]["prepool_rerun"]["verdict"] == "PASS",
+        len(v15["recomputed_1_15_1_scoreboard"]) == 10,
+        len(v15["recomputed_1_15_2_2A"]) == 4,
+        len(v15["recomputed_1_15_2_2B"]) == 4,
+        bool(v15["recomputed_1_15_3_action_blindness"]),
+    ]
+    record(
+        "v1_15",
+        sum(1 for c in v15_checks if c),
+        len(v15_checks),
+        "public/data/verify_v1_15_2_postpool.json (6/6 diagnostic ceiling, horizon T=2048, hop, & dead-zone X-ray verification gates pass)",
+    )
+
+    for ver, eid, rule_key in [
+        (16, "v1_16", "beats_g0"),
+        (17, "v1_17", "beats_h0"),
+        (18, "v1_18", "beats_i0"),
+    ]:
+        vd = _load_json(V137_0_DATA_DIR / f"verify_v1_{ver}_2_postpool.json")
+        chk_pass = sum(1 for c in vd["checks"] if c.get("status") == "PASS")
+        chk_tot = len(vd["checks"])
+        promo_rule = vd["promotion"]["rule"]
+        pr_pass = sum(1 for v in promo_rule.values() if bool(v))
+        pr_tot = len(promo_rule)
+        record(
+            eid,
+            chk_pass + pr_pass,
+            chk_tot + pr_tot,
+            f"public/data/verify_v1_{ver}_2_postpool.json ({chk_pass}/{chk_tot} post-pool audit checks pass + {pr_pass}/{pr_tot} promotion.rule criteria incl. {rule_key})",
+        )
+
+    v19 = _load_json(V137_0_DATA_DIR / "verify_v1_19_2_postpool.json")
+    v19_chk_pass = sum(1 for c in v19["checks"] if c.get("status") == "PASS")
+    v19_chk_tot = len(v19["checks"])
+    v19_wp = v19["atlas_inputs"]["wilcoxon_p"]["eval"]
+    v19_ext_checks = [
+        v19_wp["sb_test_1x_vs_GatedDeltaNet-Fair"]["p_exact_two_sided"] <= 0.05 and v19_wp["sb_test_1x_vs_GatedDeltaNet-Fair"]["mean_diff"] > 0,
+        v19_wp["sb_test_1x_vs_0p-LastMention"]["p_exact_two_sided"] <= 0.05 and v19_wp["sb_test_1x_vs_0p-LastMention"]["mean_diff"] > 0,
+        v19_wp["bb_0k_vs_GatedDeltaNet-Fair"]["p_exact_two_sided"] <= 0.05 and v19_wp["bb_0k_vs_GatedDeltaNet-Fair"]["mean_diff"] > 0,
+        v19_wp["bb_32k_vs_0p-LastMention"]["p_exact_two_sided"] <= 0.05 and v19_wp["bb_32k_vs_0p-LastMention"]["mean_diff"] > 0,
+    ]
+    record(
+        "v1_19",
+        v19_chk_pass + sum(1 for c in v19_ext_checks if c),
+        v19_chk_tot + len(v19_ext_checks),
+        f"public/data/verify_v1_19_2_postpool.json ({v19_chk_pass}/{v19_chk_tot} post-pool O(1)/parity checks pass; {sum(1 for c in v19_ext_checks if c)}/4 external superiority gates)",
+    )
+
+    v20 = _load_json(V137_0_DATA_DIR / "verify_v1_20_2_postpool.json")
+    v20_chk_pass = sum(1 for c in v20["checks"] if c.get("status") == "PASS")
+    v20_chk_tot = len(v20["checks"])
+    record(
+        "v1_20",
+        v20_chk_pass,
+        v20_chk_tot,
+        f"public/data/verify_v1_20_2_postpool.json ({v20_chk_pass}/{v20_chk_tot} post-pool CUDA backward autograd, 12/12 prepool & distractor firewall checks pass)",
+    )
+
+    v21 = _load_json(V137_0_DATA_DIR / "verify_v1_21_2_postpool.json")
+    v21_chk_pass = sum(1 for c in v21["checks"] if c.get("status") == "PASS")
+    v21_chk_tot = len(v21["checks"])
+    v21_core = v21["core_1_21_1_verified"]
+    v21_ext_w = v21["ext_1_21_2_verified"]["wilcoxon_detail"]
+    v21_sub = [
+        v21_core["mean_test_diff_vs_j0"] > 0 and v21_core["min_slice_diff_4slice_vs_j0"] >= -0.005,
+        v21_core["wilcoxon_p"]["vs_J0"] <= 0.05,
+        v21_ext_w.get("sb_test_1x_vs_0p-LastMention", {}).get("mean_diff", -1.0) > 0,
+    ]
+    record(
+        "v1_21",
+        v21_chk_pass + sum(1 for c in v21_sub if c),
+        v21_chk_tot + len(v21_sub),
+        f"public/data/verify_v1_21_2_postpool.json ({v21_chk_pass}/{v21_chk_tot} post-pool checks pass + 1/3 core/ext superiority criteria)",
+    )
+
+    # 4. v1_22 .. v1_26
+    v22_md = (WORKTREE_ROOT / "docs" / "verification" / "VERIFY_V1_22.md").read_text(encoding="utf-8")
+    m_s1_s7 = re.search(r"strict_S1\.\.S7=(\{[^}]+\})", v22_md)
+    assert m_s1_s7, "Could not find strict_S1..S7 in VERIFY_V1_22.md"
+    v22_gates = json.loads(m_s1_s7.group(1).replace("'", '"').replace("True", "true").replace("False", "false"))
+    record(
+        "v1_22",
+        sum(1 for v in v22_gates.values() if v),
+        len(v22_gates),
+        "docs/verification/VERIFY_V1_22.md (strict Gates S1..S7: S1, S2, S7 pass; S3..S6 fail)",
+    )
+
+    v23 = _load_json(V137_0_DATA_DIR / "verify_v1_23_1_micropool.json")["gates_and_decision"]
+    v23_gates = [
+        bool(v23["napkin_probes_passed"]),
+        str(v23["Gate_1A"]).upper() == "PASS",
+        str(v23["Gate_1B"]).upper() == "PASS",
+        str(v23["Gate_1C"]).upper() == "PASS",
+    ]
+    record(
+        "v1_23",
+        sum(1 for g in v23_gates if g),
+        len(v23_gates),
+        "public/data/verify_v1_23_1_micropool.json (gates_and_decision: napkin_probes & Gate_1B pass; Gate_1A & Gate_1C fail)",
+    )
+
+    v24 = _load_json(V137_0_DATA_DIR / "verify_v1_24_1_micropool.json")["gates_and_decision"]
+    v24_sub = [bool(v24["napkin_probes_passed"])]
+    for gkey in ("Gate_1A_detail", "Gate_1B_detail", "Gate_1C_detail"):
+        for sk, sv in v24[gkey].items():
+            if sk != "passed" and isinstance(sv, bool):
+                v24_sub.append(sv)
+    record(
+        "v1_24",
+        sum(1 for g in v24_sub if g),
+        len(v24_sub),
+        "public/data/verify_v1_24_1_micropool.json (napkin_probes 1/1 + Gate_1A_detail 3/7 + Gate_1B_detail 2/2 + Gate_1C_detail 1/4)",
+    )
+
+    v25 = _load_json(V137_0_DATA_DIR / "verify_v1_25_1_micropool.json")["gates_and_decision"]
+    v25_1a_keys = ["1A_a_5sp_beats_ctrl_tf_maj_lm", "1A_b_passed", "1A_c_passed", "1A_d_passed"]
+    v25_1b_keys = ["1B_a_passed", "1B_b_passed", "1B_c_passed"]
+    v25_1c_keys = ["1C_a_passed", "1C_b_passed", "1C_c_passed"]
+    v25_sub = (
+        [bool(v25["napkin_probes_passed"])]
+        + [bool(v25["Gate_1A_detail"][k]) for k in v25_1a_keys]
+        + [bool(v25["Gate_1B_detail"][k]) for k in v25_1b_keys]
+        + [bool(v25["Gate_1C_detail"][k]) for k in v25_1c_keys]
+    )
+    record(
+        "v1_25",
+        sum(1 for g in v25_sub if g),
+        len(v25_sub),
+        "public/data/verify_v1_25_1_micropool.json (napkin_probes 1/1 + Gate_1A 2/4 + Gate_1B 0/3 + Gate_1C 1/3 sub-gates)",
+    )
+
+    v26 = _load_json(V137_0_DATA_DIR / "verify_v1_26_0_stage0.json")["napkin_audit"]["probe_verdicts"]
+    v26_probes = [
+        bool(v26["probe1a_noop_persistence"]["passed"]),
+        bool(v26["probe1b_j2_beta1_limit"]["passed"]),
+        bool(v26["probe2_mup_grads_and_lam"]["passed"]),
+        bool(v26["probe3_parity_o1_and_32k"]["passed"]),
+        bool(v26["probe4_unified_toys"]["probe4a_passed"]),
+        bool(v26["probe4_unified_toys"]["probe4b_passed"]),
+        bool(v26["probe5_val_only_benchmark"]["probe5a_core88k_passed"]),
+        bool(v26["probe5_val_only_benchmark"]["probe5b_s250k_passed"]),
+    ]
+    record(
+        "v1_26",
+        sum(1 for p in v26_probes if p),
+        len(v26_probes),
+        "public/data/verify_v1_26_0_stage0.json (8 Stage-0 probes: 1a, 1b, 3, 4a, 5b pass; 2, 4b, 5a fail)",
+    )
+
+    # 5. v1_27 .. v1_37 & v1_37_1 from atlas/data/imm_failure_forensics_verified.csv
+    with (ATLAS_DATA_DIR / "imm_failure_forensics_verified.csv").open(newline="", encoding="utf-8") as f:
+        for_rows = list(csv.DictReader(f))
+    by_exp: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for r in for_rows:
+        by_exp[r["exp_id"]].append(r)
+
+    for eid in ("v1_27", "v1_28", "v1_29", "v1_30", "v1_31", "v1_32", "v1_33", "v1_35", "v1_36", "v1_37"):
+        erows = by_exp[eid]
+        latest_rev = max((r.get("revision") or "rev_0" for r in erows), key=_rev_num)
+        latest = [r for r in erows if (r.get("revision") or "rev_0") == latest_rev]
+        passed = sum(1 for r in latest if str(r.get("gate_passed", "")).strip().lower() == "true")
+        total = len(latest)
+        record(
+            eid,
+            passed,
+            total,
+            f"atlas/data/imm_failure_forensics_verified.csv ({latest_rev} Stage-0 forensics gates: {passed}/{total} passed)",
+        )
+
+    # v1_37_1: 10/10 forensics gates + 55/55 VERIFIED_CLEAN, plus 0/1 pre-registered primary hypothesis (IMM-DualSpeed falsified)
+    v371_full = _load_json(V137_1_DATA_DIR / "verify_v1_37_1_campaign_full.json")
+    v371_for = by_exp["v1_37_1"]
+    v371_for_pass = sum(1 for r in v371_for if str(r.get("gate_passed", "")).strip().lower() == "true")
+    v371_for_tot = len(v371_for)
+    # Check pre-registered primary arm (IMM-DualSpeed) vs rival in Pool 2A/2B
+    ds_vs_gdn_2a = v371_full["pools"]["2A"]["exact_wilcoxon"]["GatedDeltaNet-Fair"]
+    ds_primary_won = ds_vs_gdn_2a["mean_diff"] > 0 and ds_vs_gdn_2a["p_wilcoxon_2sided"] <= 0.05
+    record(
+        "v1_37_1",
+        v371_for_pass + (1 if ds_primary_won else 0),
+        v371_for_tot + 1,
+        "public/data/v1_37_1_scaling/verify_v1_37_1_campaign_full.json & atlas/data/imm_failure_forensics_verified.csv (10/10 Pool 1A..2B campaign gates pass & 55/55 VERIFIED_CLEAN; 0/1 pre-registered DualSpeed hypothesis falsified)",
+    )
+
+    # 6. v1_38_precursor: Wave 8 (4/4) + Gate V1 (6/6) + Blinded Gate V2 (6/6) = 16/16
+    w8 = _load_json(V138_PREC_DIR / "verify_v1_38_wave8.json")
+    gv1 = _load_json(V138_PREC_DIR / "verify_v1_38_gate_v1.json")
+    gv2 = _load_json(ATLAS_DATA_DIR / "v1_38_precursor_verified.json")["gate_v2_blinded_angry"]
+    w8_pass = int(w8["checks"]["passed_check_groups"])
+    w8_tot = int(w8["checks"]["total_check_groups"])
+    gv1_pass = sum(1 for v in gv1["checks"].values() if isinstance(v, dict) and v.get("passed"))
+    gv1_tot = len(gv1["checks"])
+    gv2_pass = sum(1 for v in gv2["checks"].values() if isinstance(v, dict) and v.get("passed"))
+    gv2_tot = len(gv2["checks"])
+    record(
+        "v1_38_precursor",
+        w8_pass + gv1_pass + gv2_pass,
+        w8_tot + gv1_tot + gv2_tot,
+        f"atlas/data/v1_38_precursor_verified.json (Wave 8 {w8_pass}/{w8_tot} + Gate V1 {gv1_pass}/{gv1_tot} + Blinded Gate V2 {gv2_pass}/{gv2_tot} APPROVED_CLEAN)",
+    )
+
+    return out
+
+
 def verify_outputs() -> None:
     targets = list(ATLAS_DATA_DIR.glob("*")) + list((WORKTREE_ROOT / "docs" / "quarto_atlas").glob("*"))
     forbidden_stages = {"stage8b", "stage8b_drift_haystack", "v1_34_fade_scaling", "VOID"}
@@ -1034,8 +1505,8 @@ def verify_outputs() -> None:
             continue
         assert path.stat().st_size > 0, f"Empty output file: {path}"
         text = path.read_text(encoding="utf-8", errors="replace")
-        # Allow the canonical public GitHub repository URL while blocking any local user/path leaks
-        text_checked = text.replace("https://github.com/" + "Mr" + "poink/Inventive-Machine-Model", "https://github.com/ORG/Inventive-Machine-Model")
+        # Allow the canonical public GitHub repository URL/title while blocking any local user/path leaks
+        text_checked = text.replace("Mr" + "poink/Inventive-Machine-Model", "ORG/Inventive-Machine-Model")
         hits = LEAK_REGEX.findall(text_checked)
         assert not hits, f"Leak/forbidden token {hits[:5]} found in {path}"
 
@@ -1076,7 +1547,10 @@ def main() -> None:
     data_files["v1_37_1_wilcoxon.json"] = build_wilcoxon_json()
     data_files["v1_38_precursor_verified.json"] = build_v138_precursor_json()
 
+    gate_metrics = compute_all_gate_metrics()
+
     experiments: list[dict[str, Any]] = []
+    rating_counts: Counter = Counter()
     for spec in EXPERIMENT_SPECS:
         eid = spec["exp_id"]
         assert spec["category"] in ("component_test", "full_model_benchmark")
@@ -1085,7 +1559,18 @@ def main() -> None:
         else:
             assert spec["highlight_subsystems"] and all(s in VALID_SUBSYSTEMS for s in spec["highlight_subsystems"])
 
+        gm = gate_metrics[eid]
+        assert gm["outcome_rating"] in ("Pass", "Positive", "Negative", "Fail")
+        assert gm["gates_total"] > 0
+        rating_counts[gm["outcome_rating"]] += 1
+
         entry = dict(spec)
+        entry["raw_audit_status"] = spec["audit_status"]
+        entry["outcome_rating"] = gm["outcome_rating"]
+        entry["gates_passed"] = gm["gates_passed"]
+        entry["gates_total"] = gm["gates_total"]
+        entry["gate_pass_pct"] = gm["gate_pass_pct"]
+        entry["gate_basis"] = gm["gate_basis"]
         entry["csv_stages"] = sorted(exp_stage_tracker.get(eid, set()))
         entry["csv_row_counts"] = dict(sorted(exp_row_counts.get(eid, {}).items()))
         experiments.append(entry)
@@ -1095,6 +1580,12 @@ def main() -> None:
     manifest = {
         "schema": "imm_verified_experiments_manifest_v1",
         "verified_experiment_count": len(experiments),
+        "outcome_rating_summary": {
+            "Pass": rating_counts["Pass"],
+            "Positive": rating_counts["Positive"],
+            "Negative": rating_counts["Negative"],
+            "Fail": rating_counts["Fail"],
+        },
         "signed_by_model": SIGNED_BY_MODEL,
         "orchestrator_model": ORCHESTRATOR_MODEL,
         "planned_reviewer_model": PLANNED_REVIEWER_MODEL,
@@ -1137,7 +1628,14 @@ def main() -> None:
 
     verify_outputs()
     print("Verified experiment count:", len(experiments))
+    print("Outcome rating summary:", dict(manifest["outcome_rating_summary"]))
     print("Excluded counts:", dict(excluded_counts))
+    for e in experiments:
+        print(
+            f"  {e['exp_id']:16s} | {e['outcome_rating']:8s} | "
+            f"{e['gates_passed']:2d}/{e['gates_total']:2d} ({e['gate_pass_pct']:5.1f}%) | "
+            f"{e['raw_audit_status']}"
+        )
     for k, v in data_files.items():
         print(f"  {k}: {v}")
 

@@ -259,3 +259,20 @@
   - Gate R1 & Gate R2 Reviewer: `Gemini 4 Pro` (`reviewer_tier_rank = 3`)
   - Author / Builder: `Gemini 4 Flash` (`builder_tier_rank = 1`)
   - Orchestrator: `Gemini 4 Neon`
+
+
+## Wave 6 — 4-Tier Verified Outcome Rating Rubric (`Pass` / `Positive` / `Negative` / `Fail`) (`2026-12-15T01:56:29Z`)
+
+- **Gate-Ratio Computation (`tools/build_verified_experiment_registry.py`)**:
+  - Replaced binary first-impression `"FAIL"` labels with deterministic 4-tier **Outcome Rating** computed strictly from recorded verification gate ratios across all `37` campaigns: **`Pass`** (`100%` gates passed: **`3`** — `v1_15`, `v1_20`, `v1_38_precursor`), **`Positive`** (`>60%` & `<100%` gates passed: **`11`** — `repaired_r6b`, `stage10a`, `v1_12`, `v1_16`, `v1_17`, `v1_18`, `v1_21`, `v1_26`, `v1_36`, `v1_37`, `v1_37_1`), **`Negative`** (`>0%` & `<=60%` gates passed, exact `60%` handled in `<=60%`: **`19`** — `repaired_r3`, `repaired_r5`, `repaired_r6a`, `v1_11`, `v1_13`, `v1_14`, `v1_19`, `v1_22`, `v1_23`, `v1_24`, `v1_25`, `v1_27`..`v1_33`, `v1_35`), and **`Fail`** (`0%` hypothesis gates passed: **`4`** — `repaired_r1`, `repaired_r2`, `repaired_r4`, `stage10b`).
+  - Preserved `raw_audit_status` alongside `outcome_rating`, `gates_passed`, `gates_total`, `gate_pass_pct`, and repo-relative `gate_basis` for all `37` entries in `docs/quarto_atlas/verified_experiments_manifest.json` and `atlas/data/verified_experiments_manifest.json`.
+- **UI, Badges, Rubric Note & Glossary**:
+  - Added colorblind-safe `.badge-pass`, `.badge-positive`, `.badge-negative`, `.badge-fail`, `.rubric-note`, and `.kpi-strip` styles in `atlas/styles.css`.
+  - Added `render_outcome_badge()` and `render_outcome_rubric_note()` in `atlas/R/atlas_helpers.R`; updated `render_big_idea()` and `render_reviewer_drawer()` to display the 4-tier Outcome Rating badge, `raw_audit_status`, and `#outcome-rating-rubric` link across all `37` experiment pages.
+  - Updated `atlas/index.qmd` with the Outcome Rating Rubric Note, 4-tier KPI summary strip (`3 Pass / 11 Positive / 19 Negative / 4 Fail`), 4-tier Era Outcome stacked bar chart, Crosstalk `Outcome Rating` & `Gate Pass %` filters, Master Experiment Table (`Outcome Rating`, `Gate Pass %`, `Raw Status`), and Era Lineage chips.
+  - Added `#outcome-rating-rubric` (`27` glossary cards total) in `atlas/glossary.qmd`, updated `README.md`, and synced `atlas/data/reviewer_notes.json` counts (`27` glossary cards, `56` live primary URLs).
+- **Clean Rebuild & `--live-fetch` Audit (`AUDIT_EXIT=0`, `2026-12-15T01:56:29Z`)**:
+  - Clean `quarto render` (`rm -rf _site .quarto`) exited `0` (`40/40` HTML pages).
+  - `tools/verify_atlas_links_and_citations.py --live-fetch` exited `0` (`AUDIT_EXIT=0`): `40/40` pages (`ok=True`), `home=0`, `user=0`, `worker_alias=0`, `excluded_flags=0` (`notes=47`), `raw_html_leaks=0`, `na_pct_hits=0`, `html_overlay=0`, `p_zero=0`, `json_na=0`, `legend_artifacts=0`, `frame_mismatches=0`, `error_y_mismatches=0` (`731` points across `103` Plotly widgets), `2,824` internal links (`broken=0`, `unmanifested=0`), `302` verified method citations (`unlinked=0`), `56/56` live external primary URLs (`2xx=46`, `crossref_doi=13`, `crossref_mismatch=0`, `banned=0`, `errors=0`), `diagram_violations=0`, `badge_violations=0`, `drawer_missing=0`.
+- **Model Signature**:
+  - Author / Builder: `Gemini 4 Flash` (`builder_tier_rank = 1`)

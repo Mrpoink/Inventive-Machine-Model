@@ -78,7 +78,9 @@ get_verified_manifest <- function(data_dir = NULL) {
   if (is.na(mpath)) {
     stop("Could not locate verified_experiments_manifest.json.")
   }
-  jsonlite::fromJSON(mpath, simplifyVector = FALSE)
+  man <- jsonlite::fromJSON(mpath, simplifyVector = FALSE)
+  assign("manifest", man, envir = .atlas_cache)
+  man
 }
 
 load_atlas_data <- function(data_dir = NULL) {
@@ -125,6 +127,12 @@ load_atlas_data <- function(data_dir = NULL) {
       big_idea_type = e$big_idea_type,
       big_idea_headline = e$big_idea_headline,
       audit_status = e$audit_status,
+      raw_audit_status = e$raw_audit_status %||% e$audit_status,
+      outcome_rating = e$outcome_rating %||% "Negative",
+      gates_passed = as.integer(e$gates_passed %||% 0L),
+      gates_total = as.integer(e$gates_total %||% 1L),
+      gate_pass_pct = as.numeric(e$gate_pass_pct %||% 0.0),
+      gate_basis = e$gate_basis %||% "",
       total_csv_rows = total_csv,
       summary_rows = as.integer(e$csv_row_counts$imm_summary_metrics_verified.csv %||% 0L),
       seed_rows = as.integer(e$csv_row_counts$imm_seed_runs_verified.csv %||% 0L),
@@ -667,9 +675,88 @@ get_reviewer_notes <- function(data_dir = NULL) {
 }
 
 # ==============================================================================
+# Outcome Rating Badges & Rubric Helpers
+# ==============================================================================
+outcome_badge_class <- function(rating) {
+  r <- tolower(as.character(rating %||% "negative"))
+  dplyr::case_when(
+    r == "pass" ~ "outcome-badge badge-pass",
+    r == "positive" ~ "outcome-badge badge-positive",
+    r == "negative" ~ "outcome-badge badge-negative",
+    TRUE ~ "outcome-badge badge-fail"
+  )
+}
+
+render_outcome_badge <- function(exp_row, compact = FALSE) {
+  if (is.data.frame(exp_row)) {
+    rating <- as.character(exp_row$outcome_rating[1])
+    gp <- as.integer(exp_row$gates_passed[1])
+    gt <- as.integer(exp_row$gates_total[1])
+    pct <- as.numeric(exp_row$gate_pass_pct[1])
+    basis <- as.character(exp_row$gate_basis[1] %||% "")
+    raw_st <- as.character(exp_row$raw_audit_status[1] %||% exp_row$audit_status[1] %||% "")
+  } else {
+    rating <- as.character(exp_row$outcome_rating %||% "Negative")
+    gp <- as.integer(exp_row$gates_passed %||% 0L)
+    gt <- as.integer(exp_row$gates_total %||% 1L)
+    pct <- as.numeric(exp_row$gate_pass_pct %||% 0.0)
+    basis <- as.character(exp_row$gate_basis %||% "")
+    raw_st <- as.character(exp_row$raw_audit_status %||% exp_row$audit_status %||% "")
+  }
+
+  lbl <- if (isTRUE(compact)) {
+    sprintf("%s · %.1f%% (%d/%d)", rating, pct, gp, gt)
+  } else {
+    sprintf("%s (%d/%d gates · %.1f%%)", rating, gp, gt, pct)
+  }
+  tip <- sprintf("Gate Basis: %s | Historical Raw Status: %s", basis, raw_st)
+  htmltools::span(class = outcome_badge_class(rating), title = tip, lbl)
+}
+
+render_outcome_rubric_note <- function(rel_prefix = NULL) {
+  if (is.null(rel_prefix)) {
+    rel_prefix <- resolve_rel_prefix()
+  }
+  htmltools::div(
+    class = "rubric-note",
+    htmltools::div(
+      htmltools::tags$strong("4-Tier Verified Outcome Rating Scale "),
+      "(", htmltools::tags$a(href = paste0(rel_prefix, "glossary.html#outcome-rating-rubric"), "Rubric & Flight-Test Analogy →"), "):"
+    ),
+    htmltools::div(
+      class = "rubric-note-grid",
+      htmltools::span(htmltools::span(class = "outcome-badge badge-pass", "Pass · 100%"), " All pre-registered verification gates passed."),
+      htmltools::span(htmltools::span(class = "outcome-badge badge-positive", "Positive · >60% & <100%"), " Verified gains carried forward; partial gate set."),
+      htmltools::span(htmltools::span(class = "outcome-badge badge-negative", "Negative · >0% & ≤60%"), " Informative diagnostic control / partial falsification (exact 60% included here)."),
+      htmltools::span(htmltools::span(class = "outcome-badge badge-fail", "Fail · 0%"), " Zero hypothesis gates passed (clean refutation).")
+    ),
+    htmltools::div(
+      class = "rubric-note-footer",
+      htmltools::tags$strong("Audit Integrity Note: "),
+      "Every experiment in this Atlas passed independent audit integrity checks (",
+      htmltools::tags$code("0"), " leaks, reproducible deterministic seeds), so ",
+      htmltools::tags$code("Negative"), " / ", htmltools::tags$code("Fail"),
+      " reflects the tested hypothesis, not broken science. Historical ",
+      htmltools::tags$code("raw_audit_status"), " labels are preserved alongside gate ratios."
+    )
+  )
+}
+
+# ==============================================================================
 # Extended Paper UX Components
 # ==============================================================================
-render_big_idea <- function(type, headline, body_html, audit_status = NULL) {
+render_big_idea <- function(type, headline, body_html, audit_status = NULL, exp_row = NULL, rel_prefix = NULL) {
+  if (is.null(rel_prefix)) {
+    rel_prefix <- resolve_rel_prefix()
+  }
+  if (is.null(exp_row) && exists("manifest", envir = .atlas_cache)) {
+    man <- get("manifest", envir = .atlas_cache)
+    matched <- purrr::keep(man$experiments, ~ identical(.x$big_idea_headline, headline))
+    if (length(matched) >= 1) {
+      exp_row <- matched[[1]]
+    }
+  }
+
   is_bt <- tolower(type) == "breakthrough"
   box_cls <- if (is_bt) "big-idea-callout big-idea-breakthrough" else "big-idea-callout big-idea-falsification"
   badge_cls <- if (is_bt) "big-idea-badge badge-breakthrough" else "big-idea-badge badge-falsification"
@@ -681,16 +768,43 @@ render_big_idea <- function(type, headline, body_html, audit_status = NULL) {
     "audit-pill audit-pill-fail"
   }
 
+  header_items <- if (!is.null(exp_row)) {
+    raw_st <- exp_row$raw_audit_status %||% audit_status %||% exp_row$audit_status
+    list(
+      htmltools::span(class = badge_cls, badge_txt),
+      render_outcome_badge(exp_row),
+      if (!is.null(raw_st)) htmltools::span(class = "raw-status-pill", title = "Preserved historical audit label", paste("Raw Status:", raw_st))
+    )
+  } else {
+    list(
+      htmltools::span(class = badge_cls, badge_txt),
+      if (!is.null(audit_status)) htmltools::span(class = status_cls, paste("Audit:", audit_status))
+    )
+  }
+
+  rubric_footer <- if (!is.null(exp_row)) {
+    htmltools::div(
+      class = "big-idea-rubric-line",
+      htmltools::tags$a(href = paste0(rel_prefix, "glossary.html#outcome-rating-rubric"), "Outcome Rating Rubric"),
+      ": ", htmltools::tags$strong("Pass"), " (100%) · ",
+      htmltools::tags$strong("Positive"), " (>60% & <100%) · ",
+      htmltools::tags$strong("Negative"), " (>0% & ≤60%) · ",
+      htmltools::tags$strong("Fail"), " (0%) — all Atlas campaigns passed independent integrity audits (0 leaks, deterministic seeds)."
+    )
+  } else {
+    NULL
+  }
+
   as_pandoc_raw_html(
     htmltools::div(
       class = box_cls,
       htmltools::div(
         class = "big-idea-header",
-        htmltools::span(class = badge_cls, badge_txt),
-        if (!is.null(audit_status)) htmltools::span(class = status_cls, paste("Audit:", audit_status))
+        header_items
       ),
       htmltools::div(class = "big-idea-headline", headline),
-      htmltools::div(class = "big-idea-body", htmltools::HTML(body_html))
+      htmltools::div(class = "big-idea-body", htmltools::HTML(body_html)),
+      rubric_footer
     )
   )
 }
@@ -887,6 +1001,22 @@ render_reviewer_drawer <- function(exp_id = "overview",
     "atlas/data/*_verified.csv, v1_37_1_wilcoxon.json, v1_38_precursor_verified.json"
   }
 
+  outcome_li <- if (!is.null(exp_entry) && !is.null(exp_entry$outcome_rating)) {
+    htmltools::tags$li(
+      htmltools::tags$strong("Outcome Rating: "),
+      sprintf(
+        "%s (%d/%d gates · %.1f%%) | Historical Raw Status: %s",
+        exp_entry$outcome_rating,
+        as.integer(exp_entry$gates_passed),
+        as.integer(exp_entry$gates_total),
+        as.numeric(exp_entry$gate_pass_pct),
+        exp_entry$raw_audit_status %||% exp_entry$audit_status
+      )
+    )
+  } else {
+    NULL
+  }
+
   drawer <- htmltools::tags$details(
     class = "reviewer-audit-drawer",
     htmltools::tags$summary("Reviewer Audit Drawer & Verification Receipts"),
@@ -894,6 +1024,7 @@ render_reviewer_drawer <- function(exp_id = "overview",
       class = "audit-drawer-body",
       htmltools::tags$ul(
         htmltools::tags$li(htmltools::tags$strong("Experiment ID: "), exp_id),
+        outcome_li,
         htmltools::tags$li(htmltools::tags$strong("Review Status: "), status, " — ", rationale),
         htmltools::tags$li(htmltools::tags$strong("CSV Stages Tracked: "), stages_txt),
         htmltools::tags$li(htmltools::tags$strong("Verified Row Counts: "), rows_txt),

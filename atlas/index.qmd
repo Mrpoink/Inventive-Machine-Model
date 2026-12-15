@@ -76,6 +76,48 @@ cat(as.character(render_big_idea(
 )))
 ```
 
+```{r rubric-and-kpis, results='asis'}
+emit_raw_html(render_outcome_rubric_note(""))
+
+n_pass <- sum(exps$outcome_rating == "Pass")
+n_pos  <- sum(exps$outcome_rating == "Positive")
+n_neg  <- sum(exps$outcome_rating == "Negative")
+n_fail <- sum(exps$outcome_rating == "Fail")
+
+kpi_strip <- htmltools::div(
+  class = "kpi-strip",
+  htmltools::div(
+    class = "kpi-card",
+    style = "border-top: 4px solid #009E73;",
+    htmltools::div(class = "kpi-card-val", style = "color:#009E73;", n_pass),
+    htmltools::div(class = "kpi-card-lbl", "Pass (100% Gates)"),
+    htmltools::div(class = "kpi-card-sub", "Cleared all pre-registered verification gates (v1.15, v1.20, v1.38 Precursor)")
+  ),
+  htmltools::div(
+    class = "kpi-card",
+    style = "border-top: 4px solid #1874CD;",
+    htmltools::div(class = "kpi-card-val", style = "color:#1874CD;", n_pos),
+    htmltools::div(class = "kpi-card-lbl", "Positive (>60% & <100%)"),
+    htmltools::div(class = "kpi-card-sub", "Verified gains/mechanisms carried forward; partial gate set")
+  ),
+  htmltools::div(
+    class = "kpi-card",
+    style = "border-top: 4px solid #B45309;",
+    htmltools::div(class = "kpi-card-val", style = "color:#B45309;", n_neg),
+    htmltools::div(class = "kpi-card-lbl", "Negative (>0% & ≤60%)"),
+    htmltools::div(class = "kpi-card-sub", "Informative diagnostic controls & partial falsifications")
+  ),
+  htmltools::div(
+    class = "kpi-card",
+    style = "border-top: 4px solid #B91C1C;",
+    htmltools::div(class = "kpi-card-val", style = "color:#B91C1C;", n_fail),
+    htmltools::div(class = "kpi-card-lbl", "Fail (0% Hypothesis Gates)"),
+    htmltools::div(class = "kpi-card-sub", "Clean hard refutations (R1, R2, R4, Stage 10b); 0 audit leaks")
+  )
+)
+emit_raw_html(kpi_strip)
+```
+
 ## Unified IMM 7-Subsystem Architecture
 
 Every `r as.character(glossary_link("o1-state", "O(1) constant-memory", rel_prefix = ""))` campaign in this Atlas enforces the `r as.character(glossary_link("zero-scaffold-ast", "Zero-Scaffold AST invariant", rel_prefix = ""))` and tests either the full end-to-end architecture or an isolated subset of the seven coupled subsystems below (`r as.character(glossary_link("dualspeed-notebook", "Dual-Speed L0_fast / L1_slow notebook", rel_prefix = ""))`, `r as.character(glossary_link("lie-group-so-n", "SO(n) Lie-group transport", rel_prefix = ""))`, `r as.character(glossary_link("iekf-riccati", "IEKF precision tracking", rel_prefix = ""))`, `r as.character(glossary_link("fire-marshal-clicker", "Fire-Marshal occupancy clicker", rel_prefix = ""))`, `r as.character(glossary_link("vip-booth-shield", "VIP guest shielding", rel_prefix = ""))`, `r as.character(glossary_link("bar-overflow-sink", "9th standing-room bar sink", rel_prefix = ""))`, `r as.character(glossary_link("linear-key-write", "linear key-write scaling (eta_k)", rel_prefix = ""))`, `r as.character(glossary_link("write-hazard-gate", "write-hazard selectivity (a_diff)", rel_prefix = ""))`, and `r as.character(glossary_link("wy-representation", "WY orthogonal readout", rel_prefix = ""))`).
@@ -114,7 +156,10 @@ v138_row <- tibble::tibble(
 
 timeline_df <- dplyr::bind_rows(role_summary, v138_row) %>%
   dplyr::inner_join(
-    exps %>% dplyr::select(exp_id, exp_order, version_label, title, era_short, audit_status, big_idea_type),
+    exps %>% dplyr::select(
+      exp_id, exp_order, version_label, title, era_short,
+      outcome_rating, gates_passed, gates_total, gate_pass_pct, raw_audit_status, big_idea_type
+    ),
     by = "exp_id"
   ) %>%
   dplyr::mutate(
@@ -126,11 +171,11 @@ timeline_df <- dplyr::bind_rows(role_summary, v138_row) %>%
     ),
     score_sd_clean = tidyr::replace_na(primary_score_sd, 0),
     hover_txt = sprintf(
-      "<b>%s (%s)</b><br>Family: %s<br>Variant: %s<br>Benchmark: %s [%s]<br>Score: <b>%.3f</b>%s<br>Audit: %s",
+      "<b>%s (%s)</b><br>Family: %s<br>Variant: %s<br>Benchmark: %s [%s]<br>Score: <b>%.3f</b>%s<br>Outcome: <b>%s</b> (%d/%d gates · %.1f%%)<br>Raw Status: %s",
       version_label, era_short, role_label, model_variant, benchmark, split,
       primary_score,
       ifelse(is.na(primary_score_sd), "", sprintf(" ± %.3f", primary_score_sd)),
-      audit_status
+      outcome_rating, gates_passed, gates_total, gate_pass_pct, raw_audit_status
     )
   ) %>%
   prep_error_bar_df(series_col = "role_label", x_col = "exp_order")
@@ -191,18 +236,16 @@ p_timeline
 Because honest falsification is treated as a first-class result, not every campaign advances accuracy—many (`v1.25`–`v1.36`, `v1.37`) isolate structural walls via `r as.character(glossary_link("mup-scaling", "C3 muP"))` or `r as.character(glossary_link("dead-slot-collapse", "dead-slot audits"))` before breakthroughs (`v1.15`, `v1.20`, `v1.37.1`, `v1.38 Precursor`) clear all verification gates.
 
 ```{r waterfall-chart}
+rating_levels <- c("Pass", "Positive", "Negative", "Fail")
+
 era_audit_df <- exps %>%
   dplyr::mutate(
-    outcome_class = dplyr::case_when(
-      audit_status %in% c("PASS", "VERIFIED", "APPROVED_CLEAN") ~ "Verified Pass / Cleared",
-      audit_status == "PARTIAL" ~ "Partial / Diagnostic Split",
-      TRUE ~ "Falsified / Stage-0 Hard Stop"
-    ),
+    outcome_class = factor(outcome_rating, levels = rating_levels),
     era_short = factor(era_short, levels = era_levels)
   ) %>%
   dplyr::count(era_short, outcome_class, name = "n_campaigns") %>%
   dplyr::mutate(
-    hover_txt = sprintf("<b>%s</b><br>Outcome: %s<br>Campaigns: <b>%d</b>", era_short, outcome_class, n_campaigns)
+    hover_txt = sprintf("<b>%s</b><br>Outcome Rating: <b>%s</b><br>Campaigns: <b>%d</b>", era_short, outcome_class, n_campaigns)
   )
 
 p_waterfall <- plotly::plot_ly(
@@ -211,17 +254,18 @@ p_waterfall <- plotly::plot_ly(
   y = ~n_campaigns,
   color = ~outcome_class,
   colors = c(
-    "Verified Pass / Cleared" = IMM_PALETTE$IMM,
-    "Partial / Diagnostic Split" = IMM_PALETTE$IMM_Secondary,
-    "Falsified / Stage-0 Hard Stop" = IMM_PALETTE$GatedDeltaNet
+    "Pass" = "#009E73",
+    "Positive" = "#1874CD",
+    "Negative" = "#E69F00",
+    "Fail" = "#B91C1C"
   ),
   type = "bar",
   text = ~hover_txt,
   hoverinfo = "text"
 ) %>%
   apply_imm_layout(
-    title = "Campaign Audit Verdicts Across the Five Research Eras",
-    subtitle = "Count of verified passes, partial splits, and honest falsifications / Stage-0 stops per era",
+    title = "Campaign Outcome Ratings Across the Five Research Eras",
+    subtitle = "4-tier verified gate-ratio classification (Pass 100%, Positive >60%, Negative >0% & <=60%, Fail 0%)",
     xlab = "Research Era",
     ylab = "Number of Audited Campaigns"
   ) %>%
@@ -232,7 +276,7 @@ p_waterfall
 
 ## Interactive Master Verified Experiment Explorer (`Crosstalk`)
 
-Filter all 37 verified campaigns client-side by **Research Era**, **Finding Type** (`breakthrough` vs `falsification`), **Test Scope** (`component_test` vs `full_model_benchmark`), and **CSV Telemetry Volume**. Both the scatter explorer and the clickable table below update together.
+Filter all 37 verified campaigns client-side by **Outcome Rating** (`Pass` / `Positive` / `Negative` / `Fail`), **Research Era**, **Finding Type** (`breakthrough` vs `falsification`), **Test Scope**, and **Gate Pass %**. Both the scatter explorer and the clickable table below update together.
 
 ```{r crosstalk-explorer}
 explorer_df <- exps %>%
@@ -247,15 +291,17 @@ explorer_df <- exps %>%
     imm_benchmark = dplyr::if_else(exp_id == "v1_38_precursor", "PG-19 / P3 Recall", imm_benchmark),
     imm_split = dplyr::if_else(exp_id == "v1_38_precursor", "Wave 8", imm_split),
     score_display = tidyr::replace_na(imm_peak_score, 0),
+    outcome_rating_f = factor(outcome_rating, levels = rating_levels),
     row_key = exp_id,
     hover_txt = sprintf(
-      "<b>%s: %s</b><br>Era: %s<br>Category: %s<br>IMM Peak: %.3f (%s)<br>CSV Rows: %s<br>Status: %s",
-      version_label, title, era_short, category, score_display,
+      "<b>%s: %s</b><br>Era: %s<br>Outcome: <b>%s</b> (%d/%d gates · %.1f%%)<br>Raw Status: %s<br>Category: %s<br>IMM Peak: %.3f (%s)<br>CSV Rows: %s",
+      version_label, title, era_short, outcome_rating, gates_passed, gates_total, gate_pass_pct,
+      raw_audit_status, category, score_display,
       tidyr::replace_na(imm_benchmark, "JSON-backed"),
-      scales::comma(total_csv_rows), audit_status
+      scales::comma(total_csv_rows)
     )
   ) %>%
-  prep_error_bar_df(series_col = "big_idea_type", x_col = "exp_order")
+  prep_error_bar_df(series_col = "outcome_rating_f", x_col = "exp_order")
 
 sd_exp <- crosstalk::SharedData$new(explorer_df, key = ~row_key, group = "atlas_master")
 
@@ -263,8 +309,8 @@ p_explorer <- plotly::plot_ly(
   data = sd_exp,
   x = ~exp_order,
   y = ~score_display,
-  color = ~big_idea_type,
-  colors = c("breakthrough" = IMM_PALETTE$IMM, "falsification" = IMM_PALETTE$GatedDeltaNet),
+  color = ~outcome_rating_f,
+  colors = c("Pass" = "#009E73", "Positive" = "#1874CD", "Negative" = "#E69F00", "Fail" = "#B91C1C"),
   symbol = ~category,
   symbols = c("component_test" = "diamond", "full_model_benchmark" = "circle"),
   type = "scatter",
@@ -274,7 +320,7 @@ p_explorer <- plotly::plot_ly(
   hoverinfo = "text"
 ) %>%
   apply_imm_layout(
-    title = "Filtered Campaign Explorer (Click Controls Above to Isolate Eras & Outcomes)",
+    title = "Filtered Campaign Explorer (Click Controls Above to Isolate Eras & Outcome Ratings)",
     xlab = "Chronological Campaign Order (1 → 37)",
     ylab = "IMM Peak Verified Score",
     y_range = c(0, 1.06)
@@ -288,11 +334,13 @@ crosstalk::bscols(
   ),
   htmltools::div(
     class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("f_rating", "Outcome Rating", sd_exp, ~outcome_rating, inline = TRUE),
     crosstalk::filter_checkbox("f_type", "Finding Type", sd_exp, ~big_idea_type, inline = TRUE),
     crosstalk::filter_checkbox("f_cat", "Experiment Scope", sd_exp, ~category, inline = TRUE)
   ),
   htmltools::div(
     class = "crosstalk-filter-bar",
+    crosstalk::filter_slider("f_pct", "Gate Pass %", sd_exp, ~gate_pass_pct, step = 5),
     crosstalk::filter_slider("f_rows", "Verified CSV Rows", sd_exp, ~total_csv_rows, step = 25)
   )
 )
@@ -302,19 +350,28 @@ p_explorer
 ```
 
 ```{r master-table, results='asis'}
-tbl_rows <- purrr::pmap(explorer_df, function(exp_id, slug, version_label, title, era, era_label, category,
-                                            big_idea_type, big_idea_headline, audit_status, total_csv_rows,
-                                            summary_rows, seed_rows, kernel_rows, dynamics_rows, forensics_rows,
-                                            exp_order, page_href, era_short, imm_peak_score, imm_benchmark,
-                                            imm_split, score_display, row_key, hover_txt) {
-  badge_cls <- if (big_idea_type == "breakthrough") "audit-pill audit-pill-pass" else "audit-pill audit-pill-fail"
+tbl_df <- explorer_df %>% dplyr::arrange(exp_order)
+tbl_rows <- purrr::pmap(tbl_df, function(exp_id, version_label, title, era_short, outcome_rating,
+                                         gates_passed, gates_total, gate_pass_pct, gate_basis,
+                                         raw_audit_status, total_csv_rows, exp_order, page_href,
+                                         score_display, row_key, ...) {
+  badge_el <- render_outcome_badge(list(
+    outcome_rating = outcome_rating,
+    gates_passed = gates_passed,
+    gates_total = gates_total,
+    gate_pass_pct = gate_pass_pct,
+    gate_basis = gate_basis,
+    raw_audit_status = raw_audit_status
+  ))
   htmltools::tags$tr(
     `data-key` = row_key,
     htmltools::tags$td(exp_order),
     htmltools::tags$td(htmltools::tags$a(href = page_href, htmltools::tags$strong(version_label))),
     htmltools::tags$td(htmltools::tags$a(href = page_href, title)),
     htmltools::tags$td(era_short),
-    htmltools::tags$td(htmltools::span(class = badge_cls, audit_status)),
+    htmltools::tags$td(badge_el),
+    htmltools::tags$td(sprintf("%d/%d (%.1f%%)", gates_passed, gates_total, gate_pass_pct)),
+    htmltools::tags$td(htmltools::span(class = "raw-status-pill", raw_audit_status)),
     htmltools::tags$td(sprintf("%.3f", score_display)),
     htmltools::tags$td(scales::comma(total_csv_rows))
   )
@@ -332,7 +389,9 @@ emit_raw_html(
           htmltools::tags$th("Version"),
           htmltools::tags$th("Experiment Page"),
           htmltools::tags$th("Era"),
-          htmltools::tags$th("Audit Status"),
+          htmltools::tags$th("Outcome Rating"),
+          htmltools::tags$th("Gate Pass %"),
+          htmltools::tags$th("Raw Status"),
           htmltools::tags$th("IMM Peak"),
           htmltools::tags$th("CSV Rows")
         )
@@ -364,7 +423,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
 ## Clickable Architectural Lineage Map (5 Verified Eras)
 
-Every dedicated experiment page below provides a Big Idea callout, correlated mechanistic + outcome charts, primary-source citations, and a collapsed audit drawer.
+Every dedicated experiment page below provides a Big Idea callout with its verified Outcome Rating, correlated mechanistic + outcome charts, primary-source citations, and a collapsed audit drawer.
 
 ```{r lineage-map, results='asis'}
 era_order <- c(
@@ -378,8 +437,17 @@ era_order <- c(
 era_cards <- purrr::map(era_order, function(er) {
   sub <- exps %>% dplyr::filter(era == er)
   card_cls <- if (er == "modern_breakthroughs") "era-card era-modern" else "era-card"
-  chips <- purrr::pmap(sub, function(exp_id, version_label, title, audit_status, page_href, big_idea_type, ...) {
+  chips <- purrr::pmap(sub, function(exp_id, version_label, outcome_rating, gates_passed, gates_total,
+                                     gate_pass_pct, gate_basis, raw_audit_status, page_href, big_idea_type, ...) {
     dot_col <- if (big_idea_type == "breakthrough") "#EE4000" else "#1874CD"
+    badge_el <- render_outcome_badge(list(
+      outcome_rating = outcome_rating,
+      gates_passed = gates_passed,
+      gates_total = gates_total,
+      gate_pass_pct = gate_pass_pct,
+      gate_basis = gate_basis,
+      raw_audit_status = raw_audit_status
+    ), compact = TRUE)
     htmltools::tags$a(
       class = "exp-chip",
       href = page_href,
@@ -387,7 +455,7 @@ era_cards <- purrr::map(era_order, function(er) {
         htmltools::span(style = sprintf("color:%s;font-weight:700;margin-right:4px;", dot_col), "●"),
         htmltools::tags$strong(version_label)
       ),
-      htmltools::span(class = "audit-pill", audit_status)
+      badge_el
     )
   })
   htmltools::div(

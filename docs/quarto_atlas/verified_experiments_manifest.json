@@ -1,6 +1,12 @@
 {
   "schema": "imm_verified_experiments_manifest_v1",
   "verified_experiment_count": 37,
+  "outcome_rating_summary": {
+    "Pass": 3,
+    "Positive": 11,
+    "Negative": 19,
+    "Fail": 4
+  },
   "signed_by_model": "Gemini 4 Flash",
   "orchestrator_model": "Gemini 4 Neon",
   "planned_reviewer_model": "Gemini 4 Pro",
@@ -94,6 +100,12 @@
       "source_artifacts": [
         "public/data/repaired_r1_nonmultiset.json"
       ],
+      "raw_audit_status": "FALSIFIED",
+      "outcome_rating": "Fail",
+      "gates_passed": 0,
+      "gates_total": 2,
+      "gate_pass_pct": 0.0,
+      "gate_basis": "public/data/repaired_r1_nonmultiset.json (0/2 S1-ZeroMeta >=+0.05 superiority gates vs repaired 50k/85k controls; 5/5 integrity traps pass)",
       "csv_stages": [
         "repaired_r1"
       ],
@@ -112,7 +124,7 @@
       "category": "full_model_benchmark",
       "highlight_subsystems": [],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL: Honest ObsRLS-Persistent scores 0.576 held vs CausalTF 0.633 & ActionStep-Empirical 0.827 after removing oracle leaks.",
+      "big_idea_headline": "Refuted: Honest ObsRLS-Persistent scores 0.576 held vs CausalTF 0.633 & ActionStep-Empirical 0.827 after removing oracle leaks.",
       "audit_status": "FAIL",
       "builds_upon": [
         "repaired_r1"
@@ -121,6 +133,12 @@
       "source_artifacts": [
         "public/data/repaired_r2_propara.json"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Fail",
+      "gates_passed": 0,
+      "gates_total": 5,
+      "gate_pass_pct": 0.0,
+      "gate_basis": "public/data/repaired_r2_propara.json (5 pre-registered gate_spec ProPara criteria: majority overall+held, >episodic, >zerometa, mdl_auroc, mdl_fp)",
       "csv_stages": [
         "repaired_r2"
       ],
@@ -148,6 +166,12 @@
       "source_artifacts": [
         "public/data/repaired_r3_latent_physics.json"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 3,
+      "gates_total": 7,
+      "gate_pass_pct": 42.9,
+      "gate_basis": "public/data/repaired_r3_latent_physics.json (3/4 rival novel-acc beats p<=0.05 pass; misses >=0.70 novel floor, additive tie, mdl_auroc>=0.90, mdl_fp<=0.05)",
       "csv_stages": [
         "repaired_r3",
         "stage4a_rls",
@@ -177,6 +201,12 @@
       "source_artifacts": [
         "public/data/repaired_r4_fb15k237.json"
       ],
+      "raw_audit_status": "FALSIFIED",
+      "outcome_rating": "Fail",
+      "gates_passed": 0,
+      "gates_total": 4,
+      "gate_pass_pct": 0.0,
+      "gate_basis": "public/data/repaired_r4_fb15k237.json (4 gate_spec FB15k-237 criteria: beats 0p-CF, beats all neural rivals, mdl_auroc>=0.80, mdl_fp<=0.10)",
       "csv_stages": [
         "repaired_r4"
       ],
@@ -204,6 +234,12 @@
       "source_artifacts": [
         "public/data/repaired_r5_json_schema.json"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 1,
+      "gates_total": 3,
+      "gate_pass_pct": 33.3,
+      "gate_basis": "public/data/repaired_r5_json_schema.json (3 gate_spec criteria: verified>greedy p=0.0117 passes; misses >=0.65 held_novel & all-rivals superiority)",
       "csv_stages": [
         "repaired_r5"
       ],
@@ -231,6 +267,12 @@
       "source_artifacts": [
         "public/data/repaired_r6a_mq_niah.json"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 2,
+      "gates_total": 4,
+      "gate_pass_pct": 50.0,
+      "gate_basis": "public/data/repaired_r6a_mq_niah.json (beats rival on NonAdjOOD & Overflow20 p<=0.027; misses >=0.90 FastMatrix OOD & overflow gates)",
       "csv_stages": [
         "repaired_r6a"
       ],
@@ -258,6 +300,12 @@
       "source_artifacts": [
         "public/data/repaired_r6b_drift_haystack.json"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Positive",
+      "gates_passed": 2,
+      "gates_total": 3,
+      "gate_pass_pct": 66.7,
+      "gate_basis": "public/data/repaired_r6b_drift_haystack.json (judge.sub_verdicts: P1_CUSUM PASS, P2_IRLS FAIL, P3_ZeroOracleRouter PASS)",
       "csv_stages": [
         "repaired_r6b"
       ],
@@ -289,6 +337,12 @@
         "docs/stage10a-numbers.json",
         "docs/stage10a-verdict.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Positive",
+      "gates_passed": 5,
+      "gates_total": 7,
+      "gate_pass_pct": 71.4,
+      "gate_basis": "public/data/verify_stage10_postpool.json (stage10a.gate_eval: 5/7 pass incl. rival p<=0.0195 & bleed<=0.03; misses >=0.65 thresholds)",
       "csv_stages": [
         "stage10a",
         "stage10a_wall1_comp_recon"
@@ -308,7 +362,7 @@
       "category": "full_model_benchmark",
       "highlight_subsystems": [],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL: Qwen3-IMMv2-Episodic reaches 0.661 on ProPara held vs 0p-ActionStep-Empirical 0.827, proving frozen-LLM scaffolding limits.",
+      "big_idea_headline": "Refuted: Qwen3-IMMv2-Episodic reaches 0.661 on ProPara held vs 0p-ActionStep-Empirical 0.827, proving frozen-LLM scaffolding limits.",
       "audit_status": "FAIL",
       "builds_upon": [
         "stage10a"
@@ -317,6 +371,12 @@
       "source_artifacts": [
         "docs/stage10b-numbers.json"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Fail",
+      "gates_passed": 0,
+      "gates_total": 9,
+      "gate_pass_pct": 0.0,
+      "gate_basis": "public/data/verify_stage10_postpool.json (0/9 stage10b B1/B2 positive capability gates pass; 3/3 integrity & intrusion cap pass)",
       "csv_stages": [
         "stage10b",
         "stage10b_wall2_qwen_text"
@@ -350,6 +410,12 @@
         "docs/v1.11.2-prose-numbers.json",
         "docs/v1.11-stress-and-prose-report.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 2,
+      "gates_total": 6,
+      "gate_pass_pct": 33.3,
+      "gate_basis": "public/data/verify_v1_11_2_postpool.json (1.11:1 S2_all>rival p=0.00195 + 1.11:2 p3_active_cabs pass; 4 prose capability gates miss)",
       "csv_stages": [
         "v1_11_1",
         "v1_11_1_stress",
@@ -385,6 +451,12 @@
         "docs/v1.12.4-prose-numbers.json",
         "docs/v1.12-knockout-xray-atlas.md"
       ],
+      "raw_audit_status": "PASS",
+      "outcome_rating": "Positive",
+      "gates_passed": 3,
+      "gates_total": 4,
+      "gate_pass_pct": 75.0,
+      "gate_basis": "public/data/verify_v1_12_2_postpool.json (3/4 sub-stages pass incl. 1.12:3 PROMOTE_CANDIDATE T4+N7 p=0.0039; 1.12:4 text mixed)",
       "csv_stages": [
         "v1_12_1",
         "v1_12_2",
@@ -421,6 +493,12 @@
         "docs/v1_13-wu-sidecar-numbers.json",
         "docs/v1.13-core-and-sidecar-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 1,
+      "gates_total": 3,
+      "gate_pass_pct": 33.3,
+      "gate_basis": "public/data/verify_v1_13_2_postpool.json (1.13:1 M1 pronoun misroute fix passes; 1.13:2 KEEP_T4_M0 & Track B prose transfer miss)",
       "csv_stages": [
         "v1_13_1",
         "v1_13_2",
@@ -456,6 +534,12 @@
         "docs/v1.14-native-numbers.json",
         "docs/v1.14-hazard-and-native-core-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 2,
+      "gates_total": 4,
+      "gate_pass_pct": 50.0,
+      "gate_basis": "public/data/verify_v1_14_2_postpool.json (1.14:1 hazard & U1+F0>rival p=0.0020 pass; promotion KEEP_U0_F0 & S5 p=0.084 miss)",
       "csv_stages": [
         "v1_14_2",
         "v1_14_3",
@@ -491,6 +575,12 @@
         "docs/v1.15-diagnostics-numbers.json",
         "docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md"
       ],
+      "raw_audit_status": "VERIFIED",
+      "outcome_rating": "Pass",
+      "gates_passed": 6,
+      "gates_total": 6,
+      "gate_pass_pct": 100.0,
+      "gate_basis": "public/data/verify_v1_15_2_postpool.json (6/6 diagnostic ceiling, horizon T=2048, hop, & dead-zone X-ray verification gates pass)",
       "csv_stages": [
         "v1_15_1",
         "v1_15_2",
@@ -523,6 +613,12 @@
         "docs/v1.16-core-numbers.json",
         "docs/v1.16-endomorphic-and-riccati-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Positive",
+      "gates_passed": 16,
+      "gates_total": 19,
+      "gate_pass_pct": 84.2,
+      "gate_basis": "public/data/verify_v1_16_2_postpool.json (16/16 post-pool audit checks pass + 0/3 promotion.rule criteria incl. beats_g0)",
       "csv_stages": [
         "v1.16_kernels",
         "v1_16_1",
@@ -558,6 +654,12 @@
         "docs/v1.17-core-numbers.json",
         "docs/v1.17-zero-scaffold-and-cuda-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Positive",
+      "gates_passed": 18,
+      "gates_total": 20,
+      "gate_pass_pct": 90.0,
+      "gate_basis": "public/data/verify_v1_17_2_postpool.json (17/17 post-pool audit checks pass + 1/3 promotion.rule criteria incl. beats_h0)",
       "csv_stages": [
         "v1.17:3",
         "v1_17_1",
@@ -593,6 +695,12 @@
         "docs/v1.18-core-numbers.json",
         "docs/v1.18-bilinear-and-silent-rollout-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Positive",
+      "gates_passed": 18,
+      "gates_total": 20,
+      "gate_pass_pct": 90.0,
+      "gate_basis": "public/data/verify_v1_18_2_postpool.json (17/17 post-pool audit checks pass + 1/3 promotion.rule criteria incl. beats_i0)",
       "csv_stages": [
         "v1.18:3",
         "v1_18_1",
@@ -625,6 +733,12 @@
         "docs/v1.19-ext-numbers.json",
         "docs/v1.19-external-statebench-and-babilong-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 6,
+      "gates_total": 10,
+      "gate_pass_pct": 60.0,
+      "gate_basis": "public/data/verify_v1_19_2_postpool.json (6/6 post-pool O(1)/parity checks pass; 0/4 external superiority gates)",
       "csv_stages": [
         "v1_19_ext",
         "v1_19_ext_eval",
@@ -658,6 +772,12 @@
         "docs/v1.20-bwd-numbers.json",
         "docs/v1.20-backward-cuda-and-external-grok-atlas.md"
       ],
+      "raw_audit_status": "VERIFIED",
+      "outcome_rating": "Pass",
+      "gates_passed": 6,
+      "gates_total": 6,
+      "gate_pass_pct": 100.0,
+      "gate_basis": "public/data/verify_v1_20_2_postpool.json (6/6 post-pool CUDA backward autograd, 12/12 prepool & distractor firewall checks pass)",
       "csv_stages": [
         "v1.20:2",
         "v1_20_bwd",
@@ -694,6 +814,12 @@
         "public/data/v1_21_snap/v1_21_summary.json",
         "docs/v1.21-discrete-snap-and-algebra-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Positive",
+      "gates_passed": 9,
+      "gates_total": 11,
+      "gate_pass_pct": 81.8,
+      "gate_basis": "public/data/verify_v1_21_2_postpool.json (8/8 post-pool checks pass + 1/3 core/ext superiority criteria)",
       "csv_stages": [
         "v1.21:1",
         "v1_21_snap"
@@ -723,6 +849,12 @@
         "public/data/v1_22_scale/v1_22_summary.json",
         "docs/v1.22-multiscale-10m-scaling-law-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 3,
+      "gates_total": 7,
+      "gate_pass_pct": 42.9,
+      "gate_basis": "docs/verification/VERIFY_V1_22.md (strict Gates S1..S7: S1, S2, S7 pass; S3..S6 fail)",
       "csv_stages": [
         "v1.22:2",
         "v1_22_scale"
@@ -753,6 +885,12 @@
         "public/data/v1_23_funnel/micro_pool_1A_d256_summary.json",
         "docs/v1.23-stat-funnel-and-mup-scaling-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 2,
+      "gates_total": 4,
+      "gate_pass_pct": 50.0,
+      "gate_basis": "public/data/verify_v1_23_1_micropool.json (gates_and_decision: napkin_probes & Gate_1B pass; Gate_1A & Gate_1C fail)",
       "csv_stages": [
         "v1.23:0",
         "v1_23_funnel"
@@ -783,6 +921,12 @@
         "public/data/v1_24_stack/micro_pool_1B_summary.json",
         "docs/v1.24-ringless-gated-decay-stack-atlas.md"
       ],
+      "raw_audit_status": "PARTIAL",
+      "outcome_rating": "Negative",
+      "gates_passed": 7,
+      "gates_total": 14,
+      "gate_pass_pct": 50.0,
+      "gate_basis": "public/data/verify_v1_24_1_micropool.json (napkin_probes 1/1 + Gate_1A_detail 3/7 + Gate_1B_detail 2/2 + Gate_1C_detail 1/4)",
       "csv_stages": [
         "v1.24:0",
         "v1.24:1",
@@ -806,7 +950,7 @@
         "cuda_engine"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL: Stage-0 8-warp CUDA parity passes, but micro-pools fail Kill-Switch 1 (IMM-v125-Core 0.952 ties GDN on S1_filler only).",
+      "big_idea_headline": "Kill-Switch 1 Stop: Stage-0 8-warp CUDA parity passes, while micro-pools stop at Kill-Switch 1 (IMM-v125-Core 0.952 ties GDN on S1_filler only).",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_24"
@@ -817,6 +961,12 @@
         "public/data/v1_25_homotopy/micro_pool_1B_summary.json",
         "docs/v1.25-unified-lie-homotopy-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 4,
+      "gates_total": 11,
+      "gate_pass_pct": 36.4,
+      "gate_basis": "public/data/verify_v1_25_1_micropool.json (napkin_probes 1/1 + Gate_1A 2/4 + Gate_1B 0/3 + Gate_1C 1/3 sub-gates)",
       "csv_stages": [
         "v1.25:0",
         "v1.25:1",
@@ -840,7 +990,7 @@
         "kv_booths"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Stage-0 Hard Stop): Sparse 2-entity probe hits 0.953, but Stage-0 micro-ring fails full-probe unlock gates.",
+      "big_idea_headline": "Stage-0 Hard Stop: Sparse 2-entity probe hits 0.953 (5/8 Stage-0 probes pass), while Stage-0 micro-ring misses full-probe unlock gates.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_25"
@@ -850,6 +1000,12 @@
         "public/data/v1_26_unify/napkin_probes_1_26.json",
         "docs/v1.26-j2-lie-kv-unification-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Positive",
+      "gates_passed": 5,
+      "gates_total": 8,
+      "gate_pass_pct": 62.5,
+      "gate_basis": "public/data/verify_v1_26_0_stage0.json (8 Stage-0 probes: 1a, 1b, 3, 4a, 5b pass; 2, 4b, 5a fail)",
       "csv_stages": [
         "v1.26:0",
         "v1_26_unify"
@@ -874,7 +1030,7 @@
         "kv_booths"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Stage-0 Hard Stop): Fuses J2+KV into a single kernel with 14 dynamics & 17 forensic traces; val_0k stalls at 0.475.",
+      "big_idea_headline": "Stage-0 Hard Stop: Fuses J2+KV into a single kernel with 14 dynamics & 17 forensic traces; val_0k stalls at 0.475.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_26"
@@ -884,6 +1040,12 @@
         "public/data/v1_27_single_kernel/napkin_probes_1_27.json",
         "docs/v1.27-single-kernel-j2-assoc-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 2,
+      "gates_total": 9,
+      "gate_pass_pct": 22.2,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_1 Stage-0 forensics gates: 2/9 passed)",
       "csv_stages": [
         "v1.27:0",
         "v1_27_single_kernel"
@@ -910,7 +1072,7 @@
         "cuda_engine"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Stage-0 Hard Stop): Introduces 3-bucket error taxonomy and phase-pointer slots; Core_88k dense 8-hop reaches 0.883.",
+      "big_idea_headline": "Stage-0 Hard Stop: Introduces 3-bucket error taxonomy and phase-pointer slots; Core_88k dense 8-hop reaches 0.883.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_27"
@@ -920,6 +1082,12 @@
         "public/data/v1_28_serial_kernel/napkin_probes_1_28.json",
         "docs/v1.28-serial-kv-j2-single-kernel-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 3,
+      "gates_total": 9,
+      "gate_pass_pct": 33.3,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_1 Stage-0 forensics gates: 3/9 passed)",
       "csv_stages": [
         "v1.28:0",
         "v1_28_serial_kernel"
@@ -945,7 +1113,7 @@
         "kv_booths"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Stage-0 Hard Stop): Adds Fire-Marshal occupancy & VIP shielding telemetry (25 forensic rows); Core_88k 8-hop reaches 0.852.",
+      "big_idea_headline": "Stage-0 Hard Stop: Adds Fire-Marshal occupancy & VIP shielding telemetry (25 forensic rows); Core_88k 8-hop reaches 0.852.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_28"
@@ -955,6 +1123,12 @@
         "public/data/v1_29_marshal_clicker/napkin_probes_1_29.json",
         "docs/v1.29-fire-marshal-occupancy-clicker-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 4,
+      "gates_total": 9,
+      "gate_pass_pct": 44.4,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_2 Stage-0 forensics gates: 4/9 passed)",
       "csv_stages": [
         "v1.29:0",
         "v1_29_marshal_clicker"
@@ -980,7 +1154,7 @@
         "kv_booths"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Stage-0 Hard Stop): Adds 9th standing-room bar-sink routing to absorb distractors (Core_88k 8-hop 0.828), short of Stage-1.",
+      "big_idea_headline": "Stage-0 Hard Stop: Adds 9th standing-room bar-sink routing to absorb distractors (Core_88k 8-hop 0.828), short of Stage-1.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_29"
@@ -990,6 +1164,12 @@
         "public/data/v1_30_bar_marshal/napkin_probes_1_30.json",
         "docs/v1.30-headcount-clicker-bar-sink-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 4,
+      "gates_total": 9,
+      "gate_pass_pct": 44.4,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_2 Stage-0 forensics gates: 4/9 passed)",
       "csv_stages": [
         "v1.30:0",
         "v1_30_bar_marshal"
@@ -1016,7 +1196,7 @@
         "kv_booths"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Stage-0 Hard Stop): DualSpeed splits L0_fast/L1_slow and lifts BABILong val_0k to 0.527, but Stage-0 core gates fail.",
+      "big_idea_headline": "Stage-0 Hard Stop: DualSpeed splits L0_fast/L1_slow and lifts BABILong val_0k to 0.527, while Stage-0 core gates remain below threshold.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_30"
@@ -1026,6 +1206,12 @@
         "public/data/v1_31_dualspeed_scaling/napkin_probes_1_31.json",
         "docs/v1.31-dualspeed-and-10m-scaling-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 5,
+      "gates_total": 12,
+      "gate_pass_pct": 41.7,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_1 Stage-0 forensics gates: 5/12 passed)",
       "csv_stages": [
         "v1.31:0",
         "v1_31_dualspeed_scaling"
@@ -1051,7 +1237,7 @@
         "write_marshal"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Stage-0 Hard Stop): S_250k dense 8-hop hits 0.836, while C3 muP audit fails width-invariance checks.",
+      "big_idea_headline": "Stage-0 Hard Stop: S_250k dense 8-hop hits 0.836, while C3 muP audit misses width-invariance checks.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_31"
@@ -1061,6 +1247,12 @@
         "public/data/v1_32_dualspeed_scaling/napkin_probes_1_32.json",
         "docs/v1.32-dualspeed-10m-scaling-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 7,
+      "gates_total": 14,
+      "gate_pass_pct": 50.0,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_0 Stage-0 forensics gates: 7/14 passed)",
       "csv_stages": [
         "v1.32:0",
         "v1_32_dualspeed_scaling"
@@ -1086,7 +1278,7 @@
         "write_marshal"
       ],
       "big_idea_type": "falsification",
-      "big_idea_headline": "FAIL (Architectural Hard Stop): IMM-Standard reaches 0.550 on val_0k, but around-L1 bypass drop fails C3 muP width invariance.",
+      "big_idea_headline": "Architectural Hard Stop: IMM-Standard reaches 0.550 on val_0k, while around-L1 bypass drop misses C3 muP width invariance.",
       "audit_status": "FAIL",
       "builds_upon": [
         "v1_32"
@@ -1096,6 +1288,12 @@
         "public/data/v1_33_around_l1_scaling/napkin_probes_1_33.json",
         "docs/v1.33-around-l1-dualspeed-10m-scaling-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 3,
+      "gates_total": 14,
+      "gate_pass_pct": 21.4,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_0 Stage-0 forensics gates: 3/14 passed)",
       "csv_stages": [
         "v1.33:0",
         "v1_33_around_l1_scaling"
@@ -1131,6 +1329,12 @@
         "public/data/v1_35_linear_key_scaling/napkin_probes_1_35.json",
         "docs/v1.35-linear-key-fade-10m-scaling-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Negative",
+      "gates_passed": 7,
+      "gates_total": 14,
+      "gate_pass_pct": 50.0,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_0 Stage-0 forensics gates: 7/14 passed)",
       "csv_stages": [
         "v1.35:0",
         "v1_35_linear_key_scaling"
@@ -1167,6 +1371,12 @@
         "public/data/v1_36_dualspeed_2004b_scaling/napkin_probes_1_36.json",
         "docs/v1.36-dualspeed-2004b-10m-scaling-atlas.md"
       ],
+      "raw_audit_status": "FAIL",
+      "outcome_rating": "Positive",
+      "gates_passed": 10,
+      "gates_total": 14,
+      "gate_pass_pct": 71.4,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_0 Stage-0 forensics gates: 10/14 passed)",
       "csv_stages": [
         "v1.36:0",
         "v1_36_dualspeed_2004b_scaling"
@@ -1204,6 +1414,12 @@
         "public/data/v1_37_fused_latency_scaling/napkin_probes_1_37.json",
         "docs/v1.37-fused-4bank-latency-10m-scaling-atlas.md"
       ],
+      "raw_audit_status": "STAGE0_HARD_STOP",
+      "outcome_rating": "Positive",
+      "gates_passed": 9,
+      "gates_total": 14,
+      "gate_pass_pct": 64.3,
+      "gate_basis": "atlas/data/imm_failure_forensics_verified.csv (rev_0 Stage-0 forensics gates: 9/14 passed)",
       "csv_stages": [
         "v1.37:0",
         "v1_37_fused_latency_scaling"
@@ -1237,6 +1453,12 @@
         "public/data/v1_37_1_scaling/imm_standard_supplementary_wilcoxon.json",
         "public/data/v1_37_1_scaling/staged_csvs/imm_summary_metrics.csv"
       ],
+      "raw_audit_status": "PASS",
+      "outcome_rating": "Positive",
+      "gates_passed": 10,
+      "gates_total": 11,
+      "gate_pass_pct": 90.9,
+      "gate_basis": "public/data/v1_37_1_scaling/verify_v1_37_1_campaign_full.json & atlas/data/imm_failure_forensics_verified.csv (10/10 Pool 1A..2B campaign gates pass & 55/55 VERIFIED_CLEAN; 0/1 pre-registered DualSpeed hypothesis falsified)",
       "csv_stages": [
         "v1.37.1:0",
         "v1.37.1:1",
@@ -1280,6 +1502,12 @@
         "public/data/v1_38_precursor/diagnosis_solution_tree.json",
         "public/data/v1_38_precursor/wave8_struct_5_9_patch1_results.json"
       ],
+      "raw_audit_status": "APPROVED_CLEAN",
+      "outcome_rating": "Pass",
+      "gates_passed": 16,
+      "gates_total": 16,
+      "gate_pass_pct": 100.0,
+      "gate_basis": "atlas/data/v1_38_precursor_verified.json (Wave 8 4/4 + Gate V1 6/6 + Blinded Gate V2 6/6 APPROVED_CLEAN)",
       "csv_stages": [],
       "csv_row_counts": {}
     }

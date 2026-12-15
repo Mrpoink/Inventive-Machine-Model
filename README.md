@@ -53,7 +53,10 @@ All numbers below come directly from the tidy dataset in [`results/imm_summary_m
 
 The standalone [`atlas/`](atlas/) directory houses the interactive **IMM Verified Scientific Atlas**, built with Quarto, R (`tidyverse`, `plotly`, `crosstalk`, `htmltools`), and sanitized verified datasets in [`atlas/data/`](atlas/data/):
 
-- **Entry & Navigation:** [`atlas/index.qmd`](atlas/index.qmd) (cross-version timeline, Crosstalk explorer, and 5-era architectural lineage map) and [`atlas/glossary.qmd`](atlas/glossary.qmd) (26 complex terms with physical metaphors and primary citations).
+- **Entry & Navigation:** [`atlas/index.qmd`](atlas/index.qmd) (cross-version timeline, Crosstalk explorer, and 5-era architectural lineage map) and [`atlas/glossary.qmd`](atlas/glossary.qmd) (27 complex terms with physical metaphors and primary citations).
+- **4-Tier Verified Outcome Rating Scale:** All 37 Atlas campaigns passed independent audit integrity checks (`0` leaks, deterministic seeds) and are rated strictly by recorded pre-registered verification gate ratios (`gates_passed / gates_total`, preserving `raw_audit_status`):
+  - **`Pass` (`100%`)** — all verification gates cleared; **`Positive` (`> 60%` & `< 100%`)** — verified gains/mechanisms carried forward despite partial gate stops;
+  - **`Negative` (`> 0%` & `<= 60%`)** — informative diagnostic control / partial falsification (exact `60%` included here); **`Fail` (`0%`)** — clean hard refutation of the tested hypothesis.
 - **Pre-rendered Output:** Open `atlas/_site/index.html` in any browser once rendered.
 - **Rebuild from Source (CPU-only):**
 
