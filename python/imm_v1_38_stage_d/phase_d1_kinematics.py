@@ -15,6 +15,7 @@ from torch import nn
 import torch.nn.functional as F
 from tokenizers import Tokenizer
 
+from imm_v1_11_1_stress.models import _init_weights
 from imm_v1_11_1_stress.stats_utils import configure_determinism
 from imm_v1_19_ext.datasets_1_19 import DEFAULT_DATASET_DIR, PAD_ID, ROOMS, VOCAB_SIZE
 from imm_v1_36_scaling.micro_pools_1_36 import compute_aux_mse_v136, compute_beta_sparsity_loss_v136
@@ -158,8 +159,8 @@ class CausalTFIMMVelocityGraft(nn.Module):
                     h_cab=self.h_cab,
                     ff_dim=int(tcfg["ff_cab_w5"]),
                     role_cfg=role_l1,
-                    k_stages=int(g.get("k_stages", 2)),
-                    k_cab=int(g.get("k_cab", 4)),
+                    k_stages=int(g.get("k_stages", 10)),
+                    k_cab=int(g.get("k_cab", 8)),
                     d_key=int(g.get("d_key", 16)),
                     d_val=int(g.get("d_val", 32)),
                     temp_r=6.0,
@@ -167,7 +168,13 @@ class CausalTFIMMVelocityGraft(nn.Module):
                 )
             ]
         )
+        _init_weights(self.layers[0])
         self.layers[0].post_init_layer()
+        with torch.no_grad():
+            self.layers[0].out_proj_lie.weight.mul_(0.75)
+            self.layers[0].out_proj_kv.weight.mul_(0.75)
+            if self.layers[0].ff2 is not None:
+                self.layers[0].ff2.weight.mul_(0.75)
         self.ln_out = nn.LayerNorm(self.d_model)
         self.readout = nn.Linear(self.d_model, int(n_classes), bias=False)
 

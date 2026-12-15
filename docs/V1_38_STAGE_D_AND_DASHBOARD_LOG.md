@@ -181,3 +181,17 @@
 - **Verifier:** `Gemini 4 Pro` (`verifier_rank = 3 > builder_rank = 1 [Gemini 4 Flash]`)
 - **Red-Team Checks:** `15/15` D6 & `15/15` E2 zero-grad attacks caught; `3,000` P3-Compositional-ICL prompts (`0` leakage) + `l1_scale=0.0` ablation verified; `208/208` 16K-BPE torture round-trips + `305,232` docs / `214,005,597` tokens exhaustive scan (`0` E2 hits, `0` split overlap); 16K 3-arm parity `<= 2.86e-6`, `0` AST violations, `1/m_ff` muP exact, Stage E `--smoke` `38.61s` & Stage D `--smoke` `83.16s` (`SIGKILL resume_loss_diff = 0.0`); `HOLD_AFTER_STAGE_D` gated `26/26` Stage-E jobs during `D0..D6` drain, worker HTTP `403`, `"torch" not in sys.modules`, `0` inline `onclick` XSS, `23/23` pytest passed.
 - **Artifacts:** `VERIFY_V1_38_D6_E_GATE_V2_BLINDED.md`, `public/data/v1_38_stage_e/verify_v1_38_d6_e_gate_v2_blinded.json`
+
+---
+## Early-Scout Micro-Wave & Dashboard Independent Verification Receipt (`2026-12-15T21:23:00Z`)
+- **VERDICT:** `APPROVED_CLEAN` (`0` blockers)
+- **Signed By:** `Gemini 4 Pro` (`verifier_rank: 3 > builder_rank: 1 [Gemini 4 Flash]`)
+- **Execution Mode:** 100% CPU-ONLY (`CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=4 nice -n 10`, `0` MiB VRAM), `imm-v138-multiday.service` (`active`) & `imm-v138-stage-d-waiter.service` (`active`) untouched, `/data/imm_v1_38_stageb_run` S/M/L/XL checkpoints verified unmodified (`stageb_dir_readonly="/data/imm_v1_38_stageb_run"`).
+- **Early Scout Provenance (`/data/imm_v1_38_stage_d_early_scout/early_scout_results.json`):** `tier_scope == "EARLY_SCOUT_NON_CONFIRMATORY"`, `0` `NaN`/`Inf`, `39/39` `strict_load == true` (`0` missing/unexpected keys), max `peak_vram_mib = 1107.48 <= 1450.0` MiB:
+  - `scout_1`: D4a `12/12` `reload_logit_diff == 0.0`, `o1_byte_diff == 0`, `generate_parity_diff <= 2.86e-6`; D1-G1 finite (`M_1M`/`L_4M`); CPU repro `S_250k IMM-PureLM` `reload_diff=0.0`, `o1_diff=0`, `parity_diff=9.54e-7`.
+  - `scout_2`: `D1-G2` finite (`Native-IMM 0.0306`, `VelocityGraft 0.0111`, `StaticGraft 0.0111`, `108.83 MiB`) after `_init_weights(self.layers[0])` + `0.75` output scaling in `phase_d1_kinematics.py`; CPU `CausalTFIMMVelocityGraft` (`use_velocity=False/True`) init/fwd/bwd verified with `0` non-finite params/grads.
+  - `scout_3`: `o1_byte_diff == 0`, `512` adapt steps, clean watchdog yield (`free_vram_mib=4864 < 5500`, `1107.48 MiB`).
+  - `scout_4`: `zero_grad_enforced == true`, `0` non-verbatim leakage (`4/4` recorded arm-tiers), clean watchdog yield (`free_vram_mib=1358 < 5500`, `1045.11 MiB`).
+  - `scout_5`: `prop_692a3fc9d81d` (`PENDING_ORCHESTRATOR`) persisted in `/tmp/imm_lab_queue/queue.db` holding `D2_chat_sft_pilot_m1m` (`stage_d__D2_chat_pilot_m1m`) in `HOLD_ALTERING`; all `IMMUTABLE_CONFIRMATORY` jobs (`D0, D1, D3..D6`, `E1_anchor_20x`, `E2`) untouched (`revision=0`).
+- **Code, Dashboard & Sanitization:** `phase_d1_kinematics.py` & `run_early_scout.py` `0` AST violations; `models_1_38.py` SHA-256 intact; `test_imm_gpu_queue.py` `14/14 OK`; `linux-aide` `test_gpu_queue_dashboard.py` `10/10` passed; `0` `torch` imports, `0` inline `onclick=` XSS (`escapeHtml` verified on all `renderEarlyScout` fields); `gpu-dashboard --once` & `/api/gpu-dashboard/snapshot` render all `5` Scout cards + Watchdog card + `prop_692a3fc9d81d` faithfully; `0` placeholder strings in modified docs/JSONs.
+- **Artifact:** `public/data/verify_v1_38_stage_d_early_scout.json`
