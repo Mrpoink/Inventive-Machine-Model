@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>v1.15: Exact Bayes-Oracle Ceiling, Long Horizon &amp; Dead-Zone X-Ray – IMM Verified Scientific Atlas</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../experiments/v1_16.html" rel="next">
+<link href="../experiments/v1_14.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4a1de4136fff769a99d37b0a8d30a4b0.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<link href="../site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="../site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="../site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="../site_libs/typedarray-0.1/typedarray.min.js"></script>
+<script src="../site_libs/jquery-3.5.1/jquery.min.js"></script>
+<link href="../site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="../site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="../site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="../site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+<script src="../site_libs/ionrangeslider-javascript-2.3.1/js/ion.rangeSlider.min.js"></script>
+<script src="../site_libs/strftime-0.9.2/strftime-min.js"></script>
+<link href="../site_libs/ionrangeslider-css-2.3.1/css/ion.rangeSlider.css" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="../site_libs/bootstrap-grid-3.4.1/bootstrap-grid.min.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">IMM Verified Scientific Atlas</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../glossary.html"> 
+<span class="menu-text">Glossary</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/Mrpoink/Inventive-Machine-Model"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text">GitHub Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/v1_11.html">Era 2: Native Lie-Group Core (8)</a></li><li class="breadcrumb-item"><a href="../experiments/v1_15.html">v1.15: Bayes Ceiling &amp; T=2048</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Atlas Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glossary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Glossary &amp; Metaphors</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References &amp; Provenance</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 1: Foundations &amp; Hostile Audits (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R1: Non-Multiset &amp; Fair TF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R2: ProPara Next-State</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R3: Latent Physics (4a–4d)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R4: Inductive FB15k-237</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R5: Held Template JSON</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6A: Fair MQ-NIAH</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6B: Drift CUSUM &amp; EM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10a: Wall 1 Comp</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10b: Wall 2 Qwen3</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Era 2: Native Lie-Group Core (8)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.11: Stress &amp; Prose</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_12.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.12: 17-Config Knockout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_13.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.13: Core &amp; W_U Sidecar</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_14.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.14: Native U0/U1 &amp; S5</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_15.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">v1.15: Bayes Ceiling &amp; T=2048</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_16.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.16: Endomorphic Riccati</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_17.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.17: Zero-Scaffold CUDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_18.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.18: Bilinear &amp; T=4096</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 3: External &amp; CUDA Scaling (6)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_19.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.19: StateBench &amp; BABILong</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_20.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.20: CUDA Autograd &amp; Grok</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_21.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.21: Cayley-Schur &amp; Snap</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_22.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.22: 10M Scaling Gates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_23.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.23: N=10 Stat Funnel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_24.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.24: Ringless Gated-Decay</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 4: Single-Kernel &amp; Marshal (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_25.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.25: Unified Lie-Homotopy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_26.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.26: J2-Lie-KV Micro-Ring</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_27.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.27: Single-Kernel J2+KV</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_28.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.28: Serial KV-&gt;W-&gt;J2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_29.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.29: Fire-Marshal Clicker</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_30.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.30: Headcount &amp; Bar Sink</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_31.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.31: DualSpeed &amp; muP Fix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_32.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.32: L0 Skip-Drop &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_33.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.33: Around-L1 2x2 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 5: Breakthroughs &amp; Precursor (5)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_35.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.35: Linear Key-Write &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_36.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.36: Lossless 2,004B SPD8</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37: Fused 4-Bank &amp; 135-GEMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37_1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37.1: Verified 10M Campaign</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_38_precursor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.38 Precursor: Wave 0..8 LM</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#scientific-context-exact-bayes-ceiling-horizon-scaling" id="toc-scientific-context-exact-bayes-ceiling-horizon-scaling" class="nav-link active" data-scroll-target="#scientific-context-exact-bayes-ceiling-horizon-scaling">Scientific Context: Exact Bayes Ceiling &amp; Horizon Scaling</a></li>
+  <li><a href="#chart-1-long-horizon-t-32-2048-accuracy-curve-animated" id="toc-chart-1-long-horizon-t-32-2048-accuracy-curve-animated" class="nav-link" data-scroll-target="#chart-1-long-horizon-t-32-2048-accuracy-curve-animated">Chart 1: Long-Horizon <code>T = 32 → 2048</code> Accuracy Curve (Animated)</a></li>
+  <li><a href="#chart-2-overall-vs.-final-quarter-retention-bayes-ceiling-gap-crosstalk" id="toc-chart-2-overall-vs.-final-quarter-retention-bayes-ceiling-gap-crosstalk" class="nav-link" data-scroll-target="#chart-2-overall-vs.-final-quarter-retention-bayes-ceiling-gap-crosstalk">Chart 2: Overall vs.&nbsp;Final-Quarter Retention &amp; Bayes-Ceiling Gap (<code>Crosstalk</code>)</a></li>
+  <li><a href="#bayes-ceiling-headroom-table-s1..s5" id="toc-bayes-ceiling-headroom-table-s1..s5" class="nav-link" data-scroll-target="#bayes-ceiling-headroom-table-s1..s5">Bayes-Ceiling Headroom Table (<code>S1..S5</code>)</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-body" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/v1_11.html">Era 2: Native Lie-Group Core (8)</a></li><li class="breadcrumb-item"><a href="../experiments/v1_15.html">v1.15: Bayes Ceiling &amp; T=2048</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">v1.15: Exact Bayes-Oracle Ceiling, Long Horizon &amp; Dead-Zone X-Ray</h1>
+<p class="subtitle lead">Era 2 · v1.15 · U1+F0 captures 50.8% of Bayes-Oracle headroom on S3_hop8; T4+N7 hits 0.434 at T=2048 (O(1) 22,374 B) vs GatedDeltaNet 0.336</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-body">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="big-idea-callout big-idea-breakthrough">
+<div class="big-idea-header">
+<span class="big-idea-badge badge-breakthrough">Verified Breakthrough</span>
+<span class="outcome-badge badge-pass" title="Gate Basis: public/data/verify_v1_15_2_postpool.json (6/6 diagnostic ceiling, horizon T=2048, hop, &amp; dead-zone X-ray verification gates pass) | Historical Raw Status: VERIFIED">Pass (6/6 gates · 100.0%)</span>
+<span class="raw-status-pill" title="Preserved historical audit label">Raw Status: VERIFIED</span>
+</div>
+<div class="big-idea-headline">VERIFIED ceiling: U1+F0 captures 50.8% Bayes headroom on S3_hop8 and 0.669 on S2_abelian; Bayes-Oracle hits 0.766 at T=2048.</div>
+<div class="big-idea-body">Benchmarking native trunks against an exact causal <code>Bayes-Oracle</code> ceiling (<a class="cite-ref" href="https://doi.org/10.1115/1.3662552" target="_blank" rel="noopener noreferrer" title="A New Approach to Linear Filtering and Prediction Problems (Journal of Basic Engineering, 82(1), 35-45) — Kalman, R. E.">Kalman, 1960</a>) verifies that <code>U1+F0</code> captures <strong>50.8%</strong> of solvable headroom on <code>S3_hop8</code> and reaches <strong>0.669 ± 0.025</strong> on <code>S2_abelian</code>. Across continuous streaming horizons (<code>T = 32 → 2048</code>, <a class="glossary-ref" href="../glossary.html#o1-state">O(1) 22,374 B/stream</a>), <code>T4+N7</code> sustains <strong>0.434</strong> overall at <code>T = 2048</code> (vs <code>GatedDeltaNet-Fair</code> <strong>0.336</strong>, <a class="cite-ref" href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener noreferrer" title="Gated Delta Networks: Improving Mamba2 with Delta Rule (ICLR 2025 / arXiv:2412.06464) — Yang, S., Kautz, J., &amp; Hatamizadeh, A.">Yang et al., 2024 (Gated DeltaNet)</a>, and <code>CausalTF-RoPE-Fair</code> <strong>0.283</strong>, <a class="cite-ref" href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener noreferrer" title="RoFormer: Enhanced Transformer with Rotary Position Embedding (arXiv:2104.09864 / Neurocomputing) — Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., &amp; Liu, Y.">Su et al., 2021 (RoPE)</a>; <code>Bayes-Oracle</code> <strong>0.766</strong>), while isolating a -2.68 pp final-quarter hump and <code>S4</code> silent-rollout drift.</div>
+<div class="big-idea-rubric-line">
+<a href="../glossary.html#outcome-rating-rubric">Outcome Rating Rubric</a>
+: 
+<strong>Pass</strong>
+(100%) · 
+<strong>Positive</strong>
+(&gt;60% &amp; &lt;100%) · 
+<strong>Negative</strong>
+(&gt;0% &amp; ≤60%) · 
+<strong>Fail</strong>
+(0%) — all Atlas campaigns passed independent integrity audits (0 leaks, deterministic seeds).
+</div>
+</div>
+<div class="lineage-bar">
+<div class="lineage-group">
+<span class="lineage-label">Builds Upon:</span>
+<a class="lineage-pill" href="../experiments/v1_14.html">v1.14 (v1_14)</a>
+</div>
+<div class="lineage-group">
+<span class="lineage-label">Superseded By:</span>
+<a class="lineage-pill" href="../experiments/v1_16.html">v1.16 (v1_16)</a>
+</div>
+</div>
+<div class="imm-svg-panel">
+<svg viewbox="0 0 1040 140" width="100%" style="max-width:1040px;height:auto;display:block;margin:0 auto;" role="img" aria-label="Unified IMM 7-Subsystem Pipeline"><a href="../glossary.html#dft64-spectrum"><rect x="18" y="58" width="122" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="79" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">Input Stem</text><text x="79" y="103" text-anchor="middle" font-size="10.5" fill="#666666">Embed / DFT-64 / Norms</text></a><line x1="142" y1="90" x2="158" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="161,90 154,86 154,94" fill="#999999"></polygon><a href="../glossary.html#rotary-monoid"><rect x="162" y="58" width="122" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="223" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">L0 Fast Buffer</text><text x="223" y="103" text-anchor="middle" font-size="10.5" fill="#666666">Tau=48 Fade / Rotary</text></a><line x1="286" y1="90" x2="302" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="305,90 298,86 298,94" fill="#999999"></polygon><a href="../glossary.html#fire-marshal-clicker"><rect x="306" y="58" width="128" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="370" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">Write Marshal</text><text x="370" y="103" text-anchor="middle" font-size="10.5" fill="#666666">Clicker / VIP / Bar Sink</text></a><line x1="436" y1="90" x2="452" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="455,90 448,86 448,94" fill="#999999"></polygon><a href="../glossary.html#bar-overflow-sink"><rect x="456" y="58" width="122" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="517" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">KV Booths (L1)</text><text x="517" y="103" text-anchor="middle" font-size="10.5" fill="#666666">8 Slots + 9th Bar</text></a><line x1="580" y1="90" x2="596" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="599,90 592,86 592,94" fill="#999999"></polygon><rect x="618" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="664" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="659,36 669,36 664,47" fill="#EE4000"></polygon><a href="../glossary.html#lie-group-so-n"><rect x="600" y="58" width="128" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="664" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">J2 Lie Core</text><text x="664" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">SO(n) / IEKF / SPD8</text></a><line x1="730" y1="90" x2="746" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="749,90 742,86 742,94" fill="#999999"></polygon><a href="../glossary.html#spd8-packing"><rect x="750" y="58" width="128" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="814" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">CUDA Engine</text><text x="814" y="103" text-anchor="middle" font-size="10.5" fill="#666666">FP32 Persistent / 4-Bank</text></a><line x1="880" y1="90" x2="896" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="899,90 892,86 892,94" fill="#999999"></polygon><rect x="915" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="961" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="956,36 966,36 961,47" fill="#EE4000"></polygon><a href="../glossary.html#wy-representation"><rect x="900" y="58" width="122" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="961" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">Readout Head</text><text x="961" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">WY / Tied Unembed</text></a></svg>
+<div class="imm-svg-caption">
+<span>TESTED HERE (v1.15): Exact Bayes-Oracle headroom audit &amp; T=2048 long-horizon O(1) stream stability across J2 Lie Core and Readout Head.</span>
+<span>
+<a href="../glossary.html#iekf-riccati">IEKF Riccati →</a>
+· 
+<a href="../glossary.html#o1-state">O(1) State Contract →</a>
+</span>
+</div>
+</div>
+<section id="scientific-context-exact-bayes-ceiling-horizon-scaling" class="level2">
+<h2 class="anchored" data-anchor-id="scientific-context-exact-bayes-ceiling-horizon-scaling">Scientific Context: Exact Bayes Ceiling &amp; Horizon Scaling</h2>
+<p><code>v1.15</code> (<a class="cite-ref" href="https://github.com/Mrpoink/Inventive-Machine-Model/blob/main/docs/experiment-ledger.md" target="_blank" rel="noopener noreferrer" title="IMM Audited Experimental Ledger (docs/experiment-ledger.md) (IMM Repository Artifact) — Inventive Machine Model Authors">docs/experiment-ledger.md</a>) locks an exact causal <code>Bayes-Oracle</code> (<code>Bayes_8Drawer</code> vs <code>Bayes_Unbounded</code>, <code>future_peek = 0.0</code>) across all 10 stress slices (<code>S1..S5@B=3</code>) and sweeps continuous sequence length <code>T = 32, 128, 512, 2048</code> at constant <code>O(1)</code> memory (<code>22,374 B</code>, <code>nan_inf_count = 0</code>, <code>min_eig_lambda = 0.3000</code>). Significance is audited via <a class="glossary-ref" href="../glossary.html#wilcoxon-signed-rank">paired Wilcoxon signed-rank</a> (<a class="cite-ref" href="https://doi.org/10.2307/3001968" target="_blank" rel="noopener noreferrer" title="Individual Comparisons by Ranking Methods (Biometrics Bulletin, 1(6), 80-83) — Wilcoxon, F.">Wilcoxon, 1945</a>).</p>
+</section>
+<section id="chart-1-long-horizon-t-32-2048-accuracy-curve-animated" class="level2">
+<h2 class="anchored" data-anchor-id="chart-1-long-horizon-t-32-2048-accuracy-curve-animated">Chart 1: Long-Horizon <code>T = 32 → 2048</code> Accuracy Curve (Animated)</h2>
+<p>Animate across <code>T = 32 → 128 → 512 → 2048</code> to compare <code>T4+N7</code> (<code>#EE4000</code>) against <code>Bayes-Oracle</code> (<code>#009E73</code>), <code>GatedDeltaNet-Fair</code> (<code>#1874CD</code>), <code>CausalTF-RoPE-Fair</code> (<code>#737373</code>), and <code>0p</code> floors (<code>#333333</code>).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-698d0302a7d0f954ed6a" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-698d0302a7d0f954ed6a">{"x":{"visdat":{"4c60a774d530c":["function () ","plotlyVisDat"]},"cur_data":"4c60a774d530c","attrs":{"4c60a774d530c":{"x":{},"y":{},"ids":{},"mode":"lines+markers","marker":{"size":9,"line":{"color":"#262626","width":1}},"line":{"width":2.3999999999999999},"text":{},"hoverinfo":"text","color":{},"split":{},"frame":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Long-Horizon 2A Stream Accuracy (T = 32 → 2,048 Tokens at O(1) 22,374 B)<\/b><br><span style='font-size:12px;color:#555555;'>T4+N7 sustains ~10 pp over GatedDeltaNet-Fair & +15 pp over CausalTF-RoPE-Fair across 2,048 steps<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Stream Length T (tokens, log2 scale)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"type":"log","tickvals":[32,128,512,2048],"ticktext":["32","128","512","2048"],"range":[1.4148409796207118,3.4016389510029876]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Overall Stream Accuracy (proportion)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0.080000000000000002,0.84999999999999998]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest","sliders":[{"currentvalue":{"prefix":"Horizon: ","xanchor":"right","font":{"size":12,"color":"#333333"}},"steps":[{"method":"animate","args":[["Up to T = 32"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Up to T = 32","value":"Up to T = 32"},{"method":"animate","args":[["Up to T = 128"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Up to T = 128","value":"Up to T = 128"},{"method":"animate","args":[["Up to T = 512"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Up to T = 512","value":"Up to T = 512"},{"method":"animate","args":[["Up to T = 2048"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Up to T = 2048","value":"Up to T = 2048"}],"visible":true,"pad":{"t":40}}],"updatemenus":[{"type":"buttons","direction":"right","showactive":false,"y":0,"x":0,"yanchor":"top","xanchor":"right","pad":{"t":60,"r":5},"buttons":[{"label":"Play","method":"animate","args":[null,{"fromcurrent":true,"mode":"immediate","transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false}}]}],"visible":true}]},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[32],"y":[0.62578125000000007],"ids":["Bayes-Oracle::32"],"mode":"lines+markers","marker":{"color":"rgba(0,158,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(0,158,115,1)","width":2.3999999999999999},"text":"<b>Bayes-Oracle<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.626 ± 0.027<\/b><br>Final-Qtr Acc: <b>0.651 ± 0.049<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"Bayes-Oracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"Bayes-Oracle","showlegend":true},{"x":[32],"y":[0.28697916666666667],"ids":["CausalTF-RoPE-Fair::32"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.3999999999999999},"text":"<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.287 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.288 ± 0.031<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"CausalTF-RoPE-Fair","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"CausalTF-RoPE-Fair","showlegend":true},{"x":[32],"y":[0.32981770833333335],"ids":["GatedDeltaNet-Fair::32"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.3999999999999999},"text":"<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.330 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.341 ± 0.031<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"GatedDeltaNet-Fair","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"GatedDeltaNet-Fair","showlegend":true},{"x":[32],"y":[0.40781250000000002],"ids":["T4+N7::32"],"mode":"lines+markers","marker":{"color":"rgba(238,64,0,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(238,64,0,1)","width":2.3999999999999999},"text":"<b>T4+N7<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.408 ± 0.030<\/b><br>Final-Qtr Acc: <b>0.413 ± 0.045<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"T4+N7","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"T4+N7","showlegend":true},{"x":[32],"y":[0.30820312500000002],"ids":["0p-ActionMarginal::32"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":"<b>0p-ActionMarginal<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.308 ± 0.016<\/b><br>Final-Qtr Acc: <b>0.314 ± 0.043<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"0p-ActionMarginal","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-ActionMarginal","showlegend":true},{"x":[32],"y":[0.12929687500000001],"ids":["0p-Majority::32"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":"<b>0p-Majority<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.129 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.129 ± 0.031<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"0p-Majority","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-Majority","showlegend":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"frames":[{"name":"Up to T = 32","data":[{"x":[32],"y":[0.62578125000000007],"ids":["Bayes-Oracle::32"],"mode":"lines+markers","marker":{"color":"rgba(0,158,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(0,158,115,1)","width":2.3999999999999999},"text":"<b>Bayes-Oracle<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.626 ± 0.027<\/b><br>Final-Qtr Acc: <b>0.651 ± 0.049<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"Bayes-Oracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"Bayes-Oracle"},{"x":[32],"y":[0.28697916666666667],"ids":["CausalTF-RoPE-Fair::32"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.3999999999999999},"text":"<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.287 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.288 ± 0.031<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"CausalTF-RoPE-Fair","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"CausalTF-RoPE-Fair"},{"x":[32],"y":[0.32981770833333335],"ids":["GatedDeltaNet-Fair::32"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.3999999999999999},"text":"<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.330 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.341 ± 0.031<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"GatedDeltaNet-Fair","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"GatedDeltaNet-Fair"},{"x":[32],"y":[0.40781250000000002],"ids":["T4+N7::32"],"mode":"lines+markers","marker":{"color":"rgba(238,64,0,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(238,64,0,1)","width":2.3999999999999999},"text":"<b>T4+N7<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.408 ± 0.030<\/b><br>Final-Qtr Acc: <b>0.413 ± 0.045<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"T4+N7","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"T4+N7"},{"x":[32],"y":[0.30820312500000002],"ids":["0p-ActionMarginal::32"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":"<b>0p-ActionMarginal<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.308 ± 0.016<\/b><br>Final-Qtr Acc: <b>0.314 ± 0.043<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"0p-ActionMarginal","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-ActionMarginal"},{"x":[32],"y":[0.12929687500000001],"ids":["0p-Majority::32"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":"<b>0p-Majority<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.129 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.129 ± 0.031<\/b>","hoverinfo":"text","frame":"Up to T = 32","type":"scatter","name":"0p-Majority","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-Majority"}],"traces":[0,1,2,3,4,5]},{"name":"Up to T = 128","data":[{"x":[32,128],"y":[0.62578125000000007,0.69296875000000002],"ids":["Bayes-Oracle::32","Bayes-Oracle::128"],"mode":"lines+markers","marker":{"color":"rgba(0,158,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(0,158,115,1)","width":2.3999999999999999},"text":["<b>Bayes-Oracle<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.626 ± 0.027<\/b><br>Final-Qtr Acc: <b>0.651 ± 0.049<\/b>","<b>Bayes-Oracle<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.693 ± 0.009<\/b><br>Final-Qtr Acc: <b>0.757 ± 0.018<\/b>"],"hoverinfo":["text","text"],"frame":"Up to T = 128","type":"scatter","name":"Bayes-Oracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"Bayes-Oracle"},{"x":[32,128],"y":[0.28697916666666667,0.27900390624999999],"ids":["CausalTF-RoPE-Fair::32","CausalTF-RoPE-Fair::128"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.3999999999999999},"text":["<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.287 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.288 ± 0.031<\/b>","<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.279 ± 0.009<\/b><br>Final-Qtr Acc: <b>0.283 ± 0.015<\/b>"],"hoverinfo":["text","text"],"frame":"Up to T = 128","type":"scatter","name":"CausalTF-RoPE-Fair","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"CausalTF-RoPE-Fair"},{"x":[32,128],"y":[0.32981770833333335,0.33242187499999998],"ids":["GatedDeltaNet-Fair::32","GatedDeltaNet-Fair::128"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.3999999999999999},"text":["<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.330 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.341 ± 0.031<\/b>","<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.332 ± 0.006<\/b><br>Final-Qtr Acc: <b>0.335 ± 0.011<\/b>"],"hoverinfo":["text","text"],"frame":"Up to T = 128","type":"scatter","name":"GatedDeltaNet-Fair","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"GatedDeltaNet-Fair"},{"x":[32,128],"y":[0.40781250000000002,0.43082682291666663],"ids":["T4+N7::32","T4+N7::128"],"mode":"lines+markers","marker":{"color":"rgba(238,64,0,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(238,64,0,1)","width":2.3999999999999999},"text":["<b>T4+N7<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.408 ± 0.030<\/b><br>Final-Qtr Acc: <b>0.413 ± 0.045<\/b>","<b>T4+N7<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.431 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.451 ± 0.026<\/b>"],"hoverinfo":["text","text"],"frame":"Up to T = 128","type":"scatter","name":"T4+N7","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"T4+N7"},{"x":[32,128],"y":[0.30820312500000002,0.31738281250000006],"ids":["0p-ActionMarginal::32","0p-ActionMarginal::128"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":["<b>0p-ActionMarginal<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.308 ± 0.016<\/b><br>Final-Qtr Acc: <b>0.314 ± 0.043<\/b>","<b>0p-ActionMarginal<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.317 ± 0.012<\/b><br>Final-Qtr Acc: <b>0.321 ± 0.015<\/b>"],"hoverinfo":["text","text"],"frame":"Up to T = 128","type":"scatter","name":"0p-ActionMarginal","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-ActionMarginal"},{"x":[32,128],"y":[0.12929687500000001,0.12486979166666665],"ids":["0p-Majority::32","0p-Majority::128"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":["<b>0p-Majority<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.129 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.129 ± 0.031<\/b>","<b>0p-Majority<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.125 ± 0.003<\/b><br>Final-Qtr Acc: <b>0.128 ± 0.015<\/b>"],"hoverinfo":["text","text"],"frame":"Up to T = 128","type":"scatter","name":"0p-Majority","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-Majority"}],"traces":[0,1,2,3,4,5]},{"name":"Up to T = 512","data":[{"x":[32,128,512],"y":[0.62578125000000007,0.69296875000000002,0.74730631510416667],"ids":["Bayes-Oracle::32","Bayes-Oracle::128","Bayes-Oracle::512"],"mode":"lines+markers","marker":{"color":"rgba(0,158,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(0,158,115,1)","width":2.3999999999999999},"text":["<b>Bayes-Oracle<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.626 ± 0.027<\/b><br>Final-Qtr Acc: <b>0.651 ± 0.049<\/b>","<b>Bayes-Oracle<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.693 ± 0.009<\/b><br>Final-Qtr Acc: <b>0.757 ± 0.018<\/b>","<b>Bayes-Oracle<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.747 ± 0.004<\/b><br>Final-Qtr Acc: <b>0.769 ± 0.008<\/b>"],"hoverinfo":["text","text","text"],"frame":"Up to T = 512","type":"scatter","name":"Bayes-Oracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"Bayes-Oracle"},{"x":[32,128,512],"y":[0.28697916666666667,0.27900390624999999,0.28370768229166665],"ids":["CausalTF-RoPE-Fair::32","CausalTF-RoPE-Fair::128","CausalTF-RoPE-Fair::512"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.3999999999999999},"text":["<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.287 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.288 ± 0.031<\/b>","<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.279 ± 0.009<\/b><br>Final-Qtr Acc: <b>0.283 ± 0.015<\/b>","<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.284 ± 0.007<\/b><br>Final-Qtr Acc: <b>0.286 ± 0.010<\/b>"],"hoverinfo":["text","text","text"],"frame":"Up to T = 512","type":"scatter","name":"CausalTF-RoPE-Fair","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"CausalTF-RoPE-Fair"},{"x":[32,128,512],"y":[0.32981770833333335,0.33242187499999998,0.33527018229166666],"ids":["GatedDeltaNet-Fair::32","GatedDeltaNet-Fair::128","GatedDeltaNet-Fair::512"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.3999999999999999},"text":["<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.330 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.341 ± 0.031<\/b>","<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.332 ± 0.006<\/b><br>Final-Qtr Acc: <b>0.335 ± 0.011<\/b>","<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.335 ± 0.006<\/b><br>Final-Qtr Acc: <b>0.336 ± 0.013<\/b>"],"hoverinfo":["text","text","text"],"frame":"Up to T = 512","type":"scatter","name":"GatedDeltaNet-Fair","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"GatedDeltaNet-Fair"},{"x":[32,128,512],"y":[0.40781250000000002,0.43082682291666663,0.44719238281250007],"ids":["T4+N7::32","T4+N7::128","T4+N7::512"],"mode":"lines+markers","marker":{"color":"rgba(238,64,0,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(238,64,0,1)","width":2.3999999999999999},"text":["<b>T4+N7<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.408 ± 0.030<\/b><br>Final-Qtr Acc: <b>0.413 ± 0.045<\/b>","<b>T4+N7<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.431 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.451 ± 0.026<\/b>","<b>T4+N7<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.447 ± 0.023<\/b><br>Final-Qtr Acc: <b>0.450 ± 0.029<\/b>"],"hoverinfo":["text","text","text"],"frame":"Up to T = 512","type":"scatter","name":"T4+N7","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"T4+N7"},{"x":[32,128,512],"y":[0.30820312500000002,0.31738281250000006,0.32553710937500002],"ids":["0p-ActionMarginal::32","0p-ActionMarginal::128","0p-ActionMarginal::512"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":["<b>0p-ActionMarginal<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.308 ± 0.016<\/b><br>Final-Qtr Acc: <b>0.314 ± 0.043<\/b>","<b>0p-ActionMarginal<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.317 ± 0.012<\/b><br>Final-Qtr Acc: <b>0.321 ± 0.015<\/b>","<b>0p-ActionMarginal<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.326 ± 0.004<\/b><br>Final-Qtr Acc: <b>0.335 ± 0.012<\/b>"],"hoverinfo":["text","text","text"],"frame":"Up to T = 512","type":"scatter","name":"0p-ActionMarginal","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-ActionMarginal"},{"x":[32,128,512],"y":[0.12929687500000001,0.12486979166666665,0.12374674479166668],"ids":["0p-Majority::32","0p-Majority::128","0p-Majority::512"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":["<b>0p-Majority<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.129 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.129 ± 0.031<\/b>","<b>0p-Majority<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.125 ± 0.003<\/b><br>Final-Qtr Acc: <b>0.128 ± 0.015<\/b>","<b>0p-Majority<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.124 ± 0.003<\/b><br>Final-Qtr Acc: <b>0.125 ± 0.008<\/b>"],"hoverinfo":["text","text","text"],"frame":"Up to T = 512","type":"scatter","name":"0p-Majority","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-Majority"}],"traces":[0,1,2,3,4,5]},{"name":"Up to T = 2048","data":[{"x":[32,128,512,2048],"y":[0.62578125000000007,0.69296875000000002,0.74730631510416667,0.76608683268229172],"ids":["Bayes-Oracle::32","Bayes-Oracle::128","Bayes-Oracle::512","Bayes-Oracle::2048"],"mode":"lines+markers","marker":{"color":"rgba(0,158,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(0,158,115,1)","width":2.3999999999999999},"text":["<b>Bayes-Oracle<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.626 ± 0.027<\/b><br>Final-Qtr Acc: <b>0.651 ± 0.049<\/b>","<b>Bayes-Oracle<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.693 ± 0.009<\/b><br>Final-Qtr Acc: <b>0.757 ± 0.018<\/b>","<b>Bayes-Oracle<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.747 ± 0.004<\/b><br>Final-Qtr Acc: <b>0.769 ± 0.008<\/b>","<b>Bayes-Oracle<\/b><br>Horizon: T = 2048<br>Overall Acc: <b>0.766 ± 0.002<\/b><br>Final-Qtr Acc: <b>0.772 ± 0.003<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Up to T = 2048","type":"scatter","name":"Bayes-Oracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"Bayes-Oracle"},{"x":[32,128,512,2048],"y":[0.28697916666666667,0.27900390624999999,0.28370768229166665,0.28313395182291667],"ids":["CausalTF-RoPE-Fair::32","CausalTF-RoPE-Fair::128","CausalTF-RoPE-Fair::512","CausalTF-RoPE-Fair::2048"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.3999999999999999},"text":["<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.287 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.288 ± 0.031<\/b>","<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.279 ± 0.009<\/b><br>Final-Qtr Acc: <b>0.283 ± 0.015<\/b>","<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.284 ± 0.007<\/b><br>Final-Qtr Acc: <b>0.286 ± 0.010<\/b>","<b>CausalTF-RoPE-Fair<\/b><br>Horizon: T = 2048<br>Overall Acc: <b>0.283 ± 0.007<\/b><br>Final-Qtr Acc: <b>0.282 ± 0.009<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Up to T = 2048","type":"scatter","name":"CausalTF-RoPE-Fair","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"CausalTF-RoPE-Fair"},{"x":[32,128,512,2048],"y":[0.32981770833333335,0.33242187499999998,0.33527018229166666,0.33617757161458334],"ids":["GatedDeltaNet-Fair::32","GatedDeltaNet-Fair::128","GatedDeltaNet-Fair::512","GatedDeltaNet-Fair::2048"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.3999999999999999},"text":["<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.330 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.341 ± 0.031<\/b>","<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.332 ± 0.006<\/b><br>Final-Qtr Acc: <b>0.335 ± 0.011<\/b>","<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.335 ± 0.006<\/b><br>Final-Qtr Acc: <b>0.336 ± 0.013<\/b>","<b>GatedDeltaNet-Fair<\/b><br>Horizon: T = 2048<br>Overall Acc: <b>0.336 ± 0.008<\/b><br>Final-Qtr Acc: <b>0.334 ± 0.011<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Up to T = 2048","type":"scatter","name":"GatedDeltaNet-Fair","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"GatedDeltaNet-Fair"},{"x":[32,128,512,2048],"y":[0.40781250000000002,0.43082682291666663,0.44719238281250007,0.43441365559895839],"ids":["T4+N7::32","T4+N7::128","T4+N7::512","T4+N7::2048"],"mode":"lines+markers","marker":{"color":"rgba(238,64,0,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(238,64,0,1)","width":2.3999999999999999},"text":["<b>T4+N7<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.408 ± 0.030<\/b><br>Final-Qtr Acc: <b>0.413 ± 0.045<\/b>","<b>T4+N7<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.431 ± 0.021<\/b><br>Final-Qtr Acc: <b>0.451 ± 0.026<\/b>","<b>T4+N7<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.447 ± 0.023<\/b><br>Final-Qtr Acc: <b>0.450 ± 0.029<\/b>","<b>T4+N7<\/b><br>Horizon: T = 2048<br>Overall Acc: <b>0.434 ± 0.020<\/b><br>Final-Qtr Acc: <b>0.423 ± 0.025<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Up to T = 2048","type":"scatter","name":"T4+N7","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"T4+N7"},{"x":[32,128,512,2048],"y":[0.30820312500000002,0.31738281250000006,0.32553710937500002,0.33359781901041663],"ids":["0p-ActionMarginal::32","0p-ActionMarginal::128","0p-ActionMarginal::512","0p-ActionMarginal::2048"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":["<b>0p-ActionMarginal<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.308 ± 0.016<\/b><br>Final-Qtr Acc: <b>0.314 ± 0.043<\/b>","<b>0p-ActionMarginal<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.317 ± 0.012<\/b><br>Final-Qtr Acc: <b>0.321 ± 0.015<\/b>","<b>0p-ActionMarginal<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.326 ± 0.004<\/b><br>Final-Qtr Acc: <b>0.335 ± 0.012<\/b>","<b>0p-ActionMarginal<\/b><br>Horizon: T = 2048<br>Overall Acc: <b>0.334 ± 0.004<\/b><br>Final-Qtr Acc: <b>0.335 ± 0.005<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Up to T = 2048","type":"scatter","name":"0p-ActionMarginal","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-ActionMarginal"},{"x":[32,128,512,2048],"y":[0.12929687500000001,0.12486979166666665,0.12374674479166668,0.12607218424479166],"ids":["0p-Majority::32","0p-Majority::128","0p-Majority::512","0p-Majority::2048"],"mode":"lines+markers","marker":{"color":"rgba(51,51,51,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(51,51,51,1)","width":2.3999999999999999},"text":["<b>0p-Majority<\/b><br>Horizon: T = 32<br>Overall Acc: <b>0.129 ± 0.018<\/b><br>Final-Qtr Acc: <b>0.129 ± 0.031<\/b>","<b>0p-Majority<\/b><br>Horizon: T = 128<br>Overall Acc: <b>0.125 ± 0.003<\/b><br>Final-Qtr Acc: <b>0.128 ± 0.015<\/b>","<b>0p-Majority<\/b><br>Horizon: T = 512<br>Overall Acc: <b>0.124 ± 0.003<\/b><br>Final-Qtr Acc: <b>0.125 ± 0.008<\/b>","<b>0p-Majority<\/b><br>Horizon: T = 2048<br>Overall Acc: <b>0.126 ± 0.002<\/b><br>Final-Qtr Acc: <b>0.127 ± 0.004<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Up to T = 2048","type":"scatter","name":"0p-Majority","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true,"legendgroup":"0p-Majority"}],"traces":[0,1,2,3,4,5]}],"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="chart-2-overall-vs.-final-quarter-retention-bayes-ceiling-gap-crosstalk" class="level2">
+<h2 class="anchored" data-anchor-id="chart-2-overall-vs.-final-quarter-retention-bayes-ceiling-gap-crosstalk">Chart 2: Overall vs.&nbsp;Final-Quarter Retention &amp; Bayes-Ceiling Gap (<code>Crosstalk</code>)</h2>
+<p>Across all 24 horizon-model pairs (<code>T = 32..2048</code>), <code>overall</code> accuracy (<code>primary_score</code>) and <code>final_qtr</code> accuracy (<code>secondary_score</code>) correlate linearly (Pearson <span class="math inline">\(r\)</span> and Spearman <span class="math inline">\(\rho\)</span> reported in Chart 2), exposing where <code>T4+N7</code> shows a mild late-stream decay while <code>Bayes-Oracle</code> keeps climbing. Filter horizons and architectures via <a class="cite-ref" href="https://rstudio.github.io/crosstalk/" target="_blank" rel="noopener noreferrer" title="Crosstalk: Inter-Widget Interactivity for HTML Widgets (RStudio / Posit Official Documentation) — Cheng, J.">crosstalk (R)</a>.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="container-fluid crosstalk-bscols">
+<div class="row">
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="v15_mod" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="v15_mod">Model / Oracle</label>
+<div class="crosstalk-options-group">
+<div class="checkbox">
+<label>
+<input type="checkbox" name="v15_mod" value="0p-ActionMarginal">
+<span>0p-ActionMarginal</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="v15_mod" value="0p-Majority">
+<span>0p-Majority</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="v15_mod" value="Bayes-Oracle">
+<span>Bayes-Oracle</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="v15_mod" value="CausalTF-RoPE-Fair">
+<span>CausalTF-RoPE-Fair</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="v15_mod" value="GatedDeltaNet-Fair">
+<span>GatedDeltaNet-Fair</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="v15_mod" value="T4+N7">
+<span>T4+N7</span>
+</label>
+</div>
+</div>
+<script type="application/json" data-for="v15_mod">{
+  "map": {
+    "0p-ActionMarginal": ["T_128::0p-ActionMarginal", "T_2048::0p-ActionMarginal", "T_32::0p-ActionMarginal", "T_512::0p-ActionMarginal"],
+    "0p-Majority": ["T_128::0p-Majority", "T_2048::0p-Majority", "T_32::0p-Majority", "T_512::0p-Majority"],
+    "Bayes-Oracle": ["T_128::Bayes-Oracle", "T_2048::Bayes-Oracle", "T_32::Bayes-Oracle", "T_512::Bayes-Oracle"],
+    "CausalTF-RoPE-Fair": ["T_128::CausalTF-RoPE-Fair", "T_2048::CausalTF-RoPE-Fair", "T_32::CausalTF-RoPE-Fair", "T_512::CausalTF-RoPE-Fair"],
+    "GatedDeltaNet-Fair": ["T_128::GatedDeltaNet-Fair", "T_2048::GatedDeltaNet-Fair", "T_32::GatedDeltaNet-Fair", "T_512::GatedDeltaNet-Fair"],
+    "T4+N7": ["T_128::T4+N7", "T_2048::T4+N7", "T_32::T4+N7", "T_512::T4+N7"]
+  },
+  "group": ["v15_hor"]
+}</script>
+</div>
+</div>
+</div>
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="v15_t" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="v15_t">Horizon T</label>
+<div class="crosstalk-options-group">
+<label class="checkbox-inline">
+<input type="checkbox" name="v15_t" value="T = 32">
+<span>T = 32</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="v15_t" value="T = 128">
+<span>T = 128</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="v15_t" value="T = 512">
+<span>T = 512</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="v15_t" value="T = 2048">
+<span>T = 2048</span>
+</label>
+</div>
+<script type="application/json" data-for="v15_t">{
+  "map": {
+    "T = 32": ["T_32::0p-ActionMarginal", "T_32::0p-Majority", "T_32::Bayes-Oracle", "T_32::CausalTF-RoPE-Fair", "T_32::GatedDeltaNet-Fair", "T_32::T4+N7"],
+    "T = 128": ["T_128::0p-ActionMarginal", "T_128::0p-Majority", "T_128::Bayes-Oracle", "T_128::CausalTF-RoPE-Fair", "T_128::GatedDeltaNet-Fair", "T_128::T4+N7"],
+    "T = 512": ["T_512::0p-ActionMarginal", "T_512::0p-Majority", "T_512::Bayes-Oracle", "T_512::CausalTF-RoPE-Fair", "T_512::GatedDeltaNet-Fair", "T_512::T4+N7"],
+    "T = 2048": ["T_2048::0p-ActionMarginal", "T_2048::0p-Majority", "T_2048::Bayes-Oracle", "T_2048::CausalTF-RoPE-Fair", "T_2048::GatedDeltaNet-Fair", "T_2048::T4+N7"]
+  },
+  "group": ["v15_hor"]
+}</script>
+</div>
+<div class="form-group crosstalk-input crosstalk-input-slider js-range-slider" id="v15_acc">
+<label class="control-label" for="v15_acc">Final-Qtr Accuracy</label>
+<input data-skin="shiny" data-type="double" data-min="0.125423177083333" data-max="0.771940104166667" data-from="0.125423177083333" data-to="0.771940104166667" data-step="0.05" data-grid="true" data-grid-num="6.46516927083333" data-grid-snap="false" data-prettify-separator="," data-keyboard="true" data-keyboard-step="7.7337495594381" data-drag-interval="true" data-data-type="number">
+<script type="application/json" data-for="v15_acc">{
+  "values": [0.1254, 0.1271, 0.1276, 0.1292, 0.2824, 0.2831, 0.2862, 0.288, 0.3135, 0.3215, 0.3342, 0.3345, 0.3347, 0.3354, 0.3357, 0.3411, 0.413, 0.423, 0.4498, 0.4508, 0.651, 0.7573, 0.7687, 0.7719],
+  "keys": ["T_512::0p-Majority", "T_2048::0p-Majority", "T_128::0p-Majority", "T_32::0p-Majority", "T_2048::CausalTF-RoPE-Fair", "T_128::CausalTF-RoPE-Fair", "T_512::CausalTF-RoPE-Fair", "T_32::CausalTF-RoPE-Fair", "T_32::0p-ActionMarginal", "T_128::0p-ActionMarginal", "T_2048::GatedDeltaNet-Fair", "T_128::GatedDeltaNet-Fair", "T_512::0p-ActionMarginal", "T_2048::0p-ActionMarginal", "T_512::GatedDeltaNet-Fair", "T_32::GatedDeltaNet-Fair", "T_32::T4+N7", "T_2048::T4+N7", "T_512::T4+N7", "T_128::T4+N7", "T_32::Bayes-Oracle", "T_128::Bayes-Oracle", "T_512::Bayes-Oracle", "T_2048::Bayes-Oracle"],
+  "group": ["v15_hor"]
+}</script>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-637926be31d7a1a7e793" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-637926be31d7a1a7e793">{"x":{"visdat":{"4c60a54f7201b":["function () ","plotlyVisDat"],"4c60a61967cec":["function () ","data"]},"cur_data":"4c60a61967cec","attrs":{"4c60a54f7201b":{"x":{},"y":{},"mode":"markers","marker":{"size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":{},"hoverinfo":"text","color":{},"symbol":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"},"4c60a61967cec":{"x":{},"y":{},"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":"skip","inherit":false}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Overall vs. Final-Quarter Stream Accuracy Across T = 32..2048<\/b><br><span style='font-size:12px;color:#555555;'>Pearson r = 0.998 | Spearman rho = 0.976 | OLS slope p = < 2.2e-16 (n = 24 horizon cells)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Overall Stream Accuracy (primary_score)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"}},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Final-Quarter Stream Accuracy (secondary_score)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0.080000000000000002,0.81999999999999995]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"dragmode":"zoom","hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[0.69296875000000002],"y":[0.75729166666666659],"mode":"markers","marker":{"color":"rgba(0,158,115,1)","symbol":"triangle-up","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>Bayes-Oracle<\/b> (T = 128)<br>Overall Acc: <b>0.693<\/b><br>Final-Qtr Acc: <b>0.757<\/b><br>Late-Stream Delta: +0.064","hoverinfo":"text","type":"scatter","key":["T_128::Bayes-Oracle"],"set":"v15_hor","name":"BayesOracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"line":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"BayesOracle","showlegend":true},{"x":[0.76608683268229172],"y":[0.77194010416666659],"mode":"markers","marker":{"color":"rgba(0,158,115,1)","symbol":"cross-thin-open","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>Bayes-Oracle<\/b> (T = 2048)<br>Overall Acc: <b>0.766<\/b><br>Final-Qtr Acc: <b>0.772<\/b><br>Late-Stream Delta: +0.006","hoverinfo":"text","type":"scatter","key":["T_2048::Bayes-Oracle"],"set":"v15_hor","name":"BayesOracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"line":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"BayesOracle","showlegend":false},{"x":[0.62578125000000007],"y":[0.65104166666666674],"mode":"markers","marker":{"color":"rgba(0,158,115,1)","symbol":"circle","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>Bayes-Oracle<\/b> (T = 32)<br>Overall Acc: <b>0.626<\/b><br>Final-Qtr Acc: <b>0.651<\/b><br>Late-Stream Delta: +0.025","hoverinfo":"text","type":"scatter","key":["T_32::Bayes-Oracle"],"set":"v15_hor","name":"BayesOracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"line":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"BayesOracle","showlegend":false},{"x":[0.74730631510416667],"y":[0.76868489583333344],"mode":"markers","marker":{"color":"rgba(0,158,115,1)","symbol":"square","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>Bayes-Oracle<\/b> (T = 512)<br>Overall Acc: <b>0.747<\/b><br>Final-Qtr Acc: <b>0.769<\/b><br>Late-Stream Delta: +0.021","hoverinfo":"text","type":"scatter","key":["T_512::Bayes-Oracle"],"set":"v15_hor","name":"BayesOracle","textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"line":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"BayesOracle","showlegend":false},{"x":[0.27900390624999999],"y":[0.28307291666666667],"mode":"markers","marker":{"color":"rgba(115,115,115,1)","symbol":"triangle-up","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>CausalTF-RoPE-Fair<\/b> (T = 128)<br>Overall Acc: <b>0.279<\/b><br>Final-Qtr Acc: <b>0.283<\/b><br>Late-Stream Delta: +0.004","hoverinfo":"text","type":"scatter","key":["T_128::CausalTF-RoPE-Fair"],"set":"v15_hor","name":"CausalTF","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"line":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"CausalTF","showlegend":true},{"x":[0.28313395182291667],"y":[0.28243001302083337],"mode":"markers","marker":{"color":"rgba(115,115,115,1)","symbol":"cross-thin-open","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>CausalTF-RoPE-Fair<\/b> (T = 2048)<br>Overall Acc: <b>0.283<\/b><br>Final-Qtr Acc: <b>0.282<\/b><br>Late-Stream Delta: -0.001","hoverinfo":"text","type":"scatter","key":["T_2048::CausalTF-RoPE-Fair"],"set":"v15_hor","name":"CausalTF","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"line":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"CausalTF","showlegend":false},{"x":[0.28697916666666667],"y":[0.28802083333333328],"mode":"markers","marker":{"color":"rgba(115,115,115,1)","symbol":"circle","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>CausalTF-RoPE-Fair<\/b> (T = 32)<br>Overall Acc: <b>0.287<\/b><br>Final-Qtr Acc: <b>0.288<\/b><br>Late-Stream Delta: +0.001","hoverinfo":"text","type":"scatter","key":["T_32::CausalTF-RoPE-Fair"],"set":"v15_hor","name":"CausalTF","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"line":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"CausalTF","showlegend":false},{"x":[0.28370768229166665],"y":[0.28619791666666666],"mode":"markers","marker":{"color":"rgba(115,115,115,1)","symbol":"square","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>CausalTF-RoPE-Fair<\/b> (T = 512)<br>Overall Acc: <b>0.284<\/b><br>Final-Qtr Acc: <b>0.286<\/b><br>Late-Stream Delta: +0.002","hoverinfo":"text","type":"scatter","key":["T_512::CausalTF-RoPE-Fair"],"set":"v15_hor","name":"CausalTF","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"line":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"CausalTF","showlegend":false},{"x":[0.33242187499999998],"y":[0.33450520833333336],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","symbol":"triangle-up","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>GatedDeltaNet-Fair<\/b> (T = 128)<br>Overall Acc: <b>0.332<\/b><br>Final-Qtr Acc: <b>0.335<\/b><br>Late-Stream Delta: +0.002","hoverinfo":"text","type":"scatter","key":["T_128::GatedDeltaNet-Fair"],"set":"v15_hor","name":"GatedDeltaNet","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"GatedDeltaNet","showlegend":true},{"x":[0.33617757161458334],"y":[0.33418782552083331],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","symbol":"cross-thin-open","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>GatedDeltaNet-Fair<\/b> (T = 2048)<br>Overall Acc: <b>0.336<\/b><br>Final-Qtr Acc: <b>0.334<\/b><br>Late-Stream Delta: -0.002","hoverinfo":"text","type":"scatter","key":["T_2048::GatedDeltaNet-Fair"],"set":"v15_hor","name":"GatedDeltaNet","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"GatedDeltaNet","showlegend":false},{"x":[0.32981770833333335],"y":[0.34114583333333337],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","symbol":"circle","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>GatedDeltaNet-Fair<\/b> (T = 32)<br>Overall Acc: <b>0.330<\/b><br>Final-Qtr Acc: <b>0.341<\/b><br>Late-Stream Delta: +0.011","hoverinfo":"text","type":"scatter","key":["T_32::GatedDeltaNet-Fair"],"set":"v15_hor","name":"GatedDeltaNet","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"GatedDeltaNet","showlegend":false},{"x":[0.33527018229166666],"y":[0.33570963541666671],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","symbol":"square","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>GatedDeltaNet-Fair<\/b> (T = 512)<br>Overall Acc: <b>0.335<\/b><br>Final-Qtr Acc: <b>0.336<\/b><br>Late-Stream Delta: +0.000","hoverinfo":"text","type":"scatter","key":["T_512::GatedDeltaNet-Fair"],"set":"v15_hor","name":"GatedDeltaNet","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"GatedDeltaNet","showlegend":false},{"x":[0.43082682291666663],"y":[0.45078125000000002],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","symbol":"triangle-up","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>T4+N7<\/b> (T = 128)<br>Overall Acc: <b>0.431<\/b><br>Final-Qtr Acc: <b>0.451<\/b><br>Late-Stream Delta: +0.020","hoverinfo":"text","type":"scatter","key":["T_128::T4+N7"],"set":"v15_hor","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"IMM","showlegend":true},{"x":[0.43441365559895839],"y":[0.42298990885416671],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","symbol":"cross-thin-open","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>T4+N7<\/b> (T = 2048)<br>Overall Acc: <b>0.434<\/b><br>Final-Qtr Acc: <b>0.423<\/b><br>Late-Stream Delta: -0.011","hoverinfo":"text","type":"scatter","key":["T_2048::T4+N7"],"set":"v15_hor","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"IMM","showlegend":false},{"x":[0.40781250000000002],"y":[0.41302083333333328],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","symbol":"circle","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>T4+N7<\/b> (T = 32)<br>Overall Acc: <b>0.408<\/b><br>Final-Qtr Acc: <b>0.413<\/b><br>Late-Stream Delta: +0.005","hoverinfo":"text","type":"scatter","key":["T_32::T4+N7"],"set":"v15_hor","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"IMM","showlegend":false},{"x":[0.44719238281250007],"y":[0.44983723958333333],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","symbol":"square","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":"<b>T4+N7<\/b> (T = 512)<br>Overall Acc: <b>0.447<\/b><br>Final-Qtr Acc: <b>0.450<\/b><br>Late-Stream Delta: +0.003","hoverinfo":"text","type":"scatter","key":["T_512::T4+N7"],"set":"v15_hor","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null,"legendgroup":"IMM","showlegend":false},{"x":[0.31738281250000006,0.12486979166666665],"y":[0.32148437499999999,0.12760416666666669],"mode":"markers","marker":{"color":"rgba(51,51,51,1)","symbol":"triangle-up","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>0p-ActionMarginal<\/b> (T = 128)<br>Overall Acc: <b>0.317<\/b><br>Final-Qtr Acc: <b>0.321<\/b><br>Late-Stream Delta: +0.004","<b>0p-Majority<\/b> (T = 128)<br>Overall Acc: <b>0.125<\/b><br>Final-Qtr Acc: <b>0.128<\/b><br>Late-Stream Delta: +0.003"],"hoverinfo":["text","text"],"type":"scatter","key":["T_128::0p-ActionMarginal","T_128::0p-Majority"],"set":"v15_hor","name":"ZeroParam","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"line":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"ZeroParam","showlegend":true},{"x":[0.33359781901041663,0.12607218424479166],"y":[0.33540852864583337,0.12712402343750001],"mode":"markers","marker":{"color":"rgba(51,51,51,1)","symbol":"cross-thin-open","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>0p-ActionMarginal<\/b> (T = 2048)<br>Overall Acc: <b>0.334<\/b><br>Final-Qtr Acc: <b>0.335<\/b><br>Late-Stream Delta: +0.002","<b>0p-Majority<\/b> (T = 2048)<br>Overall Acc: <b>0.126<\/b><br>Final-Qtr Acc: <b>0.127<\/b><br>Late-Stream Delta: +0.001"],"hoverinfo":["text","text"],"type":"scatter","key":["T_2048::0p-ActionMarginal","T_2048::0p-Majority"],"set":"v15_hor","name":"ZeroParam","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"line":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"ZeroParam","showlegend":false},{"x":[0.30820312500000002,0.12929687500000001],"y":[0.31354166666666672,0.12916666666666665],"mode":"markers","marker":{"color":"rgba(51,51,51,1)","symbol":"circle","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>0p-ActionMarginal<\/b> (T = 32)<br>Overall Acc: <b>0.308<\/b><br>Final-Qtr Acc: <b>0.314<\/b><br>Late-Stream Delta: +0.005","<b>0p-Majority<\/b> (T = 32)<br>Overall Acc: <b>0.129<\/b><br>Final-Qtr Acc: <b>0.129<\/b><br>Late-Stream Delta: -0.000"],"hoverinfo":["text","text"],"type":"scatter","key":["T_32::0p-ActionMarginal","T_32::0p-Majority"],"set":"v15_hor","name":"ZeroParam","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"line":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"ZeroParam","showlegend":false},{"x":[0.32553710937500002,0.12374674479166668],"y":[0.33466796874999999,0.12542317708333334],"mode":"markers","marker":{"color":"rgba(51,51,51,1)","symbol":"square","size":10,"opacity":0.88,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>0p-ActionMarginal<\/b> (T = 512)<br>Overall Acc: <b>0.326<\/b><br>Final-Qtr Acc: <b>0.335<\/b><br>Late-Stream Delta: +0.009","<b>0p-Majority<\/b> (T = 512)<br>Overall Acc: <b>0.124<\/b><br>Final-Qtr Acc: <b>0.125<\/b><br>Late-Stream Delta: +0.002"],"hoverinfo":["text","text"],"type":"scatter","key":["T_512::0p-ActionMarginal","T_512::0p-Majority"],"set":"v15_hor","name":"ZeroParam","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"line":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"ZeroParam","showlegend":false},{"x":[0.12374674479166668,0.13685572617718963,0.1499647075627126,0.16307368894823557,0.17618267033375851,0.18929165171928147,0.20240063310480444,0.21550961449032741,0.22861859587585037,0.24172757726137334,0.25483655864689631,0.26794554003241922,0.28105452141794218,0.29416350280346515,0.30727248418898812,0.32038146557451108,0.33349044696003405,0.34659942834555701,0.35970840973107998,0.37281739111660289,0.38592637250212591,0.39903535388764882,0.41214433527317179,0.42525331665869476,0.43836229804421772,0.45147127942974069,0.46458026081526366,0.47768924220078662,0.49079822358630953,0.5039072049718325,0.51701618635735547,0.53012516774287843,0.5432341491284014,0.55634313051392437,0.56945211189944733,0.5825610932849703,0.59567007467049327,0.60877905605601612,0.62188803744153909,0.63499701882706217,0.64810600021258513,0.66121498159810799,0.67432396298363095,0.68743294436915392,0.70054192575467689,0.71365090714019985,0.72675988852572282,0.73986886991124579,0.75297785129676875,0.76608683268229172],"y":[0.1198632986669714,0.13358054896394303,0.14729779926091463,0.16101504955788626,0.17473229985485786,0.18844955015182949,0.20216680044880109,0.21588405074577272,0.22960130104274434,0.24331855133971594,0.25703580163668754,0.27075305193365912,0.28447030223063074,0.29818755252760237,0.311904802824574,0.32562205312154563,0.33933930341851726,0.35305655371548883,0.36677380401246046,0.38049105430943203,0.39420830460640371,0.40792555490337529,0.42164280520034692,0.43536005549731854,0.44907730579429017,0.46279455609126174,0.47651180638823337,0.490229056685205,0.50394630698217668,0.51766355727914826,0.53138080757611983,0.54509805787309151,0.55881530817006309,0.57253255846703477,0.58624980876400634,0.59996705906097803,0.6136843093579496,0.62740155965492106,0.64111880995189274,0.65483606024886443,0.66855331054583611,0.68227056084280757,0.69598781113977926,0.70970506143675083,0.72342231173372251,0.73713956203069408,0.75085681232766566,0.76457406262463734,0.77829131292160891,0.7920085632185806],"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":["skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip"],"marker":{"color":"rgba(31,119,180,1)","line":{"color":"rgba(31,119,180,1)"}},"error_y":{"color":"rgba(31,119,180,1)"},"error_x":{"color":"rgba(31,119,180,1)"},"xaxis":"x","yaxis":"y","frame":null,"legendgroup":"OLS Trend","showlegend":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0,"ctGroups":["v15_hor"]},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="bayes-ceiling-headroom-table-s1..s5" class="level2">
+<h2 class="anchored" data-anchor-id="bayes-ceiling-headroom-table-s1..s5">Bayes-Ceiling Headroom Table (<code>S1..S5</code>)</h2>
+<div class="atlas-table-wrap">
+
+<table class="atlas-table caption-top table">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Slice</th>
+<th data-quarto-table-cell-role="th">0p-Floor</th>
+<th data-quarto-table-cell-role="th">GatedDeltaNet-Fair</th>
+<th data-quarto-table-cell-role="th">T4+N7</th>
+<th data-quarto-table-cell-role="th">U1+F0</th>
+<th data-quarto-table-cell-role="th">Bayes-Unbounded</th>
+<th data-quarto-table-cell-role="th">Headroom Captured</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>S3_hop8</code></td>
+<td>0.161</td>
+<td>0.230</td>
+<td>0.580</td>
+<td>0.599</td>
+<td>0.986</td>
+<td>50.8%</td>
+</tr>
+<tr class="even">
+<td><code>S2_abelian</code></td>
+<td>0.359</td>
+<td>0.350</td>
+<td>0.622</td>
+<td>0.669</td>
+<td>0.978</td>
+<td>42.4%</td>
+</tr>
+<tr class="odd">
+<td><code>S3_ctx</code></td>
+<td>0.147</td>
+<td>0.199</td>
+<td>0.419</td>
+<td>0.420</td>
+<td>0.999</td>
+<td>31.9%</td>
+</tr>
+<tr class="even">
+<td><code>S1_all</code></td>
+<td>0.268</td>
+<td>0.268</td>
+<td>0.315</td>
+<td>0.321</td>
+<td>0.464</td>
+<td>24.0%</td>
+</tr>
+<tr class="odd">
+<td><code>S1_post_flip</code></td>
+<td>0.290</td>
+<td>0.294</td>
+<td>0.329</td>
+<td>0.331</td>
+<td>0.554</td>
+<td>14.7%</td>
+</tr>
+<tr class="even">
+<td><code>S1_it_probe</code></td>
+<td>0.304</td>
+<td>0.294</td>
+<td>0.339</td>
+<td>0.341</td>
+<td>0.691</td>
+<td>8.9%</td>
+</tr>
+<tr class="odd">
+<td><code>S2_irrev</code></td>
+<td>0.264</td>
+<td>0.310</td>
+<td>0.323</td>
+<td>0.346</td>
+<td>0.969</td>
+<td>8.3%</td>
+</tr>
+<tr class="even">
+<td><code>S5@B=3</code></td>
+<td>0.263</td>
+<td>0.194</td>
+<td>0.316</td>
+<td>0.329</td>
+<td>0.998</td>
+<td>7.1%</td>
+</tr>
+<tr class="odd">
+<td><code>S2_swap_shift</code></td>
+<td>0.264</td>
+<td>0.257</td>
+<td>0.299</td>
+<td>0.313</td>
+<td>0.965</td>
+<td>4.9%</td>
+</tr>
+<tr class="even">
+<td><code>S4_query</code></td>
+<td>0.105</td>
+<td>0.128</td>
+<td>0.136</td>
+<td>0.128</td>
+<td>0.879</td>
+<td>3.9%</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<details class="reviewer-audit-drawer">
+<summary>Reviewer Audit Drawer &amp; Verification Receipts</summary>
+<div class="audit-drawer-body">
+<ul>
+<li>
+<strong>Experiment ID: </strong>
+v1_15
+</li>
+<li>
+<strong>Outcome Rating: </strong>
+Pass (6/6 gates · 100.0%) | Historical Raw Status: VERIFIED
+</li>
+<li>
+<strong>Review Status: </strong>
+APPROVED_CLEAN
+— 
+Verified across 134 summary and 910 seed runs: Bayes-Oracle horizon ceiling (T=32-&gt;2048) animated smoothly with deduplicated 6-entry scatter legend, overall-vs-final-quarter correlation (r = 0.998, rho = 0.976), and SVG spotlight; pending Gate R2. | Blinded Gate R2 (Gemini 4 Pro): APPROVED_CLEAN.
+</li>
+<li>
+<strong>CSV Stages Tracked: </strong>
+v1_15_1, v1_15_2, v1_15_diagnostics
+</li>
+<li>
+<strong>Verified Row Counts: </strong>
+imm_seed_runs_verified.csv: 910 | imm_summary_metrics_verified.csv: 134
+</li>
+<li>
+<strong>Source Artifacts: </strong>
+docs/v1.15-diagnostics-numbers.json, docs/v1.15-bayes-ceiling-and-long-horizon-atlas.md
+</li>
+<li>
+<strong>Claim Governance Invariants: </strong>
+<code>public_beat_claim = false</code>
+| 
+<code>is_general_model = false</code>
+| 
+Excludes 
+<code>stage8b / VOID</code>
+, 
+<code>v1.34</code>
+, and live 
+<code>v1.38 Stage-C</code>
+.
+</li>
+</ul>
+</div>
+</details>
+<div class="model-signatures-footer">
+<span>
+<strong>Author / Builder Model: </strong>
+Gemini 4 Flash
+</span>
+<span>
+<strong>Orchestrator Model: </strong>
+Gemini 4 Neon
+</span>
+<span>
+<strong>Reviewer Signature(s): </strong>
+Gemini 4 Pro (Gate R1 Contextual &amp; Gate R2 Clean-Room Blinded)
+</span>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation column-body">
+  <div class="nav-page nav-page-previous">
+      <a href="../experiments/v1_14.html" class="pagination-link" aria-label="v1.14: Native U0/U1 &amp; S5">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">v1.14: Native U0/U1 &amp; S5</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../experiments/v1_16.html" class="pagination-link" aria-label="v1.16: Endomorphic Riccati">
+        <span class="nav-page-text">v1.16: Endomorphic Riccati</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

@@ -1,0 +1,194 @@
+---
+title: "v1.33: Around-L1 Bypass Drop (50%) & 2x2 Ablation Matrix"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — Architectural Hard Stop on Bypass Drop"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_33"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id)
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+ds_0k <- sum_exp %>% dplyr::filter(split == "val_0k", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+st_0k <- sum_exp %>% dplyr::filter(split == "val_0k", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+c3_ds <- for_exp %>% dplyr::filter(probe_id == "C3_mup_live", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+c3_st <- for_exp %>% dplyr::filter(probe_id == "C3_mup_live", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+f5b_ds <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+f5b_st <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+
+var_colors <- c(
+  "IMM-DualSpeed" = IMM_PALETTE$IMM,
+  "IMM-Standard" = IMM_PALETTE$GatedDeltaNet,
+  "IMM-DualSpeed-Core" = IMM_PALETTE$IMM_Secondary,
+  "IMM-Standard-Core" = IMM_PALETTE$CausalTF
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Evaluates the around-L1 bypass drop (`50%`) architectural variant (`r as.character(glossary_link("dualspeed-notebook", "DualSpeed L0_fast / L1_slow", rel_prefix = "../"))`) across `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`) and `r as.character(glossary_link("mup-scaling", "C3 muP"))` (`r as.character(cite_work("yang2022mup"))`; `r nrow(sum_exp)` summary rows, `r nrow(dyn_exp)` epoch checkpoints, `r nrow(for_exp)` forensics rows, `r nrow(kern_exp)` kernel rows). Falsified by architectural Hard Stop before Stage-1.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "While around-L1 bypass drop nudges short-context BABILong <code>val_0k</code> to <strong>%.1f%%</strong> (<code>IMM-Standard</code>) and <strong>%.1f%%</strong> (<code>IMM-DualSpeed</code>), it breaks %s width invariance on <em>both</em> architectures: live <code>C3_mup_live</code> spread reaches <strong>%.1f%%</strong> (<code>DualSpeed</code>) and <strong>%.1f%%</strong> (<code>Standard</code>), exceeding the 12%% threshold, while <code>IMM-Standard</code> retains <strong>%.1f%%</strong> unwritten/evicted errors on Probe <code>5b</code>—prompting the linear-<code>O(g)</code> key-write fix in <code>v1.35</code>.",
+  100 * st_0k$primary_score,
+  100 * ds_0k$primary_score,
+  as.character(glossary_link("mup-scaling", "C3 muP")),
+  c3_ds$metric_value,
+  c3_st$metric_value,
+  100 * f5b_st$err_unwritten_or_evicted_frac
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Around-L1 50% bypass drop across L0 fast buffer (l0_fast) and Write Marshal (write_marshal).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated `Epoch 0 -> 20` Dynamics (`DualSpeed` vs. `Standard`)
+
+Track `val_acc` and `a_diff` under around-L1 bypass drop across `Epoch 0 -> 20`.
+
+```{r chart-dyn-v133}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>a_diff: %+.3f | Dead Slots: %.1f%%",
+        model_variant, tier, epoch, val_acc, a_diff, 100 * corpus_dead_slots_frac
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.3),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.33 Around-L1 Bypass Drop Training Trajectory (Epoch 0 → 20)",
+    subtitle = "Short-context accuracy reaches 0.54 on S_250k while Core_88k stalls at ~0.23",
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0.10, 0.60)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated `a_diff` Selectivity vs. Accuracy
+
+Across all `r nrow(dyn_exp)` checkpoints, we compute Pearson $r$, Spearman $\rho$, and OLS slope $p$-value between `r as.character(glossary_link("write-hazard-gate", "write-hazard selectivity (a_diff)", rel_prefix = "../"))` and `val_acc`.
+
+```{r chart-corr-v133}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+dyn_plot <- dyn_exp %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Ep %d)<br>a_diff: <b>%+.3f</b> | Val Acc: <b>%.3f</b><br>Grad RMS Gate A: %.2e",
+      model_variant, epoch, a_diff, val_acc, grad_rms_gate_a
+    )
+  )
+
+plotly::plot_ly(
+  data = dyn_plot,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+```
+
+## 3. Bypass-Drop `C3 muP` Failure & Unwritten Error Comparison (`Crosstalk`)
+
+Filter Stage-0 and `C3 muP` gate verdicts interactively with `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-forensics-v133}
+for_tbl <- prepare_normalized_forensics(for_exp, use_variant_x = TRUE)
+sd_f <- crosstalk::SharedData$new(for_tbl, key = ~row_key, group = "v133_f")
+
+p_for <- plot_normalized_forensics(
+  sd_f,
+  title = "v1.33 Stage-0 & C3 muP Forensics (Normalized to Gate Threshold)",
+  subtitle = "Both DualSpeed (16.4% = 1.36x) and Standard (12.1% = 1.01x) violate the 12% C3 muP cap (1.0x)",
+  xlab = "Probe · Variant",
+  tickangle = -28
+)
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v133_g", "Gate Verdict", sd_f, ~gate_label, inline = TRUE)),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_select("v133_v", "Model Variant", sd_f, ~model_variant, multiple = TRUE))
+)
+
+p_for
+```
+
+```{r table-forensics-v133-html, results='asis'}
+emit_forensics_table(for_tbl, "v133_f", "v133-forensics-table")
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Architectural Hard Stop of around-L1 bypass drop verified across 19 summary, 14 forensics, 28 dynamics, and 30 kernel rows.",
+  rel_prefix = "../"
+)))
+```

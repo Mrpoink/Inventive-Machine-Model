@@ -1,0 +1,193 @@
+---
+title: "v1.27: Single-Kernel J2 + Associative KV Fusion & Pathway Forensics"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — First Unified Kernel & Dynamics"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_27"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+val0k <- sum_exp %>% dplyr::filter(split == "val_0k") %>% dplyr::slice(1)
+dense_s250 <- sum_exp %>% dplyr::filter(split == "S_250k_val") %>% dplyr::slice(1)
+dyn_final <- dyn_exp %>% dplyr::filter(is_final_epoch, model_variant == "IMM-v127") %>% dplyr::slice(1)
+pass_gates <- sum(for_exp$gate_passed[for_exp$regime != "stage0_review_summary"], na.rm = TRUE)
+tot_gates <- sum(for_exp$regime != "stage0_review_summary", na.rm = TRUE)
+
+role_colors <- c("IMM" = IMM_PALETTE$IMM, "IMM_Secondary" = IMM_PALETTE$IMM_Secondary)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+First single-kernel `J2 + Associative KV` fusion with full `r nrow(dyn_exp)`-row training dynamics and `r nrow(for_exp)`-row Stage-0 forensic telemetry (`r nrow(kern_exp)` CUDA parity rows). Terminated at Stage-0 Hard Stop.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Fusing <code>J2</code> Lie transport and associative KV booths into a single CUDA kernel achieves dual-GPU FP64 parity (%s), yet Stage-0 probes stall: <code>val_0k</code> reaches only <strong>%.1f%%</strong>, dense 8-hop <code>S_250k</code> hits <strong>%.1f%%</strong>, and <strong>%d/%d</strong> detailed forensic probes fail—exposing weak/collapsed gate selectivity (final <code>a_diff = %+.3f</code> after transient negative dips at epochs 2–5) and severe pathway imbalance.",
+  as.character(cite_work("imm_kernels")),
+  100 * val0k$primary_score,
+  100 * dense_s250$primary_score,
+  tot_gates - pass_gates, tot_gates,
+  dyn_final$a_diff
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: First unified single-kernel J2 + KV fusion (cuda_engine, j2_lie_core, kv_booths).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Training Dynamics (`Epoch 0 -> 20`)
+
+Watch `val_acc` and `r as.character(glossary_link("write-hazard-gate", "write-hazard selectivity (a_diff)"))` evolve across epochs `0 -> 20` on `S_250k` (`IMM-v127`) and `Core_88k` (`IMM-v127-Core`).
+
+```{r chart-dyn-v127}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>a_diff: <b>%+.3f</b> | Dead Slots: %s",
+        model_variant, tier, epoch, val_acc, a_diff, fmt_na_pct(corpus_dead_slots_frac, 2)
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = c("IMM-v127" = IMM_PALETTE$IMM, "IMM-v127-Core" = IMM_PALETTE$GatedDeltaNet),
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.4),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.27 Epoch-by-Epoch Validation Accuracy (S_250k vs. Core_88k)",
+    subtitle = "Single-kernel J2+KV fusion stalls early due to uncalibrated write-pathway competition",
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0, 0.50)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated Write-Hazard Selectivity (`a_diff`) vs. Accuracy
+
+Across all `r nrow(dyn_exp)` training dynamics checkpoints, we test the correlation between `r as.character(glossary_link("write-hazard-gate", "write selectivity (a_diff)"))` and validation accuracy.
+
+```{r chart-corr-v127}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+dyn_plot <- dyn_exp %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Epoch %d)<br>a_diff: <b>%+.3f</b> | Val Acc: <b>%.3f</b><br>Lie/KV RMS ratio: %s",
+      model_variant, epoch, a_diff, val_acc, fmt_na_num(lie_to_kv_rms_ratio, 2)
+    )
+  )
+
+plotly::plot_ly(
+  data = dyn_plot,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = c("IMM-v127" = IMM_PALETTE$IMM, "IMM-v127-Core" = IMM_PALETTE$GatedDeltaNet),
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write-Hazard Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity Gap a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+```
+
+## 3. Stage-0 Probe Forensics (`Crosstalk` Normalized Gate Margin + Native-Unit Table)
+
+All Stage-0 probes (`1A`, `1B`, `2`, `3`, `4A`, `4B`, `5a`, `5b`) are normalized to their exact Stage-0 threshold (`1.0` = pass/fail boundary) so sub-`1e-4` parity diffs, `%` spreads, `ms/query` latencies, and `[0,1]` accuracies never crush each other on one axis; exact native-unit values appear in the synced table below via `r as.character(cite_work("crosstalk_r"))`.
+
+```{r table-forensics-v127}
+for_tbl <- prepare_normalized_forensics(for_exp, use_variant_x = FALSE)
+sd_f <- crosstalk::SharedData$new(for_tbl, key = ~row_key, group = "v127_f")
+
+p_for <- plot_normalized_forensics(
+  sd_f,
+  title = "v1.27 Stage-0 Probe Metrics Normalized to Gate Threshold (1.0 = Boundary)",
+  subtitle = "1A/1B/2/3 pass below 1.0; 4A/4B/5a/5b pass at >= 1.0 (hover or inspect table below for native units)",
+  xlab = "Stage-0 Probe ID"
+)
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v127_gate", "Gate Verdict", sd_f, ~gate_label, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v127_var", "Model Variant", sd_f, ~model_variant, multiple = TRUE)
+  )
+)
+
+p_for
+```
+
+```{r table-forensics-v127-html, results='asis'}
+emit_forensics_table(for_tbl, "v127_f", "v127-forensics-table")
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "First single-kernel J2+KV fusion verified across 11 summary, 24 kernel, 14 dynamics, and 17 forensics rows.",
+  rel_prefix = "../"
+)))
+```

@@ -1,0 +1,238 @@
+---
+title: "v1.35: Linear Key-Write Scaling (eta_k), L0 tau=48 Fade & Exact C3 muP"
+subtitle: "Era 5: Modern Breakthroughs & Precursor LM — Linear-O(g) Key-Write & C3 Invariance"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_35"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id)
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+d8_s250 <- sum_exp %>% dplyr::filter(split == "S_250k_val") %>% dplyr::slice(1)
+f5b_ds <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+f5b_st <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+p2_ds <- for_exp %>% dplyr::filter(probe_id == "2", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+p2_st <- for_exp %>% dplyr::filter(probe_id == "2", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+
+# Verified cross-version unwritten/evicted error history from forensics
+unw_hist <- atlas$forensics %>%
+  dplyr::filter(exp_id %in% c("v1_28", "v1_29", "v1_30", "v1_31", "v1_32", "v1_33", "v1_35"),
+                !is.na(err_unwritten_or_evicted_frac)) %>%
+  dplyr::mutate(
+    exp_order = match(exp_id, c("v1_28", "v1_29", "v1_30", "v1_31", "v1_32", "v1_33", "v1_35")),
+    variant_group = dplyr::case_when(
+      stringr::str_detect(model_variant, "DualSpeed") ~ "IMM-DualSpeed",
+      stringr::str_detect(model_variant, "Standard") ~ "IMM-Standard",
+      TRUE ~ "Single-Speed IMM"
+    )
+  )
+
+var_colors <- c(
+  "IMM-DualSpeed" = IMM_PALETTE$IMM,
+  "IMM-Standard" = IMM_PALETTE$GatedDeltaNet,
+  "IMM-DualSpeed-Core" = IMM_PALETTE$IMM_Secondary,
+  "IMM-Standard-Core" = IMM_PALETTE$CausalTF
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Replaces quadratic key-write scaling with rational `r as.character(glossary_link("linear-key-write", "linear-O(g) eta_k", rel_prefix = "../"))` scaling, adds `r as.character(glossary_link("dualspeed-notebook", "DualSpeed L0_fast (tau=48)", rel_prefix = "../"))` fade, and passes Stage-0 `r as.character(glossary_link("mup-scaling", "C3 muP width invariance", rel_prefix = "../"))` (`r as.character(cite_work("yang2022mup"))`) on `IMM-Standard` (`r nrow(sum_exp)` summary rows, `r nrow(dyn_exp)` dynamics checkpoints, `r nrow(for_exp)` forensics rows, `r nrow(kern_exp)` kernel rows).
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Linear-<code>O(g)</code> key-write scaling (<code>eta_k</code>) collapses Probe <code>5b</code> <em>unwritten/evicted fact errors</em> to <strong>%.2f%%</strong> on <code>IMM-DualSpeed</code> and <strong>%.2f%%</strong> on <code>IMM-Standard</code> (down from <code>12.7%%</code> in <code>v1.33</code> and <code>34.4%%</code> in <code>v1.31</code>), while lifting <code>S_250k</code> dense 8-hop recall to <strong>%.1f%%</strong> and passing Probe <code>2</code> %s width invariance (<strong>%.1f%%</strong> <code>DualSpeed</code>, <strong>%.1f%%</strong> <code>Standard</code> &le; 12%%). <code>IMM-DualSpeed</code> stops at Stage-0 due to <strong>%.1f%%</strong> %s (vs <strong>%.1f%%</strong> on <code>Standard</code>).",
+  100 * f5b_ds$err_unwritten_or_evicted_frac,
+  100 * f5b_st$err_unwritten_or_evicted_frac,
+  100 * d8_s250$primary_score,
+  as.character(glossary_link("mup-scaling", "muP")),
+  p2_ds$metric_value, p2_st$metric_value,
+  100 * f5b_ds$corpus_dead_slots_frac,
+  as.character(glossary_link("dead-slot-collapse", "dead slots")),
+  100 * f5b_st$corpus_dead_slots_frac
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Linear-O(g) key-write scaling eta_k (write_marshal) feeding KV booths (kv_booths).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated `Epoch 0 -> 20` Dynamics & Dead-Slot Divergence
+
+Watch `val_acc` climb on `S_250k` while `corpus_dead_slots_frac` stays at `0.0%` for `IMM-Standard` (`#1874CD`) yet rises to `18.8%` on `IMM-DualSpeed` (`#EE4000`).
+
+```{r chart-dyn-v135}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>a_diff: <b>%+.3f</b> | Dead Slots: <b>%.1f%%</b>",
+        model_variant, tier, epoch, val_acc, a_diff, 100 * corpus_dead_slots_frac
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.4),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.35 Training Dynamics Under Linear eta_k Key-Write (Ep 0 → 20)",
+    subtitle = "Standard hits a_diff = +0.449 with 0.0% dead slots; DualSpeed hits 18.8% dead slots",
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0.10, 0.58)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated `a_diff` Selectivity vs. Accuracy & Cross-Version Unwritten-Error Collapse
+
+Correlate `r as.character(glossary_link("write-hazard-gate", "write-hazard selectivity (a_diff)", rel_prefix = "../"))` with `val_acc` across all `r nrow(dyn_exp)` dynamics checkpoints alongside the cross-version unwritten-error collapse.
+
+```{r chart-corr-v135}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+p_corr <- plotly::plot_ly(
+  data = dyn_exp,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~sprintf("<b>%s</b> (Ep %d)<br>a_diff: %+.3f | Val Acc: %.3f<br>Dead Slots: %.1f%%",
+                  model_variant, epoch, a_diff, val_acc, 100 * corpus_dead_slots_frac),
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+
+p_unw <- plotly::plot_ly(
+  data = unw_hist,
+  x = ~exp_id,
+  y = ~err_unwritten_or_evicted_frac,
+  color = ~variant_group,
+  colors = c("IMM-DualSpeed" = IMM_PALETTE$IMM, "IMM-Standard" = IMM_PALETTE$GatedDeltaNet, "Single-Speed IMM" = IMM_PALETTE$IMM_Secondary),
+  type = "bar",
+  text = ~sprintf("<b>%s</b> (%s)<br>Unwritten/Evicted Share: <b>%.2f%%</b>", exp_id, model_variant, 100 * err_unwritten_or_evicted_frac),
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Probe 5b Unwritten / Evicted Error Share (v1.28 → v1.35)",
+    subtitle = "Linear eta_k drops unwritten/evicted errors to 0.00% (DualSpeed) and 2.03% (Standard)",
+    xlab = "Campaign Version",
+    ylab = "Unwritten / Evicted Error Fraction"
+  ) %>%
+  plotly::layout(barmode = "group")
+
+crosstalk::bscols(widths = c(6, 6), p_corr, p_unw)
+```
+
+## 3. Stage-0 Forensics & `32k` Kernel Scaling (`Crosstalk`)
+
+```{r chart-kern-v135}
+tier_levels <- c("S_250k", "M_1M", "L_4M", "XL_10M")
+k_df <- kern_exp %>%
+  dplyr::filter(stringr::str_starts(kernel_name, "probe3_32k_"), stringr::str_ends(kernel_name, "_B1")) %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    tier = factor(tier, levels = tier_levels),
+    row_key = paste(kernel_name, model_variant, sprintf("%.1f", latency_ms), sep = "::"),
+    hover_txt = sprintf("<b>%s</b> (%s · B1)<br>32k Latency: <b>%.1f ms</b> | VRAM: %.1f MB<br>O(1) State: %s B",
+                        model_variant, tier, latency_ms, memory_mb, ifelse(is.na(o1_state_bytes), "—", scales::comma(o1_state_bytes)))
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "tier")
+
+sd_k <- crosstalk::SharedData$new(k_df, key = ~row_key, group = "v135_k")
+
+p_k <- plotly::plot_ly(
+  data = sd_k,
+  x = ~tier,
+  y = ~latency_ms,
+  color = ~role,
+  colors = c("IMM" = IMM_PALETTE$IMM, "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+             "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet, "CausalTF" = IMM_PALETTE$CausalTF),
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers+lines",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Probe 3: 32k-Token Inference Latency Across Tiers (B=1)",
+    xlab = "Scale Tier",
+    ylab = "Latency (ms)"
+  )
+
+crosstalk::bscols(
+  widths = c(12),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_select("v135_v", "Model Variant", sd_k, ~model_variant, multiple = TRUE)),
+  p_k
+)
+```
+
+*Interactive charts rendered with `r as.character(cite_work("quarto_docs", "Quarto"))`, `r as.character(cite_work("plotly_r", "Plotly"))`, and `r as.character(cite_work("crosstalk_r", "Crosstalk"))`.*
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Linear-O(g) eta_k key-write scaling and C3 muP verification confirmed across all 5 CSV tables.",
+  rel_prefix = "../"
+)))
+```

@@ -1,0 +1,1548 @@
+{
+  "schema": "imm_v1_38_precursor_verified_atlas_v1",
+  "scope_notice": "Strictly v1.38 precursor Wave 0..8, Gate V1, and Gate V2 verification receipts only; zero Stage-C multiday live training data.",
+  "signed_by_model": "Gemini 4 Flash",
+  "public_beat_claim": false,
+  "is_general_model": false,
+  "prelaunch_verdict": "APPROVED_CLEAN",
+  "invariants_sha256": "fbdbbac011afcb73aa9b1820e3360962ba4a87d6873c1f4de005ec77f6081430",
+  "frozen_code_lock": {
+    "manifest_path": "public/data/v1_38_precursor/frozen_code_sha256.json",
+    "manifest_timestamp_utc": "2026-12-14T22:17:56Z",
+    "matched": 20,
+    "total": 20
+  },
+  "tree_limits": {
+    "max_arch": 5,
+    "max_struct_per_arch": 10,
+    "wave_min_candidates": 1,
+    "wave_max_candidates": 3,
+    "max_patch_attempts_per_candidate": 1,
+    "stop_on_first_all_pass": true
+  },
+  "winning_candidate": {
+    "name": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1",
+    "node_id": "STRUCT_5_9_patch1",
+    "wave8_post_fp64_p3_em": 0.9975,
+    "wave8_post_fp64_p3_exact": "399/400",
+    "wave8_post_fp64_p4_s250k_ppl": 21.026134800025616
+  },
+  "pg19_corpus_manifest": {
+    "dir": "/data/imm_v1_38_pg19_corpus",
+    "train_tokens": 260340995,
+    "val_tokens": 10903791,
+    "test_tokens": 25242039,
+    "overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    }
+  },
+  "calibration_summary": {
+    "est_hours": 65.43503024778985,
+    "est_hours_rounded": 65.44,
+    "tiers": [
+      "S_250k",
+      "M_1M",
+      "L_4M",
+      "XL_10M",
+      "XXL_30M"
+    ],
+    "chinchilla_multiplier": 2.0,
+    "xxl_30m_infer_4096_vram_mib": 980.78369140625,
+    "xxl_30m_bench_vram_mib": 951.2099609375
+  },
+  "wave8_verification": {
+    "verdict": "VERIFIED_CLEAN",
+    "winning_node_id": "STRUCT_5_9_patch1",
+    "winning_candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1",
+    "dev_seeds": [
+      71,
+      72
+    ],
+    "eval_seed_untouched_in_wave8": 73,
+    "p3_free_gen_exact_match_mean": 0.9975,
+    "p3_exact_matches_total": "399/400",
+    "eval_seed73_confirmation": {
+      "eval_seed": 73,
+      "all_passed": false,
+      "pass_count": 3,
+      "probes_passed": {
+        "P1": true,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "probes": {
+        "P1": {
+          "passed": true,
+          "pass_count": 1,
+          "n_seeds": 1,
+          "acc": 1.0,
+          "cal_nll": 2.1778950636581434e-07,
+          "min_lag_acc": 1.0,
+          "seam_nll_ratio": 0.9743889064918835
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 1,
+          "n_seeds": 1,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 3.725290298461914e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 636.0618230026893
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 1,
+          "acc": 1.0,
+          "cal_nll": 0.010442375104746944,
+          "free_gen_exact_match": 1.0,
+          "gain_over_memoryless_pp": 100.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.13815812512355238,
+          "decode_tok_s": 280.439197105892
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 1,
+          "n_seeds": 1,
+          "tok_ppl_xs125k": 23.378672456502898,
+          "tok_ppl_s250k": 21.083142594188022,
+          "rep_4gram_rate_s250k": 0.020703933747411973,
+          "tok_ppl_gdn_s250k": 23.62793974591014,
+          "tok_ppl_tf_rope_s250k": 31.467834680856853
+        }
+      }
+    }
+  },
+  "gate_v1": {
+    "launch_verdict": "APPROVED_CLEAN",
+    "blocking_defects": [],
+    "static_sha256_and_dataset": {
+      "passed": true,
+      "invariants_sha256": "fbdbbac011afcb73aa9b1820e3360962ba4a87d6873c1f4de005ec77f6081430",
+      "frozen_code_sha256_timestamp_utc": "2026-12-14T22:17:56Z",
+      "frozen_code_sha256_matched": 20,
+      "frozen_code_sha256_total": 20,
+      "gated_deltanet_autograd_cuda_untouched_vs_baseline_manifest": true,
+      "gated_deltanet_autograd_cuda_sha256": "abb919da704262c88f3a410cf4a0ca25496fecf6b0266215e854c84ae9e70bea",
+      "gated_deltanet_v138_cuda_sha256": "963c9bd83e0ae2d7add39052fbfa1e116fd112d1b1ac17d1e4e8f1f8ff828959",
+      "pg19_corpus_dir": "/data/imm_v1_38_pg19_corpus",
+      "pg19_train_tokens": 260340995,
+      "pg19_val_tokens": 10903791,
+      "pg19_test_tokens": 25242039,
+      "pg19_overlap_counts": {
+        "train_val": 0,
+        "train_test": 0,
+        "val_test": 0
+      },
+      "pg19_bin_sha256_matched": "3/3"
+    },
+    "calibration_and_scaling_ladder": {
+      "passed": true,
+      "timestamp_utc": "2026-12-14T22:14:02Z",
+      "est_hours": 65.43503024778985,
+      "est_hours_recomputed": 65.43503024778985,
+      "chinchilla_multiplier": 2.0,
+      "xxl_30m_peak_vram_mib": 951.2099609375,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "include_repeat_101": true,
+      "tiers_matched_3pct_and_o1": true
+    },
+    "live_smoke_and_sigkill": {
+      "smoke_v1_wall_s": 83.47268517501652,
+      "smoke_v1_resume_loss_diff": 0.0,
+      "smoke_v1_repeat_loss_diff": 0.0,
+      "smoke_sigkill_resume_loss_diff": 0.0
+    }
+  },
+  "gate_v2_blinded_angry": {
+    "launch_verdict": "APPROVED_CLEAN",
+    "all_passed": true,
+    "total_wall_s": 351.2992807920091,
+    "checks": {
+      "1_prime_causality": {
+        "passed": true,
+        "wall_s": 19.74048373918049,
+        "cases_checked": 924,
+        "future_token_peek_max": 0.0,
+        "future_grad_leak_max": 0.0
+      },
+      "2_generate_vs_parallel_parity": {
+        "passed": true,
+        "wall_s": 199.80753917992115,
+        "cases_checked": 333,
+        "max_logit_diff": 4.947185516357422e-06,
+        "token_mismatches": 0
+      },
+      "3_o1_bytes_and_xxl_vram": {
+        "passed": true,
+        "wall_s": 14.36329352017492,
+        "max_o1_byte_diff": 0,
+        "analytical_exact": true,
+        "worst_xxl_30m_vram_mib": 980.78369140625,
+        "vram_cap_mib": 10752.0
+      },
+      "4_vocab_permutation_equivariance": {
+        "passed": true,
+        "wall_s": 10.952080196002498,
+        "max_logit_diff": 0.0,
+        "token_mismatches": 0
+      },
+      "5_baseline_fairness_and_pg19_corpus": {
+        "passed": true,
+        "wall_s": 4.093310912838206,
+        "all_in_target_band_pm3pct": true,
+        "all_arms_within_3pct_pairwise": true,
+        "all_dff_ge_dmodel": true,
+        "total_missing_grads": 0
+      },
+      "6_ast_determinism_multigpu_guards_disk_smoke": {
+        "passed": true,
+        "wall_s": 102.14320410299115
+      }
+    }
+  },
+  "wave0_to_wave8_tree": [
+    {
+      "wave": 0,
+      "node_id": "Node 0",
+      "candidate": "baseline_v136_dual_speed",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 0,
+      "o1_state_bytes_runtime": 12628,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": null,
+          "n_seeds": null,
+          "acc": 0.15000000000000002,
+          "cal_nll": 3.238394634106788,
+          "min_lag_acc": 0.0,
+          "seam_nll_ratio": 1.0074741925178479
+        },
+        "P2": {
+          "passed": false,
+          "pass_count": null,
+          "n_seeds": null,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 4.57763671875e-05,
+          "o1_state_bytes": 12628,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 3453.3987523598726
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": null,
+          "n_seeds": null,
+          "acc": 0.16,
+          "cal_nll": 1.798060881031799,
+          "free_gen_exact_match": 0.14500000000000002,
+          "gain_over_memoryless_pp": -0.7499999999999993,
+          "eos_clean_stop_rate": 0.9175,
+          "a_diff_L1": -0.18984243889541466,
+          "decode_tok_s": 2246.135767039191
+        },
+        "P4": {
+          "passed": false,
+          "pass_count": null,
+          "n_seeds": null,
+          "tok_ppl_xs125k": 29757.43641226593,
+          "tok_ppl_s250k": 15172.360737785022,
+          "rep_4gram_rate_s250k": 0.8616803278688525
+        }
+      }
+    },
+    {
+      "wave": 1,
+      "node_id": "STRUCT_1_1",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "token_step_immd_conv_ring",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 13396,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.14732142857142855,
+          "cal_nll": 3.2781882019659174,
+          "min_lag_acc": 0.009259259259259259,
+          "seam_nll_ratio": 0.9894284716612971
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 3.039836883544922e-06,
+          "o1_state_bytes": 13396,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 571.2282525979958
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.1575,
+          "cal_nll": 1.795468551724702,
+          "free_gen_exact_match": 0.1575,
+          "gain_over_memoryless_pp": 0.5000000000000004,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.027105702843445788,
+          "decode_tok_s": 486.29265697547055
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 93.54408820842471,
+          "tok_ppl_s250k": 85.52465250466804,
+          "rep_4gram_rate_s250k": 0.0010330578512396937,
+          "tok_ppl_gdn_s250k": 23.10006959578093,
+          "tok_ppl_tf_rope_s250k": 31.517396527518105
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave1_struct_1_1_results.json"
+    },
+    {
+      "wave": 1,
+      "node_id": "STRUCT_1_2",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "token_step_immd_ms_conv_normhead",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 1,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": false
+      },
+      "o1_state_bytes_runtime": 13652,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.26875000000000004,
+          "cal_nll": 3.039890783818093,
+          "min_lag_acc": 0.009259259259259259,
+          "seam_nll_ratio": 1.0204155613495882
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 9.834766387939453e-06,
+          "o1_state_bytes": 13652,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 254.6576997356649
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.1525,
+          "cal_nll": 1.794160725875255,
+          "free_gen_exact_match": 0.1525,
+          "gain_over_memoryless_pp": 0.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.10121069255147583,
+          "decode_tok_s": 249.143985949742
+        },
+        "P4": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 40.84600539603702,
+          "tok_ppl_s250k": 38.77976345499036,
+          "rep_4gram_rate_s250k": 0.0,
+          "tok_ppl_gdn_s250k": 23.10006959578093,
+          "tok_ppl_tf_rope_s250k": 31.517396527518105
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave1_struct_1_2_results.json"
+    },
+    {
+      "wave": 2,
+      "node_id": "STRUCT_2_1",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "rotary_monoid_gated_lin_plus_v136_l1",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 1,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": false
+      },
+      "o1_state_bytes_runtime": 15530,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.5651785714285714,
+          "cal_nll": 1.7799676766425772,
+          "min_lag_acc": 0.06999999999999999,
+          "seam_nll_ratio": 0.9850248255435368
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 1.1324882507324219e-06,
+          "o1_state_bytes": 15530,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 630.5277787190921
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.155,
+          "cal_nll": 1.7946922068262277,
+          "free_gen_exact_match": 0.155,
+          "gain_over_memoryless_pp": 0.2500000000000002,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.05204178261564889,
+          "decode_tok_s": 719.7290501750451
+        },
+        "P4": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 41.91984047123073,
+          "tok_ppl_s250k": 45.0573498546742,
+          "rep_4gram_rate_s250k": 0.0,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave2_struct_2_1_results.json"
+    },
+    {
+      "wave": 2,
+      "node_id": "STRUCT_2_2",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "rotary_monoid_gated_delta_plus_v136_l1",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 15530,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9598214285714286,
+          "cal_nll": 0.17292810545184795,
+          "min_lag_acc": 0.5900000000000001,
+          "seam_nll_ratio": 0.9761327691336124
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.9802322387695312e-06,
+          "o1_state_bytes": 15530,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 822.4153872717054
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.155,
+          "cal_nll": 1.7942308170504604,
+          "free_gen_exact_match": 0.155,
+          "gain_over_memoryless_pp": 0.2500000000000002,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.036092828116621824,
+          "decode_tok_s": 743.6261340020455
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 37.997669107042015,
+          "tok_ppl_s250k": 35.88756623036828,
+          "rep_4gram_rate_s250k": 0.0020661245224221636,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave2_struct_2_2_results.json"
+    },
+    {
+      "wave": 3,
+      "node_id": "STRUCT_3_1",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch3_rotary_delta_open_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 1,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": false
+      },
+      "o1_state_bytes_runtime": 15530,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.5874999999999999,
+          "cal_nll": 1.773242265408122,
+          "min_lag_acc": 0.09,
+          "seam_nll_ratio": 1.087654751872598
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 4.041939973831177e-06,
+          "o1_state_bytes": 15530,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 828.6970428138525
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.1525,
+          "cal_nll": 1.7954379250655994,
+          "free_gen_exact_match": 0.1525,
+          "gain_over_memoryless_pp": 0.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": -0.10189968800818774,
+          "decode_tok_s": 698.4461937419744
+        },
+        "P4": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 51.66102503772619,
+          "tok_ppl_s250k": 43.42356285424664,
+          "rep_4gram_rate_s250k": 0.0,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave3_struct_3_1_results.json"
+    },
+    {
+      "wave": 3,
+      "node_id": "STRUCT_3_2",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch3_rotary_delta_open_l1_normed",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 15530,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.6830357142857142,
+          "cal_nll": 1.225187407140329,
+          "min_lag_acc": 0.2,
+          "seam_nll_ratio": 0.9537613829538352
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 9.953975677490234e-06,
+          "o1_state_bytes": 15530,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 388.3960333259124
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.1775,
+          "cal_nll": 1.794719150259135,
+          "free_gen_exact_match": 0.1775,
+          "gain_over_memoryless_pp": 2.500000000000001,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.022966619445940542,
+          "decode_tok_s": 764.3364335440558
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 29.221293533058244,
+          "tok_ppl_s250k": 26.998626964927745,
+          "rep_4gram_rate_s250k": 0.009396792189679204,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave3_struct_3_2_results.json"
+    },
+    {
+      "wave": 4,
+      "node_id": "STRUCT_4_1",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch4_split2_dk64_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 24234,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9526785714285715,
+          "cal_nll": 0.15106321511843968,
+          "min_lag_acc": 0.55,
+          "seam_nll_ratio": 1.0429923442333289
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.2649765014648438e-06,
+          "o1_state_bytes": 24234,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 623.2816002601072
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.18,
+          "cal_nll": 1.7941312377406586,
+          "free_gen_exact_match": 0.18,
+          "gain_over_memoryless_pp": 2.75,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": -0.17200997702757836,
+          "decode_tok_s": 559.1007249989902
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 26.155361548028182,
+          "tok_ppl_s250k": 25.289513355563802,
+          "rep_4gram_rate_s250k": 0.027984673934520587,
+          "tok_ppl_gdn_s250k": 23.10006959578093,
+          "tok_ppl_tf_rope_s250k": 31.517396527518105
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave4_struct_4_1_results.json"
+    },
+    {
+      "wave": 4,
+      "node_id": "STRUCT_4_2",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch4_split2_dk64_par_l1_normed",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 24234,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9455357142857143,
+          "cal_nll": 0.23669310441069416,
+          "min_lag_acc": 0.51,
+          "seam_nll_ratio": 1.0057905919992791
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.7418136596679688e-06,
+          "o1_state_bytes": 24234,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 616.642246646565
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.155,
+          "cal_nll": 1.7944435487890613,
+          "free_gen_exact_match": 0.155,
+          "gain_over_memoryless_pp": 0.2500000000000002,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": -0.01130606214792592,
+          "decode_tok_s": 624.7077021880671
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 47.312619160745896,
+          "tok_ppl_s250k": 45.65063996106622,
+          "rep_4gram_rate_s250k": 0.0010373443983402453,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave4_struct_4_2_results.json"
+    },
+    {
+      "wave": 4,
+      "node_id": "STRUCT_4_3",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch4_split4_dk32_par_l1_normed",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 24234,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9624999999999999,
+          "cal_nll": 0.17362252439168052,
+          "min_lag_acc": 0.6799999999999999,
+          "seam_nll_ratio": 0.9639443380006489
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 4.246830940246582e-06,
+          "o1_state_bytes": 24234,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 820.0329607795179
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.1525,
+          "cal_nll": 1.7938005364456164,
+          "free_gen_exact_match": 0.1525,
+          "gain_over_memoryless_pp": 0.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": -0.013120912189238172,
+          "decode_tok_s": 544.2367667011196
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 47.24340825771145,
+          "tok_ppl_s250k": 44.94615266247372,
+          "rep_4gram_rate_s250k": 0.0,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave4_struct_4_3_results.json"
+    },
+    {
+      "wave": 5,
+      "node_id": "STRUCT_5_1",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_nodrop_3h_dk64_dv24_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 3,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": true,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 26282,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.7098214285714286,
+          "cal_nll": 1.1527209537446867,
+          "min_lag_acc": 0.21,
+          "seam_nll_ratio": 0.9193442021337747
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 3.933906555175781e-06,
+          "o1_state_bytes": 26282,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 678.4593706309422
+        },
+        "P3": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "acc": 0.6575,
+          "cal_nll": 0.8081785529563366,
+          "free_gen_exact_match": 0.6575,
+          "gain_over_memoryless_pp": 65.75,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.32871757749227465,
+          "decode_tok_s": 548.3655527269211
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 24.203360582214735,
+          "tok_ppl_s250k": 22.056786660394433,
+          "rep_4gram_rate_s250k": 0.021784232365145206,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave5_struct_5_1_results.json"
+    },
+    {
+      "wave": 5,
+      "node_id": "STRUCT_5_2",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 24234,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.7883928571428571,
+          "cal_nll": 0.8543913798294289,
+          "min_lag_acc": 0.29,
+          "seam_nll_ratio": 1.041898212196958
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 7.137656211853027e-06,
+          "o1_state_bytes": 24234,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 586.5797337439203
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "acc": 0.935,
+          "cal_nll": 0.12778443719476168,
+          "free_gen_exact_match": 0.935,
+          "gain_over_memoryless_pp": 93.5,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.2538435629741417,
+          "decode_tok_s": 642.4473395500089
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 23.662548654943805,
+          "tok_ppl_s250k": 22.019372971254803,
+          "rep_4gram_rate_s250k": 0.02413785509799604,
+          "tok_ppl_gdn_s250k": 23.10006959578093,
+          "tok_ppl_tf_rope_s250k": 31.517396527518105
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave5_struct_5_2_results.json"
+    },
+    {
+      "wave": 6,
+      "node_id": "STRUCT_5_3",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_nodrop_3h_dk64_dv32_id_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9571428571428571,
+          "cal_nll": 0.14670313557129927,
+          "min_lag_acc": 0.66,
+          "seam_nll_ratio": 1.428060313574337
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.384185791015625e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 592.0356961176916
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "acc": 0.98,
+          "cal_nll": 0.07172339079321473,
+          "free_gen_exact_match": 0.98,
+          "gain_over_memoryless_pp": 98.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.12235068272264332,
+          "decode_tok_s": 573.7446535223542
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 23.59061023190568,
+          "tok_ppl_s250k": 21.792720418387,
+          "rep_4gram_rate_s250k": 0.02076849930843705,
+          "tok_ppl_gdn_s250k": 23.100067883544035,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave6_struct_5_3_results.json"
+    },
+    {
+      "wave": 6,
+      "node_id": "STRUCT_5_4",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9517857142857142,
+          "cal_nll": 0.15999532960236476,
+          "min_lag_acc": 0.6799999999999999,
+          "seam_nll_ratio": 1.1101337671547657
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.4437904357910156e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 369.7104160221396
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "acc": 0.99,
+          "cal_nll": 0.0540548284129539,
+          "free_gen_exact_match": 0.99,
+          "gain_over_memoryless_pp": 99.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.1493674314469753,
+          "decode_tok_s": 602.0686165970781
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 23.43267055085063,
+          "tok_ppl_s250k": 21.910427954564895,
+          "rep_4gram_rate_s250k": 0.026176942712033913,
+          "tok_ppl_gdn_s250k": 23.100067883544035,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave6_struct_5_4_results.json"
+    },
+    {
+      "wave": 6,
+      "node_id": "STRUCT_5_5",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 3,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": true,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9464285714285714,
+          "cal_nll": 0.19915074472148198,
+          "min_lag_acc": 0.5700000000000001,
+          "seam_nll_ratio": 1.317491873110904
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.384185791015625e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 845.5223824347424
+        },
+        "P3": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "acc": 0.9824999999999999,
+          "cal_nll": 0.043656923571312366,
+          "free_gen_exact_match": 0.9824999999999999,
+          "gain_over_memoryless_pp": 98.25,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.32212580382165656,
+          "decode_tok_s": 542.3085544448268
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 23.501446821165118,
+          "tok_ppl_s250k": 21.578374705072218,
+          "rep_4gram_rate_s250k": 0.025845695806170133,
+          "tok_ppl_gdn_s250k": 23.100067883544035,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave6_struct_5_5_results.json"
+    },
+    {
+      "wave": 7,
+      "node_id": "STRUCT_5_6",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_w7_trunk_l1s20_bbarneg_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9705357142857143,
+          "cal_nll": 0.09259209781135239,
+          "min_lag_acc": 0.69,
+          "seam_nll_ratio": 0.9616810987217244
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.8014183044433594e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 630.8290605469172
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9299999999999999,
+          "cal_nll": 0.22287563011551803,
+          "free_gen_exact_match": 0.9299999999999999,
+          "gain_over_memoryless_pp": 93.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": -0.06074725852681499,
+          "decode_tok_s": 716.9658938206493
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 24.938710343015153,
+          "tok_ppl_s250k": 23.46788898970168,
+          "rep_4gram_rate_s250k": 0.03950103950103945,
+          "tok_ppl_gdn_s250k": 23.100068232232104,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave7_struct_5_6_results.json"
+    },
+    {
+      "wave": 7,
+      "node_id": "STRUCT_5_7",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_w7_trunk_lowbeta_l1s20_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.96875,
+          "cal_nll": 0.09906271637221459,
+          "min_lag_acc": 0.69,
+          "seam_nll_ratio": 0.8199343919639306
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 1.9073486328125e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 882.931273642472
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9924999999999999,
+          "cal_nll": 0.03929097324678302,
+          "free_gen_exact_match": 0.9924999999999999,
+          "gain_over_memoryless_pp": 99.25,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": -0.04445711727120377,
+          "decode_tok_s": 400.7611951443556
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 25.003118370659948,
+          "tok_ppl_s250k": 23.546314780813482,
+          "rep_4gram_rate_s250k": 0.03415041067761804,
+          "tok_ppl_gdn_s250k": 23.100069944469002,
+          "tok_ppl_tf_rope_s250k": 31.517396527518105
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave7_struct_5_7_results.json"
+    },
+    {
+      "wave": 7,
+      "node_id": "STRUCT_5_8",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_w7_trunk_2rot_l1s15_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 2,
+      "probes_passed": {
+        "P1": false,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.9705357142857143,
+          "cal_nll": 0.08774824354673297,
+          "min_lag_acc": 0.7,
+          "seam_nll_ratio": 0.9240267832828032
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 2.682209014892578e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 824.288180022321
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 0,
+          "n_seeds": 2,
+          "acc": 0.98,
+          "cal_nll": 0.09710001049008209,
+          "free_gen_exact_match": 0.98,
+          "gain_over_memoryless_pp": 98.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.0066202122176892975,
+          "decode_tok_s": 673.824683966034
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 25.147719225074965,
+          "tok_ppl_s250k": 23.578034445578886,
+          "rep_4gram_rate_s250k": 0.03305827635724545,
+          "tok_ppl_gdn_s250k": 23.100067883544035,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave7_struct_5_8_results.json"
+    },
+    {
+      "wave": 8,
+      "node_id": "STRUCT_5_10",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_dft64_hybrid_bbarneg_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 3,
+      "probes_passed": {
+        "P1": true,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "acc": 1.0,
+          "cal_nll": 1.9196455121336543e-06,
+          "min_lag_acc": 1.0,
+          "seam_nll_ratio": 0.9321169650615038
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 4.589557647705078e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 813.0143764379164
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "acc": 0.8225,
+          "cal_nll": 0.41609873315404144,
+          "free_gen_exact_match": 0.8225,
+          "gain_over_memoryless_pp": 82.25,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.08746647685558359,
+          "decode_tok_s": 351.92771618511244
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 23.602267460981256,
+          "tok_ppl_s250k": 21.618705830527063,
+          "rep_4gram_rate_s250k": 0.03122617810117806,
+          "tok_ppl_gdn_s250k": 23.100067883544035,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave8_struct_5_10_results.json"
+    },
+    {
+      "wave": 8,
+      "node_id": "STRUCT_5_9",
+      "parent_node_id": null,
+      "patch_attempt": null,
+      "candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 3,
+      "probes_passed": {
+        "P1": true,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "acc": 1.0,
+          "cal_nll": 6.645084565112417e-07,
+          "min_lag_acc": 1.0,
+          "seam_nll_ratio": 0.8737093404883565
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 3.814697265625e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 381.2076447783055
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "acc": 0.73,
+          "cal_nll": 0.59618288223887,
+          "free_gen_exact_match": 0.73,
+          "gain_over_memoryless_pp": 73.0,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.19872089183842417,
+          "decode_tok_s": 350.61627652730886
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 23.49894470960112,
+          "tok_ppl_s250k": 21.398832242718203,
+          "rep_4gram_rate_s250k": 0.02292121538983466,
+          "tok_ppl_gdn_s250k": 23.100067883544035,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave8_struct_5_9_results.json"
+    },
+    {
+      "wave": 8,
+      "node_id": "STRUCT_5_9_patch1",
+      "parent_node_id": "STRUCT_5_9",
+      "patch_attempt": 1,
+      "candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1",
+      "seeds": [
+        71,
+        72
+      ],
+      "all_passed": false,
+      "pass_count": 3,
+      "probes_passed": {
+        "P1": true,
+        "P2": true,
+        "P3": false,
+        "P4": true
+      },
+      "o1_state_bytes_runtime": 32426,
+      "probes": {
+        "P1": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "acc": 1.0,
+          "cal_nll": 7.133553805026083e-07,
+          "min_lag_acc": 1.0,
+          "seam_nll_ratio": 0.8639737389100434
+        },
+        "P2": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "future_token_peek_max": 0.0,
+          "gen_vs_parallel_max_logit_diff": 3.0994415283203125e-06,
+          "o1_state_bytes": 32426,
+          "o1_byte_diff": 0,
+          "decode_tok_s": 290.8155294674725
+        },
+        "P3": {
+          "passed": false,
+          "pass_count": 1,
+          "n_seeds": 2,
+          "acc": 0.9975,
+          "cal_nll": 0.015316568936975429,
+          "free_gen_exact_match": 0.9975,
+          "gain_over_memoryless_pp": 99.75,
+          "eos_clean_stop_rate": 1.0,
+          "a_diff_L1": 0.21195800871829396,
+          "decode_tok_s": 431.6281990322183
+        },
+        "P4": {
+          "passed": true,
+          "pass_count": 2,
+          "n_seeds": 2,
+          "tok_ppl_xs125k": 23.292176768272874,
+          "tok_ppl_s250k": 21.026134800025616,
+          "rep_4gram_rate_s250k": 0.03208845588803838,
+          "tok_ppl_gdn_s250k": 23.10006891712683,
+          "tok_ppl_tf_rope_s250k": 31.51739329892288
+        }
+      },
+      "source_file": "public/data/v1_38_precursor/wave8_struct_5_9_patch1_results.json"
+    }
+  ]
+}

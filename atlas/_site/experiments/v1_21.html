@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>v1.21: Cayley-Schur, Congruent SPD &amp; Josephson ST4 Discrete Snap – IMM Verified Scientific Atlas</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../experiments/v1_22.html" rel="next">
+<link href="../experiments/v1_20.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4a1de4136fff769a99d37b0a8d30a4b0.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<link href="../site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="../site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="../site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="../site_libs/typedarray-0.1/typedarray.min.js"></script>
+<script src="../site_libs/jquery-3.5.1/jquery.min.js"></script>
+<link href="../site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="../site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="../site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="../site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+<link href="../site_libs/selectize-0.12.4/css/selectize.bootstrap3.css" rel="stylesheet">
+<script src="../site_libs/selectize-0.12.4/js/selectize.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="../site_libs/bootstrap-grid-3.4.1/bootstrap-grid.min.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">IMM Verified Scientific Atlas</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../glossary.html"> 
+<span class="menu-text">Glossary</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/Mrpoink/Inventive-Machine-Model"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text">GitHub Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/v1_19.html">Era 3: External &amp; CUDA Scaling (6)</a></li><li class="breadcrumb-item"><a href="../experiments/v1_21.html">v1.21: Cayley-Schur &amp; Snap</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Atlas Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glossary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Glossary &amp; Metaphors</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References &amp; Provenance</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 1: Foundations &amp; Hostile Audits (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R1: Non-Multiset &amp; Fair TF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R2: ProPara Next-State</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R3: Latent Physics (4a–4d)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R4: Inductive FB15k-237</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R5: Held Template JSON</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6A: Fair MQ-NIAH</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6B: Drift CUSUM &amp; EM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10a: Wall 1 Comp</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10b: Wall 2 Qwen3</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 2: Native Lie-Group Core (8)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.11: Stress &amp; Prose</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_12.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.12: 17-Config Knockout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_13.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.13: Core &amp; W_U Sidecar</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_14.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.14: Native U0/U1 &amp; S5</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_15.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.15: Bayes Ceiling &amp; T=2048</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_16.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.16: Endomorphic Riccati</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_17.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.17: Zero-Scaffold CUDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_18.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.18: Bilinear &amp; T=4096</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Era 3: External &amp; CUDA Scaling (6)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_19.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.19: StateBench &amp; BABILong</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_20.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.20: CUDA Autograd &amp; Grok</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_21.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">v1.21: Cayley-Schur &amp; Snap</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_22.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.22: 10M Scaling Gates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_23.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.23: N=10 Stat Funnel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_24.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.24: Ringless Gated-Decay</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 4: Single-Kernel &amp; Marshal (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_25.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.25: Unified Lie-Homotopy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_26.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.26: J2-Lie-KV Micro-Ring</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_27.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.27: Single-Kernel J2+KV</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_28.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.28: Serial KV-&gt;W-&gt;J2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_29.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.29: Fire-Marshal Clicker</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_30.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.30: Headcount &amp; Bar Sink</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_31.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.31: DualSpeed &amp; muP Fix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_32.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.32: L0 Skip-Drop &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_33.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.33: Around-L1 2x2 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 5: Breakthroughs &amp; Precursor (5)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_35.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.35: Linear Key-Write &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_36.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.36: Lossless 2,004B SPD8</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37: Fused 4-Bank &amp; 135-GEMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37_1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37.1: Verified 10M Campaign</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_38_precursor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.38 Precursor: Wave 0..8 LM</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#animated-core-sequence-length-kernel-scaling-t-32---2048" id="toc-animated-core-sequence-length-kernel-scaling-t-32---2048" class="nav-link active" data-scroll-target="#animated-core-sequence-length-kernel-scaling-t-32---2048">1. Animated Core Sequence-Length Kernel Scaling (<code>T = 32 -&gt; 2048</code>)</a></li>
+  <li><a href="#core_4slice-external-benchmark-profile-crosstalk-filter" id="toc-core_4slice-external-benchmark-profile-crosstalk-filter" class="nav-link" data-scroll-target="#core_4slice-external-benchmark-profile-crosstalk-filter">2. <code>Core_4slice</code> &amp; External Benchmark Profile (<code>Crosstalk</code> Filter)</a></li>
+  <li><a href="#strict-fp32-kernel-forward-vs.-gradient-parity-correlation-n-150-telemetry-rows" id="toc-strict-fp32-kernel-forward-vs.-gradient-parity-correlation-n-150-telemetry-rows" class="nav-link" data-scroll-target="#strict-fp32-kernel-forward-vs.-gradient-parity-correlation-n-150-telemetry-rows">3. Strict FP32 Kernel Forward vs.&nbsp;Gradient Parity Correlation (<code>n = 150</code> Telemetry Rows)</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-body" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/v1_19.html">Era 3: External &amp; CUDA Scaling (6)</a></li><li class="breadcrumb-item"><a href="../experiments/v1_21.html">v1.21: Cayley-Schur &amp; Snap</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">v1.21: Cayley-Schur, Congruent SPD &amp; Josephson ST4 Discrete Snap</h1>
+<p class="subtitle lead">Era 3: External Benchmarks &amp; CUDA Scaling — Core Algebra &amp; Fair C++ GDN Parity</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-body">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="governance-banner">
+<p><strong>Honest Claim Governance (<code>is_general_model = false</code> · <code>public_beat_claim = false</code>):</strong> Tests Cayley-Schur orthogonal transport, congruent SPD precision decay (<code>J2</code>, deleting <code>warp_chol8_inv</code>), <a class="glossary-ref" href="../glossary.html#josephson-snap">Josephson ST4 discrete snap</a> (<code>J3</code> / <code>IMM-Snap-v121</code>; <a class="cite-ref" href="https://doi.org/10.1016/0375-9601(90)90092-3" target="_blank" rel="noopener noreferrer" title="Construction of Higher Order Symplectic Integrators (Physics Letters A, 150(5-7), 262-268) — Yoshida, H.">Yoshida, 1990 (ST4 Symplectic)</a>, <a class="cite-ref" href="https://doi.org/10.1016/0031-9163(62)91369-0" target="_blank" rel="noopener noreferrer" title="Possible New Effects in Superconductive Tunnelling (Physics Letters, 1(7), 251-253) — Josephson, B. D.">Josephson, 1962</a>), and a custom fused C++ <a class="glossary-ref" href="../glossary.html#gated-deltanet">GatedDeltaNet-CUDA</a> kernel (150 telemetry rows, 92 summary rows).</p>
+</div>
+<div class="big-idea-callout big-idea-breakthrough">
+<div class="big-idea-header">
+<span class="big-idea-badge badge-breakthrough">Verified Breakthrough</span>
+<span class="outcome-badge badge-positive" title="Gate Basis: public/data/verify_v1_21_2_postpool.json (8/8 post-pool checks pass + 1/3 core/ext superiority criteria) | Historical Raw Status: PARTIAL">Positive (9/11 gates · 81.8%)</span>
+<span class="raw-status-pill" title="Preserved historical audit label">Raw Status: PARTIAL</span>
+</div>
+<div class="big-idea-headline">J2 discrete snap lifts core S2_abelian to 0.724 with 150 verified CUDA kernel telemetry configs and fused GDN C++ parity.</div>
+<div class="big-idea-body">Deleting <code>warp_chol8_inv</code> via congruent precision decay in <code>J2</code> cuts <code>T=2048, B=4</code> step latency by <strong>4.46×</strong> (<code>4154.8 ms</code> → <strong>932.3 ms</strong>) while lifting <code>S2_abelian</code> accuracy from <strong>58.9%</strong> (<code>J1</code>) to <strong>72.4%</strong> (<code>J2</code>, <code>test_composite = 35.0%</code>). Simultaneously, all <strong>64/64</strong> custom C++ <code>GatedDeltaNet-CUDA</code> parity checks pass (<a class="cite-ref" href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener noreferrer" title="Gated Delta Networks: Improving Mamba2 with Delta Rule (ICLR 2025 / arXiv:2412.06464) — Yang, S., Kautz, J., &amp; Hatamizadeh, A.">Yang et al., 2024 (Gated DeltaNet)</a>), establishing an apples-to-apples rival baseline—while discrete <code>IMM-Snap-v121</code> degrades on external BABILong.</div>
+<div class="big-idea-rubric-line">
+<a href="../glossary.html#outcome-rating-rubric">Outcome Rating Rubric</a>
+: 
+<strong>Pass</strong>
+(100%) · 
+<strong>Positive</strong>
+(&gt;60% &amp; &lt;100%) · 
+<strong>Negative</strong>
+(&gt;0% &amp; ≤60%) · 
+<strong>Fail</strong>
+(0%) — all Atlas campaigns passed independent integrity audits (0 leaks, deterministic seeds).
+</div>
+</div>
+<div class="lineage-bar">
+<div class="lineage-group">
+<span class="lineage-label">Builds Upon:</span>
+<a class="lineage-pill" href="../experiments/v1_20.html">v1.20 (v1_20)</a>
+</div>
+<div class="lineage-group">
+<span class="lineage-label">Superseded By:</span>
+<a class="lineage-pill" href="../experiments/v1_22.html">v1.22 (v1_22)</a>
+</div>
+</div>
+<div class="imm-svg-panel">
+<svg viewbox="0 0 1040 140" width="100%" style="max-width:1040px;height:auto;display:block;margin:0 auto;" role="img" aria-label="Unified IMM 7-Subsystem Pipeline"><a href="../glossary.html#dft64-spectrum"><rect x="18" y="58" width="122" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="79" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">Input Stem</text><text x="79" y="103" text-anchor="middle" font-size="10.5" fill="#666666">Embed / DFT-64 / Norms</text></a><line x1="142" y1="90" x2="158" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="161,90 154,86 154,94" fill="#999999"></polygon><a href="../glossary.html#rotary-monoid"><rect x="162" y="58" width="122" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="223" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">L0 Fast Buffer</text><text x="223" y="103" text-anchor="middle" font-size="10.5" fill="#666666">Tau=48 Fade / Rotary</text></a><line x1="286" y1="90" x2="302" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="305,90 298,86 298,94" fill="#999999"></polygon><a href="../glossary.html#fire-marshal-clicker"><rect x="306" y="58" width="128" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="370" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">Write Marshal</text><text x="370" y="103" text-anchor="middle" font-size="10.5" fill="#666666">Clicker / VIP / Bar Sink</text></a><line x1="436" y1="90" x2="452" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="455,90 448,86 448,94" fill="#999999"></polygon><rect x="471" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="517" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="512,36 522,36 517,47" fill="#EE4000"></polygon><a href="../glossary.html#bar-overflow-sink"><rect x="456" y="58" width="122" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="517" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">KV Booths (L1)</text><text x="517" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">8 Slots + 9th Bar</text></a><line x1="580" y1="90" x2="596" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="599,90 592,86 592,94" fill="#999999"></polygon><rect x="618" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="664" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="659,36 669,36 664,47" fill="#EE4000"></polygon><a href="../glossary.html#lie-group-so-n"><rect x="600" y="58" width="128" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="664" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">J2 Lie Core</text><text x="664" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">SO(n) / IEKF / SPD8</text></a><line x1="730" y1="90" x2="746" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="749,90 742,86 742,94" fill="#999999"></polygon><rect x="768" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="814" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="809,36 819,36 814,47" fill="#EE4000"></polygon><a href="../glossary.html#spd8-packing"><rect x="750" y="58" width="128" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="814" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">CUDA Engine</text><text x="814" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">FP32 Persistent / 4-Bank</text></a><line x1="880" y1="90" x2="896" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="899,90 892,86 892,94" fill="#999999"></polygon><a href="../glossary.html#wy-representation"><rect x="900" y="58" width="122" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="961" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">Readout Head</text><text x="961" y="103" text-anchor="middle" font-size="10.5" fill="#666666">WY / Tied Unembed</text></a></svg>
+<div class="imm-svg-caption">
+<span>TESTED HERE: Congruent SPD precision updates (j2_lie_core), snap KV-ring tests (kv_booths), and fused C++ GDN / CUDA kernels (cuda_engine).</span>
+<span>
+<a href="../glossary.html#iekf-riccati">IEKF Riccati →</a>
+· 
+<a href="../glossary.html#o1-state">O(1) State Contract →</a>
+</span>
+</div>
+</div>
+<section id="animated-core-sequence-length-kernel-scaling-t-32---2048" class="level2">
+<h2 class="anchored" data-anchor-id="animated-core-sequence-length-kernel-scaling-t-32---2048">1. Animated Core Sequence-Length Kernel Scaling (<code>T = 32 -&gt; 2048</code>)</h2>
+<p>Deleting <code>warp_chol8_inv</code> transforms the <a class="glossary-ref" href="../glossary.html#iekf-riccati">congruent SPD Riccati</a> (<a class="cite-ref" href="https://doi.org/10.1109/9.250476" target="_blank" rel="noopener noreferrer" title="The Iterated Kalman Filter Update as a Gauss-Newton Method (IEEE Transactions on Automatic Control, 38(2), 294-297) — Bell, B. M., &amp; Cathey, F. W.">Bell &amp; Cathey, 1993 (IEKF)</a>, <a class="cite-ref" href="https://doi.org/10.1137/0908009" target="_blank" rel="noopener noreferrer" title="The WY Representation for Products of Householder Matrices (SIAM Journal on Scientific and Statistical Computing, 8(1), s2-s13) — Bischof, C., &amp; Van Loan, C.">Bischof &amp; Van Loan, 1987 (WY)</a>) update from a quadratic-bottleneck inverse into a clean congruent step (<code>J2</code>, <code>#EE4000</code>). Step through sequence lengths <code>T = 32, 128, 512, 2048</code> below.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-4078a384e7b3a246eae1" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-4078a384e7b3a246eae1">{"x":{"visdat":{"50bbc3a6796b0":["function () ","plotlyVisDat"]},"cur_data":"50bbc3a6796b0","attrs":{"50bbc3a6796b0":{"x":{},"y":{},"legendgroup":{},"ids":{},"mode":"lines+markers","marker":{"size":9,"line":{"color":"#262626","width":1}},"line":{"width":2.2999999999999998},"text":{},"hoverinfo":"text","name":{},"color":{},"frame":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Core Kernel Step Latency Scaling (T = 32 → 2,048 Tokens)<\/b><br><span style='font-size:12px;color:#555555;'>Congruent J2 eliminates warp_chol8_inv bottleneck (4.46x faster than J1 at T=2,048)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Sequence Length (Tokens)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"tickmode":"array","tickvals":[1,2,3,4],"ticktext":["T=32","T=128","T=512","T=2048"],"range":[0.84999999999999998,4.1500000000000004]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Latency (ms, log scale)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"type":"log","range":[0.66741650297220489,3.7590800763043508]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest","sliders":[{"currentvalue":{"prefix":"Seq Len: ","xanchor":"right","font":{"size":12,"color":"#333333"}},"steps":[{"method":"animate","args":[["T=32"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"T=32","value":"T=32"},{"method":"animate","args":[["T=128"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"T=128","value":"T=128"},{"method":"animate","args":[["T=512"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"T=512","value":"T=512"},{"method":"animate","args":[["T=2048"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"T=2048","value":"T=2048"}],"visible":true,"pad":{"t":40}}],"updatemenus":[{"type":"buttons","direction":"right","showactive":false,"y":0,"x":0,"yanchor":"top","xanchor":"right","pad":{"t":60,"r":5},"buttons":[{"label":"Play","method":"animate","args":[null,{"fromcurrent":true,"mode":"immediate","transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false}}]}],"visible":true}]},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[1],"y":[9.6394836436957121],"legendgroup":"CausalTF-RoPE-Fair","ids":["CausalTF-RoPE-Fair::1"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.2999999999999998},"text":"<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.64 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"CausalTF-RoPE-Fair","frame":"T=32","type":"scatter","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[9.7339451778680086],"legendgroup":"GatedDeltaNet-Fair","ids":["GatedDeltaNet-Fair::1"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.2999999999999998},"text":"<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.73 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"GatedDeltaNet-Fair","frame":"T=32","type":"scatter","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[84.497513389214873],"legendgroup":"J1","ids":["J1::1"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":"<b>J1<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>84.50 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"J1","frame":"T=32","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[26.803848519921303],"legendgroup":"J2","ids":["J2::1"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":"<b>J2<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>26.80 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"J2","frame":"T=32","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[29.549776343628764],"legendgroup":"J3","ids":["J3::1"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":"<b>J3<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>29.55 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"J3","frame":"T=32","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"frames":[{"name":"T=32","data":[{"x":[1],"y":[9.6394836436957121],"legendgroup":"CausalTF-RoPE-Fair","ids":["CausalTF-RoPE-Fair::1"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.2999999999999998},"text":"<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.64 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"CausalTF-RoPE-Fair","frame":"T=32","type":"scatter","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[9.7339451778680086],"legendgroup":"GatedDeltaNet-Fair","ids":["GatedDeltaNet-Fair::1"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.2999999999999998},"text":"<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.73 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"GatedDeltaNet-Fair","frame":"T=32","type":"scatter","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[84.497513389214873],"legendgroup":"J1","ids":["J1::1"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":"<b>J1<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>84.50 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"J1","frame":"T=32","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[26.803848519921303],"legendgroup":"J2","ids":["J2::1"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":"<b>J2<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>26.80 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"J2","frame":"T=32","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1],"y":[29.549776343628764],"legendgroup":"J3","ids":["J3::1"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":"<b>J3<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>29.55 ms<\/b><br>Peak VRAM: 46.1 MB","hoverinfo":"text","name":"J3","frame":"T=32","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3,4]},{"name":"T=128","data":[{"x":[1,2],"y":[9.6394836436957121,7.738435035571456],"legendgroup":"CausalTF-RoPE-Fair","ids":["CausalTF-RoPE-Fair::1","CausalTF-RoPE-Fair::2"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.2999999999999998},"text":["<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.64 ms<\/b><br>Peak VRAM: 46.1 MB","<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>7.74 ms<\/b><br>Peak VRAM: 86.7 MB"],"hoverinfo":["text","text"],"name":"CausalTF-RoPE-Fair","frame":"T=128","type":"scatter","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2],"y":[9.7339451778680086,6.4260879531502724],"legendgroup":"GatedDeltaNet-Fair","ids":["GatedDeltaNet-Fair::1","GatedDeltaNet-Fair::2"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.2999999999999998},"text":["<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.73 ms<\/b><br>Peak VRAM: 46.1 MB","<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>6.43 ms<\/b><br>Peak VRAM: 86.7 MB"],"hoverinfo":["text","text"],"name":"GatedDeltaNet-Fair","frame":"T=128","type":"scatter","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2],"y":[84.497513389214873,269.89675592631102],"legendgroup":"J1","ids":["J1::1","J1::2"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J1<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>84.50 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J1<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>269.90 ms<\/b><br>Peak VRAM: 86.3 MB"],"hoverinfo":["text","text"],"name":"J1","frame":"T=128","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2],"y":[26.803848519921303,74.744771141558886],"legendgroup":"J2","ids":["J2::1","J2::2"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J2<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>26.80 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J2<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>74.74 ms<\/b><br>Peak VRAM: 86.3 MB"],"hoverinfo":["text","text"],"name":"J2","frame":"T=128","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2],"y":[29.549776343628764,73.571353824809194],"legendgroup":"J3","ids":["J3::1","J3::2"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J3<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>29.55 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J3<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>73.57 ms<\/b><br>Peak VRAM: 86.3 MB"],"hoverinfo":["text","text"],"name":"J3","frame":"T=128","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3,4]},{"name":"T=512","data":[{"x":[1,2,3],"y":[9.6394836436957121,7.738435035571456,18.019618419930339],"legendgroup":"CausalTF-RoPE-Fair","ids":["CausalTF-RoPE-Fair::1","CausalTF-RoPE-Fair::2","CausalTF-RoPE-Fair::3"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.2999999999999998},"text":["<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.64 ms<\/b><br>Peak VRAM: 46.1 MB","<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>7.74 ms<\/b><br>Peak VRAM: 86.7 MB","<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>18.02 ms<\/b><br>Peak VRAM: 249.0 MB"],"hoverinfo":["text","text","text"],"name":"CausalTF-RoPE-Fair","frame":"T=512","type":"scatter","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3],"y":[9.7339451778680086,6.4260879531502724,17.935266345739365],"legendgroup":"GatedDeltaNet-Fair","ids":["GatedDeltaNet-Fair::1","GatedDeltaNet-Fair::2","GatedDeltaNet-Fair::3"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.2999999999999998},"text":["<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.73 ms<\/b><br>Peak VRAM: 46.1 MB","<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>6.43 ms<\/b><br>Peak VRAM: 86.7 MB","<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>17.94 ms<\/b><br>Peak VRAM: 249.0 MB"],"hoverinfo":["text","text","text"],"name":"GatedDeltaNet-Fair","frame":"T=512","type":"scatter","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3],"y":[84.497513389214873,269.89675592631102,1049.625204782933],"legendgroup":"J1","ids":["J1::1","J1::2","J1::3"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J1<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>84.50 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J1<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>269.90 ms<\/b><br>Peak VRAM: 86.3 MB","<b>J1<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>1049.63 ms<\/b><br>Peak VRAM: 248.2 MB"],"hoverinfo":["text","text","text"],"name":"J1","frame":"T=512","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3],"y":[26.803848519921303,74.744771141558886,249.28068253211677],"legendgroup":"J2","ids":["J2::1","J2::2","J2::3"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J2<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>26.80 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J2<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>74.74 ms<\/b><br>Peak VRAM: 86.3 MB","<b>J2<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>249.28 ms<\/b><br>Peak VRAM: 248.2 MB"],"hoverinfo":["text","text","text"],"name":"J2","frame":"T=512","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3],"y":[29.549776343628764,73.571353824809194,249.34348682872951],"legendgroup":"J3","ids":["J3::1","J3::2","J3::3"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J3<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>29.55 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J3<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>73.57 ms<\/b><br>Peak VRAM: 86.3 MB","<b>J3<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>249.34 ms<\/b><br>Peak VRAM: 248.3 MB"],"hoverinfo":["text","text","text"],"name":"J3","frame":"T=512","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3,4]},{"name":"T=2048","data":[{"x":[1,2,3,4],"y":[9.6394836436957121,7.738435035571456,18.019618419930339,51.056550582870841],"legendgroup":"CausalTF-RoPE-Fair","ids":["CausalTF-RoPE-Fair::1","CausalTF-RoPE-Fair::2","CausalTF-RoPE-Fair::3","CausalTF-RoPE-Fair::4"],"mode":"lines+markers","marker":{"color":"rgba(115,115,115,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(115,115,115,1)","width":2.2999999999999998},"text":["<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.64 ms<\/b><br>Peak VRAM: 46.1 MB","<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>7.74 ms<\/b><br>Peak VRAM: 86.7 MB","<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>18.02 ms<\/b><br>Peak VRAM: 249.0 MB","<b>CausalTF-RoPE-Fair<\/b><br>Seq Len: 2048 tokens (B=4)<br>Latency: <b>51.06 ms<\/b><br>Peak VRAM: 468.6 MB"],"hoverinfo":["text","text","text","text"],"name":"CausalTF-RoPE-Fair","frame":"T=2048","type":"scatter","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3,4],"y":[9.7339451778680086,6.4260879531502724,17.935266345739365,32.916934601962566],"legendgroup":"GatedDeltaNet-Fair","ids":["GatedDeltaNet-Fair::1","GatedDeltaNet-Fair::2","GatedDeltaNet-Fair::3","GatedDeltaNet-Fair::4"],"mode":"lines+markers","marker":{"color":"rgba(24,116,205,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(24,116,205,1)","width":2.2999999999999998},"text":["<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>9.73 ms<\/b><br>Peak VRAM: 46.1 MB","<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>6.43 ms<\/b><br>Peak VRAM: 86.7 MB","<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>17.94 ms<\/b><br>Peak VRAM: 249.0 MB","<b>GatedDeltaNet-Fair<\/b><br>Seq Len: 2048 tokens (B=4)<br>Latency: <b>32.92 ms<\/b><br>Peak VRAM: 468.6 MB"],"hoverinfo":["text","text","text","text"],"name":"GatedDeltaNet-Fair","frame":"T=2048","type":"scatter","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3,4],"y":[84.497513389214873,269.89675592631102,1049.625204782933,4154.7979998867959],"legendgroup":"J1","ids":["J1::1","J1::2","J1::3","J1::4"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J1<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>84.50 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J1<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>269.90 ms<\/b><br>Peak VRAM: 86.3 MB","<b>J1<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>1049.63 ms<\/b><br>Peak VRAM: 248.2 MB","<b>J1<\/b><br>Seq Len: 2048 tokens (B=4)<br>Latency: <b>4154.80 ms<\/b><br>Peak VRAM: 464.5 MB"],"hoverinfo":["text","text","text","text"],"name":"J1","frame":"T=2048","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3,4],"y":[26.803848519921303,74.744771141558886,249.28068253211677,932.29109980165958],"legendgroup":"J2","ids":["J2::1","J2::2","J2::3","J2::4"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J2<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>26.80 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J2<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>74.74 ms<\/b><br>Peak VRAM: 86.3 MB","<b>J2<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>249.28 ms<\/b><br>Peak VRAM: 248.2 MB","<b>J2<\/b><br>Seq Len: 2048 tokens (B=4)<br>Latency: <b>932.29 ms<\/b><br>Peak VRAM: 464.5 MB"],"hoverinfo":["text","text","text","text"],"name":"J2","frame":"T=2048","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":[1,2,3,4],"y":[29.549776343628764,73.571353824809194,249.34348682872951,947.13721675798297],"legendgroup":"J3","ids":["J3::1","J3::2","J3::3","J3::4"],"mode":"lines+markers","marker":{"color":"rgba(204,121,167,1)","size":9,"line":{"color":"#262626","width":1}},"line":{"color":"rgba(204,121,167,1)","width":2.2999999999999998},"text":["<b>J3<\/b><br>Seq Len: 32 tokens (B=8)<br>Latency: <b>29.55 ms<\/b><br>Peak VRAM: 46.1 MB","<b>J3<\/b><br>Seq Len: 128 tokens (B=8)<br>Latency: <b>73.57 ms<\/b><br>Peak VRAM: 86.3 MB","<b>J3<\/b><br>Seq Len: 512 tokens (B=8)<br>Latency: <b>249.34 ms<\/b><br>Peak VRAM: 248.3 MB","<b>J3<\/b><br>Seq Len: 2048 tokens (B=4)<br>Latency: <b>947.14 ms<\/b><br>Peak VRAM: 464.6 MB"],"hoverinfo":["text","text","text","text"],"name":"J3","frame":"T=2048","type":"scatter","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3,4]}],"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="core_4slice-external-benchmark-profile-crosstalk-filter" class="level2">
+<h2 class="anchored" data-anchor-id="core_4slice-external-benchmark-profile-crosstalk-filter">2. <code>Core_4slice</code> &amp; External Benchmark Profile (<code>Crosstalk</code> Filter)</h2>
+<p>Compare <code>J0</code>, <code>J1</code>, <code>J2</code>, and <code>J3</code> across all 11 <code>core_4slice</code> algebraic probes alongside external <code>babilong</code> and <code>statebench</code> runs (<code>IMM-Analog-v120</code> vs <code>IMM-Snap-v121</code> vs fair baselines) using the <a class="cite-ref" href="https://rstudio.github.io/crosstalk/" target="_blank" rel="noopener noreferrer" title="Crosstalk: Inter-Widget Interactivity for HTML Widgets (RStudio / Posit Official Documentation) — Cheng, J.">crosstalk (R)</a> filter bar.</p>
+<p>Benchmark cross-checks include <a class="glossary-ref" href="../glossary.html#babilong-benchmark">BABILong</a> (<a class="cite-ref" href="https://arxiv.org/abs/2406.10149" target="_blank" rel="noopener noreferrer" title="BABILong: Testing the Limits of LLMs with Long Context Reasoning-in-a-Haystack (NeurIPS 2024 Datasets &amp; Benchmarks (arXiv:2406.10149)) — Kuratov, Y., Bulatov, A., Anokhin, P., Rodkin, I., Sorokin, D., Sorokin, A., &amp; Burtsev, M.">Kuratov et al., 2024 (BABILong)</a>) and <a class="glossary-ref" href="../glossary.html#statebench-benchmark">StateBench</a> (<a class="cite-ref" href="https://arxiv.org/abs/2611.03094" target="_blank" rel="noopener noreferrer" title="A Fine-Grained Hierarchy and Benchmark for State Tracking in Language Models (arXiv:2611.03094) — Petty, J., Merrill, W., &amp; Sabharwal, A.">Petty et al., 2026 (StateBench)</a>) alongside <code>Core_4slice</code>.</p>
+<div class="cell">
+<div class="cell-output-display no-overflow-x">
+<div class="container-fluid crosstalk-bscols">
+<div class="row">
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="v121_bench" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="v121_bench">Benchmark</label>
+<div class="crosstalk-options-group">
+<label class="checkbox-inline">
+<input type="checkbox" name="v121_bench" value="babilong">
+<span>babilong</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="v121_bench" value="core_4slice">
+<span>core_4slice</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="v121_bench" value="statebench">
+<span>statebench</span>
+</label>
+</div>
+<script type="application/json" data-for="v121_bench">{
+  "map": {
+    "babilong": ["babilong::0k::0p-LastMention", "babilong::16k::0p-LastMention", "babilong::1k::0p-LastMention", "babilong::32k::0p-LastMention", "babilong::4k::0p-LastMention", "babilong::0k::0p-Majority", "babilong::16k::0p-Majority", "babilong::1k::0p-Majority", "babilong::32k::0p-Majority", "babilong::4k::0p-Majority", "babilong::0k::CausalTF-RoPE-Fair", "babilong::16k::CausalTF-RoPE-Fair", "babilong::1k::CausalTF-RoPE-Fair", "babilong::32k::CausalTF-RoPE-Fair", "babilong::4k::CausalTF-RoPE-Fair", "babilong::0k::GatedDeltaNet-Fair", "babilong::16k::GatedDeltaNet-Fair", "babilong::1k::GatedDeltaNet-Fair", "babilong::32k::GatedDeltaNet-Fair", "babilong::4k::GatedDeltaNet-Fair", "babilong::0k::IMM-Analog-v120", "babilong::16k::IMM-Analog-v120", "babilong::1k::IMM-Analog-v120", "babilong::32k::IMM-Analog-v120", "babilong::4k::IMM-Analog-v120", "babilong::0k::IMM-Snap-v121", "babilong::16k::IMM-Snap-v121", "babilong::1k::IMM-Snap-v121", "babilong::32k::IMM-Snap-v121", "babilong::4k::IMM-Snap-v121"],
+    "core_4slice": ["core_4slice::S1_all::J0", "core_4slice::S1_it_probe::J0", "core_4slice::S1_post_flip::J0", "core_4slice::S2_abelian::J0", "core_4slice::S2_all::J0", "core_4slice::S2_irrev::J0", "core_4slice::S2_swap_shift::J0", "core_4slice::S3_ctx::J0", "core_4slice::S3_hop8::J0", "core_4slice::S4_query::J0", "core_4slice::test_composite::J0", "core_4slice::S1_all::J1", "core_4slice::S1_it_probe::J1", "core_4slice::S1_post_flip::J1", "core_4slice::S2_abelian::J1", "core_4slice::S2_all::J1", "core_4slice::S2_irrev::J1", "core_4slice::S2_swap_shift::J1", "core_4slice::S3_ctx::J1", "core_4slice::S3_hop8::J1", "core_4slice::S4_query::J1", "core_4slice::test_composite::J1", "core_4slice::S1_all::J2", "core_4slice::S1_it_probe::J2", "core_4slice::S1_post_flip::J2", "core_4slice::S2_abelian::J2", "core_4slice::S2_all::J2", "core_4slice::S2_irrev::J2", "core_4slice::S2_swap_shift::J2", "core_4slice::S3_ctx::J2", "core_4slice::S3_hop8::J2", "core_4slice::S4_query::J2", "core_4slice::test_composite::J2", "core_4slice::S1_all::J3", "core_4slice::S1_it_probe::J3", "core_4slice::S1_post_flip::J3", "core_4slice::S2_abelian::J3", "core_4slice::S2_all::J3", "core_4slice::S2_irrev::J3", "core_4slice::S2_swap_shift::J3", "core_4slice::S3_ctx::J3", "core_4slice::S3_hop8::J3", "core_4slice::S4_query::J3", "core_4slice::test_composite::J3"],
+    "statebench": ["statebench::test_16x::0p-LastMention", "statebench::test_1x::0p-LastMention", "statebench::test_4x::0p-LastMention", "statebench::test_16x::0p-Majority", "statebench::test_1x::0p-Majority", "statebench::test_4x::0p-Majority", "statebench::test_16x::CausalTF-RoPE-Fair", "statebench::test_1x::CausalTF-RoPE-Fair", "statebench::test_4x::CausalTF-RoPE-Fair", "statebench::test_16x::GatedDeltaNet-Fair", "statebench::test_1x::GatedDeltaNet-Fair", "statebench::test_4x::GatedDeltaNet-Fair", "statebench::test_16x::IMM-Analog-v120", "statebench::test_1x::IMM-Analog-v120", "statebench::test_4x::IMM-Analog-v120", "statebench::test_16x::IMM-Snap-v121", "statebench::test_1x::IMM-Snap-v121", "statebench::test_4x::IMM-Snap-v121"]
+  },
+  "group": ["v121_sum"]
+}</script>
+</div>
+</div>
+</div>
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="v121_var" class="form-group crosstalk-input-select crosstalk-input">
+<label class="control-label" for="v121_var">Model Variant</label>
+<div>
+<select multiple=""></select>
+<script type="application/json" data-for="v121_var">{
+  "items": {
+    "value": ["0p-LastMention", "0p-Majority", "CausalTF-RoPE-Fair", "GatedDeltaNet-Fair", "IMM-Analog-v120", "IMM-Snap-v121", "J0", "J1", "J2", "J3"],
+    "label": ["0p-LastMention", "0p-Majority", "CausalTF-RoPE-Fair", "GatedDeltaNet-Fair", "IMM-Analog-v120", "IMM-Snap-v121", "J0", "J1", "J2", "J3"]
+  },
+  "map": {
+    "0p-LastMention": ["babilong::0k::0p-LastMention", "babilong::16k::0p-LastMention", "babilong::1k::0p-LastMention", "babilong::32k::0p-LastMention", "babilong::4k::0p-LastMention", "statebench::test_16x::0p-LastMention", "statebench::test_1x::0p-LastMention", "statebench::test_4x::0p-LastMention"],
+    "0p-Majority": ["babilong::0k::0p-Majority", "babilong::16k::0p-Majority", "babilong::1k::0p-Majority", "babilong::32k::0p-Majority", "babilong::4k::0p-Majority", "statebench::test_16x::0p-Majority", "statebench::test_1x::0p-Majority", "statebench::test_4x::0p-Majority"],
+    "CausalTF-RoPE-Fair": ["babilong::0k::CausalTF-RoPE-Fair", "babilong::16k::CausalTF-RoPE-Fair", "babilong::1k::CausalTF-RoPE-Fair", "babilong::32k::CausalTF-RoPE-Fair", "babilong::4k::CausalTF-RoPE-Fair", "statebench::test_16x::CausalTF-RoPE-Fair", "statebench::test_1x::CausalTF-RoPE-Fair", "statebench::test_4x::CausalTF-RoPE-Fair"],
+    "GatedDeltaNet-Fair": ["babilong::0k::GatedDeltaNet-Fair", "babilong::16k::GatedDeltaNet-Fair", "babilong::1k::GatedDeltaNet-Fair", "babilong::32k::GatedDeltaNet-Fair", "babilong::4k::GatedDeltaNet-Fair", "statebench::test_16x::GatedDeltaNet-Fair", "statebench::test_1x::GatedDeltaNet-Fair", "statebench::test_4x::GatedDeltaNet-Fair"],
+    "IMM-Analog-v120": ["babilong::0k::IMM-Analog-v120", "babilong::16k::IMM-Analog-v120", "babilong::1k::IMM-Analog-v120", "babilong::32k::IMM-Analog-v120", "babilong::4k::IMM-Analog-v120", "statebench::test_16x::IMM-Analog-v120", "statebench::test_1x::IMM-Analog-v120", "statebench::test_4x::IMM-Analog-v120"],
+    "IMM-Snap-v121": ["babilong::0k::IMM-Snap-v121", "babilong::16k::IMM-Snap-v121", "babilong::1k::IMM-Snap-v121", "babilong::32k::IMM-Snap-v121", "babilong::4k::IMM-Snap-v121", "statebench::test_16x::IMM-Snap-v121", "statebench::test_1x::IMM-Snap-v121", "statebench::test_4x::IMM-Snap-v121"],
+    "J0": ["core_4slice::S1_all::J0", "core_4slice::S1_it_probe::J0", "core_4slice::S1_post_flip::J0", "core_4slice::S2_abelian::J0", "core_4slice::S2_all::J0", "core_4slice::S2_irrev::J0", "core_4slice::S2_swap_shift::J0", "core_4slice::S3_ctx::J0", "core_4slice::S3_hop8::J0", "core_4slice::S4_query::J0", "core_4slice::test_composite::J0"],
+    "J1": ["core_4slice::S1_all::J1", "core_4slice::S1_it_probe::J1", "core_4slice::S1_post_flip::J1", "core_4slice::S2_abelian::J1", "core_4slice::S2_all::J1", "core_4slice::S2_irrev::J1", "core_4slice::S2_swap_shift::J1", "core_4slice::S3_ctx::J1", "core_4slice::S3_hop8::J1", "core_4slice::S4_query::J1", "core_4slice::test_composite::J1"],
+    "J2": ["core_4slice::S1_all::J2", "core_4slice::S1_it_probe::J2", "core_4slice::S1_post_flip::J2", "core_4slice::S2_abelian::J2", "core_4slice::S2_all::J2", "core_4slice::S2_irrev::J2", "core_4slice::S2_swap_shift::J2", "core_4slice::S3_ctx::J2", "core_4slice::S3_hop8::J2", "core_4slice::S4_query::J2", "core_4slice::test_composite::J2"],
+    "J3": ["core_4slice::S1_all::J3", "core_4slice::S1_it_probe::J3", "core_4slice::S1_post_flip::J3", "core_4slice::S2_abelian::J3", "core_4slice::S2_all::J3", "core_4slice::S2_irrev::J3", "core_4slice::S2_swap_shift::J3", "core_4slice::S3_ctx::J3", "core_4slice::S3_hop8::J3", "core_4slice::S4_query::J3", "core_4slice::test_composite::J3"]
+  },
+  "group": ["v121_sum"]
+}</script>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-6ed6faf234558ec328de" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-6ed6faf234558ec328de">{"x":{"visdat":{"50bbc9b0b036":["function () ","plotlyVisDat"]},"cur_data":"50bbc9b0b036","attrs":{"50bbc9b0b036":{"x":{},"y":{},"text":{},"hoverinfo":"text","name":{},"color":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"bar"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>v1.21 Core Algebraic Splits & External Benchmarks<\/b><br><span style='font-size:12px;color:#555555;'>Filter by benchmark to isolate Core_4slice (J0–J3) from BABILong & StateBench<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Evaluation Split","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"tickangle":-25,"type":"category","categoryorder":"array","categoryarray":["0k","16k","1k","32k","4k","S1_all","S1_it_probe","S1_post_flip","S2_abelian","S2_all","S2_irrev","S2_swap_shift","S3_ctx","S3_hop8","S4_query","test_16x","test_1x","test_4x","test_composite"]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Accuracy / Exact Match","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0,0.84999999999999998]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"barmode":"group","dragmode":"zoom","hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":["0k","16k","1k","32k","4k","test_16x","test_1x","test_4x"],"y":[0.34666666666666668,0.26666666666666666,0.35000000000000003,0.25333333333333335,0.30666666666666664,0.21249999999999999,0.27250000000000002,0.17999999999999997],"text":["<b>0p-LastMention<\/b><br>babilong · 0k<br>Score: <b>0.347<\/b> ± 0.000<br>Active Params: —","<b>0p-LastMention<\/b><br>babilong · 16k<br>Score: <b>0.267<\/b> ± 0.000<br>Active Params: —","<b>0p-LastMention<\/b><br>babilong · 1k<br>Score: <b>0.350<\/b> ± 0.000<br>Active Params: —","<b>0p-LastMention<\/b><br>babilong · 32k<br>Score: <b>0.253<\/b> ± 0.000<br>Active Params: —","<b>0p-LastMention<\/b><br>babilong · 4k<br>Score: <b>0.307<\/b> ± 0.000<br>Active Params: —","<b>0p-LastMention<\/b><br>statebench · test_16x<br>Score: <b>0.212<\/b> ± 0.000<br>Active Params: —","<b>0p-LastMention<\/b><br>statebench · test_1x<br>Score: <b>0.273<\/b> ± 0.000<br>Active Params: —","<b>0p-LastMention<\/b><br>statebench · test_4x<br>Score: <b>0.180<\/b> ± 0.000<br>Active Params: —"],"hoverinfo":["text","text","text","text","text","text","text","text"],"name":"0p-LastMention","type":"bar","key":["babilong::0k::0p-LastMention","babilong::16k::0p-LastMention","babilong::1k::0p-LastMention","babilong::32k::0p-LastMention","babilong::4k::0p-LastMention","statebench::test_16x::0p-LastMention","statebench::test_1x::0p-LastMention","statebench::test_4x::0p-LastMention"],"set":"v121_sum","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"0p-LastMention","showlegend":true},{"x":["0k","16k","1k","32k","4k","test_16x","test_1x","test_4x"],"y":[0.17666666666666667,0.17999999999999997,0.17333333333333334,0.17999999999999997,0.17999999999999997,0.20499999999999999,0.24750000000000005,0.215],"text":["<b>0p-Majority<\/b><br>babilong · 0k<br>Score: <b>0.177<\/b> ± 0.000<br>Active Params: —","<b>0p-Majority<\/b><br>babilong · 16k<br>Score: <b>0.180<\/b> ± 0.000<br>Active Params: —","<b>0p-Majority<\/b><br>babilong · 1k<br>Score: <b>0.173<\/b> ± 0.000<br>Active Params: —","<b>0p-Majority<\/b><br>babilong · 32k<br>Score: <b>0.180<\/b> ± 0.000<br>Active Params: —","<b>0p-Majority<\/b><br>babilong · 4k<br>Score: <b>0.180<\/b> ± 0.000<br>Active Params: —","<b>0p-Majority<\/b><br>statebench · test_16x<br>Score: <b>0.205<\/b> ± 0.000<br>Active Params: —","<b>0p-Majority<\/b><br>statebench · test_1x<br>Score: <b>0.248<\/b> ± 0.000<br>Active Params: —","<b>0p-Majority<\/b><br>statebench · test_4x<br>Score: <b>0.215<\/b> ± 0.000<br>Active Params: —"],"hoverinfo":["text","text","text","text","text","text","text","text"],"name":"0p-Majority","type":"bar","key":["babilong::0k::0p-Majority","babilong::16k::0p-Majority","babilong::1k::0p-Majority","babilong::32k::0p-Majority","babilong::4k::0p-Majority","statebench::test_16x::0p-Majority","statebench::test_1x::0p-Majority","statebench::test_4x::0p-Majority"],"set":"v121_sum","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"0p-Majority","showlegend":true},{"x":["0k","16k","1k","32k","4k","test_16x","test_1x","test_4x"],"y":[0.37611111111111112,0.19555555555555557,0.31388888888888894,0.19833333333333333,0.245,0.17583333333333337,0.20374999999999999,0.18958333333333333],"text":["<b>CausalTF-RoPE-Fair<\/b><br>babilong · 0k<br>Score: <b>0.376<\/b> ± 0.028<br>Active Params: —","<b>CausalTF-RoPE-Fair<\/b><br>babilong · 16k<br>Score: <b>0.196<\/b> ± 0.031<br>Active Params: —","<b>CausalTF-RoPE-Fair<\/b><br>babilong · 1k<br>Score: <b>0.314<\/b> ± 0.042<br>Active Params: —","<b>CausalTF-RoPE-Fair<\/b><br>babilong · 32k<br>Score: <b>0.198<\/b> ± 0.032<br>Active Params: —","<b>CausalTF-RoPE-Fair<\/b><br>babilong · 4k<br>Score: <b>0.245<\/b> ± 0.022<br>Active Params: —","<b>CausalTF-RoPE-Fair<\/b><br>statebench · test_16x<br>Score: <b>0.176<\/b> ± 0.010<br>Active Params: —","<b>CausalTF-RoPE-Fair<\/b><br>statebench · test_1x<br>Score: <b>0.204<\/b> ± 0.019<br>Active Params: —","<b>CausalTF-RoPE-Fair<\/b><br>statebench · test_4x<br>Score: <b>0.190<\/b> ± 0.028<br>Active Params: —"],"hoverinfo":["text","text","text","text","text","text","text","text"],"name":"CausalTF-RoPE-Fair","type":"bar","key":["babilong::0k::CausalTF-RoPE-Fair","babilong::16k::CausalTF-RoPE-Fair","babilong::1k::CausalTF-RoPE-Fair","babilong::32k::CausalTF-RoPE-Fair","babilong::4k::CausalTF-RoPE-Fair","statebench::test_16x::CausalTF-RoPE-Fair","statebench::test_1x::CausalTF-RoPE-Fair","statebench::test_4x::CausalTF-RoPE-Fair"],"set":"v121_sum","marker":{"color":"rgba(115,115,115,1)","line":{"color":"rgba(115,115,115,1)"}},"textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"CausalTF-RoPE-Fair","showlegend":true},{"x":["0k","16k","1k","32k","4k","test_16x","test_1x","test_4x"],"y":[0.36499999999999999,0.23333333333333331,0.33111111111111113,0.19555555555555557,0.28833333333333333,0.17833333333333334,0.19958333333333331,0.20374999999999999],"text":["<b>GatedDeltaNet-Fair<\/b><br>babilong · 0k<br>Score: <b>0.365<\/b> ± 0.057<br>Active Params: —","<b>GatedDeltaNet-Fair<\/b><br>babilong · 16k<br>Score: <b>0.233<\/b> ± 0.062<br>Active Params: —","<b>GatedDeltaNet-Fair<\/b><br>babilong · 1k<br>Score: <b>0.331<\/b> ± 0.093<br>Active Params: —","<b>GatedDeltaNet-Fair<\/b><br>babilong · 32k<br>Score: <b>0.196<\/b> ± 0.046<br>Active Params: —","<b>GatedDeltaNet-Fair<\/b><br>babilong · 4k<br>Score: <b>0.288<\/b> ± 0.094<br>Active Params: —","<b>GatedDeltaNet-Fair<\/b><br>statebench · test_16x<br>Score: <b>0.178<\/b> ± 0.031<br>Active Params: —","<b>GatedDeltaNet-Fair<\/b><br>statebench · test_1x<br>Score: <b>0.200<\/b> ± 0.021<br>Active Params: —","<b>GatedDeltaNet-Fair<\/b><br>statebench · test_4x<br>Score: <b>0.204<\/b> ± 0.019<br>Active Params: —"],"hoverinfo":["text","text","text","text","text","text","text","text"],"name":"GatedDeltaNet-Fair","type":"bar","key":["babilong::0k::GatedDeltaNet-Fair","babilong::16k::GatedDeltaNet-Fair","babilong::1k::GatedDeltaNet-Fair","babilong::32k::GatedDeltaNet-Fair","babilong::4k::GatedDeltaNet-Fair","statebench::test_16x::GatedDeltaNet-Fair","statebench::test_1x::GatedDeltaNet-Fair","statebench::test_4x::GatedDeltaNet-Fair"],"set":"v121_sum","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"GatedDeltaNet-Fair","showlegend":true},{"x":["0k","16k","1k","32k","4k","test_16x","test_1x","test_4x"],"y":[0.33777777777777779,0.19555555555555557,0.28888888888888892,0.20555555555555555,0.22388888888888889,0.16624999999999998,0.20499999999999999,0.19083333333333333],"text":["<b>IMM-Analog-v120<\/b><br>babilong · 0k<br>Score: <b>0.338<\/b> ± 0.048<br>Active Params: —","<b>IMM-Analog-v120<\/b><br>babilong · 16k<br>Score: <b>0.196<\/b> ± 0.022<br>Active Params: —","<b>IMM-Analog-v120<\/b><br>babilong · 1k<br>Score: <b>0.289<\/b> ± 0.085<br>Active Params: —","<b>IMM-Analog-v120<\/b><br>babilong · 32k<br>Score: <b>0.206<\/b> ± 0.008<br>Active Params: —","<b>IMM-Analog-v120<\/b><br>babilong · 4k<br>Score: <b>0.224<\/b> ± 0.044<br>Active Params: —","<b>IMM-Analog-v120<\/b><br>statebench · test_16x<br>Score: <b>0.166<\/b> ± 0.019<br>Active Params: —","<b>IMM-Analog-v120<\/b><br>statebench · test_1x<br>Score: <b>0.205<\/b> ± 0.021<br>Active Params: —","<b>IMM-Analog-v120<\/b><br>statebench · test_4x<br>Score: <b>0.191<\/b> ± 0.022<br>Active Params: —"],"hoverinfo":["text","text","text","text","text","text","text","text"],"name":"IMM-Analog-v120","type":"bar","key":["babilong::0k::IMM-Analog-v120","babilong::16k::IMM-Analog-v120","babilong::1k::IMM-Analog-v120","babilong::32k::IMM-Analog-v120","babilong::4k::IMM-Analog-v120","statebench::test_16x::IMM-Analog-v120","statebench::test_1x::IMM-Analog-v120","statebench::test_4x::IMM-Analog-v120"],"set":"v121_sum","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"IMM-Analog-v120","showlegend":true},{"x":["0k","16k","1k","32k","4k","test_16x","test_1x","test_4x"],"y":[0.39111111111111113,0.21611111111111111,0.33499999999999996,0.19722222222222224,0.27611111111111114,0.15958333333333333,0.21041666666666667,0.18833333333333332],"text":["<b>IMM-Snap-v121<\/b><br>babilong · 0k<br>Score: <b>0.391<\/b> ± 0.050<br>Active Params: —","<b>IMM-Snap-v121<\/b><br>babilong · 16k<br>Score: <b>0.216<\/b> ± 0.050<br>Active Params: —","<b>IMM-Snap-v121<\/b><br>babilong · 1k<br>Score: <b>0.335<\/b> ± 0.083<br>Active Params: —","<b>IMM-Snap-v121<\/b><br>babilong · 32k<br>Score: <b>0.197<\/b> ± 0.058<br>Active Params: —","<b>IMM-Snap-v121<\/b><br>babilong · 4k<br>Score: <b>0.276<\/b> ± 0.072<br>Active Params: —","<b>IMM-Snap-v121<\/b><br>statebench · test_16x<br>Score: <b>0.160<\/b> ± 0.018<br>Active Params: —","<b>IMM-Snap-v121<\/b><br>statebench · test_1x<br>Score: <b>0.210<\/b> ± 0.022<br>Active Params: —","<b>IMM-Snap-v121<\/b><br>statebench · test_4x<br>Score: <b>0.188<\/b> ± 0.012<br>Active Params: —"],"hoverinfo":["text","text","text","text","text","text","text","text"],"name":"IMM-Snap-v121","type":"bar","key":["babilong::0k::IMM-Snap-v121","babilong::16k::IMM-Snap-v121","babilong::1k::IMM-Snap-v121","babilong::32k::IMM-Snap-v121","babilong::4k::IMM-Snap-v121","statebench::test_16x::IMM-Snap-v121","statebench::test_1x::IMM-Snap-v121","statebench::test_4x::IMM-Snap-v121"],"set":"v121_sum","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"IMM-Snap-v121","showlegend":true},{"x":["S1_all","S1_it_probe","S1_post_flip","S2_abelian","S2_all","S2_irrev","S2_swap_shift","S3_ctx","S3_hop8","S4_query","test_composite"],"y":[0.27714867043975588,0.26530099912957755,0.26762356916852215,0.68400544462731716,0.52943391165567033,0.43677125676532907,0.4737755004521379,0.41979166666666667,0.59348958333333335,0.13125000000000001,0.33940606219052327],"text":["<b>J0<\/b><br>core_4slice · S1_all<br>Score: <b>0.277<\/b> ± 0.007<br>Active Params: —","<b>J0<\/b><br>core_4slice · S1_it_probe<br>Score: <b>0.265<\/b> ± 0.023<br>Active Params: —","<b>J0<\/b><br>core_4slice · S1_post_flip<br>Score: <b>0.268<\/b> ± 0.013<br>Active Params: —","<b>J0<\/b><br>core_4slice · S2_abelian<br>Score: <b>0.684<\/b> ± 0.067<br>Active Params: —","<b>J0<\/b><br>core_4slice · S2_all<br>Score: <b>0.529<\/b> ± 0.039<br>Active Params: —","<b>J0<\/b><br>core_4slice · S2_irrev<br>Score: <b>0.437<\/b> ± 0.050<br>Active Params: —","<b>J0<\/b><br>core_4slice · S2_swap_shift<br>Score: <b>0.474<\/b> ± 0.037<br>Active Params: —","<b>J0<\/b><br>core_4slice · S3_ctx<br>Score: <b>0.420<\/b> ± 0.097<br>Active Params: —","<b>J0<\/b><br>core_4slice · S3_hop8<br>Score: <b>0.593<\/b> ± 0.089<br>Active Params: —","<b>J0<\/b><br>core_4slice · S4_query<br>Score: <b>0.131<\/b> ± 0.040<br>Active Params: —","<b>J0<\/b><br>core_4slice · test_composite<br>Score: <b>0.339<\/b> ± 0.031<br>Active Params: —"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text"],"name":"J0","type":"bar","key":["core_4slice::S1_all::J0","core_4slice::S1_it_probe::J0","core_4slice::S1_post_flip::J0","core_4slice::S2_abelian::J0","core_4slice::S2_all::J0","core_4slice::S2_irrev::J0","core_4slice::S2_swap_shift::J0","core_4slice::S3_ctx::J0","core_4slice::S3_hop8::J0","core_4slice::S4_query::J0","core_4slice::test_composite::J0"],"set":"v121_sum","marker":{"color":"rgba(230,159,0,1)","line":{"color":"rgba(230,159,0,1)"}},"textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"J0","showlegend":true},{"x":["S1_all","S1_it_probe","S1_post_flip","S2_abelian","S2_all","S2_irrev","S2_swap_shift","S3_ctx","S3_hop8","S4_query","test_composite"],"y":[0.25465957647985776,0.26279450771400925,0.26104155986346189,0.58941260747741819,0.46746638131881257,0.40723888130318397,0.41173784857163415,0.43437500000000001,0.52734375,0.13854166666666665,0.32376065611633426],"text":["<b>J1<\/b><br>core_4slice · S1_all<br>Score: <b>0.255<\/b> ± 0.011<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S1_it_probe<br>Score: <b>0.263<\/b> ± 0.027<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S1_post_flip<br>Score: <b>0.261<\/b> ± 0.012<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S2_abelian<br>Score: <b>0.589<\/b> ± 0.058<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S2_all<br>Score: <b>0.467<\/b> ± 0.046<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S2_irrev<br>Score: <b>0.407<\/b> ± 0.043<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S2_swap_shift<br>Score: <b>0.412<\/b> ± 0.071<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S3_ctx<br>Score: <b>0.434<\/b> ± 0.061<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S3_hop8<br>Score: <b>0.527<\/b> ± 0.072<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · S4_query<br>Score: <b>0.139<\/b> ± 0.047<br>Active Params: 88,317","<b>J1<\/b><br>core_4slice · test_composite<br>Score: <b>0.324<\/b> ± 0.029<br>Active Params: 88,317"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text"],"name":"J1","type":"bar","key":["core_4slice::S1_all::J1","core_4slice::S1_it_probe::J1","core_4slice::S1_post_flip::J1","core_4slice::S2_abelian::J1","core_4slice::S2_all::J1","core_4slice::S2_irrev::J1","core_4slice::S2_swap_shift::J1","core_4slice::S3_ctx::J1","core_4slice::S3_hop8::J1","core_4slice::S4_query::J1","core_4slice::test_composite::J1"],"set":"v121_sum","marker":{"color":"rgba(230,159,0,1)","line":{"color":"rgba(230,159,0,1)"}},"textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"J1","showlegend":true},{"x":["S1_all","S1_it_probe","S1_post_flip","S2_abelian","S2_all","S2_irrev","S2_swap_shift","S3_ctx","S3_hop8","S4_query","test_composite"],"y":[0.27891597491114056,0.26223742136838613,0.27056816892950825,0.72403660755879806,0.53616878140779778,0.46950446282753894,0.4234972713190181,0.4565104166666667,0.62083333333333335,0.12916666666666665,0.35019045991306796],"text":["<b>J2<\/b><br>core_4slice · S1_all<br>Score: <b>0.279<\/b> ± 0.011<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S1_it_probe<br>Score: <b>0.262<\/b> ± 0.022<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S1_post_flip<br>Score: <b>0.271<\/b> ± 0.014<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S2_abelian<br>Score: <b>0.724<\/b> ± 0.057<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S2_all<br>Score: <b>0.536<\/b> ± 0.040<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S2_irrev<br>Score: <b>0.470<\/b> ± 0.051<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S2_swap_shift<br>Score: <b>0.423<\/b> ± 0.064<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S3_ctx<br>Score: <b>0.457<\/b> ± 0.084<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S3_hop8<br>Score: <b>0.621<\/b> ± 0.038<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · S4_query<br>Score: <b>0.129<\/b> ± 0.027<br>Active Params: 88,317","<b>J2<\/b><br>core_4slice · test_composite<br>Score: <b>0.350<\/b> ± 0.030<br>Active Params: 88,317"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text"],"name":"J2","type":"bar","key":["core_4slice::S1_all::J2","core_4slice::S1_it_probe::J2","core_4slice::S1_post_flip::J2","core_4slice::S2_abelian::J2","core_4slice::S2_all::J2","core_4slice::S2_irrev::J2","core_4slice::S2_swap_shift::J2","core_4slice::S3_ctx::J2","core_4slice::S3_hop8::J2","core_4slice::S4_query::J2","core_4slice::test_composite::J2"],"set":"v121_sum","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"J2","showlegend":true},{"x":["S1_all","S1_it_probe","S1_post_flip","S2_abelian","S2_all","S2_irrev","S2_swap_shift","S3_ctx","S3_hop8","S4_query","test_composite"],"y":[0.28431454583599403,0.27846728237604801,0.28100156503364182,0.71077306168778676,0.54337518823118303,0.45902830636559255,0.4667008514946196,0.38828125000000002,0.6596354166666667,0.13125000000000001,0.33680524601679424],"text":["<b>J3<\/b><br>core_4slice · S1_all<br>Score: <b>0.284<\/b> ± 0.009<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S1_it_probe<br>Score: <b>0.278<\/b> ± 0.028<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S1_post_flip<br>Score: <b>0.281<\/b> ± 0.011<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S2_abelian<br>Score: <b>0.711<\/b> ± 0.085<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S2_all<br>Score: <b>0.543<\/b> ± 0.047<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S2_irrev<br>Score: <b>0.459<\/b> ± 0.061<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S2_swap_shift<br>Score: <b>0.467<\/b> ± 0.038<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S3_ctx<br>Score: <b>0.388<\/b> ± 0.105<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S3_hop8<br>Score: <b>0.660<\/b> ± 0.090<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · S4_query<br>Score: <b>0.131<\/b> ± 0.040<br>Active Params: 88,354","<b>J3<\/b><br>core_4slice · test_composite<br>Score: <b>0.337<\/b> ± 0.034<br>Active Params: 88,354"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text"],"name":"J3","type":"bar","key":["core_4slice::S1_all::J3","core_4slice::S1_it_probe::J3","core_4slice::S1_post_flip::J3","core_4slice::S2_abelian::J3","core_4slice::S2_all::J3","core_4slice::S2_irrev::J3","core_4slice::S2_swap_shift::J3","core_4slice::S3_ctx::J3","core_4slice::S3_hop8::J3","core_4slice::S4_query::J3","core_4slice::test_composite::J3"],"set":"v121_sum","marker":{"color":"rgba(230,159,0,1)","line":{"color":"rgba(230,159,0,1)"}},"textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"J3","showlegend":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0,"ctGroups":["v121_sum"]},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="strict-fp32-kernel-forward-vs.-gradient-parity-correlation-n-150-telemetry-rows" class="level2">
+<h2 class="anchored" data-anchor-id="strict-fp32-kernel-forward-vs.-gradient-parity-correlation-n-150-telemetry-rows">3. Strict FP32 Kernel Forward vs.&nbsp;Gradient Parity Correlation (<code>n = 150</code> Telemetry Rows)</h2>
+<p>Across all verified parity cases (<code>GatedDeltaNet-CUDA</code> and <code>IMM-Snap-*</code> kernels), forward output drift (<code>max_fwd_diff</code>) and relative gradient error (<code>max_rel_grad_err</code>) remain tightly bounded under strict <code>allow_tf32 = False</code> IEEE FP32.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-dcc6c838cfd1c2a43fbc" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-dcc6c838cfd1c2a43fbc">{"x":{"visdat":{"50bbc6c35f486":["function () ","plotlyVisDat"]},"cur_data":"50bbc6c35f486","attrs":{"50bbc6c35f486":{"x":{},"y":{},"mode":"markers","marker":{"size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":{},"hoverinfo":"text","name":{},"color":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>CUDA Kernel Forward Drift vs. Relative Gradient Error (Log-Log)<\/b><br><span style='font-size:12px;color:#555555;'>log10 Pearson r = 0.900 | Spearman ρ = 0.818 | OLS slope p < 2.2e-16 (n = 116 parity cases)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Max Forward Output Difference (log scale)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"type":"log"},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Max Relative Gradient Error (log scale)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"type":"log"},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[5.9604644775390638e-08,5.9604644775390638e-08,2.9802322387695312e-08,2.9802322387695312e-08,5.9604644775390638e-08,5.9604644775390638e-08,6.7055225372314453e-08,6.7055225372314453e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,1.1920928955078125e-07,1.1920928955078125e-07,5.9604644775390638e-08,5.9604644775390638e-08,8.9406967163085951e-08,8.9406967163085951e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,1.1920928955078125e-07,1.1920928955078125e-07,1.1920928955078125e-07,1.1920928955078125e-07,1.1920928955078125e-07,1.1920928955078125e-07,1.1920928955078125e-07,1.1920928955078125e-07,8.9406967163085951e-08,8.9406967163085951e-08,5.9604644775390638e-08,5.9604644775390638e-08,1.1920928955078125e-07,1.1920928955078125e-07,5.9604644775390638e-08,5.9604644775390638e-08,3.9115548133850098e-08,3.9115548133850098e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,5.9604644775390638e-08,7.4505805969238281e-08,7.4505805969238281e-08,5.9604644775390638e-08,5.9604644775390638e-08],"y":[1.5868648687344064e-07,1.8120395740139156e-07,1.7014161457951066e-07,2.0964825762165011e-07,1.5130973195962284e-07,1.4133039518473366e-07,1.801703397550738e-07,1.5588284091014457e-07,1.6949884455626381e-07,1.5366954901264981e-07,2.0220500535984273e-07,1.495813573563579e-07,1.5479432460570573e-07,1.4569168444050869e-07,1.6442265903966644e-07,1.6146248636341709e-07,1.645008978042087e-07,1.764237669179832e-07,1.6695942412824538e-07,1.4191334366065813e-07,1.38412868654001e-07,1.517745313676021e-07,1.6290533125034061e-07,1.5479033628553009e-07,1.7574169640331918e-07,1.221271599714612e-07,1.7234509714982338e-07,1.6267057640361939e-07,1.4079298545289984e-07,1.4774903485422444e-07,1.6558145864801078e-07,1.5875980048525002e-07,1.5470989709768149e-07,1.5880494424746084e-07,1.505959423500012e-07,1.615861259601578e-07,1.4715349620051257e-07,1.47406902801101e-07,1.5780849729251185e-07,1.3857518923056134e-07,1.4351928892019829e-07,1.6480157681288716e-07,1.4909473511075116e-07,1.5205194852710433e-07,1.6271757557311589e-07,1.6052885920320533e-07,1.1861557737075669e-07,1.3334065200140209e-07,1.5510866708482005e-07,1.5957748151540128e-07,1.591747994018155e-07,1.5959114360316706e-07,1.2111019989721717e-07,1.3136871395472406e-07,1.293670146252376e-07,1.4872870883465968e-07,1.5082725753268026e-07,1.6290681167118805e-07,1.6202964491071858e-07,1.6024017552295371e-07,1.7243977745022301e-07,1.5829926616882846e-07,1.681622844858835e-07,1.5035969640149429e-07],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>gdn_parity_case0<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.59e-07<br>Parity Pass: TRUE","<b>gdn_parity_case0<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.81e-07<br>Parity Pass: TRUE","<b>gdn_parity_case1<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 2.98e-08<br>Max Rel Grad Err: 1.70e-07<br>Parity Pass: TRUE","<b>gdn_parity_case1<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 2.98e-08<br>Max Rel Grad Err: 2.10e-07<br>Parity Pass: TRUE","<b>gdn_parity_case10<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.51e-07<br>Parity Pass: TRUE","<b>gdn_parity_case10<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.41e-07<br>Parity Pass: TRUE","<b>gdn_parity_case11<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 6.71e-08<br>Max Rel Grad Err: 1.80e-07<br>Parity Pass: TRUE","<b>gdn_parity_case11<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 6.71e-08<br>Max Rel Grad Err: 1.56e-07<br>Parity Pass: TRUE","<b>gdn_parity_case12<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.69e-07<br>Parity Pass: TRUE","<b>gdn_parity_case12<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.54e-07<br>Parity Pass: TRUE","<b>gdn_parity_case13<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 2.02e-07<br>Parity Pass: TRUE","<b>gdn_parity_case13<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.50e-07<br>Parity Pass: TRUE","<b>gdn_parity_case14<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.55e-07<br>Parity Pass: TRUE","<b>gdn_parity_case14<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.46e-07<br>Parity Pass: TRUE","<b>gdn_parity_case15<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.64e-07<br>Parity Pass: TRUE","<b>gdn_parity_case15<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.61e-07<br>Parity Pass: TRUE","<b>gdn_parity_case16<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.65e-07<br>Parity Pass: TRUE","<b>gdn_parity_case16<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.76e-07<br>Parity Pass: TRUE","<b>gdn_parity_case17<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 8.94e-08<br>Max Rel Grad Err: 1.67e-07<br>Parity Pass: TRUE","<b>gdn_parity_case17<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 8.94e-08<br>Max Rel Grad Err: 1.42e-07<br>Parity Pass: TRUE","<b>gdn_parity_case18<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.38e-07<br>Parity Pass: TRUE","<b>gdn_parity_case18<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.52e-07<br>Parity Pass: TRUE","<b>gdn_parity_case19<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.63e-07<br>Parity Pass: TRUE","<b>gdn_parity_case19<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.55e-07<br>Parity Pass: TRUE","<b>gdn_parity_case2<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.76e-07<br>Parity Pass: TRUE","<b>gdn_parity_case2<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.22e-07<br>Parity Pass: TRUE","<b>gdn_parity_case20<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.72e-07<br>Parity Pass: TRUE","<b>gdn_parity_case20<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.63e-07<br>Parity Pass: TRUE","<b>gdn_parity_case21<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.41e-07<br>Parity Pass: TRUE","<b>gdn_parity_case21<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.48e-07<br>Parity Pass: TRUE","<b>gdn_parity_case22<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.66e-07<br>Parity Pass: TRUE","<b>gdn_parity_case22<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.59e-07<br>Parity Pass: TRUE","<b>gdn_parity_case23<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.55e-07<br>Parity Pass: TRUE","<b>gdn_parity_case23<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.59e-07<br>Parity Pass: TRUE","<b>gdn_parity_case24<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.51e-07<br>Parity Pass: TRUE","<b>gdn_parity_case24<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.62e-07<br>Parity Pass: TRUE","<b>gdn_parity_case25<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.47e-07<br>Parity Pass: TRUE","<b>gdn_parity_case25<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.47e-07<br>Parity Pass: TRUE","<b>gdn_parity_case26<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.58e-07<br>Parity Pass: TRUE","<b>gdn_parity_case26<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.39e-07<br>Parity Pass: TRUE","<b>gdn_parity_case27<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.44e-07<br>Parity Pass: TRUE","<b>gdn_parity_case27<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.65e-07<br>Parity Pass: TRUE","<b>gdn_parity_case28<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.49e-07<br>Parity Pass: TRUE","<b>gdn_parity_case28<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.52e-07<br>Parity Pass: TRUE","<b>gdn_parity_case29<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 8.94e-08<br>Max Rel Grad Err: 1.63e-07<br>Parity Pass: TRUE","<b>gdn_parity_case29<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 8.94e-08<br>Max Rel Grad Err: 1.61e-07<br>Parity Pass: TRUE","<b>gdn_parity_case3<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.19e-07<br>Parity Pass: TRUE","<b>gdn_parity_case3<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.33e-07<br>Parity Pass: TRUE","<b>gdn_parity_case30<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.55e-07<br>Parity Pass: TRUE","<b>gdn_parity_case30<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 1.19e-07<br>Max Rel Grad Err: 1.60e-07<br>Parity Pass: TRUE","<b>gdn_parity_case31<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.59e-07<br>Parity Pass: TRUE","<b>gdn_parity_case31<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.60e-07<br>Parity Pass: TRUE","<b>gdn_parity_case4<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 3.91e-08<br>Max Rel Grad Err: 1.21e-07<br>Parity Pass: TRUE","<b>gdn_parity_case4<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 3.91e-08<br>Max Rel Grad Err: 1.31e-07<br>Parity Pass: TRUE","<b>gdn_parity_case5<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.29e-07<br>Parity Pass: TRUE","<b>gdn_parity_case5<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.49e-07<br>Parity Pass: TRUE","<b>gdn_parity_case6<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.51e-07<br>Parity Pass: TRUE","<b>gdn_parity_case6<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.63e-07<br>Parity Pass: TRUE","<b>gdn_parity_case7<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.62e-07<br>Parity Pass: TRUE","<b>gdn_parity_case7<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.60e-07<br>Parity Pass: TRUE","<b>gdn_parity_case8<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 7.45e-08<br>Max Rel Grad Err: 1.72e-07<br>Parity Pass: TRUE","<b>gdn_parity_case8<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 7.45e-08<br>Max Rel Grad Err: 1.58e-07<br>Parity Pass: TRUE","<b>gdn_parity_case9<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.68e-07<br>Parity Pass: TRUE","<b>gdn_parity_case9<\/b> (GatedDeltaNet-CUDA)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-08<br>Max Rel Grad Err: 1.50e-07<br>Parity Pass: TRUE"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"name":"GatedDeltaNet-CUDA","type":"scatter","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":[7.62939453125e-06,7.62939453125e-06,2.384185791015625e-06,2.384185791015625e-06,4.76837158203125e-06,4.76837158203125e-06],"y":[4.6570903779056535e-06,5.2681860564492807e-06,1.6134244424166875e-06,1.7873494698226509e-06,2.2354792404451223e-06,2.4695145950411793e-06],"mode":"markers","marker":{"color":"rgba(230,159,0,1)","size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>snap_cabinet_parity_IMM-Control_case12<\/b> (IMM-Snap-IMM-Control)<br>Device: RTX_3060<br>Max Fwd Diff: 7.63e-06<br>Max Rel Grad Err: 4.66e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_IMM-Control_case12<\/b> (IMM-Snap-IMM-Control)<br>Device: RTX_5070<br>Max Fwd Diff: 7.63e-06<br>Max Rel Grad Err: 5.27e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_IMM-Control_case4<\/b> (IMM-Snap-IMM-Control)<br>Device: RTX_3060<br>Max Fwd Diff: 2.38e-06<br>Max Rel Grad Err: 1.61e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_IMM-Control_case4<\/b> (IMM-Snap-IMM-Control)<br>Device: RTX_5070<br>Max Fwd Diff: 2.38e-06<br>Max Rel Grad Err: 1.79e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_IMM-Control_case9<\/b> (IMM-Snap-IMM-Control)<br>Device: RTX_3060<br>Max Fwd Diff: 4.77e-06<br>Max Rel Grad Err: 2.24e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_IMM-Control_case9<\/b> (IMM-Snap-IMM-Control)<br>Device: RTX_5070<br>Max Fwd Diff: 4.77e-06<br>Max Rel Grad Err: 2.47e-06<br>Parity Pass: TRUE"],"hoverinfo":["text","text","text","text","text","text"],"name":"IMM-Snap-IMM-Control","type":"scatter","textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"line":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":[7.152557373046875e-07,7.152557373046875e-07,9.5367431640625e-07,9.5367431640625e-07,9.5367431640625e-07,9.5367431640625e-07,1.8067657947540283e-06,1.8067657947540283e-06],"y":[2.1062348843073296e-06,2.0734748006750012e-06,6.0938673861336883e-06,4.9581068895182062e-06,7.7758790278560297e-07,8.9775178618399008e-07,6.1739078625140764e-06,1.3243440964336098e-05],"mode":"markers","marker":{"color":"rgba(230,159,0,1)","size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>snap_cabinet_parity_J1_case0<\/b> (IMM-Snap-J1)<br>Device: RTX_3060<br>Max Fwd Diff: 7.15e-07<br>Max Rel Grad Err: 2.11e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J1_case0<\/b> (IMM-Snap-J1)<br>Device: RTX_5070<br>Max Fwd Diff: 7.15e-07<br>Max Rel Grad Err: 2.07e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J1_case18<\/b> (IMM-Snap-J1)<br>Device: RTX_3060<br>Max Fwd Diff: 9.54e-07<br>Max Rel Grad Err: 6.09e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J1_case18<\/b> (IMM-Snap-J1)<br>Device: RTX_5070<br>Max Fwd Diff: 9.54e-07<br>Max Rel Grad Err: 4.96e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J1_case20<\/b> (IMM-Snap-J1)<br>Device: RTX_3060<br>Max Fwd Diff: 9.54e-07<br>Max Rel Grad Err: 7.78e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J1_case20<\/b> (IMM-Snap-J1)<br>Device: RTX_5070<br>Max Fwd Diff: 9.54e-07<br>Max Rel Grad Err: 8.98e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J1_case5<\/b> (IMM-Snap-J1)<br>Device: RTX_3060<br>Max Fwd Diff: 1.81e-06<br>Max Rel Grad Err: 6.17e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J1_case5<\/b> (IMM-Snap-J1)<br>Device: RTX_5070<br>Max Fwd Diff: 1.81e-06<br>Max Rel Grad Err: 1.32e-05<br>Parity Pass: TRUE"],"hoverinfo":["text","text","text","text","text","text","text","text"],"name":"IMM-Snap-J1","type":"scatter","textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"line":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":[4.76837158203125e-07,4.76837158203125e-07,3.5762786865234375e-06,3.5762786865234375e-06,1.3709068298339844e-06,1.3709068298339844e-06],"y":[7.1138491668636054e-07,6.8360751065938046e-07,4.9449181763109227e-06,5.4534579774314886e-06,8.7716715470885383e-07,1.2093536234876248e-06],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>snap_cabinet_parity_J2_case1<\/b> (IMM-Snap-J2)<br>Device: RTX_3060<br>Max Fwd Diff: 4.77e-07<br>Max Rel Grad Err: 7.11e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J2_case1<\/b> (IMM-Snap-J2)<br>Device: RTX_5070<br>Max Fwd Diff: 4.77e-07<br>Max Rel Grad Err: 6.84e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J2_case10<\/b> (IMM-Snap-J2)<br>Device: RTX_3060<br>Max Fwd Diff: 3.58e-06<br>Max Rel Grad Err: 4.94e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J2_case10<\/b> (IMM-Snap-J2)<br>Device: RTX_5070<br>Max Fwd Diff: 3.58e-06<br>Max Rel Grad Err: 5.45e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J2_case6<\/b> (IMM-Snap-J2)<br>Device: RTX_3060<br>Max Fwd Diff: 1.37e-06<br>Max Rel Grad Err: 8.77e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J2_case6<\/b> (IMM-Snap-J2)<br>Device: RTX_5070<br>Max Fwd Diff: 1.37e-06<br>Max Rel Grad Err: 1.21e-06<br>Parity Pass: TRUE"],"hoverinfo":["text","text","text","text","text","text"],"name":"IMM-Snap-J2","type":"scatter","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":[8.1658363342285156e-06,8.1658363342285156e-06,1.1920928955078125e-06,1.1920928955078125e-06,5.9604644775390625e-07,5.9604644775390625e-07,7.3015689849853516e-07,7.3015689849853516e-07,1.9073486328125e-06,1.9073486328125e-06,8.3446502685546875e-07,8.3446502685546875e-07,1.2665987014770508e-06,1.2665987014770508e-06,4.1723251342773438e-07,4.1723251342773438e-07,8.3446502685546875e-07,8.3446502685546875e-07],"y":[1.0826679397220392e-05,1.5798587338113966e-05,9.6373476295132544e-07,1.1218719592838569e-06,9.1415701703988478e-07,7.5854594235141091e-07,8.923126840826418e-07,1.1496466566398239e-06,9.8087289238516592e-07,9.898731947604052e-07,9.9626357258969723e-07,8.5989809976790514e-07,1.6911910186935872e-06,1.0557464929680149e-06,7.9961421983049543e-07,7.895512843334878e-07,8.1768212196861041e-07,1.0494306831902774e-06],"mode":"markers","marker":{"color":"rgba(230,159,0,1)","size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>snap_cabinet_parity_J3_case11<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 8.17e-06<br>Max Rel Grad Err: 1.08e-05<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case11<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 8.17e-06<br>Max Rel Grad Err: 1.58e-05<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case13<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 1.19e-06<br>Max Rel Grad Err: 9.64e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case13<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 1.19e-06<br>Max Rel Grad Err: 1.12e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case14<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 5.96e-07<br>Max Rel Grad Err: 9.14e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case14<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 5.96e-07<br>Max Rel Grad Err: 7.59e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case15<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 7.30e-07<br>Max Rel Grad Err: 8.92e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case15<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 7.30e-07<br>Max Rel Grad Err: 1.15e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case16<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 1.91e-06<br>Max Rel Grad Err: 9.81e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case16<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 1.91e-06<br>Max Rel Grad Err: 9.90e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case17<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 8.34e-07<br>Max Rel Grad Err: 9.96e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case17<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 8.34e-07<br>Max Rel Grad Err: 8.60e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case19<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 1.27e-06<br>Max Rel Grad Err: 1.69e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case19<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 1.27e-06<br>Max Rel Grad Err: 1.06e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case2<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 4.17e-07<br>Max Rel Grad Err: 8.00e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case2<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 4.17e-07<br>Max Rel Grad Err: 7.90e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case7<\/b> (IMM-Snap-J3)<br>Device: RTX_3060<br>Max Fwd Diff: 8.34e-07<br>Max Rel Grad Err: 8.18e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_case7<\/b> (IMM-Snap-J3)<br>Device: RTX_5070<br>Max Fwd Diff: 8.34e-07<br>Max Rel Grad Err: 1.05e-06<br>Parity Pass: TRUE"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"name":"IMM-Snap-J3","type":"scatter","textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"line":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":[4.7124922275543218e-07,4.7124922275543218e-07,3.2633543014526367e-06,3.2633543014526367e-06],"y":[1.8200660805948269e-06,9.8098681497094713e-07,5.7519363758796008e-06,5.1803873994134767e-06],"mode":"markers","marker":{"color":"rgba(230,159,0,1)","size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>snap_cabinet_parity_J3_n3_case3<\/b> (IMM-Snap-J3_n3)<br>Device: RTX_3060<br>Max Fwd Diff: 4.71e-07<br>Max Rel Grad Err: 1.82e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_n3_case3<\/b> (IMM-Snap-J3_n3)<br>Device: RTX_5070<br>Max Fwd Diff: 4.71e-07<br>Max Rel Grad Err: 9.81e-07<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_n3_case8<\/b> (IMM-Snap-J3_n3)<br>Device: RTX_3060<br>Max Fwd Diff: 3.26e-06<br>Max Rel Grad Err: 5.75e-06<br>Parity Pass: TRUE","<b>snap_cabinet_parity_J3_n3_case8<\/b> (IMM-Snap-J3_n3)<br>Device: RTX_5070<br>Max Fwd Diff: 3.26e-06<br>Max Rel Grad Err: 5.18e-06<br>Parity Pass: TRUE"],"hoverinfo":["text","text","text","text"],"name":"IMM-Snap-J3_n3","type":"scatter","textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"line":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":[7.152557373046875e-07,7.152557373046875e-07,5.3644180297851562e-07,5.3644180297851562e-07,8.9406967163085938e-07,8.9406967163085938e-07,7.152557373046875e-07,7.152557373046875e-07,7.7486038208007812e-07,7.7486038208007812e-07],"y":[2.9660338782712233e-07,3.1433232412050229e-07,3.1670332888620512e-07,2.3875435763587205e-07,2.9088757821956548e-07,2.6059832262934124e-07,2.9124627248656409e-07,3.1498652891523079e-07,2.9664266619234924e-07,2.7161727389413756e-07],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","size":8,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>snap_kv_ring_parity_3D_0<\/b> (IMM-Snap-KVRing)<br>Device: RTX_3060<br>Max Fwd Diff: 7.15e-07<br>Max Rel Grad Err: 2.97e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_3D_0<\/b> (IMM-Snap-KVRing)<br>Device: RTX_5070<br>Max Fwd Diff: 7.15e-07<br>Max Rel Grad Err: 3.14e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H1_1<\/b> (IMM-Snap-KVRing)<br>Device: RTX_3060<br>Max Fwd Diff: 5.36e-07<br>Max Rel Grad Err: 3.17e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H1_1<\/b> (IMM-Snap-KVRing)<br>Device: RTX_5070<br>Max Fwd Diff: 5.36e-07<br>Max Rel Grad Err: 2.39e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H2_2<\/b> (IMM-Snap-KVRing)<br>Device: RTX_3060<br>Max Fwd Diff: 8.94e-07<br>Max Rel Grad Err: 2.91e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H2_2<\/b> (IMM-Snap-KVRing)<br>Device: RTX_5070<br>Max Fwd Diff: 8.94e-07<br>Max Rel Grad Err: 2.61e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H4_3<\/b> (IMM-Snap-KVRing)<br>Device: RTX_3060<br>Max Fwd Diff: 7.15e-07<br>Max Rel Grad Err: 2.91e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H4_3<\/b> (IMM-Snap-KVRing)<br>Device: RTX_5070<br>Max Fwd Diff: 7.15e-07<br>Max Rel Grad Err: 3.15e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H8_4<\/b> (IMM-Snap-KVRing)<br>Device: RTX_3060<br>Max Fwd Diff: 7.75e-07<br>Max Rel Grad Err: 2.97e-07<br>Parity Pass: TRUE","<b>snap_kv_ring_parity_H8_4<\/b> (IMM-Snap-KVRing)<br>Device: RTX_5070<br>Max Fwd Diff: 7.75e-07<br>Max Rel Grad Err: 2.72e-07<br>Parity Pass: TRUE"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text"],"name":"IMM-Snap-KVRing","type":"scatter","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","frame":null}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<details class="reviewer-audit-drawer">
+<summary>Reviewer Audit Drawer &amp; Verification Receipts</summary>
+<div class="audit-drawer-body">
+<ul>
+<li>
+<strong>Experiment ID: </strong>
+v1_21
+</li>
+<li>
+<strong>Outcome Rating: </strong>
+Positive (9/11 gates · 81.8%) | Historical Raw Status: PARTIAL
+</li>
+<li>
+<strong>Review Status: </strong>
+APPROVED_CLEAN
+— 
+Verified across 92 summary and 150 CUDA parity rows: J2 Cayley-Schur discrete snap (0.724 S2_abelian), forward-vs-gradient correlation (r = 0.900, rho = 0.818), corrected bischof1987 DOI, and 3-module SVG spotlight verified; pending Gate R2. | Blinded Gate R2 (Gemini 4 Pro): APPROVED_CLEAN.
+</li>
+<li>
+<strong>CSV Stages Tracked: </strong>
+v1.21:1, v1_21_snap
+</li>
+<li>
+<strong>Verified Row Counts: </strong>
+imm_kernel_telemetry_verified.csv: 150 | imm_summary_metrics_verified.csv: 92
+</li>
+<li>
+<strong>Source Artifacts: </strong>
+public/data/v1_21_snap/v1_21_summary.json, docs/v1.21-discrete-snap-and-algebra-atlas.md
+</li>
+<li>
+<strong>Claim Governance Invariants: </strong>
+<code>public_beat_claim = false</code>
+| 
+<code>is_general_model = false</code>
+| 
+Excludes 
+<code>stage8b / VOID</code>
+, 
+<code>v1.34</code>
+, and live 
+<code>v1.38 Stage-C</code>
+.
+</li>
+</ul>
+</div>
+</details>
+<div class="model-signatures-footer">
+<span>
+<strong>Author / Builder Model: </strong>
+Gemini 4 Flash
+</span>
+<span>
+<strong>Orchestrator Model: </strong>
+Gemini 4 Neon
+</span>
+<span>
+<strong>Reviewer Signature(s): </strong>
+Gemini 4 Pro (Gate R1 Contextual &amp; Gate R2 Clean-Room Blinded)
+</span>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation column-body">
+  <div class="nav-page nav-page-previous">
+      <a href="../experiments/v1_20.html" class="pagination-link" aria-label="v1.20: CUDA Autograd &amp; Grok">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">v1.20: CUDA Autograd &amp; Grok</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../experiments/v1_22.html" class="pagination-link" aria-label="v1.22: 10M Scaling Gates">
+        <span class="nav-page-text">v1.22: 10M Scaling Gates</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

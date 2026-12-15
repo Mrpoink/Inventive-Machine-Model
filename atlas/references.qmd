@@ -1,0 +1,175 @@
+---
+title: "Primary References & Data Provenance"
+subtitle: "Original primary works, R/Quarto visualization stack, IMM repository artifacts, and SHA-256 data bundle manifests"
+---
+
+```{r setup}
+source("R/atlas_helpers.R")
+manifest <- get_verified_manifest()
+cits <- get_canonical_citations()
+
+cits_df <- purrr::map_dfr(cits, function(x) {
+  tibble::tibble(
+    key = x$key,
+    category = x$category,
+    authors = x$authors,
+    year = as.character(x$year),
+    title = x$title,
+    venue = x$venue,
+    url = x$url,
+    relevance = x$relevance
+  )
+})
+
+render_bib_section <- function(cat_name, heading_txt) {
+  sub_df <- cits_df %>% dplyr::filter(category == cat_name) %>% dplyr::arrange(key)
+  rows <- purrr::pmap(sub_df, function(key, category, authors, year, title, venue, url, relevance) {
+    htmltools::tags$tr(
+      htmltools::tags$td(htmltools::tags$code(key)),
+      htmltools::tags$td(
+        htmltools::tags$strong(authors), " (", year, "). ",
+        htmltools::tags$a(href = url, target = "_blank", rel = "noopener noreferrer", title), ". ",
+        htmltools::tags$em(venue), "."
+      ),
+      htmltools::tags$td(relevance)
+    )
+  })
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Key"),
+          htmltools::tags$th("Primary Citation & Direct Canonical URL"),
+          htmltools::tags$th("Role in IMM Verified Atlas")
+        )
+      ),
+      htmltools::tags$tbody(rows)
+    )
+  )
+}
+```
+
+::: {.governance-banner}
+**Primary-Source Citation Policy (`r length(cits)` Canonical Entries):** All external citations in this Atlas point strictly to canonical primary publications (arXiv preprints, peer-reviewed DOIs, ACL Anthology proceedings, SIAM/IEEE journals, official technical documentation, and official GitHub repositories). Secondary blogs and encyclopedias are excluded.
+:::
+
+## 1. External Primary Scientific Works
+
+```{r ext-papers, results='asis'}
+emit_raw_html(render_bib_section("external_paper", "External Scientific Papers"))
+```
+
+## 2. External & Visualization Software Stack
+
+```{r soft-stack, results='asis'}
+ext_sw <- cits_df %>% dplyr::filter(category %in% c("external_software", "software_stack")) %>% dplyr::arrange(key)
+rows_sw <- purrr::pmap(ext_sw, function(key, category, authors, year, title, venue, url, relevance) {
+  htmltools::tags$tr(
+    htmltools::tags$td(htmltools::tags$code(key)),
+    htmltools::tags$td(
+      htmltools::tags$strong(authors), " (", year, "). ",
+      htmltools::tags$a(href = url, target = "_blank", rel = "noopener noreferrer", title), " — ",
+      htmltools::tags$em(venue), "."
+    ),
+    htmltools::tags$td(relevance)
+  )
+})
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Key"),
+          htmltools::tags$th("Software / Official Documentation"),
+          htmltools::tags$th("Usage")
+        )
+      ),
+      htmltools::tags$tbody(rows_sw)
+    )
+  )
+)
+```
+
+## 3. Internal IMM Repository Artifacts
+
+```{r imm-internal, results='asis'}
+emit_raw_html(render_bib_section("imm_internal", "Internal IMM Artifacts"))
+```
+
+## 4. Verified Data Bundle SHA-256 Provenance
+
+All figures and interactive tables across this Quarto Atlas are computed deterministically from the sanitized, SHA-256-verified files inside `atlas/data/`.
+
+```{r provenance-table, results='asis'}
+df_prov <- purrr::imap_dfr(manifest$data_files, function(info, name) {
+  tibble::tibble(
+    file = info$path %||% name,
+    rows = if (!is.null(info$rows)) scales::comma(info$rows) else if (!is.null(info$tree_nodes)) paste(info$tree_nodes, "tree nodes") else "JSON payload",
+    bytes = scales::comma(info$bytes),
+    sha256 = info$sha256
+  )
+})
+
+prov_rows <- purrr::pmap(df_prov, function(file, rows, bytes, sha256) {
+  htmltools::tags$tr(
+    htmltools::tags$td(htmltools::tags$code(file)),
+    htmltools::tags$td(rows),
+    htmltools::tags$td(bytes),
+    htmltools::tags$td(htmltools::tags$code(style = "font-size:0.78rem;", sha256))
+  )
+})
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Verified Artifact Path"),
+          htmltools::tags$th("Records"),
+          htmltools::tags$th("Size (Bytes)"),
+          htmltools::tags$th("SHA-256 Digest")
+        )
+      ),
+      htmltools::tags$tbody(prov_rows)
+    )
+  )
+)
+```
+
+## 5. Hard-Excluded & Quarantine Stages
+
+To preserve strict scientific honesty, confounded, intercepted, or live in-flight stages are quarantined and programmatically barred from `atlas/data/` (`0` rows ingested):
+
+```{r excluded-disclosure, results='asis'}
+excl_items <- purrr::map(manifest$excluded_stages, function(x) {
+  htmltools::tags$li(
+    htmltools::tags$strong(htmltools::tags$code(x$stage)),
+    " — Strictly excluded / quarantined (",
+    scales::comma(x$excluded_csv_rows %||% 0L),
+    " source rows barred, 0 rows ingested): ",
+    x$reason
+  )
+})
+emit_raw_html(
+  htmltools::div(
+    class = "governance-banner",
+    htmltools::tags$strong("Quarantined & Intercepted Stage Exclusion Disclosure:"),
+    htmltools::tags$ul(excl_items)
+  )
+)
+```
+
+```{r refs-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = "references",
+  manifest = manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Bibliography and SHA-256 provenance generated directly from canonical_citations.json and verified_experiments_manifest.json."
+)))
+```

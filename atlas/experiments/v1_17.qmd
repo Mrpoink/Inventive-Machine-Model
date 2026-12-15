@@ -1,0 +1,262 @@
+---
+title: "v1.17: Zero-Scaffold Core (H0..H5), SPD Riccati & Persistent CUDA Kernel"
+subtitle: "Era 2 · v1.17 · Eliminating all runtime scaffolds lifts H5 to 0.708 on S2_abelian & 0.500 at T=2048 with up to 173x FP32 CUDA speedup"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "v1_17"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+hor_df <- sum_df %>%
+  dplyr::filter(benchmark == "audit_2A_stream") %>%
+  dplyr::mutate(
+    T_num = as.integer(stringr::str_remove(split, "^T_")),
+    horizon_label = factor(paste0("T = ", T_num), levels = paste0("T = ", c(32, 128, 512, 2048)))
+  )
+
+val_test_df <- sum_df %>%
+  dplyr::filter(!is.na(secondary_score), !is.na(primary_score)) %>%
+  dplyr::mutate(row_key = paste(benchmark, split, model_variant, sep = "::"))
+
+kern_df <- atlas$kernel %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(
+    slice_name = stringr::str_remove(kernel_name, "^persistent_fwd_"),
+    row_key = paste(kernel_name, model_variant, sep = "::")
+  )
+
+h5_s2   <- sum_df %>% dplyr::filter(benchmark == "core_4slice", split == "S2_abelian", model_variant == "H5") %>% dplyr::slice(1)
+h0_s2   <- sum_df %>% dplyr::filter(benchmark == "core_4slice", split == "S2_abelian", model_variant == "H0") %>% dplyr::slice(1)
+h5_2048 <- hor_df %>% dplyr::filter(T_num == 2048, model_variant == "H5") %>% dplyr::slice(1)
+gdn_2048 <- hor_df %>% dplyr::filter(T_num == 2048, model_variant == "GatedDeltaNet-Fair") %>% dplyr::slice(1)
+max_spd <- max(kern_df$speedup_vs_baseline, na.rm = TRUE)
+max_diff <- max(kern_df$max_fwd_diff, na.rm = TRUE)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Enforcing the strict %s (zero clamps, zero detaches, zero masks) while combining Congruent SPD CI, unmasked cross-attention, and 8D vector %s (<code>H5</code>) raises <code>S2_abelian</code> to <strong>%.3f</strong> (vs <code>H0</code> <strong>%.3f</strong>) and <code>T = 2,048</code> accuracy to <strong>%.3f</strong> (vs <code>GatedDeltaNet-Fair</code> <strong>%.3f</strong>, %s) at constant %s. The persistent FP32 CUDA kernel (%s, %s) achieves up to <strong>%.1fx</strong> speedup with <code>max_fwd_diff <= %.2e</code> across all four slices.",
+  as.character(glossary_link("zero-scaffold-ast", "Zero-Scaffold AST invariant", rel_prefix = "../")),
+  as.character(glossary_link("iekf-riccati", "Riccati Q", rel_prefix = "../")),
+  h5_s2$primary_score, h0_s2$primary_score,
+  h5_2048$primary_score, gdn_2048$primary_score, as.character(cite_work("yang2024gdn")),
+  as.character(glossary_link("o1-state", "20,057 B O(1)", rel_prefix = "../")),
+  as.character(cite_work("imm_kernels")), as.character(cite_work("pytorch_docs")),
+  max_spd, max_diff
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r system-svg, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_entry$highlight_subsystems),
+  focus_caption = "TESTED HERE (v1.17): Scaffold-free 8D Vector Riccati & Congruent SPD CI (J2 Lie Core) + first strict FP32 Persistent CUDA Engine.",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## Scientific Context: Zero-Scaffold Math & Persistent FP32 CUDA
+
+`v1.17` (`r as.character(cite_work("imm_ledger"))`) strips every heuristic scaffold (`tol`, `logdet`, `clamp`, `detach`, cross-attention masks) verified by AST scan (`0` violations) while deploying a warp-group persistent `r as.character(cite_work("pytorch_docs"))` / CUDA forward kernel (`r as.character(cite_work("imm_kernels"))`, `allow_tf32=False`) with exact `20,057 B` `r as.character(glossary_link("o1-state", "O(1) state", rel_prefix = "../"))` across `T = 1..2,048`.
+
+## Chart 1: Long-Horizon `T = 32 → 2048` Trajectory (`H0..H5` vs Baselines, Animated)
+
+Animate across `T = 32 → 128 → 512 → 2048` to watch `H5` (`#EE4000`) hit `0.500` at `T = 2,048` tokens without any scaffold, ahead of `GatedDeltaNet-Fair` (`r as.character(glossary_link("gated-deltanet", "GDN"))`) and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair"))` (`r as.character(cite_work("vaswani2017"))`; `r as.character(cite_work("su2021"))`).
+
+```{r chart-1}
+t_levels <- c(32, 128, 512, 2048)
+cum_hor <- purrr::map_dfr(seq_along(t_levels), function(k) {
+  allowed <- t_levels[1:k]
+  hor_df %>%
+    dplyr::filter(T_num %in% allowed) %>%
+    dplyr::mutate(
+      frame_t = factor(paste0("Up to T = ", t_levels[k]), levels = paste0("Up to T = ", t_levels)),
+      col_role = dplyr::case_when(
+        model_variant %in% c("H5", "H3") ~ "IMM",
+        role == "IMM" ~ "IMM_Secondary",
+        TRUE ~ role
+      ),
+      hover_txt = sprintf(
+        "<b>%s</b><br>Horizon: T = %d<br>Overall Acc: <b>%.3f</b><br>Final-Qtr Acc: <b>%.3f</b>",
+        model_variant, T_num, primary_score, secondary_score
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "T_num")
+
+p1 <- plotly::plot_ly(
+  data = cum_hor,
+  x = ~T_num,
+  y = ~primary_score,
+  color = ~col_role,
+  colors = IMM_FAMILY_COLORS,
+  split = ~model_variant,
+  frame = ~frame_t,
+  ids = ~paste(model_variant, T_num, sep = "::"),
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8.5, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  line = list(width = 2.1),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.17 Zero-Scaffold Horizon Scaling (T = 32 → 2,048 Tokens at 20,057 B)",
+    subtitle = "H5 lifts T=2,048 accuracy to 0.500 vs GatedDeltaNet-Fair 0.336 and CausalTF-RoPE-Fair 0.283",
+    xlab = "Stream Length T (tokens, log2 scale)",
+    ylab = "Overall Stream Accuracy (proportion)",
+    y_range = c(0.08, 0.85)
+  ) %>%
+  plotly::layout(xaxis = list(type = "log", tickvals = t_levels, ticktext = as.character(t_levels))) %>%
+  apply_imm_animation(prefix = "Horizon: ")
+
+p1 <- dedupe_plotly_legend(p1, strip_br = TRUE)
+p1
+```
+
+## Chart 2: Val/Final-Qtr vs. Test/Overall Fidelity & CUDA Kernel Parity (`Crosstalk`)
+
+Across all `r nrow(val_test_df)` paired summary cells, `secondary_score` predicts `primary_score` linearly (Pearson $r$ and Spearman $\rho$ reported below). Filter benchmarks and architectures interactively via `r as.character(cite_work("crosstalk_r"))`, and inspect the strict IEEE FP32 CUDA parity & speedup telemetry below.
+
+```{r chart-2}
+ct_r <- stats::cor.test(val_test_df$secondary_score, val_test_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(val_test_df$secondary_score, val_test_df$primary_score, method = "spearman", exact = FALSE)
+fit <- stats::lm(primary_score ~ secondary_score, data = val_test_df)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  secondary_score = seq(min(val_test_df$secondary_score), max(val_test_df$secondary_score), length.out = 50)
+) %>%
+  dplyr::mutate(primary_score = stats::predict(fit, newdata = .))
+
+vt_plot <- val_test_df %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b><br>Benchmark: %s [%s]<br>Primary (Test/Overall): <b>%.3f</b><br>Secondary (Val/Final-Qtr): <b>%.3f</b>",
+      model_variant, benchmark, split, primary_score, secondary_score
+    )
+  )
+
+sd_17 <- crosstalk::SharedData$new(vt_plot, key = ~row_key, group = "v17_vt")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v17_bm", "Benchmark Suite", sd_17, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v17_role", "Architecture Family", sd_17, ~role, inline = TRUE),
+    crosstalk::filter_slider("v17_pri", "Primary Score", sd_17, ~primary_score, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_17,
+  x = ~secondary_score,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  symbol = ~benchmark,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9.5, opacity = 0.88, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~secondary_score,
+    y = ~primary_score,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "Validation/Final-Qtr vs. Held-Test/Overall Fidelity Across v1.17",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d cells)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(val_test_df)
+    ),
+    xlab = "Secondary Score (Val Composite / Final-Qtr Accuracy)",
+    ylab = "Primary Score (Held-Test Composite / Overall Accuracy)",
+    y_range = c(0.10, 0.82)
+  )
+
+p2 <- dedupe_plotly_legend(p2)
+p2
+```
+
+## Persistent CUDA Kernel Parity & Speedup (`H1` & `H5`, FP32)
+
+```{r kernel-table, results='asis'}
+tbl_rows <- kern_df %>%
+  dplyr::arrange(slice_name, model_variant) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(r$slice_name),
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(scales::comma(r$o1_state_bytes)),
+      htmltools::tags$td(sprintf("%.2f ms", r$latency_ms)),
+      htmltools::tags$td(sprintf("%.1fx", r$speedup_vs_baseline)),
+      htmltools::tags$td(sprintf("%.2e", r$max_fwd_diff)),
+      htmltools::tags$td(ifelse(isTRUE(r$parity_pass), "PASS", "FAIL"))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Slice"),
+          htmltools::tags$th("Arm"),
+          htmltools::tags$th("O(1) State (B)"),
+          htmltools::tags$th("CUDA Latency"),
+          htmltools::tags$th("Speedup vs PyTorch"),
+          htmltools::tags$th("Max FP32 Diff"),
+          htmltools::tags$th("Parity")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified PARTIAL: zero-scaffold H5 hits 0.708 S2_abelian & 0.500 T=2048 with 8/8 persistent FP32 CUDA parity passes.",
+  rel_prefix = "../"
+)))
+```

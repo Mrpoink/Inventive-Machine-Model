@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Repaired Suite R1: Non-Multiset Dynamics &amp; Fair Causal Transformer – IMM Verified Scientific Atlas</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../experiments/repaired_r2.html" rel="next">
+<link href="../references.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4a1de4136fff769a99d37b0a8d30a4b0.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<link href="../site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="../site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="../site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="../site_libs/typedarray-0.1/typedarray.min.js"></script>
+<script src="../site_libs/jquery-3.5.1/jquery.min.js"></script>
+<link href="../site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="../site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="../site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="../site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+<script src="../site_libs/ionrangeslider-javascript-2.3.1/js/ion.rangeSlider.min.js"></script>
+<script src="../site_libs/strftime-0.9.2/strftime-min.js"></script>
+<link href="../site_libs/ionrangeslider-css-2.3.1/css/ion.rangeSlider.css" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="../site_libs/bootstrap-grid-3.4.1/bootstrap-grid.min.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">IMM Verified Scientific Atlas</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../glossary.html"> 
+<span class="menu-text">Glossary</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/Mrpoink/Inventive-Machine-Model"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text">GitHub Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">Era 1: Foundations &amp; Hostile Audits (9)</a></li><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">R1: Non-Multiset &amp; Fair TF</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Atlas Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glossary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Glossary &amp; Metaphors</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References &amp; Provenance</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Era 1: Foundations &amp; Hostile Audits (9)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r1.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">R1: Non-Multiset &amp; Fair TF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R2: ProPara Next-State</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R3: Latent Physics (4a–4d)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R4: Inductive FB15k-237</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R5: Held Template JSON</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6A: Fair MQ-NIAH</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6B: Drift CUSUM &amp; EM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10a: Wall 1 Comp</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10b: Wall 2 Qwen3</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 2: Native Lie-Group Core (8)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.11: Stress &amp; Prose</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_12.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.12: 17-Config Knockout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_13.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.13: Core &amp; W_U Sidecar</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_14.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.14: Native U0/U1 &amp; S5</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_15.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.15: Bayes Ceiling &amp; T=2048</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_16.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.16: Endomorphic Riccati</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_17.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.17: Zero-Scaffold CUDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_18.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.18: Bilinear &amp; T=4096</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 3: External &amp; CUDA Scaling (6)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_19.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.19: StateBench &amp; BABILong</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_20.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.20: CUDA Autograd &amp; Grok</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_21.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.21: Cayley-Schur &amp; Snap</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_22.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.22: 10M Scaling Gates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_23.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.23: N=10 Stat Funnel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_24.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.24: Ringless Gated-Decay</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 4: Single-Kernel &amp; Marshal (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_25.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.25: Unified Lie-Homotopy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_26.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.26: J2-Lie-KV Micro-Ring</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_27.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.27: Single-Kernel J2+KV</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_28.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.28: Serial KV-&gt;W-&gt;J2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_29.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.29: Fire-Marshal Clicker</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_30.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.30: Headcount &amp; Bar Sink</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_31.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.31: DualSpeed &amp; muP Fix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_32.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.32: L0 Skip-Drop &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_33.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.33: Around-L1 2x2 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 5: Breakthroughs &amp; Precursor (5)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_35.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.35: Linear Key-Write &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_36.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.36: Lossless 2,004B SPD8</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37: Fused 4-Bank &amp; 135-GEMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37_1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37.1: Verified 10M Campaign</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_38_precursor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.38 Precursor: Wave 0..8 LM</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#scientific-context-repair-diagnosis" id="toc-scientific-context-repair-diagnosis" class="nav-link active" data-scroll-target="#scientific-context-repair-diagnosis">Scientific Context &amp; Repair Diagnosis</a></li>
+  <li><a href="#chart-1-split-by-split-accuracy-progression-animated" id="toc-chart-1-split-by-split-accuracy-progression-animated" class="nav-link" data-scroll-target="#chart-1-split-by-split-accuracy-progression-animated">Chart 1: Split-by-Split Accuracy Progression (Animated)</a></li>
+  <li><a href="#chart-2-calibration-vs.-accuracy-mechanism-cal_nll-vs-accuracy-crosstalk" id="toc-chart-2-calibration-vs.-accuracy-mechanism-cal_nll-vs-accuracy-crosstalk" class="nav-link" data-scroll-target="#chart-2-calibration-vs.-accuracy-mechanism-cal_nll-vs-accuracy-crosstalk">Chart 2: Calibration vs.&nbsp;Accuracy Mechanism (<code>cal_nll</code> vs <code>accuracy</code>, Crosstalk)</a></li>
+  <li><a href="#summary-metrics-table-10-seed-mean-sd" id="toc-summary-metrics-table-10-seed-mean-sd" class="nav-link" data-scroll-target="#summary-metrics-table-10-seed-mean-sd">Summary Metrics Table (10-Seed Mean ± SD)</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-body" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">Era 1: Foundations &amp; Hostile Audits (9)</a></li><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">R1: Non-Multiset &amp; Fair TF</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Repaired Suite R1: Non-Multiset Dynamics &amp; Fair Causal Transformer</h1>
+<p class="subtitle lead">Era 1 · v1.02_repaired · Hostile audit restoring an un-crippled CausalTF baseline on non-multiset dynamics</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-body">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="big-idea-callout big-idea-falsification">
+<div class="big-idea-header">
+<span class="big-idea-badge badge-falsification">Verified Falsification / Reduction</span>
+<span class="outcome-badge badge-fail" title="Gate Basis: public/data/repaired_r1_nonmultiset.json (0/2 S1-ZeroMeta >=+0.05 superiority gates vs repaired 50k/85k controls; 5/5 integrity traps pass) | Historical Raw Status: FALSIFIED">Fail (0/2 gates · 0.0%)</span>
+<span class="raw-status-pill" title="Preserved historical audit label">Raw Status: FALSIFIED</span>
+</div>
+<div class="big-idea-headline">FALSIFIED: Un-crippled CausalTF-ClauseSeg-50k (0.887 seen, 0.850 held_fixed / 0.851 held_random) beats S1-ZeroMeta (0.883 seen, 0.812 held_fixed / 0.807 held_random).</div>
+<div class="big-idea-body">Fixing the pooling and segmentation bug in the original Transformer baseline (<code>2r-CausalTF-OriginalBug</code>: <strong>0.424</strong> held-fixed) lifts <code>2r-CausalTF-ClauseSeg-50k</code> (<a class="cite-ref" href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer" title="Attention Is All You Need (Advances in Neural Information Processing Systems (NeurIPS 2017)) — Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., &amp; Polosukhin, I.">Vaswani et al., 2017</a>) to <strong>0.887 ± 0.091</strong> on <code>seen_fixed</code>, <strong>0.850 ± 0.082</strong> on <code>held_fixed</code>, and <strong>0.851 ± 0.081</strong> on <code>held_random</code> (with 85k reaching <strong>0.856</strong> held-fixed). Matched-budget <code>2r-S1-ZeroMeta</code> achieves <strong>0.883</strong> seen, <strong>0.812</strong> held-fixed, and <strong>0.807</strong> held-random across 10 seeds—falsifying the prior claim that early IMM outperformed a fair <a class="glossary-ref" href="../glossary.html#rope-transformer">Causal Transformer</a>.</div>
+<div class="big-idea-rubric-line">
+<a href="../glossary.html#outcome-rating-rubric">Outcome Rating Rubric</a>
+: 
+<strong>Pass</strong>
+(100%) · 
+<strong>Positive</strong>
+(&gt;60% &amp; &lt;100%) · 
+<strong>Negative</strong>
+(&gt;0% &amp; ≤60%) · 
+<strong>Fail</strong>
+(0%) — all Atlas campaigns passed independent integrity audits (0 leaks, deterministic seeds).
+</div>
+</div>
+<div class="lineage-bar">
+<div class="lineage-group">
+<span class="lineage-label">Builds Upon:</span>
+<span class="text-muted">Origin Baseline (Repaired R1)</span>
+</div>
+<div class="lineage-group">
+<span class="lineage-label">Superseded By:</span>
+<a class="lineage-pill" href="../experiments/repaired_r2.html">v1.03_repaired (repaired_r2)</a>
+</div>
+</div>
+<div class="imm-scope-pill">
+<span style="color:#1874CD;">●</span>
+Scope: Full-Model End-to-End Benchmark (subsystem spotlight omitted so end-to-end trajectories remain primary)
+</div>
+<section id="scientific-context-repair-diagnosis" class="level2">
+<h2 class="anchored" data-anchor-id="scientific-context-repair-diagnosis">Scientific Context &amp; Repair Diagnosis</h2>
+<p>Repaired Suite R1 (<a class="cite-ref" href="https://github.com/Mrpoink/Inventive-Machine-Model/blob/main/docs/experiment-ledger.md" target="_blank" rel="noopener noreferrer" title="IMM Audited Experimental Ledger (docs/experiment-ledger.md) (IMM Repository Artifact) — Inventive Machine Model Authors">docs/experiment-ledger.md</a>, <a class="cite-ref" href="https://github.com/Mrpoink/Inventive-Machine-Model/blob/main/results/README.md" target="_blank" rel="noopener noreferrer" title="IMM Tidy Experimental Dataset Schema &amp; Provenance (results/README.md) (IMM Repository Artifact) — Inventive Machine Model Authors">results/README.md</a>) audits the foundational non-multiset world benchmark after removing an un-segmented pooling defect in <code>2r-CausalTF-OriginalBug</code> that had artificially depressed the <a class="cite-ref" href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer" title="Attention Is All You Need (Advances in Neural Information Processing Systems (NeurIPS 2017)) — Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., &amp; Polosukhin, I.">Vaswani et al., 2017</a> Transformer baseline. All models are trained with <a class="cite-ref" href="https://arxiv.org/abs/1711.05101" target="_blank" rel="noopener noreferrer" title="Decoupled Weight Decay Regularization (ICLR 2019 (arXiv:1711.05101)) — Loshchilov, I., &amp; Hutter, F.">Loshchilov &amp; Hutter, 2019 (AdamW)</a> and <a class="cite-ref" href="https://arxiv.org/abs/1607.06450" target="_blank" rel="noopener noreferrer" title="Layer Normalization (arXiv:1607.06450) — Ba, J. L., Kiros, J. R., &amp; Hinton, G. E.">Ba et al., 2016 (LayerNorm)</a> normalization across 10 matched seeds (<code>n_seeds = 10</code>, total 150 seed evaluations), measuring both accuracy and temperature-scaled <a class="glossary-ref" href="../glossary.html#cal-nll-ece">Calibrated NLL</a> (<a class="cite-ref" href="https://arxiv.org/abs/1706.04599" target="_blank" rel="noopener noreferrer" title="On Calibration of Modern Neural Networks (ICML 2017 (arXiv:1706.04599)) — Guo, C., Pleiss, G., Sun, Y., &amp; Weinberger, K. Q.">Guo et al., 2017 (ECE / Cal-NLL)</a>).</p>
+</section>
+<section id="chart-1-split-by-split-accuracy-progression-animated" class="level2">
+<h2 class="anchored" data-anchor-id="chart-1-split-by-split-accuracy-progression-animated">Chart 1: Split-by-Split Accuracy Progression (Animated)</h2>
+<p>Step smoothly across <code>Seen Fixed</code>, <code>Held Fixed</code>, and <code>Held Random</code> splits to inspect how restoring clause segmentation closes the apparent gap between <code>2r-S1-ZeroMeta</code> (<code>#EE4000</code>) and parameter-matched <code>CausalTF</code> (<code>#737373</code>).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-2df1a6cccbfaef2a67fd" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-2df1a6cccbfaef2a67fd">{"x":{"visdat":{"42f1ccbab1c4":["function () ","plotlyVisDat"]},"cur_data":"42f1ccbab1c4","attrs":{"42f1ccbab1c4":{"x":{},"y":{},"ids":{},"text":{},"hoverinfo":"text","color":{},"frame":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"bar"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Repaired Suite R1: Un-Crippled CausalTF Matches/Beats S1-ZeroMeta<\/b><br><span style='font-size:12px;color:#555555;'>Mean accuracy across 10 seeds per split (animate across Seen Fixed → Held Fixed → Held Random)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Model Variant","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"tickangle":-18,"type":"category","categoryorder":"array","categoryarray":["2r-S1-ZeroMeta","2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Accuracy (proportion correct)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0,1.02]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest","sliders":[{"currentvalue":{"prefix":"Split: ","xanchor":"right","font":{"size":12,"color":"#333333"}},"steps":[{"method":"animate","args":[["Seen Fixed"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Seen Fixed","value":"Seen Fixed"},{"method":"animate","args":[["Held Fixed"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Held Fixed","value":"Held Fixed"},{"method":"animate","args":[["Held Random"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Held Random","value":"Held Random"}],"visible":true,"pad":{"t":40}}],"updatemenus":[{"type":"buttons","direction":"right","showactive":false,"y":0,"x":0,"yanchor":"top","xanchor":"right","pad":{"t":60,"r":5},"buttons":[{"label":"Play","method":"animate","args":[null,{"fromcurrent":true,"mode":"immediate","transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false}}]}],"visible":true}]},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"y":[0.88662109374999987,0.87688802083333339,0.8740234375,0.57832031250000004],"ids":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"text":["<b>2r-CausalTF-ClauseSeg-50k<\/b><br>Split: Seen Fixed<br>Active Params: 49,648<br>Accuracy: <b>0.887 ± 0.091<\/b><br>NLL: 0.652 | Cal-NLL: 1.219","<b>2r-CausalTF-ClauseSeg-85k<\/b><br>Split: Seen Fixed<br>Active Params: 86,928<br>Accuracy: <b>0.877 ± 0.071<\/b><br>NLL: 0.648 | Cal-NLL: 1.212","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b><br>Split: Seen Fixed<br>Active Params: 85,392<br>Accuracy: <b>0.874 ± 0.067<\/b><br>NLL: 0.404 | Cal-NLL: 1.460","<b>2r-CausalTF-OriginalBug<\/b><br>Split: Seen Fixed<br>Active Params: 85,776<br>Accuracy: <b>0.578 ± 0.177<\/b><br>NLL: 2.059 | Cal-NLL: 1.881"],"hoverinfo":["text","text","text","text"],"frame":"Seen Fixed","type":"bar","name":"CausalTF","marker":{"color":"rgba(115,115,115,1)","line":{"color":"rgba(115,115,115,1)"}},"textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["2r-S1-ZeroMeta"],"y":[0.88294270833333344],"ids":["2r-S1-ZeroMeta"],"text":"<b>2r-S1-ZeroMeta<\/b><br>Split: Seen Fixed<br>Active Params: 49,656<br>Accuracy: <b>0.883 ± 0.100<\/b><br>NLL: 0.468 | Cal-NLL: 1.360","hoverinfo":"text","frame":"Seen Fixed","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"frames":[{"name":"Seen Fixed","data":[{"x":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"y":[0.88662109374999987,0.87688802083333339,0.8740234375,0.57832031250000004],"ids":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"text":["<b>2r-CausalTF-ClauseSeg-50k<\/b><br>Split: Seen Fixed<br>Active Params: 49,648<br>Accuracy: <b>0.887 ± 0.091<\/b><br>NLL: 0.652 | Cal-NLL: 1.219","<b>2r-CausalTF-ClauseSeg-85k<\/b><br>Split: Seen Fixed<br>Active Params: 86,928<br>Accuracy: <b>0.877 ± 0.071<\/b><br>NLL: 0.648 | Cal-NLL: 1.212","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b><br>Split: Seen Fixed<br>Active Params: 85,392<br>Accuracy: <b>0.874 ± 0.067<\/b><br>NLL: 0.404 | Cal-NLL: 1.460","<b>2r-CausalTF-OriginalBug<\/b><br>Split: Seen Fixed<br>Active Params: 85,776<br>Accuracy: <b>0.578 ± 0.177<\/b><br>NLL: 2.059 | Cal-NLL: 1.881"],"hoverinfo":["text","text","text","text"],"frame":"Seen Fixed","type":"bar","name":"CausalTF","marker":{"color":"rgba(115,115,115,1)","line":{"color":"rgba(115,115,115,1)"}},"textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["2r-S1-ZeroMeta"],"y":[0.88294270833333344],"ids":["2r-S1-ZeroMeta"],"text":"<b>2r-S1-ZeroMeta<\/b><br>Split: Seen Fixed<br>Active Params: 49,656<br>Accuracy: <b>0.883 ± 0.100<\/b><br>NLL: 0.468 | Cal-NLL: 1.360","hoverinfo":"text","frame":"Seen Fixed","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1]},{"name":"Held Fixed","data":[{"x":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"y":[0.84983723958333335,0.85628255208333337,0.7578450520833333,0.42353515624999999],"ids":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"text":["<b>2r-CausalTF-ClauseSeg-50k<\/b><br>Split: Held Fixed<br>Active Params: 49,648<br>Accuracy: <b>0.850 ± 0.082<\/b><br>NLL: 0.864 | Cal-NLL: 1.283","<b>2r-CausalTF-ClauseSeg-85k<\/b><br>Split: Held Fixed<br>Active Params: 86,928<br>Accuracy: <b>0.856 ± 0.075<\/b><br>NLL: 0.750 | Cal-NLL: 1.245","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b><br>Split: Held Fixed<br>Active Params: 85,392<br>Accuracy: <b>0.758 ± 0.101<\/b><br>NLL: 1.074 | Cal-NLL: 1.591","<b>2r-CausalTF-OriginalBug<\/b><br>Split: Held Fixed<br>Active Params: 85,776<br>Accuracy: <b>0.424 ± 0.134<\/b><br>NLL: 3.075 | Cal-NLL: 2.044"],"hoverinfo":["text","text","text","text"],"frame":"Held Fixed","type":"bar","name":"CausalTF","marker":{"color":"rgba(115,115,115,1)","line":{"color":"rgba(115,115,115,1)"}},"textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["2r-S1-ZeroMeta"],"y":[0.81184895833333337],"ids":["2r-S1-ZeroMeta"],"text":"<b>2r-S1-ZeroMeta<\/b><br>Split: Held Fixed<br>Active Params: 49,656<br>Accuracy: <b>0.812 ± 0.137<\/b><br>NLL: 0.856 | Cal-NLL: 1.456","hoverinfo":"text","frame":"Held Fixed","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1]},{"name":"Held Random","data":[{"x":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"y":[0.85133463541666676,0.86057942708333324,0.75452473958333333,0.42819010416666659],"ids":["2r-CausalTF-ClauseSeg-50k","2r-CausalTF-ClauseSeg-85k","2r-CausalTF-PreLN-SpanPool-85k","2r-CausalTF-OriginalBug"],"text":["<b>2r-CausalTF-ClauseSeg-50k<\/b><br>Split: Held Random<br>Active Params: 49,648<br>Accuracy: <b>0.851 ± 0.081<\/b><br>NLL: 0.859 | Cal-NLL: 1.281","<b>2r-CausalTF-ClauseSeg-85k<\/b><br>Split: Held Random<br>Active Params: 86,928<br>Accuracy: <b>0.861 ± 0.074<\/b><br>NLL: 0.744 | Cal-NLL: 1.243","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b><br>Split: Held Random<br>Active Params: 85,392<br>Accuracy: <b>0.755 ± 0.104<\/b><br>NLL: 1.065 | Cal-NLL: 1.594","<b>2r-CausalTF-OriginalBug<\/b><br>Split: Held Random<br>Active Params: 85,776<br>Accuracy: <b>0.428 ± 0.136<\/b><br>NLL: 3.052 | Cal-NLL: 2.042"],"hoverinfo":["text","text","text","text"],"frame":"Held Random","type":"bar","name":"CausalTF","marker":{"color":"rgba(115,115,115,1)","line":{"color":"rgba(115,115,115,1)"}},"textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["2r-S1-ZeroMeta"],"y":[0.80693359374999996],"ids":["2r-S1-ZeroMeta"],"text":"<b>2r-S1-ZeroMeta<\/b><br>Split: Held Random<br>Active Params: 49,656<br>Accuracy: <b>0.807 ± 0.137<\/b><br>NLL: 0.864 | Cal-NLL: 1.459","hoverinfo":"text","frame":"Held Random","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1]}],"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="chart-2-calibration-vs.-accuracy-mechanism-cal_nll-vs-accuracy-crosstalk" class="level2">
+<h2 class="anchored" data-anchor-id="chart-2-calibration-vs.-accuracy-mechanism-cal_nll-vs-accuracy-crosstalk">Chart 2: Calibration vs.&nbsp;Accuracy Mechanism (<code>cal_nll</code> vs <code>accuracy</code>, Crosstalk)</h2>
+<p>Across all 150 individual seed evaluations, lower <a class="glossary-ref" href="../glossary.html#cal-nll-ece">Calibrated NLL</a> (<a class="cite-ref" href="https://arxiv.org/abs/1706.04599" target="_blank" rel="noopener noreferrer" title="On Calibration of Modern Neural Networks (ICML 2017 (arXiv:1706.04599)) — Guo, C., Pleiss, G., Sun, Y., &amp; Weinberger, K. Q.">Guo et al., 2017 (ECE / Cal-NLL)</a>) strongly predicts higher held-split accuracy, confirming that the original Transformer failure was an optimization/representation defect rather than an <a class="glossary-ref" href="../glossary.html#o1-state">O(1) memory</a> advantage. Filter variants and splits interactively with <a class="cite-ref" href="https://rstudio.github.io/crosstalk/" target="_blank" rel="noopener noreferrer" title="Crosstalk: Inter-Widget Interactivity for HTML Widgets (RStudio / Posit Official Documentation) — Cheng, J.">crosstalk (R)</a>.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="container-fluid crosstalk-bscols">
+<div class="row">
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="r1_mod" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="r1_mod">Model Variant</label>
+<div class="crosstalk-options-group">
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r1_mod" value="2r-CausalTF-ClauseSeg-50k">
+<span>2r-CausalTF-ClauseSeg-50k</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r1_mod" value="2r-CausalTF-ClauseSeg-85k">
+<span>2r-CausalTF-ClauseSeg-85k</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r1_mod" value="2r-CausalTF-OriginalBug">
+<span>2r-CausalTF-OriginalBug</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r1_mod" value="2r-CausalTF-PreLN-SpanPool-85k">
+<span>2r-CausalTF-PreLN-SpanPool-85k</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r1_mod" value="2r-S1-ZeroMeta">
+<span>2r-S1-ZeroMeta</span>
+</label>
+</div>
+</div>
+<script type="application/json" data-for="r1_mod">{
+  "map": {
+    "2r-CausalTF-ClauseSeg-50k": ["2r-CausalTF-ClauseSeg-50k::held_fixed::51", "2r-CausalTF-ClauseSeg-50k::held_fixed::52", "2r-CausalTF-ClauseSeg-50k::held_fixed::53", "2r-CausalTF-ClauseSeg-50k::held_fixed::54", "2r-CausalTF-ClauseSeg-50k::held_fixed::55", "2r-CausalTF-ClauseSeg-50k::held_fixed::56", "2r-CausalTF-ClauseSeg-50k::held_fixed::57", "2r-CausalTF-ClauseSeg-50k::held_fixed::58", "2r-CausalTF-ClauseSeg-50k::held_fixed::59", "2r-CausalTF-ClauseSeg-50k::held_fixed::60", "2r-CausalTF-ClauseSeg-50k::held_random::51", "2r-CausalTF-ClauseSeg-50k::held_random::52", "2r-CausalTF-ClauseSeg-50k::held_random::53", "2r-CausalTF-ClauseSeg-50k::held_random::54", "2r-CausalTF-ClauseSeg-50k::held_random::55", "2r-CausalTF-ClauseSeg-50k::held_random::56", "2r-CausalTF-ClauseSeg-50k::held_random::57", "2r-CausalTF-ClauseSeg-50k::held_random::58", "2r-CausalTF-ClauseSeg-50k::held_random::59", "2r-CausalTF-ClauseSeg-50k::held_random::60", "2r-CausalTF-ClauseSeg-50k::seen_fixed::51", "2r-CausalTF-ClauseSeg-50k::seen_fixed::52", "2r-CausalTF-ClauseSeg-50k::seen_fixed::53", "2r-CausalTF-ClauseSeg-50k::seen_fixed::54", "2r-CausalTF-ClauseSeg-50k::seen_fixed::55", "2r-CausalTF-ClauseSeg-50k::seen_fixed::56", "2r-CausalTF-ClauseSeg-50k::seen_fixed::57", "2r-CausalTF-ClauseSeg-50k::seen_fixed::58", "2r-CausalTF-ClauseSeg-50k::seen_fixed::59", "2r-CausalTF-ClauseSeg-50k::seen_fixed::60"],
+    "2r-CausalTF-ClauseSeg-85k": ["2r-CausalTF-ClauseSeg-85k::held_fixed::51", "2r-CausalTF-ClauseSeg-85k::held_fixed::52", "2r-CausalTF-ClauseSeg-85k::held_fixed::53", "2r-CausalTF-ClauseSeg-85k::held_fixed::54", "2r-CausalTF-ClauseSeg-85k::held_fixed::55", "2r-CausalTF-ClauseSeg-85k::held_fixed::56", "2r-CausalTF-ClauseSeg-85k::held_fixed::57", "2r-CausalTF-ClauseSeg-85k::held_fixed::58", "2r-CausalTF-ClauseSeg-85k::held_fixed::59", "2r-CausalTF-ClauseSeg-85k::held_fixed::60", "2r-CausalTF-ClauseSeg-85k::held_random::51", "2r-CausalTF-ClauseSeg-85k::held_random::52", "2r-CausalTF-ClauseSeg-85k::held_random::53", "2r-CausalTF-ClauseSeg-85k::held_random::54", "2r-CausalTF-ClauseSeg-85k::held_random::55", "2r-CausalTF-ClauseSeg-85k::held_random::56", "2r-CausalTF-ClauseSeg-85k::held_random::57", "2r-CausalTF-ClauseSeg-85k::held_random::58", "2r-CausalTF-ClauseSeg-85k::held_random::59", "2r-CausalTF-ClauseSeg-85k::held_random::60", "2r-CausalTF-ClauseSeg-85k::seen_fixed::51", "2r-CausalTF-ClauseSeg-85k::seen_fixed::52", "2r-CausalTF-ClauseSeg-85k::seen_fixed::53", "2r-CausalTF-ClauseSeg-85k::seen_fixed::54", "2r-CausalTF-ClauseSeg-85k::seen_fixed::55", "2r-CausalTF-ClauseSeg-85k::seen_fixed::56", "2r-CausalTF-ClauseSeg-85k::seen_fixed::57", "2r-CausalTF-ClauseSeg-85k::seen_fixed::58", "2r-CausalTF-ClauseSeg-85k::seen_fixed::59", "2r-CausalTF-ClauseSeg-85k::seen_fixed::60"],
+    "2r-CausalTF-OriginalBug": ["2r-CausalTF-OriginalBug::held_fixed::51", "2r-CausalTF-OriginalBug::held_fixed::52", "2r-CausalTF-OriginalBug::held_fixed::53", "2r-CausalTF-OriginalBug::held_fixed::54", "2r-CausalTF-OriginalBug::held_fixed::55", "2r-CausalTF-OriginalBug::held_fixed::56", "2r-CausalTF-OriginalBug::held_fixed::57", "2r-CausalTF-OriginalBug::held_fixed::58", "2r-CausalTF-OriginalBug::held_fixed::59", "2r-CausalTF-OriginalBug::held_fixed::60", "2r-CausalTF-OriginalBug::held_random::51", "2r-CausalTF-OriginalBug::held_random::52", "2r-CausalTF-OriginalBug::held_random::53", "2r-CausalTF-OriginalBug::held_random::54", "2r-CausalTF-OriginalBug::held_random::55", "2r-CausalTF-OriginalBug::held_random::56", "2r-CausalTF-OriginalBug::held_random::57", "2r-CausalTF-OriginalBug::held_random::58", "2r-CausalTF-OriginalBug::held_random::59", "2r-CausalTF-OriginalBug::held_random::60", "2r-CausalTF-OriginalBug::seen_fixed::51", "2r-CausalTF-OriginalBug::seen_fixed::52", "2r-CausalTF-OriginalBug::seen_fixed::53", "2r-CausalTF-OriginalBug::seen_fixed::54", "2r-CausalTF-OriginalBug::seen_fixed::55", "2r-CausalTF-OriginalBug::seen_fixed::56", "2r-CausalTF-OriginalBug::seen_fixed::57", "2r-CausalTF-OriginalBug::seen_fixed::58", "2r-CausalTF-OriginalBug::seen_fixed::59", "2r-CausalTF-OriginalBug::seen_fixed::60"],
+    "2r-CausalTF-PreLN-SpanPool-85k": ["2r-CausalTF-PreLN-SpanPool-85k::held_fixed::51", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::52", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::54", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::55", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::56", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::57", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::59", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::60", "2r-CausalTF-PreLN-SpanPool-85k::held_random::51", "2r-CausalTF-PreLN-SpanPool-85k::held_random::52", "2r-CausalTF-PreLN-SpanPool-85k::held_random::53", "2r-CausalTF-PreLN-SpanPool-85k::held_random::54", "2r-CausalTF-PreLN-SpanPool-85k::held_random::55", "2r-CausalTF-PreLN-SpanPool-85k::held_random::56", "2r-CausalTF-PreLN-SpanPool-85k::held_random::57", "2r-CausalTF-PreLN-SpanPool-85k::held_random::58", "2r-CausalTF-PreLN-SpanPool-85k::held_random::59", "2r-CausalTF-PreLN-SpanPool-85k::held_random::60", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::51", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::52", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::54", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::55", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::56", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::57", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::59", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::60"],
+    "2r-S1-ZeroMeta": ["2r-S1-ZeroMeta::held_fixed::51", "2r-S1-ZeroMeta::held_fixed::52", "2r-S1-ZeroMeta::held_fixed::53", "2r-S1-ZeroMeta::held_fixed::54", "2r-S1-ZeroMeta::held_fixed::55", "2r-S1-ZeroMeta::held_fixed::56", "2r-S1-ZeroMeta::held_fixed::57", "2r-S1-ZeroMeta::held_fixed::58", "2r-S1-ZeroMeta::held_fixed::59", "2r-S1-ZeroMeta::held_fixed::60", "2r-S1-ZeroMeta::held_random::51", "2r-S1-ZeroMeta::held_random::52", "2r-S1-ZeroMeta::held_random::53", "2r-S1-ZeroMeta::held_random::54", "2r-S1-ZeroMeta::held_random::55", "2r-S1-ZeroMeta::held_random::56", "2r-S1-ZeroMeta::held_random::57", "2r-S1-ZeroMeta::held_random::58", "2r-S1-ZeroMeta::held_random::59", "2r-S1-ZeroMeta::held_random::60", "2r-S1-ZeroMeta::seen_fixed::51", "2r-S1-ZeroMeta::seen_fixed::52", "2r-S1-ZeroMeta::seen_fixed::53", "2r-S1-ZeroMeta::seen_fixed::54", "2r-S1-ZeroMeta::seen_fixed::55", "2r-S1-ZeroMeta::seen_fixed::56", "2r-S1-ZeroMeta::seen_fixed::57", "2r-S1-ZeroMeta::seen_fixed::58", "2r-S1-ZeroMeta::seen_fixed::59", "2r-S1-ZeroMeta::seen_fixed::60"]
+  },
+  "group": ["r1_seeds"]
+}</script>
+</div>
+</div>
+</div>
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="r1_spl" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="r1_spl">Evaluation Split</label>
+<div class="crosstalk-options-group">
+<label class="checkbox-inline">
+<input type="checkbox" name="r1_spl" value="Seen Fixed">
+<span>Seen Fixed</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="r1_spl" value="Held Fixed">
+<span>Held Fixed</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="r1_spl" value="Held Random">
+<span>Held Random</span>
+</label>
+</div>
+<script type="application/json" data-for="r1_spl">{
+  "map": {
+    "Seen Fixed": ["2r-CausalTF-ClauseSeg-50k::seen_fixed::51", "2r-CausalTF-ClauseSeg-50k::seen_fixed::52", "2r-CausalTF-ClauseSeg-50k::seen_fixed::53", "2r-CausalTF-ClauseSeg-50k::seen_fixed::54", "2r-CausalTF-ClauseSeg-50k::seen_fixed::55", "2r-CausalTF-ClauseSeg-50k::seen_fixed::56", "2r-CausalTF-ClauseSeg-50k::seen_fixed::57", "2r-CausalTF-ClauseSeg-50k::seen_fixed::58", "2r-CausalTF-ClauseSeg-50k::seen_fixed::59", "2r-CausalTF-ClauseSeg-50k::seen_fixed::60", "2r-CausalTF-ClauseSeg-85k::seen_fixed::51", "2r-CausalTF-ClauseSeg-85k::seen_fixed::52", "2r-CausalTF-ClauseSeg-85k::seen_fixed::53", "2r-CausalTF-ClauseSeg-85k::seen_fixed::54", "2r-CausalTF-ClauseSeg-85k::seen_fixed::55", "2r-CausalTF-ClauseSeg-85k::seen_fixed::56", "2r-CausalTF-ClauseSeg-85k::seen_fixed::57", "2r-CausalTF-ClauseSeg-85k::seen_fixed::58", "2r-CausalTF-ClauseSeg-85k::seen_fixed::59", "2r-CausalTF-ClauseSeg-85k::seen_fixed::60", "2r-CausalTF-OriginalBug::seen_fixed::51", "2r-CausalTF-OriginalBug::seen_fixed::52", "2r-CausalTF-OriginalBug::seen_fixed::53", "2r-CausalTF-OriginalBug::seen_fixed::54", "2r-CausalTF-OriginalBug::seen_fixed::55", "2r-CausalTF-OriginalBug::seen_fixed::56", "2r-CausalTF-OriginalBug::seen_fixed::57", "2r-CausalTF-OriginalBug::seen_fixed::58", "2r-CausalTF-OriginalBug::seen_fixed::59", "2r-CausalTF-OriginalBug::seen_fixed::60", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::51", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::52", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::54", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::55", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::56", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::57", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::59", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::60", "2r-S1-ZeroMeta::seen_fixed::51", "2r-S1-ZeroMeta::seen_fixed::52", "2r-S1-ZeroMeta::seen_fixed::53", "2r-S1-ZeroMeta::seen_fixed::54", "2r-S1-ZeroMeta::seen_fixed::55", "2r-S1-ZeroMeta::seen_fixed::56", "2r-S1-ZeroMeta::seen_fixed::57", "2r-S1-ZeroMeta::seen_fixed::58", "2r-S1-ZeroMeta::seen_fixed::59", "2r-S1-ZeroMeta::seen_fixed::60"],
+    "Held Fixed": ["2r-CausalTF-ClauseSeg-50k::held_fixed::51", "2r-CausalTF-ClauseSeg-50k::held_fixed::52", "2r-CausalTF-ClauseSeg-50k::held_fixed::53", "2r-CausalTF-ClauseSeg-50k::held_fixed::54", "2r-CausalTF-ClauseSeg-50k::held_fixed::55", "2r-CausalTF-ClauseSeg-50k::held_fixed::56", "2r-CausalTF-ClauseSeg-50k::held_fixed::57", "2r-CausalTF-ClauseSeg-50k::held_fixed::58", "2r-CausalTF-ClauseSeg-50k::held_fixed::59", "2r-CausalTF-ClauseSeg-50k::held_fixed::60", "2r-CausalTF-ClauseSeg-85k::held_fixed::51", "2r-CausalTF-ClauseSeg-85k::held_fixed::52", "2r-CausalTF-ClauseSeg-85k::held_fixed::53", "2r-CausalTF-ClauseSeg-85k::held_fixed::54", "2r-CausalTF-ClauseSeg-85k::held_fixed::55", "2r-CausalTF-ClauseSeg-85k::held_fixed::56", "2r-CausalTF-ClauseSeg-85k::held_fixed::57", "2r-CausalTF-ClauseSeg-85k::held_fixed::58", "2r-CausalTF-ClauseSeg-85k::held_fixed::59", "2r-CausalTF-ClauseSeg-85k::held_fixed::60", "2r-CausalTF-OriginalBug::held_fixed::51", "2r-CausalTF-OriginalBug::held_fixed::52", "2r-CausalTF-OriginalBug::held_fixed::53", "2r-CausalTF-OriginalBug::held_fixed::54", "2r-CausalTF-OriginalBug::held_fixed::55", "2r-CausalTF-OriginalBug::held_fixed::56", "2r-CausalTF-OriginalBug::held_fixed::57", "2r-CausalTF-OriginalBug::held_fixed::58", "2r-CausalTF-OriginalBug::held_fixed::59", "2r-CausalTF-OriginalBug::held_fixed::60", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::51", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::52", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::54", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::55", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::56", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::57", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::59", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::60", "2r-S1-ZeroMeta::held_fixed::51", "2r-S1-ZeroMeta::held_fixed::52", "2r-S1-ZeroMeta::held_fixed::53", "2r-S1-ZeroMeta::held_fixed::54", "2r-S1-ZeroMeta::held_fixed::55", "2r-S1-ZeroMeta::held_fixed::56", "2r-S1-ZeroMeta::held_fixed::57", "2r-S1-ZeroMeta::held_fixed::58", "2r-S1-ZeroMeta::held_fixed::59", "2r-S1-ZeroMeta::held_fixed::60"],
+    "Held Random": ["2r-CausalTF-ClauseSeg-50k::held_random::51", "2r-CausalTF-ClauseSeg-50k::held_random::52", "2r-CausalTF-ClauseSeg-50k::held_random::53", "2r-CausalTF-ClauseSeg-50k::held_random::54", "2r-CausalTF-ClauseSeg-50k::held_random::55", "2r-CausalTF-ClauseSeg-50k::held_random::56", "2r-CausalTF-ClauseSeg-50k::held_random::57", "2r-CausalTF-ClauseSeg-50k::held_random::58", "2r-CausalTF-ClauseSeg-50k::held_random::59", "2r-CausalTF-ClauseSeg-50k::held_random::60", "2r-CausalTF-ClauseSeg-85k::held_random::51", "2r-CausalTF-ClauseSeg-85k::held_random::52", "2r-CausalTF-ClauseSeg-85k::held_random::53", "2r-CausalTF-ClauseSeg-85k::held_random::54", "2r-CausalTF-ClauseSeg-85k::held_random::55", "2r-CausalTF-ClauseSeg-85k::held_random::56", "2r-CausalTF-ClauseSeg-85k::held_random::57", "2r-CausalTF-ClauseSeg-85k::held_random::58", "2r-CausalTF-ClauseSeg-85k::held_random::59", "2r-CausalTF-ClauseSeg-85k::held_random::60", "2r-CausalTF-OriginalBug::held_random::51", "2r-CausalTF-OriginalBug::held_random::52", "2r-CausalTF-OriginalBug::held_random::53", "2r-CausalTF-OriginalBug::held_random::54", "2r-CausalTF-OriginalBug::held_random::55", "2r-CausalTF-OriginalBug::held_random::56", "2r-CausalTF-OriginalBug::held_random::57", "2r-CausalTF-OriginalBug::held_random::58", "2r-CausalTF-OriginalBug::held_random::59", "2r-CausalTF-OriginalBug::held_random::60", "2r-CausalTF-PreLN-SpanPool-85k::held_random::51", "2r-CausalTF-PreLN-SpanPool-85k::held_random::52", "2r-CausalTF-PreLN-SpanPool-85k::held_random::53", "2r-CausalTF-PreLN-SpanPool-85k::held_random::54", "2r-CausalTF-PreLN-SpanPool-85k::held_random::55", "2r-CausalTF-PreLN-SpanPool-85k::held_random::56", "2r-CausalTF-PreLN-SpanPool-85k::held_random::57", "2r-CausalTF-PreLN-SpanPool-85k::held_random::58", "2r-CausalTF-PreLN-SpanPool-85k::held_random::59", "2r-CausalTF-PreLN-SpanPool-85k::held_random::60", "2r-S1-ZeroMeta::held_random::51", "2r-S1-ZeroMeta::held_random::52", "2r-S1-ZeroMeta::held_random::53", "2r-S1-ZeroMeta::held_random::54", "2r-S1-ZeroMeta::held_random::55", "2r-S1-ZeroMeta::held_random::56", "2r-S1-ZeroMeta::held_random::57", "2r-S1-ZeroMeta::held_random::58", "2r-S1-ZeroMeta::held_random::59", "2r-S1-ZeroMeta::held_random::60"]
+  },
+  "group": ["r1_seeds"]
+}</script>
+</div>
+<div class="form-group crosstalk-input crosstalk-input-slider js-range-slider" id="r1_acc">
+<label class="control-label" for="r1_acc">Seed Accuracy</label>
+<input data-skin="shiny" data-type="double" data-min="0.241861979166667" data-max="1" data-from="0.241861979166667" data-to="1" data-step="0.02" data-grid="true" data-grid-num="9.47672526041667" data-grid-snap="false" data-prettify-separator="," data-keyboard="true" data-keyboard-step="2.63804207814513" data-drag-interval="true" data-data-type="number">
+<script type="application/json" data-for="r1_acc">{
+  "values": [0.2419, 0.2425, 0.2965, 0.2998, 0.3604, 0.363, 0.3691, 0.375, 0.3779, 0.3779, 0.3786, 0.3883, 0.389, 0.3949, 0.3968, 0.4033, 0.445, 0.4655, 0.5094, 0.5186, 0.5202, 0.5212, 0.5215, 0.5348, 0.5622, 0.5628, 0.5934, 0.5944, 0.6012, 0.6117, 0.6146, 0.6536, 0.6598, 0.6611, 0.6634, 0.6689, 0.7129, 0.7246, 0.7266, 0.7292, 0.7311, 0.7412, 0.7428, 0.7441, 0.7513, 0.7539, 0.7546, 0.7611, 0.762, 0.7646, 0.7653, 0.7689, 0.7715, 0.7718, 0.7744, 0.7806, 0.7852, 0.7855, 0.7861, 0.7904, 0.7913, 0.793, 0.7949, 0.7992, 0.8011, 0.8024, 0.8034, 0.8037, 0.8083, 0.8122, 0.8148, 0.82, 0.8203, 0.8203, 0.8206, 0.8229, 0.8317, 0.8337, 0.8343, 0.8411, 0.8418, 0.8428, 0.8464, 0.8493, 0.8496, 0.8496, 0.8499, 0.8512, 0.8519, 0.8519, 0.8525, 0.8555, 0.8568, 0.8568, 0.8574, 0.8594, 0.8636, 0.8708, 0.8711, 0.8724, 0.8724, 0.8737, 0.8783, 0.8796, 0.8903, 0.8929, 0.8932, 0.8945, 0.8945, 0.8949, 0.8981, 0.901, 0.9014, 0.9014, 0.9043, 0.9049, 0.9076, 0.9079, 0.9082, 0.9085, 0.9108, 0.9134, 0.9147, 0.9154, 0.9167, 0.9193, 0.9268, 0.931, 0.9323, 0.9339, 0.9368, 0.9368, 0.9417, 0.943, 0.9456, 0.9469, 0.9476, 0.9489, 0.9512, 0.9525, 0.9544, 0.9548, 0.957, 0.959, 0.9736, 0.9762, 0.9766, 0.9899, 0.9948, 1],
+  "keys": ["2r-CausalTF-OriginalBug::held_random::51", "2r-CausalTF-OriginalBug::held_fixed::51", "2r-CausalTF-OriginalBug::held_random::59", "2r-CausalTF-OriginalBug::held_fixed::59", "2r-CausalTF-OriginalBug::held_fixed::55", "2r-CausalTF-OriginalBug::held_fixed::58", "2r-CausalTF-OriginalBug::held_random::58", "2r-CausalTF-OriginalBug::held_fixed::60", "2r-CausalTF-OriginalBug::held_random::55", "2r-CausalTF-OriginalBug::held_random::60", "2r-CausalTF-OriginalBug::seen_fixed::51", "2r-CausalTF-OriginalBug::held_random::52", "2r-CausalTF-OriginalBug::held_fixed::57", "2r-CausalTF-OriginalBug::held_fixed::52", "2r-CausalTF-OriginalBug::seen_fixed::59", "2r-CausalTF-OriginalBug::held_random::57", "2r-CausalTF-OriginalBug::seen_fixed::55", "2r-CausalTF-OriginalBug::seen_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::held_random::52", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::52", "2r-CausalTF-OriginalBug::seen_fixed::60", "2r-S1-ZeroMeta::held_fixed::60", "2r-S1-ZeroMeta::held_random::60", "2r-CausalTF-OriginalBug::seen_fixed::57", "2r-CausalTF-OriginalBug::held_random::54", "2r-CausalTF-OriginalBug::held_fixed::54", "2r-CausalTF-OriginalBug::seen_fixed::52", "2r-CausalTF-OriginalBug::held_fixed::56", "2r-CausalTF-OriginalBug::held_random::56", "2r-S1-ZeroMeta::held_fixed::57", "2r-S1-ZeroMeta::held_random::57", "2r-CausalTF-OriginalBug::held_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::held_random::56", "2r-S1-ZeroMeta::seen_fixed::60", "2r-CausalTF-OriginalBug::held_random::53", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::56", "2r-CausalTF-ClauseSeg-85k::held_fixed::56", "2r-CausalTF-ClauseSeg-85k::held_random::56", "2r-CausalTF-PreLN-SpanPool-85k::held_random::60", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::60", "2r-CausalTF-ClauseSeg-50k::held_fixed::59", "2r-CausalTF-ClauseSeg-85k::seen_fixed::56", "2r-CausalTF-ClauseSeg-50k::held_random::59", "2r-CausalTF-ClauseSeg-50k::held_random::53", "2r-CausalTF-ClauseSeg-50k::held_fixed::53", "2r-CausalTF-ClauseSeg-50k::seen_fixed::59", "2r-CausalTF-PreLN-SpanPool-85k::held_random::54", "2r-CausalTF-PreLN-SpanPool-85k::held_random::57", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::54", "2r-CausalTF-ClauseSeg-50k::seen_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::60", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::57", "2r-S1-ZeroMeta::held_random::51", "2r-CausalTF-OriginalBug::seen_fixed::54", "2r-S1-ZeroMeta::seen_fixed::57", "2r-CausalTF-ClauseSeg-85k::held_fixed::58", "2r-CausalTF-ClauseSeg-50k::held_fixed::55", "2r-CausalTF-ClauseSeg-50k::held_random::60", "2r-CausalTF-ClauseSeg-85k::held_random::58", "2r-CausalTF-ClauseSeg-85k::held_fixed::52", "2r-CausalTF-ClauseSeg-50k::held_fixed::60", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::59", "2r-CausalTF-ClauseSeg-50k::held_random::55", "2r-S1-ZeroMeta::held_fixed::51", "2r-CausalTF-PreLN-SpanPool-85k::held_random::59", "2r-CausalTF-PreLN-SpanPool-85k::held_random::53", "2r-CausalTF-ClauseSeg-85k::held_random::52", "2r-CausalTF-ClauseSeg-85k::seen_fixed::52", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::52", "2r-CausalTF-ClauseSeg-85k::seen_fixed::58", "2r-CausalTF-ClauseSeg-50k::seen_fixed::55", "2r-S1-ZeroMeta::held_random::56", "2r-CausalTF-OriginalBug::seen_fixed::56", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::59", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::51", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::54", "2r-CausalTF-ClauseSeg-50k::seen_fixed::60", "2r-CausalTF-PreLN-SpanPool-85k::held_random::51", "2r-S1-ZeroMeta::held_fixed::56", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::55", "2r-S1-ZeroMeta::held_random::55", "2r-CausalTF-PreLN-SpanPool-85k::held_random::58", "2r-CausalTF-ClauseSeg-50k::held_fixed::58", "2r-CausalTF-ClauseSeg-85k::held_random::55", "2r-CausalTF-PreLN-SpanPool-85k::held_random::55", "2r-CausalTF-ClauseSeg-85k::held_random::59", "2r-S1-ZeroMeta::held_fixed::55", "2r-CausalTF-ClauseSeg-85k::held_fixed::55", "2r-CausalTF-ClauseSeg-50k::held_random::58", "2r-CausalTF-PreLN-SpanPool-85k::held_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::57", "2r-S1-ZeroMeta::held_random::54", "2r-CausalTF-OriginalBug::seen_fixed::53", "2r-S1-ZeroMeta::held_fixed::54", "2r-S1-ZeroMeta::seen_fixed::55", "2r-CausalTF-ClauseSeg-85k::held_fixed::59", "2r-CausalTF-ClauseSeg-85k::held_random::54", "2r-CausalTF-ClauseSeg-85k::seen_fixed::55", "2r-CausalTF-ClauseSeg-85k::held_fixed::54", "2r-S1-ZeroMeta::seen_fixed::51", "2r-CausalTF-ClauseSeg-85k::seen_fixed::59", "2r-CausalTF-ClauseSeg-50k::held_random::56", "2r-CausalTF-ClauseSeg-50k::held_fixed::56", "2r-CausalTF-ClauseSeg-50k::seen_fixed::54", "2r-CausalTF-ClauseSeg-50k::held_fixed::54", "2r-S1-ZeroMeta::held_random::58", "2r-CausalTF-ClauseSeg-85k::held_fixed::51", "2r-CausalTF-ClauseSeg-50k::held_random::54", "2r-S1-ZeroMeta::held_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::56", "2r-S1-ZeroMeta::seen_fixed::56", "2r-S1-ZeroMeta::held_fixed::59", "2r-S1-ZeroMeta::held_random::59", "2r-CausalTF-ClauseSeg-50k::held_fixed::57", "2r-CausalTF-ClauseSeg-50k::seen_fixed::58", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::58", "2r-CausalTF-ClauseSeg-85k::held_random::51", "2r-S1-ZeroMeta::held_fixed::52", "2r-S1-ZeroMeta::seen_fixed::54", "2r-S1-ZeroMeta::held_random::52", "2r-CausalTF-ClauseSeg-85k::seen_fixed::51", "2r-CausalTF-ClauseSeg-85k::held_random::53", "2r-CausalTF-ClauseSeg-85k::held_fixed::53", "2r-CausalTF-ClauseSeg-50k::held_random::57", "2r-CausalTF-ClauseSeg-85k::seen_fixed::54", "2r-CausalTF-ClauseSeg-85k::held_fixed::57", "2r-CausalTF-ClauseSeg-50k::held_random::52", "2r-S1-ZeroMeta::held_fixed::53", "2r-CausalTF-ClauseSeg-85k::seen_fixed::57", "2r-CausalTF-ClauseSeg-50k::held_fixed::52", "2r-S1-ZeroMeta::held_random::53", "2r-CausalTF-ClauseSeg-85k::held_random::57", "2r-CausalTF-ClauseSeg-50k::seen_fixed::57", "2r-CausalTF-ClauseSeg-85k::seen_fixed::53", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::55", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::53", "2r-S1-ZeroMeta::seen_fixed::59", "2r-S1-ZeroMeta::seen_fixed::52", "2r-S1-ZeroMeta::seen_fixed::58", "2r-CausalTF-ClauseSeg-85k::held_fixed::60", "2r-CausalTF-ClauseSeg-85k::seen_fixed::60", "2r-CausalTF-ClauseSeg-85k::held_random::60", "2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::51", "2r-CausalTF-ClauseSeg-50k::held_random::51", "2r-CausalTF-ClauseSeg-50k::seen_fixed::52", "2r-CausalTF-ClauseSeg-50k::held_fixed::51", "2r-CausalTF-ClauseSeg-50k::seen_fixed::56", "2r-CausalTF-ClauseSeg-50k::seen_fixed::51", "2r-S1-ZeroMeta::seen_fixed::53"],
+  "group": ["r1_seeds"]
+}</script>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-e6e045b6e844d2625eae" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-e6e045b6e844d2625eae">{"x":{"visdat":{"42f1c20857af5":["function () ","plotlyVisDat"],"42f1c62e7860e":["function () ","data"]},"cur_data":"42f1c62e7860e","attrs":{"42f1c20857af5":{"x":{},"y":{},"mode":"markers","marker":{"size":8,"opacity":0.81999999999999995,"line":{"color":"#262626","width":0.80000000000000004}},"text":{},"hoverinfo":"text","color":{},"symbol":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"},"42f1c62e7860e":{"x":{},"y":{},"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":"skip","inherit":false}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Calibrated NLL Strictly Governs Accuracy Across All 150 Seed Runs<\/b><br><span style='font-size:12px;color:#555555;'>Pearson r = -0.956 | Spearman rho = -0.920 | OLS slope p = < 2.2e-16 (n = 150)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Calibrated Negative Log-Likelihood (cal_nll, nats)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"}},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Seed Accuracy (proportion correct)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0,1.04]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"dragmode":"zoom","hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[1.058084382340297,1.1196513043422904,1.4881145492762371,1.1531484680930264,1.3972606028904491,1.232238120226878,1.1036035092113492,1.2606862660972356,1.5341180442457347,1.4836625693022851,1.1643315678610466,1.4112109064447989,1.0398793935393618,1.2193534194742064,1.2712127601484038,1.556335179538493,1.0114384041348268,1.4981495184789659,1.1861798258711518,1.0954580411852239,2.4468910225679874,2.1181319513208319,1.622343613962743,1.710349343164659,2.1151650125404906,1.620578607862267,2.1348488936568439,2.1856940122577417,2.3052733622993524,2.180579255375044,1.4228418742322966,1.9718097601092499,1.4888590889007032,1.5686920277286178,1.5319669981510728,1.7393953586112507,1.5353048369640578,1.4710434920325834,1.5554909973838946,1.6230905076659798],"y":[0.9765625,0.93684895833333337,0.75130208333333337,0.89290364583333337,0.78515625,0.87955729166666663,0.904296875,0.84928385416666663,0.73111979166666663,0.79134114583333337,0.89453125,0.79036458333333337,0.91536458333333337,0.87239583333333337,0.85188802083333337,0.712890625,0.9267578125,0.78059895833333337,0.86360677083333337,0.95442708333333337,0.24251302083333337,0.39485677083333331,0.65364583333333337,0.56282552083333337,0.3603515625,0.59440104166666663,0.38899739583333331,0.36295572916666669,0.2998046875,0.375,0.82291666666666663,0.5185546875,0.82063802083333337,0.76204427083333337,0.841796875,0.6689453125,0.76888020833333337,0.8525390625,0.79296875,0.72916666666666663],"mode":"markers","marker":{"color":"rgba(115,115,115,1)","symbol":"triangle-up","size":8,"opacity":0.81999999999999995,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 51)<br>Split: Held Fixed<br>Accuracy: <b>0.977<\/b><br>Cal-NLL: <b>1.058<\/b> | Raw NLL: 0.120","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 52)<br>Split: Held Fixed<br>Accuracy: <b>0.937<\/b><br>Cal-NLL: <b>1.120<\/b> | Raw NLL: 0.324","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 53)<br>Split: Held Fixed<br>Accuracy: <b>0.751<\/b><br>Cal-NLL: <b>1.488<\/b> | Raw NLL: 1.511","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 54)<br>Split: Held Fixed<br>Accuracy: <b>0.893<\/b><br>Cal-NLL: <b>1.153<\/b> | Raw NLL: 0.455","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 55)<br>Split: Held Fixed<br>Accuracy: <b>0.785<\/b><br>Cal-NLL: <b>1.397<\/b> | Raw NLL: 1.280","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 56)<br>Split: Held Fixed<br>Accuracy: <b>0.880<\/b><br>Cal-NLL: <b>1.232<\/b> | Raw NLL: 0.800","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 57)<br>Split: Held Fixed<br>Accuracy: <b>0.904<\/b><br>Cal-NLL: <b>1.104<\/b> | Raw NLL: 0.384","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 58)<br>Split: Held Fixed<br>Accuracy: <b>0.849<\/b><br>Cal-NLL: <b>1.261<\/b> | Raw NLL: 0.760","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 59)<br>Split: Held Fixed<br>Accuracy: <b>0.731<\/b><br>Cal-NLL: <b>1.534<\/b> | Raw NLL: 1.593","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 60)<br>Split: Held Fixed<br>Accuracy: <b>0.791<\/b><br>Cal-NLL: <b>1.484<\/b> | Raw NLL: 1.412","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 51)<br>Split: Held Fixed<br>Accuracy: <b>0.895<\/b><br>Cal-NLL: <b>1.164<\/b> | Raw NLL: 0.540","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 52)<br>Split: Held Fixed<br>Accuracy: <b>0.790<\/b><br>Cal-NLL: <b>1.411<\/b> | Raw NLL: 1.133","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 53)<br>Split: Held Fixed<br>Accuracy: <b>0.915<\/b><br>Cal-NLL: <b>1.040<\/b> | Raw NLL: 0.389","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 54)<br>Split: Held Fixed<br>Accuracy: <b>0.872<\/b><br>Cal-NLL: <b>1.219<\/b> | Raw NLL: 0.638","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 55)<br>Split: Held Fixed<br>Accuracy: <b>0.852<\/b><br>Cal-NLL: <b>1.271<\/b> | Raw NLL: 0.900","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 56)<br>Split: Held Fixed<br>Accuracy: <b>0.713<\/b><br>Cal-NLL: <b>1.556<\/b> | Raw NLL: 1.718","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 57)<br>Split: Held Fixed<br>Accuracy: <b>0.927<\/b><br>Cal-NLL: <b>1.011<\/b> | Raw NLL: 0.392","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 58)<br>Split: Held Fixed<br>Accuracy: <b>0.781<\/b><br>Cal-NLL: <b>1.498<\/b> | Raw NLL: 1.023","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 59)<br>Split: Held Fixed<br>Accuracy: <b>0.864<\/b><br>Cal-NLL: <b>1.186<\/b> | Raw NLL: 0.519","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 60)<br>Split: Held Fixed<br>Accuracy: <b>0.954<\/b><br>Cal-NLL: <b>1.095<\/b> | Raw NLL: 0.252","<b>2r-CausalTF-OriginalBug<\/b> (Seed 51)<br>Split: Held Fixed<br>Accuracy: <b>0.243<\/b><br>Cal-NLL: <b>2.447<\/b> | Raw NLL: 3.901","<b>2r-CausalTF-OriginalBug<\/b> (Seed 52)<br>Split: Held Fixed<br>Accuracy: <b>0.395<\/b><br>Cal-NLL: <b>2.118<\/b> | Raw NLL: 2.455","<b>2r-CausalTF-OriginalBug<\/b> (Seed 53)<br>Split: Held Fixed<br>Accuracy: <b>0.654<\/b><br>Cal-NLL: <b>1.622<\/b> | Raw NLL: 1.234","<b>2r-CausalTF-OriginalBug<\/b> (Seed 54)<br>Split: Held Fixed<br>Accuracy: <b>0.563<\/b><br>Cal-NLL: <b>1.710<\/b> | Raw NLL: 2.202","<b>2r-CausalTF-OriginalBug<\/b> (Seed 55)<br>Split: Held Fixed<br>Accuracy: <b>0.360<\/b><br>Cal-NLL: <b>2.115<\/b> | Raw NLL: 3.642","<b>2r-CausalTF-OriginalBug<\/b> (Seed 56)<br>Split: Held Fixed<br>Accuracy: <b>0.594<\/b><br>Cal-NLL: <b>1.621<\/b> | Raw NLL: 2.219","<b>2r-CausalTF-OriginalBug<\/b> (Seed 57)<br>Split: Held Fixed<br>Accuracy: <b>0.389<\/b><br>Cal-NLL: <b>2.135<\/b> | Raw NLL: 3.603","<b>2r-CausalTF-OriginalBug<\/b> (Seed 58)<br>Split: Held Fixed<br>Accuracy: <b>0.363<\/b><br>Cal-NLL: <b>2.186<\/b> | Raw NLL: 3.035","<b>2r-CausalTF-OriginalBug<\/b> (Seed 59)<br>Split: Held Fixed<br>Accuracy: <b>0.300<\/b><br>Cal-NLL: <b>2.305<\/b> | Raw NLL: 4.321","<b>2r-CausalTF-OriginalBug<\/b> (Seed 60)<br>Split: Held Fixed<br>Accuracy: <b>0.375<\/b><br>Cal-NLL: <b>2.181<\/b> | Raw NLL: 4.137","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 51)<br>Split: Held Fixed<br>Accuracy: <b>0.823<\/b><br>Cal-NLL: <b>1.423<\/b> | Raw NLL: 0.789","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 52)<br>Split: Held Fixed<br>Accuracy: <b>0.519<\/b><br>Cal-NLL: <b>1.972<\/b> | Raw NLL: 2.593","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 53)<br>Split: Held Fixed<br>Accuracy: <b>0.821<\/b><br>Cal-NLL: <b>1.489<\/b> | Raw NLL: 0.882","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 54)<br>Split: Held Fixed<br>Accuracy: <b>0.762<\/b><br>Cal-NLL: <b>1.569<\/b> | Raw NLL: 0.902","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 55)<br>Split: Held Fixed<br>Accuracy: <b>0.842<\/b><br>Cal-NLL: <b>1.532<\/b> | Raw NLL: 0.760","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 56)<br>Split: Held Fixed<br>Accuracy: <b>0.669<\/b><br>Cal-NLL: <b>1.739<\/b> | Raw NLL: 1.838","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 57)<br>Split: Held Fixed<br>Accuracy: <b>0.769<\/b><br>Cal-NLL: <b>1.535<\/b> | Raw NLL: 0.805","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 58)<br>Split: Held Fixed<br>Accuracy: <b>0.853<\/b><br>Cal-NLL: <b>1.471<\/b> | Raw NLL: 0.549","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 59)<br>Split: Held Fixed<br>Accuracy: <b>0.793<\/b><br>Cal-NLL: <b>1.555<\/b> | Raw NLL: 0.845","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 60)<br>Split: Held Fixed<br>Accuracy: <b>0.729<\/b><br>Cal-NLL: <b>1.623<\/b> | Raw NLL: 0.779"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["2r-CausalTF-ClauseSeg-50k::held_fixed::51","2r-CausalTF-ClauseSeg-50k::held_fixed::52","2r-CausalTF-ClauseSeg-50k::held_fixed::53","2r-CausalTF-ClauseSeg-50k::held_fixed::54","2r-CausalTF-ClauseSeg-50k::held_fixed::55","2r-CausalTF-ClauseSeg-50k::held_fixed::56","2r-CausalTF-ClauseSeg-50k::held_fixed::57","2r-CausalTF-ClauseSeg-50k::held_fixed::58","2r-CausalTF-ClauseSeg-50k::held_fixed::59","2r-CausalTF-ClauseSeg-50k::held_fixed::60","2r-CausalTF-ClauseSeg-85k::held_fixed::51","2r-CausalTF-ClauseSeg-85k::held_fixed::52","2r-CausalTF-ClauseSeg-85k::held_fixed::53","2r-CausalTF-ClauseSeg-85k::held_fixed::54","2r-CausalTF-ClauseSeg-85k::held_fixed::55","2r-CausalTF-ClauseSeg-85k::held_fixed::56","2r-CausalTF-ClauseSeg-85k::held_fixed::57","2r-CausalTF-ClauseSeg-85k::held_fixed::58","2r-CausalTF-ClauseSeg-85k::held_fixed::59","2r-CausalTF-ClauseSeg-85k::held_fixed::60","2r-CausalTF-OriginalBug::held_fixed::51","2r-CausalTF-OriginalBug::held_fixed::52","2r-CausalTF-OriginalBug::held_fixed::53","2r-CausalTF-OriginalBug::held_fixed::54","2r-CausalTF-OriginalBug::held_fixed::55","2r-CausalTF-OriginalBug::held_fixed::56","2r-CausalTF-OriginalBug::held_fixed::57","2r-CausalTF-OriginalBug::held_fixed::58","2r-CausalTF-OriginalBug::held_fixed::59","2r-CausalTF-OriginalBug::held_fixed::60","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::51","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::52","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::53","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::54","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::55","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::56","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::57","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::58","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::59","2r-CausalTF-PreLN-SpanPool-85k::held_fixed::60"],"set":"r1_seeds","name":"CausalTF","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"line":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"CausalTF","showlegend":true},{"x":[1.0602767053921858,1.1205214750269981,1.5070285858508263,1.1448518506853853,1.3872936789486394,1.2365939711918907,1.0888269430738109,1.2604400056145211,1.5117584271307958,1.4888182067802609,1.15400747252198,1.3902196614840552,1.0463680140416389,1.228637013818602,1.2686385164710094,1.5359088834982739,0.9950505049724212,1.5049264532209965,1.2034082715087171,1.1007583739033957,2.4581758604338049,2.1357707233212673,1.6199077981068253,1.7169898639197694,2.0977786121294231,1.6084394964521349,2.1175646522154015,2.1812098717000552,2.304436133763677,2.1802725437541137,1.4246276944400431,1.9804722264929779,1.4974790846615844,1.5815367772189486,1.5248994391211681,1.7399930769655698,1.5459440274903622,1.4757770972628468,1.5490325066092321,1.6224596194137273],"y":[0.9736328125,0.93098958333333337,0.744140625,0.89453125,0.794921875,0.87825520833333337,0.91666666666666663,0.85188802083333337,0.74283854166666663,0.78548177083333337,0.90787760416666663,0.80338541666666663,0.91471354166666663,0.87076822916666663,0.849609375,0.724609375,0.94173177083333337,0.7861328125,0.84993489583333337,0.95703125,0.24186197916666663,0.38834635416666669,0.66341145833333337,0.56217447916666663,0.3779296875,0.60123697916666663,0.4033203125,0.369140625,0.29654947916666669,0.3779296875,0.83430989583333337,0.50944010416666663,0.80240885416666663,0.75455729166666663,0.849609375,0.65983072916666663,0.76106770833333337,0.84635416666666663,0.80110677083333337,0.7265625],"mode":"markers","marker":{"color":"rgba(115,115,115,1)","symbol":"square","size":8,"opacity":0.81999999999999995,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 51)<br>Split: Held Random<br>Accuracy: <b>0.974<\/b><br>Cal-NLL: <b>1.060<\/b> | Raw NLL: 0.118","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 52)<br>Split: Held Random<br>Accuracy: <b>0.931<\/b><br>Cal-NLL: <b>1.121<\/b> | Raw NLL: 0.376","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 53)<br>Split: Held Random<br>Accuracy: <b>0.744<\/b><br>Cal-NLL: <b>1.507<\/b> | Raw NLL: 1.605","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 54)<br>Split: Held Random<br>Accuracy: <b>0.895<\/b><br>Cal-NLL: <b>1.145<\/b> | Raw NLL: 0.435","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 55)<br>Split: Held Random<br>Accuracy: <b>0.795<\/b><br>Cal-NLL: <b>1.387<\/b> | Raw NLL: 1.240","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 56)<br>Split: Held Random<br>Accuracy: <b>0.878<\/b><br>Cal-NLL: <b>1.237<\/b> | Raw NLL: 0.827","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 57)<br>Split: Held Random<br>Accuracy: <b>0.917<\/b><br>Cal-NLL: <b>1.089<\/b> | Raw NLL: 0.357","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 58)<br>Split: Held Random<br>Accuracy: <b>0.852<\/b><br>Cal-NLL: <b>1.260<\/b> | Raw NLL: 0.726","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 59)<br>Split: Held Random<br>Accuracy: <b>0.743<\/b><br>Cal-NLL: <b>1.512<\/b> | Raw NLL: 1.481","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 60)<br>Split: Held Random<br>Accuracy: <b>0.785<\/b><br>Cal-NLL: <b>1.489<\/b> | Raw NLL: 1.424","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 51)<br>Split: Held Random<br>Accuracy: <b>0.908<\/b><br>Cal-NLL: <b>1.154<\/b> | Raw NLL: 0.480","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 52)<br>Split: Held Random<br>Accuracy: <b>0.803<\/b><br>Cal-NLL: <b>1.390<\/b> | Raw NLL: 1.099","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 53)<br>Split: Held Random<br>Accuracy: <b>0.915<\/b><br>Cal-NLL: <b>1.046<\/b> | Raw NLL: 0.423","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 54)<br>Split: Held Random<br>Accuracy: <b>0.871<\/b><br>Cal-NLL: <b>1.229<\/b> | Raw NLL: 0.666","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 55)<br>Split: Held Random<br>Accuracy: <b>0.850<\/b><br>Cal-NLL: <b>1.269<\/b> | Raw NLL: 0.898","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 56)<br>Split: Held Random<br>Accuracy: <b>0.725<\/b><br>Cal-NLL: <b>1.536<\/b> | Raw NLL: 1.659","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 57)<br>Split: Held Random<br>Accuracy: <b>0.942<\/b><br>Cal-NLL: <b>0.995<\/b> | Raw NLL: 0.344","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 58)<br>Split: Held Random<br>Accuracy: <b>0.786<\/b><br>Cal-NLL: <b>1.505<\/b> | Raw NLL: 1.063","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 59)<br>Split: Held Random<br>Accuracy: <b>0.850<\/b><br>Cal-NLL: <b>1.203<\/b> | Raw NLL: 0.549","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 60)<br>Split: Held Random<br>Accuracy: <b>0.957<\/b><br>Cal-NLL: <b>1.101<\/b> | Raw NLL: 0.260","<b>2r-CausalTF-OriginalBug<\/b> (Seed 51)<br>Split: Held Random<br>Accuracy: <b>0.242<\/b><br>Cal-NLL: <b>2.458<\/b> | Raw NLL: 3.949","<b>2r-CausalTF-OriginalBug<\/b> (Seed 52)<br>Split: Held Random<br>Accuracy: <b>0.388<\/b><br>Cal-NLL: <b>2.136<\/b> | Raw NLL: 2.516","<b>2r-CausalTF-OriginalBug<\/b> (Seed 53)<br>Split: Held Random<br>Accuracy: <b>0.663<\/b><br>Cal-NLL: <b>1.620<\/b> | Raw NLL: 1.260","<b>2r-CausalTF-OriginalBug<\/b> (Seed 54)<br>Split: Held Random<br>Accuracy: <b>0.562<\/b><br>Cal-NLL: <b>1.717<\/b> | Raw NLL: 2.177","<b>2r-CausalTF-OriginalBug<\/b> (Seed 55)<br>Split: Held Random<br>Accuracy: <b>0.378<\/b><br>Cal-NLL: <b>2.098<\/b> | Raw NLL: 3.527","<b>2r-CausalTF-OriginalBug<\/b> (Seed 56)<br>Split: Held Random<br>Accuracy: <b>0.601<\/b><br>Cal-NLL: <b>1.608<\/b> | Raw NLL: 2.166","<b>2r-CausalTF-OriginalBug<\/b> (Seed 57)<br>Split: Held Random<br>Accuracy: <b>0.403<\/b><br>Cal-NLL: <b>2.118<\/b> | Raw NLL: 3.473","<b>2r-CausalTF-OriginalBug<\/b> (Seed 58)<br>Split: Held Random<br>Accuracy: <b>0.369<\/b><br>Cal-NLL: <b>2.181<\/b> | Raw NLL: 3.094","<b>2r-CausalTF-OriginalBug<\/b> (Seed 59)<br>Split: Held Random<br>Accuracy: <b>0.297<\/b><br>Cal-NLL: <b>2.304<\/b> | Raw NLL: 4.286","<b>2r-CausalTF-OriginalBug<\/b> (Seed 60)<br>Split: Held Random<br>Accuracy: <b>0.378<\/b><br>Cal-NLL: <b>2.180<\/b> | Raw NLL: 4.075","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 51)<br>Split: Held Random<br>Accuracy: <b>0.834<\/b><br>Cal-NLL: <b>1.425<\/b> | Raw NLL: 0.780","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 52)<br>Split: Held Random<br>Accuracy: <b>0.509<\/b><br>Cal-NLL: <b>1.980<\/b> | Raw NLL: 2.620","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 53)<br>Split: Held Random<br>Accuracy: <b>0.802<\/b><br>Cal-NLL: <b>1.497<\/b> | Raw NLL: 0.915","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 54)<br>Split: Held Random<br>Accuracy: <b>0.755<\/b><br>Cal-NLL: <b>1.582<\/b> | Raw NLL: 0.958","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 55)<br>Split: Held Random<br>Accuracy: <b>0.850<\/b><br>Cal-NLL: <b>1.525<\/b> | Raw NLL: 0.657","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 56)<br>Split: Held Random<br>Accuracy: <b>0.660<\/b><br>Cal-NLL: <b>1.740<\/b> | Raw NLL: 1.833","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 57)<br>Split: Held Random<br>Accuracy: <b>0.761<\/b><br>Cal-NLL: <b>1.546<\/b> | Raw NLL: 0.801","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 58)<br>Split: Held Random<br>Accuracy: <b>0.846<\/b><br>Cal-NLL: <b>1.476<\/b> | Raw NLL: 0.527","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 59)<br>Split: Held Random<br>Accuracy: <b>0.801<\/b><br>Cal-NLL: <b>1.549<\/b> | Raw NLL: 0.759","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 60)<br>Split: Held Random<br>Accuracy: <b>0.727<\/b><br>Cal-NLL: <b>1.622<\/b> | Raw NLL: 0.802"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["2r-CausalTF-ClauseSeg-50k::held_random::51","2r-CausalTF-ClauseSeg-50k::held_random::52","2r-CausalTF-ClauseSeg-50k::held_random::53","2r-CausalTF-ClauseSeg-50k::held_random::54","2r-CausalTF-ClauseSeg-50k::held_random::55","2r-CausalTF-ClauseSeg-50k::held_random::56","2r-CausalTF-ClauseSeg-50k::held_random::57","2r-CausalTF-ClauseSeg-50k::held_random::58","2r-CausalTF-ClauseSeg-50k::held_random::59","2r-CausalTF-ClauseSeg-50k::held_random::60","2r-CausalTF-ClauseSeg-85k::held_random::51","2r-CausalTF-ClauseSeg-85k::held_random::52","2r-CausalTF-ClauseSeg-85k::held_random::53","2r-CausalTF-ClauseSeg-85k::held_random::54","2r-CausalTF-ClauseSeg-85k::held_random::55","2r-CausalTF-ClauseSeg-85k::held_random::56","2r-CausalTF-ClauseSeg-85k::held_random::57","2r-CausalTF-ClauseSeg-85k::held_random::58","2r-CausalTF-ClauseSeg-85k::held_random::59","2r-CausalTF-ClauseSeg-85k::held_random::60","2r-CausalTF-OriginalBug::held_random::51","2r-CausalTF-OriginalBug::held_random::52","2r-CausalTF-OriginalBug::held_random::53","2r-CausalTF-OriginalBug::held_random::54","2r-CausalTF-OriginalBug::held_random::55","2r-CausalTF-OriginalBug::held_random::56","2r-CausalTF-OriginalBug::held_random::57","2r-CausalTF-OriginalBug::held_random::58","2r-CausalTF-OriginalBug::held_random::59","2r-CausalTF-OriginalBug::held_random::60","2r-CausalTF-PreLN-SpanPool-85k::held_random::51","2r-CausalTF-PreLN-SpanPool-85k::held_random::52","2r-CausalTF-PreLN-SpanPool-85k::held_random::53","2r-CausalTF-PreLN-SpanPool-85k::held_random::54","2r-CausalTF-PreLN-SpanPool-85k::held_random::55","2r-CausalTF-PreLN-SpanPool-85k::held_random::56","2r-CausalTF-PreLN-SpanPool-85k::held_random::57","2r-CausalTF-PreLN-SpanPool-85k::held_random::58","2r-CausalTF-PreLN-SpanPool-85k::held_random::59","2r-CausalTF-PreLN-SpanPool-85k::held_random::60"],"set":"r1_seeds","name":"CausalTF","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"line":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"CausalTF","showlegend":false},{"x":[1.0086223645443591,1.0571662063614753,1.4806721254920561,1.1624616688297686,1.3423579442413878,1.0491444314991472,1.0309822282116272,1.1629882703652381,1.4976047140732869,1.3950249113524258,1.1459434821982788,1.382895893655179,0.99421997087959202,1.1421037732797448,1.226327426310964,1.4968142274659202,1.0063529152218404,1.4597451219582076,1.1666487263490579,1.0947134133636622,2.3224025642134225,1.933506470598612,1.4050329379352551,1.5067842401637346,2.0321195864089128,1.4108023293950904,1.9551443855052295,2.0837811392282943,2.189296616559564,1.9720368857025961,1.257859223542791,1.6955642352856264,1.3281364228622901,1.4830721441604895,1.392835589448431,1.4925785608006927,1.4350971083950954,1.4031637542813762,1.5096619022866709,1.6055634969529502],"y":[0.99479166666666663,0.97623697916666663,0.7646484375,0.89029947916666663,0.81477864583333337,0.98990885416666663,0.94303385416666663,0.90494791666666663,0.75390625,0.83365885416666663,0.91341145833333337,0.8037109375,0.94563802083333337,0.91927083333333337,0.87109375,0.7412109375,0.93391927083333337,0.81217447916666663,0.87369791666666663,0.95475260416666663,0.37858072916666669,0.59342447916666663,0.85677083333333337,0.77180989583333337,0.44498697916666669,0.8203125,0.53483072916666663,0.46549479166666669,0.39680989583333331,0.52018229166666663,0.958984375,0.80826822916666663,0.94759114583333337,0.83170572916666663,0.94694010416666663,0.89811197916666663,0.85546875,0.90755208333333337,0.8203125,0.76529947916666663],"mode":"markers","marker":{"color":"rgba(115,115,115,1)","symbol":"circle","size":8,"opacity":0.81999999999999995,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 51)<br>Split: Seen Fixed<br>Accuracy: <b>0.995<\/b><br>Cal-NLL: <b>1.009<\/b> | Raw NLL: 0.028","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 52)<br>Split: Seen Fixed<br>Accuracy: <b>0.976<\/b><br>Cal-NLL: <b>1.057<\/b> | Raw NLL: 0.112","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 53)<br>Split: Seen Fixed<br>Accuracy: <b>0.765<\/b><br>Cal-NLL: <b>1.481<\/b> | Raw NLL: 1.536","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 54)<br>Split: Seen Fixed<br>Accuracy: <b>0.890<\/b><br>Cal-NLL: <b>1.162<\/b> | Raw NLL: 0.489","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 55)<br>Split: Seen Fixed<br>Accuracy: <b>0.815<\/b><br>Cal-NLL: <b>1.342<\/b> | Raw NLL: 1.083","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 56)<br>Split: Seen Fixed<br>Accuracy: <b>0.990<\/b><br>Cal-NLL: <b>1.049<\/b> | Raw NLL: 0.072","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 57)<br>Split: Seen Fixed<br>Accuracy: <b>0.943<\/b><br>Cal-NLL: <b>1.031<\/b> | Raw NLL: 0.213","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 58)<br>Split: Seen Fixed<br>Accuracy: <b>0.905<\/b><br>Cal-NLL: <b>1.163<\/b> | Raw NLL: 0.498","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 59)<br>Split: Seen Fixed<br>Accuracy: <b>0.754<\/b><br>Cal-NLL: <b>1.498<\/b> | Raw NLL: 1.431","<b>2r-CausalTF-ClauseSeg-50k<\/b> (Seed 60)<br>Split: Seen Fixed<br>Accuracy: <b>0.834<\/b><br>Cal-NLL: <b>1.395<\/b> | Raw NLL: 1.060","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 51)<br>Split: Seen Fixed<br>Accuracy: <b>0.913<\/b><br>Cal-NLL: <b>1.146<\/b> | Raw NLL: 0.463","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 52)<br>Split: Seen Fixed<br>Accuracy: <b>0.804<\/b><br>Cal-NLL: <b>1.383<\/b> | Raw NLL: 1.069","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 53)<br>Split: Seen Fixed<br>Accuracy: <b>0.946<\/b><br>Cal-NLL: <b>0.994<\/b> | Raw NLL: 0.273","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 54)<br>Split: Seen Fixed<br>Accuracy: <b>0.919<\/b><br>Cal-NLL: <b>1.142<\/b> | Raw NLL: 0.365","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 55)<br>Split: Seen Fixed<br>Accuracy: <b>0.871<\/b><br>Cal-NLL: <b>1.226<\/b> | Raw NLL: 0.816","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 56)<br>Split: Seen Fixed<br>Accuracy: <b>0.741<\/b><br>Cal-NLL: <b>1.497<\/b> | Raw NLL: 1.442","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 57)<br>Split: Seen Fixed<br>Accuracy: <b>0.934<\/b><br>Cal-NLL: <b>1.006<\/b> | Raw NLL: 0.432","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 58)<br>Split: Seen Fixed<br>Accuracy: <b>0.812<\/b><br>Cal-NLL: <b>1.460<\/b> | Raw NLL: 0.879","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 59)<br>Split: Seen Fixed<br>Accuracy: <b>0.874<\/b><br>Cal-NLL: <b>1.167<\/b> | Raw NLL: 0.471","<b>2r-CausalTF-ClauseSeg-85k<\/b> (Seed 60)<br>Split: Seen Fixed<br>Accuracy: <b>0.955<\/b><br>Cal-NLL: <b>1.095<\/b> | Raw NLL: 0.271","<b>2r-CausalTF-OriginalBug<\/b> (Seed 51)<br>Split: Seen Fixed<br>Accuracy: <b>0.379<\/b><br>Cal-NLL: <b>2.322<\/b> | Raw NLL: 3.073","<b>2r-CausalTF-OriginalBug<\/b> (Seed 52)<br>Split: Seen Fixed<br>Accuracy: <b>0.593<\/b><br>Cal-NLL: <b>1.934<\/b> | Raw NLL: 1.649","<b>2r-CausalTF-OriginalBug<\/b> (Seed 53)<br>Split: Seen Fixed<br>Accuracy: <b>0.857<\/b><br>Cal-NLL: <b>1.405<\/b> | Raw NLL: 0.437","<b>2r-CausalTF-OriginalBug<\/b> (Seed 54)<br>Split: Seen Fixed<br>Accuracy: <b>0.772<\/b><br>Cal-NLL: <b>1.507<\/b> | Raw NLL: 0.897","<b>2r-CausalTF-OriginalBug<\/b> (Seed 55)<br>Split: Seen Fixed<br>Accuracy: <b>0.445<\/b><br>Cal-NLL: <b>2.032<\/b> | Raw NLL: 3.179","<b>2r-CausalTF-OriginalBug<\/b> (Seed 56)<br>Split: Seen Fixed<br>Accuracy: <b>0.820<\/b><br>Cal-NLL: <b>1.411<\/b> | Raw NLL: 0.800","<b>2r-CausalTF-OriginalBug<\/b> (Seed 57)<br>Split: Seen Fixed<br>Accuracy: <b>0.535<\/b><br>Cal-NLL: <b>1.955<\/b> | Raw NLL: 2.437","<b>2r-CausalTF-OriginalBug<\/b> (Seed 58)<br>Split: Seen Fixed<br>Accuracy: <b>0.465<\/b><br>Cal-NLL: <b>2.084<\/b> | Raw NLL: 2.598","<b>2r-CausalTF-OriginalBug<\/b> (Seed 59)<br>Split: Seen Fixed<br>Accuracy: <b>0.397<\/b><br>Cal-NLL: <b>2.189<\/b> | Raw NLL: 3.400","<b>2r-CausalTF-OriginalBug<\/b> (Seed 60)<br>Split: Seen Fixed<br>Accuracy: <b>0.520<\/b><br>Cal-NLL: <b>1.972<\/b> | Raw NLL: 2.125","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 51)<br>Split: Seen Fixed<br>Accuracy: <b>0.959<\/b><br>Cal-NLL: <b>1.258<\/b> | Raw NLL: 0.127","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 52)<br>Split: Seen Fixed<br>Accuracy: <b>0.808<\/b><br>Cal-NLL: <b>1.696<\/b> | Raw NLL: 0.589","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 53)<br>Split: Seen Fixed<br>Accuracy: <b>0.948<\/b><br>Cal-NLL: <b>1.328<\/b> | Raw NLL: 0.159","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 54)<br>Split: Seen Fixed<br>Accuracy: <b>0.832<\/b><br>Cal-NLL: <b>1.483<\/b> | Raw NLL: 0.551","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 55)<br>Split: Seen Fixed<br>Accuracy: <b>0.947<\/b><br>Cal-NLL: <b>1.393<\/b> | Raw NLL: 0.190","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 56)<br>Split: Seen Fixed<br>Accuracy: <b>0.898<\/b><br>Cal-NLL: <b>1.493<\/b> | Raw NLL: 0.318","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 57)<br>Split: Seen Fixed<br>Accuracy: <b>0.855<\/b><br>Cal-NLL: <b>1.435<\/b> | Raw NLL: 0.429","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 58)<br>Split: Seen Fixed<br>Accuracy: <b>0.908<\/b><br>Cal-NLL: <b>1.403<\/b> | Raw NLL: 0.284","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 59)<br>Split: Seen Fixed<br>Accuracy: <b>0.820<\/b><br>Cal-NLL: <b>1.510<\/b> | Raw NLL: 0.687","<b>2r-CausalTF-PreLN-SpanPool-85k<\/b> (Seed 60)<br>Split: Seen Fixed<br>Accuracy: <b>0.765<\/b><br>Cal-NLL: <b>1.606<\/b> | Raw NLL: 0.702"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["2r-CausalTF-ClauseSeg-50k::seen_fixed::51","2r-CausalTF-ClauseSeg-50k::seen_fixed::52","2r-CausalTF-ClauseSeg-50k::seen_fixed::53","2r-CausalTF-ClauseSeg-50k::seen_fixed::54","2r-CausalTF-ClauseSeg-50k::seen_fixed::55","2r-CausalTF-ClauseSeg-50k::seen_fixed::56","2r-CausalTF-ClauseSeg-50k::seen_fixed::57","2r-CausalTF-ClauseSeg-50k::seen_fixed::58","2r-CausalTF-ClauseSeg-50k::seen_fixed::59","2r-CausalTF-ClauseSeg-50k::seen_fixed::60","2r-CausalTF-ClauseSeg-85k::seen_fixed::51","2r-CausalTF-ClauseSeg-85k::seen_fixed::52","2r-CausalTF-ClauseSeg-85k::seen_fixed::53","2r-CausalTF-ClauseSeg-85k::seen_fixed::54","2r-CausalTF-ClauseSeg-85k::seen_fixed::55","2r-CausalTF-ClauseSeg-85k::seen_fixed::56","2r-CausalTF-ClauseSeg-85k::seen_fixed::57","2r-CausalTF-ClauseSeg-85k::seen_fixed::58","2r-CausalTF-ClauseSeg-85k::seen_fixed::59","2r-CausalTF-ClauseSeg-85k::seen_fixed::60","2r-CausalTF-OriginalBug::seen_fixed::51","2r-CausalTF-OriginalBug::seen_fixed::52","2r-CausalTF-OriginalBug::seen_fixed::53","2r-CausalTF-OriginalBug::seen_fixed::54","2r-CausalTF-OriginalBug::seen_fixed::55","2r-CausalTF-OriginalBug::seen_fixed::56","2r-CausalTF-OriginalBug::seen_fixed::57","2r-CausalTF-OriginalBug::seen_fixed::58","2r-CausalTF-OriginalBug::seen_fixed::59","2r-CausalTF-OriginalBug::seen_fixed::60","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::51","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::52","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::53","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::54","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::55","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::56","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::57","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::58","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::59","2r-CausalTF-PreLN-SpanPool-85k::seen_fixed::60"],"set":"r1_seeds","name":"CausalTF","textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"line":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"CausalTF","showlegend":false},{"x":[1.4026862797924931,1.319182583789414,1.2187021885371905,1.4398361504891348,1.3410275440361119,1.4370435300599018,1.7687301239721851,1.4948189991303924,1.3150990936687199,1.825194213116778],"y":[0.79915364583333337,0.908203125,0.93229166666666663,0.857421875,0.85123697916666663,0.84114583333333337,0.61165364583333337,0.89485677083333337,0.9013671875,0.52115885416666663],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","symbol":"triangle-up","size":8,"opacity":0.81999999999999995,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>2r-S1-ZeroMeta<\/b> (Seed 51)<br>Split: Held Fixed<br>Accuracy: <b>0.799<\/b><br>Cal-NLL: <b>1.403<\/b> | Raw NLL: 0.795","<b>2r-S1-ZeroMeta<\/b> (Seed 52)<br>Split: Held Fixed<br>Accuracy: <b>0.908<\/b><br>Cal-NLL: <b>1.319<\/b> | Raw NLL: 0.561","<b>2r-S1-ZeroMeta<\/b> (Seed 53)<br>Split: Held Fixed<br>Accuracy: <b>0.932<\/b><br>Cal-NLL: <b>1.219<\/b> | Raw NLL: 0.336","<b>2r-S1-ZeroMeta<\/b> (Seed 54)<br>Split: Held Fixed<br>Accuracy: <b>0.857<\/b><br>Cal-NLL: <b>1.440<\/b> | Raw NLL: 0.519","<b>2r-S1-ZeroMeta<\/b> (Seed 55)<br>Split: Held Fixed<br>Accuracy: <b>0.851<\/b><br>Cal-NLL: <b>1.341<\/b> | Raw NLL: 0.456","<b>2r-S1-ZeroMeta<\/b> (Seed 56)<br>Split: Held Fixed<br>Accuracy: <b>0.841<\/b><br>Cal-NLL: <b>1.437<\/b> | Raw NLL: 0.540","<b>2r-S1-ZeroMeta<\/b> (Seed 57)<br>Split: Held Fixed<br>Accuracy: <b>0.612<\/b><br>Cal-NLL: <b>1.769<\/b> | Raw NLL: 2.277","<b>2r-S1-ZeroMeta<\/b> (Seed 58)<br>Split: Held Fixed<br>Accuracy: <b>0.895<\/b><br>Cal-NLL: <b>1.495<\/b> | Raw NLL: 0.325","<b>2r-S1-ZeroMeta<\/b> (Seed 59)<br>Split: Held Fixed<br>Accuracy: <b>0.901<\/b><br>Cal-NLL: <b>1.315<\/b> | Raw NLL: 0.327","<b>2r-S1-ZeroMeta<\/b> (Seed 60)<br>Split: Held Fixed<br>Accuracy: <b>0.521<\/b><br>Cal-NLL: <b>1.825<\/b> | Raw NLL: 2.428"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["2r-S1-ZeroMeta::held_fixed::51","2r-S1-ZeroMeta::held_fixed::52","2r-S1-ZeroMeta::held_fixed::53","2r-S1-ZeroMeta::held_fixed::54","2r-S1-ZeroMeta::held_fixed::55","2r-S1-ZeroMeta::held_fixed::56","2r-S1-ZeroMeta::held_fixed::57","2r-S1-ZeroMeta::held_fixed::58","2r-S1-ZeroMeta::held_fixed::59","2r-S1-ZeroMeta::held_fixed::60"],"set":"r1_seeds","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"IMM","showlegend":true},{"x":[1.4421704214949358,1.3037439841125089,1.2112105281457792,1.4258186962509811,1.3618422111992394,1.4459959035012886,1.7542913557558764,1.5067563168080189,1.3206809655191567,1.8197789391261561],"y":[0.771484375,0.91080729166666663,0.93684895833333337,0.85677083333333337,0.8427734375,0.81998697916666663,0.61458333333333337,0.89322916666666663,0.9013671875,0.521484375],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","symbol":"square","size":8,"opacity":0.81999999999999995,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>2r-S1-ZeroMeta<\/b> (Seed 51)<br>Split: Held Random<br>Accuracy: <b>0.771<\/b><br>Cal-NLL: <b>1.442<\/b> | Raw NLL: 0.908","<b>2r-S1-ZeroMeta<\/b> (Seed 52)<br>Split: Held Random<br>Accuracy: <b>0.911<\/b><br>Cal-NLL: <b>1.304<\/b> | Raw NLL: 0.525","<b>2r-S1-ZeroMeta<\/b> (Seed 53)<br>Split: Held Random<br>Accuracy: <b>0.937<\/b><br>Cal-NLL: <b>1.211<\/b> | Raw NLL: 0.313","<b>2r-S1-ZeroMeta<\/b> (Seed 54)<br>Split: Held Random<br>Accuracy: <b>0.857<\/b><br>Cal-NLL: <b>1.426<\/b> | Raw NLL: 0.481","<b>2r-S1-ZeroMeta<\/b> (Seed 55)<br>Split: Held Random<br>Accuracy: <b>0.843<\/b><br>Cal-NLL: <b>1.362<\/b> | Raw NLL: 0.514","<b>2r-S1-ZeroMeta<\/b> (Seed 56)<br>Split: Held Random<br>Accuracy: <b>0.820<\/b><br>Cal-NLL: <b>1.446<\/b> | Raw NLL: 0.576","<b>2r-S1-ZeroMeta<\/b> (Seed 57)<br>Split: Held Random<br>Accuracy: <b>0.615<\/b><br>Cal-NLL: <b>1.754<\/b> | Raw NLL: 2.193","<b>2r-S1-ZeroMeta<\/b> (Seed 58)<br>Split: Held Random<br>Accuracy: <b>0.893<\/b><br>Cal-NLL: <b>1.507<\/b> | Raw NLL: 0.391","<b>2r-S1-ZeroMeta<\/b> (Seed 59)<br>Split: Held Random<br>Accuracy: <b>0.901<\/b><br>Cal-NLL: <b>1.321<\/b> | Raw NLL: 0.328","<b>2r-S1-ZeroMeta<\/b> (Seed 60)<br>Split: Held Random<br>Accuracy: <b>0.521<\/b><br>Cal-NLL: <b>1.820<\/b> | Raw NLL: 2.415"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["2r-S1-ZeroMeta::held_random::51","2r-S1-ZeroMeta::held_random::52","2r-S1-ZeroMeta::held_random::53","2r-S1-ZeroMeta::held_random::54","2r-S1-ZeroMeta::held_random::55","2r-S1-ZeroMeta::held_random::56","2r-S1-ZeroMeta::held_random::57","2r-S1-ZeroMeta::held_random::58","2r-S1-ZeroMeta::held_random::59","2r-S1-ZeroMeta::held_random::60"],"set":"r1_seeds","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"IMM","showlegend":false},{"x":[1.2671685502723231,1.2472525115738484,1.1259495596392779,1.3776568313282365,1.3137120015669801,1.3472319481589521,1.5578251793218827,1.4540849024101867,1.2307653588326617,1.6824067820014581],"y":[0.87239583333333337,0.951171875,1,0.90852864583333337,0.859375,0.90104166666666663,0.7744140625,0.95247395833333337,0.94889322916666663,0.6611328125],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","symbol":"circle","size":8,"opacity":0.81999999999999995,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>2r-S1-ZeroMeta<\/b> (Seed 51)<br>Split: Seen Fixed<br>Accuracy: <b>0.872<\/b><br>Cal-NLL: <b>1.267<\/b> | Raw NLL: 0.512","<b>2r-S1-ZeroMeta<\/b> (Seed 52)<br>Split: Seen Fixed<br>Accuracy: <b>0.951<\/b><br>Cal-NLL: <b>1.247<\/b> | Raw NLL: 0.268","<b>2r-S1-ZeroMeta<\/b> (Seed 53)<br>Split: Seen Fixed<br>Accuracy: <b>1.000<\/b><br>Cal-NLL: <b>1.126<\/b> | Raw NLL: 0.017","<b>2r-S1-ZeroMeta<\/b> (Seed 54)<br>Split: Seen Fixed<br>Accuracy: <b>0.909<\/b><br>Cal-NLL: <b>1.378<\/b> | Raw NLL: 0.331","<b>2r-S1-ZeroMeta<\/b> (Seed 55)<br>Split: Seen Fixed<br>Accuracy: <b>0.859<\/b><br>Cal-NLL: <b>1.314<\/b> | Raw NLL: 0.468","<b>2r-S1-ZeroMeta<\/b> (Seed 56)<br>Split: Seen Fixed<br>Accuracy: <b>0.901<\/b><br>Cal-NLL: <b>1.347<\/b> | Raw NLL: 0.325","<b>2r-S1-ZeroMeta<\/b> (Seed 57)<br>Split: Seen Fixed<br>Accuracy: <b>0.774<\/b><br>Cal-NLL: <b>1.558<\/b> | Raw NLL: 1.235","<b>2r-S1-ZeroMeta<\/b> (Seed 58)<br>Split: Seen Fixed<br>Accuracy: <b>0.952<\/b><br>Cal-NLL: <b>1.454<\/b> | Raw NLL: 0.167","<b>2r-S1-ZeroMeta<\/b> (Seed 59)<br>Split: Seen Fixed<br>Accuracy: <b>0.949<\/b><br>Cal-NLL: <b>1.231<\/b> | Raw NLL: 0.172","<b>2r-S1-ZeroMeta<\/b> (Seed 60)<br>Split: Seen Fixed<br>Accuracy: <b>0.661<\/b><br>Cal-NLL: <b>1.682<\/b> | Raw NLL: 1.183"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["2r-S1-ZeroMeta::seen_fixed::51","2r-S1-ZeroMeta::seen_fixed::52","2r-S1-ZeroMeta::seen_fixed::53","2r-S1-ZeroMeta::seen_fixed::54","2r-S1-ZeroMeta::seen_fixed::55","2r-S1-ZeroMeta::seen_fixed::56","2r-S1-ZeroMeta::seen_fixed::57","2r-S1-ZeroMeta::seen_fixed::58","2r-S1-ZeroMeta::seen_fixed::59","2r-S1-ZeroMeta::seen_fixed::60"],"set":"r1_seeds","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null,"legendgroup":"IMM","showlegend":false},{"x":[0.99421997087959202,1.0190327825669516,1.043845594254311,1.0686584059416706,1.0934712176290302,1.1182840293163898,1.1430968410037492,1.1679096526911088,1.1927224643784684,1.2175352760658278,1.2423480877531874,1.267160899440547,1.2919737111279064,1.316786522815266,1.3415993345026256,1.3664121461899852,1.3912249578773448,1.4160377695647042,1.4408505812520638,1.4656633929394234,1.4904762046267828,1.5152890163141424,1.540101828001502,1.5649146396888614,1.589727451376221,1.6145402630635806,1.6393530747509399,1.6641658864382998,1.6889786981256592,1.7137915098130188,1.7386043215003784,1.7634171331877377,1.7882299448750973,1.8130427565624569,1.8378555682498163,1.8626683799371759,1.8874811916245355,1.9122940033118949,1.9371068149992547,1.9619196266866141,1.9867324383739737,2.0115452500613333,2.0363580617486927,2.0611708734360521,2.0859836851234119,2.1107964968107713,2.1356093084981307,2.1604221201854905,2.1852349318728499,2.2100477435602093,2.2348605552475691,2.2596733669349289,2.2844861786222879,2.3092989903096477,2.3341118019970075,2.3589246136843669,2.3837374253717263,2.4085502370590861,2.4333630487464455,2.4581758604338049],"y":[1.0245490281773519,1.0116771099359343,0.99880519169451665,0.98593327345309889,0.97306135521168124,0.96018943697026349,0.94731751872884584,0.9344456004874282,0.92157368224601044,0.90870176400459279,0.89582984576317504,0.88295792752175739,0.87008600928033974,0.85721409103892199,0.84434217279750434,0.83147025455608659,0.81859833631466883,0.80572641807325129,0.79285449983183354,0.77998258159041578,0.76711066334899813,0.75423874510758049,0.74136682686616273,0.72849490862474509,0.71562299038332744,0.70275107214190968,0.68987915390049204,0.67700723565907428,0.66413531741765663,0.65126339917623888,0.63839148093482112,0.62551956269340359,0.61264764445198583,0.59977572621056807,0.58690380796915054,0.57403188972773278,0.56115997148631502,0.54828805324489749,0.53541613500347962,0.52254421676206197,0.50967229852064433,0.49680038027922646,0.48392846203780904,0.47105654379639139,0.45818462555497352,0.44531270731355588,0.43244078907213823,0.41956887083072036,0.40669695258930272,0.39382503434788529,0.38095311610646743,0.36808119786504956,0.35520927962363213,0.34233736138221427,0.3294654431407964,0.31659352489937875,0.30372160665796133,0.29084968841654346,0.27797777017512582,0.26510585193370817],"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":["skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip"],"marker":{"color":"rgba(227,119,194,1)","line":{"color":"rgba(227,119,194,1)"}},"error_y":{"color":"rgba(227,119,194,1)"},"error_x":{"color":"rgba(227,119,194,1)"},"xaxis":"x","yaxis":"y","frame":null,"legendgroup":"OLS Trend","showlegend":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0,"ctGroups":["r1_seeds"]},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="summary-metrics-table-10-seed-mean-sd" class="level2">
+<h2 class="anchored" data-anchor-id="summary-metrics-table-10-seed-mean-sd">Summary Metrics Table (10-Seed Mean ± SD)</h2>
+<div class="atlas-table-wrap">
+
+<table class="atlas-table caption-top table">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Split</th>
+<th data-quarto-table-cell-role="th">Model Variant</th>
+<th data-quarto-table-cell-role="th">Family</th>
+<th data-quarto-table-cell-role="th">Active Params</th>
+<th data-quarto-table-cell-role="th">Accuracy (Mean ± SD)</th>
+<th data-quarto-table-cell-role="th">Raw NLL (Mean ± SD)</th>
+<th data-quarto-table-cell-role="th">Cal-NLL (Mean ± SD)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Seen Fixed</td>
+<td><code>2r-CausalTF-ClauseSeg-50k</code></td>
+<td>CausalTF</td>
+<td>49,648</td>
+<td>0.887 ± 0.091</td>
+<td>0.652 ± 0.577</td>
+<td>1.219 ± 0.192</td>
+</tr>
+<tr class="even">
+<td>Seen Fixed</td>
+<td><code>2r-S1-ZeroMeta</code></td>
+<td>IMM</td>
+<td>49,656</td>
+<td>0.883 ± 0.100</td>
+<td>0.468 ± 0.417</td>
+<td>1.360 ± 0.166</td>
+</tr>
+<tr class="odd">
+<td>Seen Fixed</td>
+<td><code>2r-CausalTF-ClauseSeg-85k</code></td>
+<td>CausalTF</td>
+<td>86,928</td>
+<td>0.877 ± 0.071</td>
+<td>0.648 ± 0.389</td>
+<td>1.212 ± 0.178</td>
+</tr>
+<tr class="even">
+<td>Seen Fixed</td>
+<td><code>2r-CausalTF-PreLN-SpanPool-85k</code></td>
+<td>CausalTF</td>
+<td>85,392</td>
+<td>0.874 ± 0.067</td>
+<td>0.404 ± 0.219</td>
+<td>1.460 ± 0.128</td>
+</tr>
+<tr class="odd">
+<td>Seen Fixed</td>
+<td><code>2r-CausalTF-OriginalBug</code></td>
+<td>CausalTF</td>
+<td>85,776</td>
+<td>0.578 ± 0.177</td>
+<td>2.059 ± 1.067</td>
+<td>1.881 ± 0.326</td>
+</tr>
+<tr class="even">
+<td>Held Fixed</td>
+<td><code>2r-CausalTF-ClauseSeg-85k</code></td>
+<td>CausalTF</td>
+<td>86,928</td>
+<td>0.856 ± 0.075</td>
+<td>0.750 ± 0.447</td>
+<td>1.245 ± 0.188</td>
+</tr>
+<tr class="odd">
+<td>Held Fixed</td>
+<td><code>2r-CausalTF-ClauseSeg-50k</code></td>
+<td>CausalTF</td>
+<td>49,648</td>
+<td>0.850 ± 0.082</td>
+<td>0.864 ± 0.546</td>
+<td>1.283 ± 0.179</td>
+</tr>
+<tr class="even">
+<td>Held Fixed</td>
+<td><code>2r-S1-ZeroMeta</code></td>
+<td>IMM</td>
+<td>49,656</td>
+<td>0.812 ± 0.137</td>
+<td>0.856 ± 0.802</td>
+<td>1.456 ± 0.196</td>
+</tr>
+<tr class="odd">
+<td>Held Fixed</td>
+<td><code>2r-CausalTF-PreLN-SpanPool-85k</code></td>
+<td>CausalTF</td>
+<td>85,392</td>
+<td>0.758 ± 0.101</td>
+<td>1.074 ± 0.635</td>
+<td>1.591 ± 0.160</td>
+</tr>
+<tr class="even">
+<td>Held Fixed</td>
+<td><code>2r-CausalTF-OriginalBug</code></td>
+<td>CausalTF</td>
+<td>85,776</td>
+<td>0.424 ± 0.134</td>
+<td>3.075 ± 1.013</td>
+<td>2.044 ± 0.290</td>
+</tr>
+<tr class="odd">
+<td>Held Random</td>
+<td><code>2r-CausalTF-ClauseSeg-85k</code></td>
+<td>CausalTF</td>
+<td>86,928</td>
+<td>0.861 ± 0.074</td>
+<td>0.744 ± 0.435</td>
+<td>1.243 ± 0.185</td>
+</tr>
+<tr class="even">
+<td>Held Random</td>
+<td><code>2r-CausalTF-ClauseSeg-50k</code></td>
+<td>CausalTF</td>
+<td>49,648</td>
+<td>0.851 ± 0.081</td>
+<td>0.859 ± 0.542</td>
+<td>1.281 ± 0.180</td>
+</tr>
+<tr class="odd">
+<td>Held Random</td>
+<td><code>2r-S1-ZeroMeta</code></td>
+<td>IMM</td>
+<td>49,656</td>
+<td>0.807 ± 0.137</td>
+<td>0.864 ± 0.779</td>
+<td>1.459 ± 0.193</td>
+</tr>
+<tr class="even">
+<td>Held Random</td>
+<td><code>2r-CausalTF-PreLN-SpanPool-85k</code></td>
+<td>CausalTF</td>
+<td>85,392</td>
+<td>0.755 ± 0.104</td>
+<td>1.065 ± 0.651</td>
+<td>1.594 ± 0.161</td>
+</tr>
+<tr class="odd">
+<td>Held Random</td>
+<td><code>2r-CausalTF-OriginalBug</code></td>
+<td>CausalTF</td>
+<td>85,776</td>
+<td>0.428 ± 0.136</td>
+<td>3.052 ± 0.991</td>
+<td>2.042 ± 0.292</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<details class="reviewer-audit-drawer">
+<summary>Reviewer Audit Drawer &amp; Verification Receipts</summary>
+<div class="audit-drawer-body">
+<ul>
+<li>
+<strong>Experiment ID: </strong>
+repaired_r1
+</li>
+<li>
+<strong>Outcome Rating: </strong>
+Fail (0/2 gates · 0.0%) | Historical Raw Status: FALSIFIED
+</li>
+<li>
+<strong>Review Status: </strong>
+APPROVED_CLEAN
+— 
+Verified across 15 summary and 150 seed rows: honest falsification clearly documented (CausalTF-ClauseSeg-50k 0.887 seen, 0.850 held_fixed / 0.851 held_random vs S1-ZeroMeta 0.883 seen, 0.812 held_fixed / 0.807 held_random), with animated split bars, Crosstalk seed correlation (r = -0.956, rho = -0.920), and full-model scope badge; pending Gate R2. | Blinded Gate R2 (Gemini 4 Pro): APPROVED_CLEAN.
+</li>
+<li>
+<strong>CSV Stages Tracked: </strong>
+repaired_r1
+</li>
+<li>
+<strong>Verified Row Counts: </strong>
+imm_seed_runs_verified.csv: 150 | imm_summary_metrics_verified.csv: 15
+</li>
+<li>
+<strong>Source Artifacts: </strong>
+public/data/repaired_r1_nonmultiset.json
+</li>
+<li>
+<strong>Claim Governance Invariants: </strong>
+<code>public_beat_claim = false</code>
+| 
+<code>is_general_model = false</code>
+| 
+Excludes 
+<code>stage8b / VOID</code>
+, 
+<code>v1.34</code>
+, and live 
+<code>v1.38 Stage-C</code>
+.
+</li>
+</ul>
+</div>
+</details>
+<div class="model-signatures-footer">
+<span>
+<strong>Author / Builder Model: </strong>
+Gemini 4 Flash
+</span>
+<span>
+<strong>Orchestrator Model: </strong>
+Gemini 4 Neon
+</span>
+<span>
+<strong>Reviewer Signature(s): </strong>
+Gemini 4 Pro (Gate R1 Contextual &amp; Gate R2 Clean-Room Blinded)
+</span>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation column-body">
+  <div class="nav-page nav-page-previous">
+      <a href="../references.html" class="pagination-link" aria-label="References &amp; Provenance">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">References &amp; Provenance</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../experiments/repaired_r2.html" class="pagination-link" aria-label="R2: ProPara Next-State">
+        <span class="nav-page-text">R2: ProPara Next-State</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

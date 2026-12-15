@@ -1,0 +1,214 @@
+---
+title: "v1.31: DualSpeed L0_fast / L1_slow vs IMM-Standard & muP Width Fix"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — DualSpeed Split & C3 muP Width Audit"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_31"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+ds_0k <- sum_exp %>% dplyr::filter(split == "val_0k", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+st_0k <- sum_exp %>% dplyr::filter(split == "val_0k", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+mup_ds <- for_exp %>% dplyr::filter(probe_id == "2", model_variant == "IMM-DualSpeed", !is.na(metric_value)) %>% dplyr::slice(1)
+mup_st <- for_exp %>% dplyr::filter(probe_id == "2", model_variant == "IMM-Standard", !is.na(metric_value)) %>% dplyr::slice(1)
+f5b_ds <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-DualSpeed", !is.na(err_unwritten_or_evicted_frac)) %>% dplyr::slice(1)
+f5b_st <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-Standard", !is.na(err_unwritten_or_evicted_frac)) %>% dplyr::slice(1)
+
+var_colors <- c(
+  "IMM-DualSpeed" = IMM_PALETTE$IMM,
+  "IMM-Standard" = IMM_PALETTE$GatedDeltaNet,
+  "IMM-DualSpeed-Core" = IMM_PALETTE$IMM_Secondary,
+  "IMM-Standard-Core" = IMM_PALETTE$CausalTF
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+First controlled `r as.character(glossary_link("dualspeed-notebook", "IMM-DualSpeed (L0_fast / L1_slow)", rel_prefix = "../"))` vs. `IMM-Standard` comparison on `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`) with `r as.character(glossary_link("mup-scaling", "muP width scaling"))` (`r as.character(cite_work("yang2022mup"))`) across `r nrow(sum_exp)` summary rows, `r nrow(dyn_exp)` epoch checkpoints, `r nrow(for_exp)` forensics rows, and `r nrow(kern_exp)` kernel rows. Terminated at Stage-0 Hard Stop.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Splitting memory into <code>L0_fast</code> + <code>L1_slow</code> (<code>IMM-DualSpeed</code>) lifts BABILong <code>val_0k</code> to <strong>%.1f%%</strong> (vs <code>IMM-Standard</code> <strong>%.1f%%</strong>) while tightening %s gate spread to <strong>%.2f%%</strong> (<code>DualSpeed</code>) and <strong>%.2f%%</strong> (<code>Standard</code>, both &le; 12%%). However, Probe <code>5b</code> unwritten/evicted errors jump to <strong>%.1f%%</strong> (<code>DualSpeed</code>) and <strong>%.1f%%</strong> (<code>Standard</code>) and dense 8-hop probes stall, triggering a Stage-0 Hard Stop.",
+  100 * ds_0k$primary_score,
+  100 * st_0k$primary_score,
+  as.character(glossary_link("mup-scaling", "muP width")),
+  mup_ds$metric_value,
+  mup_st$metric_value,
+  100 * f5b_ds$err_unwritten_or_evicted_frac,
+  100 * f5b_st$err_unwritten_or_evicted_frac
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: DualSpeed L0_fast buffer (l0_fast), Write Marshal (write_marshal), and L1_slow KV booths (kv_booths).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated `IMM-DualSpeed` vs. `IMM-Standard` Dynamics (`Epoch 0 -> 20`)
+
+Compare `val_acc` and `a_diff` trajectories between `IMM-DualSpeed` and `IMM-Standard` across `S_250k` and `Core_88k`.
+
+```{r chart-dyn-v131}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>a_diff: %+.3f | Dead Slots: %.1f%%",
+        model_variant, tier, epoch, val_acc, a_diff, 100 * corpus_dead_slots_frac
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.3),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.31 Training Dynamics: DualSpeed vs. Standard (Epoch 0 → 20)",
+    subtitle = "Both DualSpeed and Standard clear 0.50 val_0k on S_250k while Core_88k lags near 0.23",
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0.10, 0.58)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated Write Selectivity (`a_diff`) vs. Validation Accuracy
+
+Across all `r nrow(dyn_exp)` training checkpoints, we correlate `r as.character(glossary_link("write-hazard-gate", "write selectivity (a_diff)", rel_prefix = "../"))` with `val_acc`.
+
+```{r chart-corr-v131}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+dyn_plot <- dyn_exp %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Ep %d)<br>a_diff: <b>%+.3f</b> | Val Acc: <b>%.3f</b><br>Occ Total: %.2f | b_bar: %.2f",
+      model_variant, epoch, a_diff, val_acc, occ_total_mean, b_bar_mean
+    )
+  )
+
+plotly::plot_ly(
+  data = dyn_plot,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+```
+
+## 3. Multi-Tier `32k` Kernel Latency & Stage-0 Forensics (`Crosstalk`)
+
+```{r chart-kern-v131}
+tier_levels <- c("S_250k", "M_1M", "L_4M", "XL_10M")
+k_df <- kern_exp %>%
+  dplyr::filter(stringr::str_starts(kernel_name, "probe3_32k_"), stringr::str_ends(kernel_name, "_B1")) %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    tier = factor(tier, levels = tier_levels),
+    row_key = paste(kernel_name, model_variant, sep = "::"),
+    hover_txt = sprintf("<b>%s</b> (%s · B1)<br>32k Latency: <b>%.1f ms</b> | VRAM: %.1f MB",
+                        model_variant, tier, latency_ms, memory_mb)
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "tier")
+
+sd_k <- crosstalk::SharedData$new(k_df, key = ~row_key, group = "v131_k")
+
+p_k <- plotly::plot_ly(
+  data = sd_k,
+  x = ~tier,
+  y = ~latency_ms,
+  color = ~role,
+  colors = c("IMM" = IMM_PALETTE$IMM, "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+             "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet, "CausalTF" = IMM_PALETTE$CausalTF),
+  name = ~model_variant,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.2),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "32k-Token Inference Latency Across S_250k → XL_10M (B=1)",
+    xlab = "Scale Tier",
+    ylab = "Latency (ms)"
+  )
+
+crosstalk::bscols(
+  widths = c(12),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_select("v131_v", "Filter Model Variant", sd_k, ~model_variant, multiple = TRUE)),
+  p_k
+)
+```
+
+*Interactive charts rendered with `r as.character(cite_work("quarto_docs", "Quarto"))`, `r as.character(cite_work("plotly_r", "Plotly"))`, and `r as.character(cite_work("crosstalk_r", "Crosstalk"))`.*
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "DualSpeed vs Standard comparison and 6.53% muP Probe 2 spread verified across all 5 CSV tables.",
+  rel_prefix = "../"
+)))
+```

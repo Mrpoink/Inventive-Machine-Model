@@ -1,0 +1,262 @@
+---
+title: "v1.18: Bilinear Uncollapsed Core (I0..I4) & T=4096 Persistent CUDA"
+subtitle: "Era 2 · v1.18 · Bilinear I3 reaches 0.714 on S2_abelian, 0.683 on S3_hop8 & 0.515 at T=2048 with 297x FP32 persistent CUDA speedup"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "v1_18"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+hor_df <- sum_df %>%
+  dplyr::filter(benchmark == "audit_2A_stream") %>%
+  dplyr::mutate(
+    T_num = as.integer(stringr::str_remove(split, "^T_")),
+    horizon_label = factor(paste0("T = ", T_num), levels = paste0("T = ", c(32, 128, 512, 2048)))
+  )
+
+val_test_df <- sum_df %>%
+  dplyr::filter(!is.na(secondary_score), !is.na(primary_score)) %>%
+  dplyr::mutate(row_key = paste(benchmark, split, model_variant, sep = "::"))
+
+kern_df <- atlas$kernel %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(
+    slice_name = stringr::str_remove(kernel_name, "^persistent_fwd_"),
+    row_key = paste(kernel_name, model_variant, sep = "::")
+  )
+
+i3_s2    <- sum_df %>% dplyr::filter(benchmark == "core_4slice", split == "S2_abelian", model_variant == "I3") %>% dplyr::slice(1)
+i3_hop8  <- sum_df %>% dplyr::filter(benchmark == "core_4slice", split == "S3_hop8", model_variant == "I3") %>% dplyr::slice(1)
+i0_hop8  <- sum_df %>% dplyr::filter(benchmark == "core_4slice", split == "S3_hop8", model_variant == "I0") %>% dplyr::slice(1)
+i3_2048  <- hor_df %>% dplyr::filter(T_num == 2048, model_variant == "I3") %>% dplyr::slice(1)
+gdn_2048 <- hor_df %>% dplyr::filter(T_num == 2048, model_variant == "GatedDeltaNet-Fair") %>% dplyr::slice(1)
+max_spd  <- max(kern_df$speedup_vs_baseline, na.rm = TRUE)
+max_diff <- max(kern_df$max_fwd_diff, na.rm = TRUE)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Adding low-rank bilinear action-state coupling (<code>I3</code>) over <code>v1.17</code> <code>H5</code> (<code>I1</code>) lifts <code>S2_abelian</code> to <strong>%.3f</strong>, surges <code>S3_hop8</code> to <strong>%.3f</strong> (<strong>+%.1f pp</strong> over incumbent <code>I0</code> <strong>%.3f</strong>), and pushes <code>T = 2,048</code> stream accuracy to <strong>%.3f</strong> (vs <code>GatedDeltaNet-Fair</code> <strong>%.3f</strong>, %s) at constant %s. Strict FP32 persistent CUDA (%s, %s) accelerates forward inference up to <strong>%.1fx</strong> (<code>max_fwd_diff <= %.2e</code>, <code>8/8</code> parity passes) while clearing <code>T = 4,096</code> streaming parity.",
+  i3_s2$primary_score, i3_hop8$primary_score,
+  100 * (i3_hop8$primary_score - i0_hop8$primary_score), i0_hop8$primary_score,
+  i3_2048$primary_score, gdn_2048$primary_score, as.character(cite_work("yang2024gdn")),
+  as.character(glossary_link("o1-state", "26,201 B O(1)", rel_prefix = "../")),
+  as.character(cite_work("imm_kernels")), as.character(cite_work("pytorch_docs")),
+  max_spd, max_diff
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r system-svg, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_entry$highlight_subsystems),
+  focus_caption = "TESTED HERE (v1.18): Bilinear action-state coupling & uncollapsed 4-octant spherical RMS transport (J2 Lie Core) + T=4096 Persistent FP32 CUDA Engine.",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## Scientific Context: Bilinear Action-State Coupling & Era 3 Handoff
+
+Concluding Era 2 (`r as.character(cite_work("imm_ledger"))`), `v1.18` tests rank-2 bilinear action-state coupling (`I3`, `I4`) and uncollapsed 4-octant spherical RMS transport (`I2`, `I4`) under the `r as.character(glossary_link("zero-scaffold-ast", "Zero-Scaffold AST law", rel_prefix = "../"))` (`0` violations across `r as.character(cite_work("imm_kernels"))`). Bilinear `I3` achieves `Test` argmax (`0.339` vs `I0` `0.321`, `r as.character(cite_work("wilcoxon1945"))` `p = 0.275` under 10 seeds) while `26,201 B` `r as.character(glossary_link("o1-state", "O(1) state", rel_prefix = "../"))` remains bit-invariant across `T = 1..4,096`, launching Era 3 external scaling (`v1.19`).
+
+## Chart 1: Long-Horizon `T = 32 → 2048` Progression (`I0..I4` vs Baselines, Animated)
+
+Animate across `T = 32 → 128 → 512 → 2048` to compare bilinear `I3` (`#EE4000`) and `I1` (`H5` ref) against `Bayes-Oracle` (`#009E73`), `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair"))` (`#1874CD`), and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair"))` (`#737373`, `r as.character(cite_work("vaswani2017"))`; `r as.character(cite_work("su2021"))`).
+
+```{r chart-1}
+t_levels <- c(32, 128, 512, 2048)
+cum_hor <- purrr::map_dfr(seq_along(t_levels), function(k) {
+  allowed <- t_levels[1:k]
+  hor_df %>%
+    dplyr::filter(T_num %in% allowed) %>%
+    dplyr::mutate(
+      frame_t = factor(paste0("Up to T = ", t_levels[k]), levels = paste0("Up to T = ", t_levels)),
+      col_role = dplyr::case_when(
+        model_variant %in% c("I3", "I1") ~ "IMM",
+        role == "IMM" ~ "IMM_Secondary",
+        TRUE ~ role
+      ),
+      hover_txt = sprintf(
+        "<b>%s</b><br>Horizon: T = %d<br>Overall Acc: <b>%.3f</b><br>Final-Qtr Acc: <b>%.3f</b>",
+        model_variant, T_num, primary_score, secondary_score
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "T_num")
+
+p1 <- plotly::plot_ly(
+  data = cum_hor,
+  x = ~T_num,
+  y = ~primary_score,
+  color = ~col_role,
+  colors = IMM_FAMILY_COLORS,
+  split = ~model_variant,
+  frame = ~frame_t,
+  ids = ~paste(model_variant, T_num, sep = "::"),
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8.5, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  line = list(width = 2.2),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.18 Bilinear Core Horizon Accuracy (T = 32 → 2,048 Tokens at 26,201 B O(1))",
+    subtitle = "Bilinear I3 climbs to 0.515 at T=2,048 (+17.8 pp over GatedDeltaNet-Fair 0.337)",
+    xlab = "Stream Length T (tokens, log2 scale)",
+    ylab = "Overall Stream Accuracy (proportion)",
+    y_range = c(0.08, 0.85)
+  ) %>%
+  plotly::layout(xaxis = list(type = "log", tickvals = t_levels, ticktext = as.character(t_levels))) %>%
+  apply_imm_animation(prefix = "Horizon: ")
+
+p1 <- dedupe_plotly_legend(p1, strip_br = TRUE)
+p1
+```
+
+## Chart 2: Val/Final-Qtr vs. Test/Overall Fidelity & Persistent CUDA Parity (`Crosstalk`)
+
+Across all `r nrow(val_test_df)` paired summary cells, `secondary_score` tracks `primary_score` linearly (Pearson $r$ and Spearman $\rho$ reported below). Filter benchmarks and architectures interactively via `r as.character(cite_work("crosstalk_r"))`, and verify persistent FP32 CUDA speedups in the telemetry table below.
+
+```{r chart-2}
+ct_r <- stats::cor.test(val_test_df$secondary_score, val_test_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(val_test_df$secondary_score, val_test_df$primary_score, method = "spearman", exact = FALSE)
+fit <- stats::lm(primary_score ~ secondary_score, data = val_test_df)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  secondary_score = seq(min(val_test_df$secondary_score), max(val_test_df$secondary_score), length.out = 50)
+) %>%
+  dplyr::mutate(primary_score = stats::predict(fit, newdata = .))
+
+vt_plot <- val_test_df %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b><br>Benchmark: %s [%s]<br>Primary (Test/Overall): <b>%.3f</b><br>Secondary (Val/Final-Qtr): <b>%.3f</b>",
+      model_variant, benchmark, split, primary_score, secondary_score
+    )
+  )
+
+sd_18 <- crosstalk::SharedData$new(vt_plot, key = ~row_key, group = "v18_vt")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v18_bm", "Benchmark Suite", sd_18, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v18_role", "Architecture Family", sd_18, ~role, inline = TRUE),
+    crosstalk::filter_slider("v18_pri", "Primary Score", sd_18, ~primary_score, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_18,
+  x = ~secondary_score,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  symbol = ~benchmark,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9.5, opacity = 0.88, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~secondary_score,
+    y = ~primary_score,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "Validation/Final-Qtr vs. Held-Test/Overall Fidelity Across v1.18",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d cells)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(val_test_df)
+    ),
+    xlab = "Secondary Score (Val Composite / Final-Qtr Accuracy)",
+    ylab = "Primary Score (Held-Test Composite / Overall Accuracy)",
+    y_range = c(0.10, 0.82)
+  )
+
+p2 <- dedupe_plotly_legend(p2)
+p2
+```
+
+## Persistent CUDA Kernel Parity & Speedup (`I1` & `I4`, FP32)
+
+```{r kernel-table, results='asis'}
+tbl_rows <- kern_df %>%
+  dplyr::arrange(slice_name, model_variant) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(r$slice_name),
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(scales::comma(r$o1_state_bytes)),
+      htmltools::tags$td(sprintf("%.2f ms", r$latency_ms)),
+      htmltools::tags$td(sprintf("%.1fx", r$speedup_vs_baseline)),
+      htmltools::tags$td(sprintf("%.2e", r$max_fwd_diff)),
+      htmltools::tags$td(ifelse(isTRUE(r$parity_pass), "PASS", "FAIL"))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Slice"),
+          htmltools::tags$th("Arm"),
+          htmltools::tags$th("O(1) State (B)"),
+          htmltools::tags$th("CUDA Latency"),
+          htmltools::tags$th("Speedup vs PyTorch"),
+          htmltools::tags$th("Max FP32 Diff"),
+          htmltools::tags$th("Parity")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified PARTIAL: Bilinear I3 reaches 0.714 S2_abelian, 0.683 S3_hop8, and 0.515 T=2048 with 8/8 FP32 CUDA parity passes.",
+  rel_prefix = "../"
+)))
+```
