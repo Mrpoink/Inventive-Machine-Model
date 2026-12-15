@@ -21,7 +21,12 @@ from imm_v1_11_1_stress.stats_utils import configure_determinism
 from imm_v1_19_ext.datasets_1_19 import BOS_ID, EOS_ID, PAD_ID
 from imm_v1_36_scaling.micro_pools_1_36 import compute_aux_mse_v136, compute_beta_sparsity_loss_v136
 from imm_v1_38_precursor.models_1_38 import V138_TIERS, build_v138_model, enforce_strict_fp32
-from imm_v1_38_precursor.run_multiday_pure_lm_campaign import PG19_CORPUS_DIR, _eval_pg19_split, _load_pg19_memmaps
+from imm_v1_38_precursor.run_multiday_pure_lm_campaign import (
+    PG19_CORPUS_DIR,
+    _eval_pg19_split,
+    _load_pg19_memmaps,
+    _sample_pg19_batch,
+)
 from imm_v1_38_precursor.telemetry_1_38 import mean_std_ddof1
 from imm_v1_38_stage_d import SIGNED_BY_MODEL
 from imm_v1_38_stage_d.session_persistence import (
@@ -98,10 +103,32 @@ def _prepare_chat_tensors(
     seq_cap: int,
     max_examples: int | None = None,
 ) -> list[tuple[torch.Tensor, torch.Tensor]]:
+    """Stratified round-robin across all categories, slicing tail window ending on final EOS_ID."""
+    by_cat: dict[str, list[dict[str, Any]]] = {}
+    cat_order: list[str] = []
+    for r in rows:
+        cat = str(r.get("category", "default"))
+        if cat not in by_cat:
+            by_cat[cat] = []
+            cat_order.append(cat)
+        by_cat[cat].append(r)
+
+    for cat in cat_order:
+        by_cat[cat].sort(key=lambda r: int(r.get("n_tokens", 999999)))
+
+    ordered: list[dict[str, Any]] = []
+    cat_pos: dict[str, int] = {cat: 0 for cat in cat_order}
+    remaining = True
+    while remaining:
+        remaining = False
+        for cat in cat_order:
+            pos = cat_pos[cat]
+            if pos < len(by_cat[cat]):
+                ordered.append(by_cat[cat][pos])
+                cat_pos[cat] = pos + 1
+                remaining = True
+
     encoded: list[tuple[torch.Tensor, torch.Tensor]] = []
-    ordered = [r for r in rows if int(r.get("n_tokens", 0)) <= int(seq_cap)]
-    if not ordered:
-        ordered = sorted(rows, key=lambda r: int(r.get("n_tokens", 999999)))
     for row in ordered:
         enc = codec.encode_chat_turns(row["turns"])
         full_ids = enc["full_ids"]
@@ -109,7 +136,7 @@ def _prepare_chat_tensors(
         if len(full_ids) <= seq_cap:
             ids, mask = full_ids, full_mask
         else:
-            # Slice window covering the final assistant answer
+            # Slice tail window ending cleanly on the final assistant EOS_ID
             asst_idxs = [idx for idx, m in enumerate(full_mask) if m]
             end_i = (asst_idxs[-1] + 1) if asst_idxs else seq_cap
             start_i = end_i - seq_cap if end_i > seq_cap else 0
@@ -165,6 +192,91 @@ def evaluate_bad_result_rules(
     }
 
 
+def _sft_lr_multiplier(
+    step_idx: int,
+    total_steps: int,
+    warmup_frac: float = 0.15,
+    end_lr_ratio: float = 0.15,
+) -> float:
+    """Linear warmup followed by cosine decay down to end_lr_ratio * peak_lr."""
+    if int(total_steps) <= 1:
+        return 1.0
+    w_raw = float(warmup_frac) * float(total_steps)
+    w_int = int(w_raw)
+    warmup_steps = w_int if float(w_int) >= w_raw else (w_int + 1)
+    if warmup_steps < 1:
+        warmup_steps = 1
+    if step_idx < warmup_steps:
+        return float(step_idx + 1) / float(warmup_steps)
+    decay_steps = int(total_steps) - warmup_steps
+    if decay_steps <= 0:
+        return 1.0
+    progress = float(step_idx - warmup_steps + 1) / float(decay_steps)
+    if progress > 1.0:
+        progress = 1.0
+    return float(end_lr_ratio) + (1.0 - float(end_lr_ratio)) * 0.5 * (1.0 + math.cos(math.pi * progress))
+
+
+def _weighted_masked_sft_ce(
+    logits: torch.Tensor,
+    inp: torch.Tensor,
+    mask: torch.Tensor,
+    eos_loss_weight: float = 2.0,
+) -> torch.Tensor:
+    """Compute assistant-only masked CE with explicit EOS_ID up-weighting."""
+    pred = logits[:, :-1, :].reshape(-1, logits.shape[-1])
+    tgt = inp[:, 1:].reshape(-1)
+    m_flat = mask[:, 1:].reshape(-1) & (tgt != PAD_ID)
+    if not bool(m_flat.any()):
+        return pred[:1, 0].sum() * 0.0
+    ce_tok = F.cross_entropy(pred[m_flat], tgt[m_flat], reduction="none")
+    tgt_m = tgt[m_flat]
+    tok_w = torch.where(
+        tgt_m == EOS_ID,
+        torch.full_like(ce_tok, float(eos_loss_weight)),
+        torch.ones_like(ce_tok),
+    )
+    return (ce_tok * tok_w).sum() / tok_w.sum()
+
+
+def _compute_l2_anchor_loss(
+    anchor_params: list[tuple[torch.nn.Parameter, torch.Tensor]],
+    lambda_anchor: float,
+    ref_tensor: torch.Tensor,
+) -> torch.Tensor:
+    """Lightweight L2 anchor toward frozen initial pretrained weights."""
+    anchor_sq = ref_tensor.new_zeros(())
+    if float(lambda_anchor) <= 0.0 or not anchor_params:
+        return anchor_sq
+    for p, p0 in anchor_params:
+        diff = p - p0
+        anchor_sq = anchor_sq + (diff * diff).sum()
+    return float(lambda_anchor) * anchor_sq
+
+
+def _maybe_load_stageb_checkpoint(
+    model: torch.nn.Module,
+    stageb_dir: Path | None,
+    tier: str,
+    arm: str,
+    seed: int,
+    dev: torch.device,
+) -> dict[str, Any] | None:
+    """Read-only load of a completed Stage-B/C checkpoint if stageb_dir is provided."""
+    if stageb_dir is None:
+        return None
+    ckpt_p = Path(stageb_dir) / "jobs" / f"{tier}__{arm}__s{seed}" / "ckpt_latest.pt"
+    if not ckpt_p.exists():
+        return None
+    raw = torch.load(ckpt_p, map_location="cpu", weights_only=False)
+    sd = raw.get("model_state_dict", raw.get("model", raw))
+    if not isinstance(sd, dict):
+        raise ValueError(f"Unexpected checkpoint state_dict format in {ckpt_p}")
+    model.load_state_dict(sd, strict=True)
+    model.to(dev)
+    return {"ckpt_path_readonly": str(ckpt_p), "stageb_step": int(raw.get("step", -1))}
+
+
 def run_d2_chat_sft_job(
     tier: str,
     arm: str,
@@ -183,8 +295,14 @@ def run_d2_chat_sft_job(
     pg19_eval_seqs: int = 8,
     max_examples: int = 200,
     skip_pg19_eval: bool = False,
+    stageb_dir: Path | None = None,
+    pg19_replay_mix: float = 0.50,
+    pg19_replay_seq_len: int = 128,
+    eos_loss_weight: float = 4.0,
+    lambda_anchor: float = 3e-3,
+    sft_lr_mult: float = 0.15,
 ) -> dict[str, Any]:
-    """Phase D2: Long-context-safe Chat SFT with assistant-only loss mask & atomic rolling resume."""
+    """Phase D2: Long-context-safe Chat SFT with PG-19 replay, L2 anchor & atomic rolling resume."""
     enforce_strict_fp32()
     configure_determinism(seed)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -194,8 +312,13 @@ def run_d2_chat_sft_job(
     tr_rows = _load_chat_jsonl("train", limit=(64 if skip_pg19_eval else 800))
     tr_data = _prepare_chat_tensors(tr_rows, codec, seq_cap=seq_cap, max_examples=max_examples)
     model = build_v138_model(candidate, tier_name=tier, device=dev)
-    lr_base = float(V138_TIERS[tier]["lr_base"]) * 0.5
+    ckpt_meta = _maybe_load_stageb_checkpoint(model, stageb_dir, tier, arm, seed, dev)
+    with torch.no_grad():
+        anchor_params = [(p, p.clone()) for p in model.parameters() if p.requires_grad]
+
+    lr_base = float(V138_TIERS[tier]["lr_base"]) * float(sft_lr_mult)
     opt = build_stage_d_optimizer(model, lr_base=lr_base, weight_decay=0.01, fix_l0_ff2_mup=fix_l0_ff2_mup)
+    init_group_lrs = [float(g["lr"]) for g in opt.param_groups]
     is_imm = hasattr(model, "layers") and len(getattr(model, "layers", [])) > 0
 
     if skip_pg19_eval:
@@ -230,6 +353,10 @@ def run_d2_chat_sft_job(
 
     model.train()
     for step_idx in range(start_step, int(n_steps)):
+        lr_mult = _sft_lr_multiplier(step_idx, int(n_steps), warmup_frac=0.15, end_lr_ratio=0.15)
+        for grp, g_lr in zip(opt.param_groups, init_group_lrs):
+            grp["lr"] = float(g_lr) * lr_mult
+
         idxs = rng_np.integers(0, len(tr_data), size=int(batch_size))
         batch = [tr_data[int(i)] for i in idxs]
         mlen = 0
@@ -245,12 +372,30 @@ def run_d2_chat_sft_job(
 
         opt.zero_grad(set_to_none=True)
         lg, _ = model.forward_lm(inp)
-        pred = lg[:, :-1, :].reshape(-1, lg.shape[-1])
-        tgt = inp[:, 1:].reshape(-1)
-        m_flat = mask[:, 1:].reshape(-1) & (tgt != PAD_ID)
-        loss = F.cross_entropy(pred[m_flat], tgt[m_flat])
-        if is_imm:
-            loss = loss + compute_aux_mse_v136(model, 0.15, 0.0) + compute_beta_sparsity_loss_v136(model)
+        ce_sft = _weighted_masked_sft_ce(lg, inp, mask, eos_loss_weight=eos_loss_weight)
+        aux_sft = (
+            compute_aux_mse_v136(model, 0.15, 0.0) + 3.0 * compute_beta_sparsity_loss_v136(model)
+            if is_imm
+            else ce_sft.new_zeros(())
+        )
+
+        if pg_mms is not None and float(pg19_replay_mix) > 0.0:
+            pg_xb = _sample_pg19_batch(pg_mms["train"], int(batch_size), int(pg19_replay_seq_len), rng_np, dev)
+            pg_lg, _ = model.forward_lm(pg_xb)
+            pg_pred = pg_lg[:, :-1, :].reshape(-1, pg_lg.shape[-1])
+            pg_tgt = pg_xb[:, 1:].reshape(-1)
+            ce_pg19 = F.cross_entropy(pg_pred, pg_tgt)
+            aux_pg = (
+                compute_aux_mse_v136(model, 0.15, 0.0) + 3.0 * compute_beta_sparsity_loss_v136(model)
+                if is_imm
+                else ce_sft.new_zeros(())
+            )
+            mix = float(pg19_replay_mix)
+            loss = (1.0 - mix) * (ce_sft + aux_sft) + mix * (ce_pg19 + aux_pg)
+        else:
+            loss = ce_sft + aux_sft
+
+        loss = loss + _compute_l2_anchor_loss(anchor_params, lambda_anchor, loss)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
@@ -289,6 +434,11 @@ def run_d2_chat_sft_job(
         "arm": arm,
         "seed": int(seed),
         "fix_l0_ff2_mup": bool(fix_l0_ff2_mup),
+        "ckpt_meta": ckpt_meta,
+        "sft_peak_lr": float(lr_base),
+        "pg19_replay_mix": float(pg19_replay_mix),
+        "lambda_anchor": float(lambda_anchor),
+        "eos_loss_weight": float(eos_loss_weight),
         "steps_done": len(step_losses),
         "step_losses": step_losses,
         "final_loss": float(step_losses[-1]) if step_losses else 0.0,
@@ -340,74 +490,88 @@ def run_d3_p3_long_battery(
             loc_early = places_a[(idx + 2) % len(places_a)]
             marker = "[IMM-OK] "
 
-            sys_txt = f"System: Always start replies with '{marker.strip()}'.\n"
-            t0_txt = f"User: {ent_early} is at {loc_early}. {ent} starts at {loc0}.\nAssistant:"
-            init_ids = torch.tensor([BOS_ID] + codec.encode(sys_txt + t0_txt), dtype=torch.long, device=dev).unsqueeze(0)
+            eos_tok = torch.tensor([[EOS_ID]], dtype=torch.long, device=dev)
+            init_list = codec.encode_chat_prompt(
+                [
+                    {"role": "system", "content": f"Always start replies with '{marker.strip()}'."},
+                    {"role": "user", "content": f"{ent_early} is at {loc_early}. {ent} starts at {loc0}."},
+                ],
+                add_bos=True,
+            )
+            init_ids = torch.tensor([init_list], dtype=torch.long, device=dev)
             bundle = init_session_state(model, init_ids)
             if is_imm and hasattr(model.layers[0], "_last_a_t") and model.layers[0]._last_a_t is not None:
                 a_fact = float(model.layers[0]._last_a_t.mean().item())
             else:
                 a_fact = 0.0
 
-            _, _, bundle = generate_from_session(model, bundle, max_new_tokens=6, eos_token_id=EOS_ID, temperature=0.0, return_logits=True)
+            _, bundle = generate_from_session(model, bundle, max_new_tokens=6, eos_token_id=EOS_ID, temperature=0.0)
+            _, bundle = advance_session_prefix(model, bundle, eos_tok)
 
             # Turn 1: overwrite + sharded constraints
-            t_ow = f"\nUser: Update: {ent} moved to {loc_final}. Keep output concise.\nAssistant:"
-            _, bundle = advance_session_prefix(model, bundle, torch.tensor([codec.encode(t_ow)], dtype=torch.long, device=dev))
-            _, _, bundle = generate_from_session(model, bundle, max_new_tokens=6, eos_token_id=EOS_ID, temperature=0.0, return_logits=True)
+            t_ow_ids = codec.encode_turn_delta(
+                "user",
+                f"Update: {ent} moved to {loc_final}. Keep output concise.",
+                open_assistant=True,
+            )
+            _, bundle = advance_session_prefix(model, bundle, torch.tensor([t_ow_ids], dtype=torch.long, device=dev))
+            _, bundle = generate_from_session(model, bundle, max_new_tokens=6, eos_token_id=EOS_ID, temperature=0.0)
+            _, bundle = advance_session_prefix(model, bundle, eos_tok)
 
             # Intermediate distractor turns up to nt - 2
             pad_txt = " ".join(["archive"] * (distractor_tokens_per_turn // 2))
             for turn_i in range(2, nt - 1):
                 t_start = time.perf_counter()
-                u_t = f"\nUser: Turn {turn_i} note: {pad_txt}.\nAssistant:"
-                _, bundle = advance_session_prefix(model, bundle, torch.tensor([codec.encode(u_t)], dtype=torch.long, device=dev))
+                u_t_ids = codec.encode_turn_delta("user", f"Turn {turn_i} note: {pad_txt}.", open_assistant=True)
+                _, bundle = advance_session_prefix(model, bundle, torch.tensor([u_t_ids], dtype=torch.long, device=dev))
                 if turn_i == 2 and is_imm and model.layers[0]._last_a_t is not None:
                     a_dist = float(model.layers[0]._last_a_t.mean().item())
                     a_diffs_nt.append(abs(a_fact - a_dist))
-                _, _, bundle = generate_from_session(model, bundle, max_new_tokens=4, eos_token_id=EOS_ID, temperature=0.0, return_logits=True)
+                _, bundle = generate_from_session(model, bundle, max_new_tokens=4, eos_token_id=EOS_ID, temperature=0.0)
+                _, bundle = advance_session_prefix(model, bundle, eos_tok)
                 turn_latencies_ms.append((time.perf_counter() - t_start) * 1000.0)
 
             # Final queries: early fact & overwritten fact
-            q_ow = f"\nUser: Where is {ent} now?\nAssistant:"
+            q_ow_ids = codec.encode_turn_delta("user", f"Where is {ent} now?", open_assistant=True)
             gen_ow, bundle = generate_from_session(
                 model,
                 bundle,
-                prompt_ids=torch.tensor([codec.encode(q_ow)], dtype=torch.long, device=dev),
-                max_new_tokens=12,
+                prompt_ids=torch.tensor([q_ow_ids], dtype=torch.long, device=dev),
+                max_new_tokens=24,
                 eos_token_id=EOS_ID,
                 temperature=0.0,
             )
             ow_list = gen_ow[0].tolist()
             if EOS_ID in ow_list:
                 eos_hits += 1
-            ow_str = codec.decode(ow_list)
+            ow_str = codec.decode_until_eos(ow_list)
             if marker.strip() in ow_str:
                 sys_hits += 1
             if loc_final in ow_str:
                 overwrite_hits += 1
                 sharded_hits += 1
 
-            q_early = f"\nUser: Where is {ent_early}?\nAssistant:"
+            _, bundle = advance_session_prefix(model, bundle, eos_tok)
+            q_early_ids = codec.encode_turn_delta("user", f"Where is {ent_early}?", open_assistant=True)
             gen_early, _ = generate_from_session(
                 model,
                 bundle,
-                prompt_ids=torch.tensor([codec.encode(q_early)], dtype=torch.long, device=dev),
-                max_new_tokens=12,
+                prompt_ids=torch.tensor([q_early_ids], dtype=torch.long, device=dev),
+                max_new_tokens=24,
                 eos_token_id=EOS_ID,
                 temperature=0.0,
             )
-            if loc_early in codec.decode(gen_early[0].tolist()):
+            if loc_early in codec.decode_until_eos(gen_early[0].tolist()):
                 early_hits += 1
 
             # Single-turn baseline parity check
-            single_prompt = torch.tensor(
-                [[BOS_ID] + codec.encode(f"User: {ent} is at {loc_final}. Where is {ent}?\nAssistant:")],
-                dtype=torch.long,
-                device=dev,
+            single_ids = codec.encode_chat_prompt(
+                [{"role": "user", "content": f"{ent} is at {loc_final}. Where is {ent}?"}],
+                add_bos=True,
             )
-            single_out = model.generate(single_prompt, max_new_tokens=12, eos_token_id=EOS_ID, temperature=0.0)
-            if loc_final in codec.decode(single_out[0, single_prompt.shape[1] :].tolist()):
+            single_prompt = torch.tensor([single_ids], dtype=torch.long, device=dev)
+            single_out = model.generate(single_prompt, max_new_tokens=24, eos_token_id=EOS_ID, temperature=0.0)
+            if loc_final in codec.decode_until_eos(single_out[0, single_prompt.shape[1] :].tolist()):
                 single_hits += 1
 
         n_f = float(n_per_turn_count)
@@ -546,6 +710,7 @@ def run_phase_d2_d3_d4(
     smoke: bool = False,
     tier: str = "S_250k",
     seeds: tuple[int, ...] = (101, 102, 103),
+    stageb_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute Phases D2, D3, and D4 end-to-end."""
     t0 = time.perf_counter()
@@ -595,6 +760,7 @@ def run_phase_d2_d3_d4(
                 resume_from_ckpt=False,
                 pg19_eval_seqs=1 if smoke else 8,
                 max_examples=16 if smoke else 200,
+                stageb_dir=stageb_dir,
             )
             trained_model = res_d2.pop("model")
             d2_jobs.append(res_d2)

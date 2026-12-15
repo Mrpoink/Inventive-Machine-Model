@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import ast
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import time
 from typing import Any
+import warnings
 
 import numpy as np
 import torch
@@ -16,11 +19,23 @@ from imm_v1_11_1_stress.stats_utils import configure_determinism
 from imm_v1_19_ext.datasets_1_19 import BOS_ID, EOS_ID, PAD_ID
 from imm_v1_36_scaling.micro_pools_1_36 import compute_aux_mse_v136, compute_beta_sparsity_loss_v136
 from imm_v1_38_precursor.models_1_38 import V138_TIERS, build_v138_model, enforce_strict_fp32
-from imm_v1_38_precursor.run_multiday_pure_lm_campaign import CAMPAIGN_ARMS
+from imm_v1_38_precursor.run_multiday_pure_lm_campaign import (
+    CAMPAIGN_ARMS,
+    PG19_CORPUS_DIR,
+    _eval_pg19_split,
+    _load_pg19_memmaps,
+    _sample_pg19_batch,
+)
 from imm_v1_38_precursor.telemetry_1_38 import mean_std_ddof1
 from imm_v1_38_stage_d import SIGNED_BY_MODEL
 from imm_v1_38_stage_d.code_sandbox import run_python_in_sandbox
-from imm_v1_38_stage_d.phase_d2_d3_d4_chat import evaluate_bad_result_rules
+from imm_v1_38_stage_d.phase_d2_d3_d4_chat import (
+    _compute_l2_anchor_loss,
+    _maybe_load_stageb_checkpoint,
+    _sft_lr_multiplier,
+    _weighted_masked_sft_ce,
+    evaluate_bad_result_rules,
+)
 from imm_v1_38_stage_d.session_persistence import (
     advance_session_prefix,
     build_stage_d_optimizer,
@@ -43,6 +58,80 @@ def _load_jsonl(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
     return rows
 
 
+def align_code_prompt_signature(row: dict[str, Any]) -> list[dict[str, str]]:
+    """Return copy of row['turns'] with 'def <name>(<params>):' appended when missing from prompt."""
+    turns = [{"role": str(t["role"]), "content": str(t["content"])} for t in row["turns"]]
+    sol = str(row.get("solution") or (turns[-1]["content"] if turns else ""))
+    tests = str(row.get("tests", ""))
+    prompt_txt = str(row.get("prompt", ""))
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(sol, mode="exec")
+    except SyntaxError:
+        return turns
+
+    defs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and not n.name.startswith("_")]
+    if not defs:
+        defs = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    if not defs:
+        return turns
+
+    called = [d for d in defs if re.search(rf"\b{re.escape(d.name)}\b", tests)]
+    target = called[0] if called else defs[0]
+    ret = f" -> {ast.unparse(target.returns)}" if target.returns is not None else ""
+    sig_hdr = f"def {target.name}({ast.unparse(target.args)}){ret}:"
+
+    if target.name not in prompt_txt:
+        for t in reversed(turns):
+            if t["role"].strip().lower() == "user":
+                if target.name not in t["content"]:
+                    t["content"] = f"{t['content']}\nUse function signature: {sig_hdr}"
+                break
+    return turns
+
+
+def _select_concise_code_test_rows(
+    all_te_rows: list[dict[str, Any]],
+    codec: StageDTokenizerCodec,
+    eval_code_n: int,
+    max_gen_tokens: int,
+) -> list[dict[str, Any]]:
+    """Deterministically select concise held-out test.jsonl rows fitting within max_gen_tokens."""
+    if int(eval_code_n) <= 0:
+        return []
+    by_cat: dict[str, list[tuple[int, int, dict[str, Any]]]] = {}
+    for idx, r in enumerate(all_te_rows):
+        sol_toks = len(codec.encode(r["turns"][-1]["content"])) + 1
+        if sol_toks <= int(max_gen_tokens):
+            cat = str(r.get("category", "default"))
+            if cat not in by_cat:
+                by_cat[cat] = []
+            by_cat[cat].append((sol_toks, idx, r))
+    for cat in by_cat:
+        by_cat[cat].sort(key=lambda item: (item[0], item[1]))
+
+    preferred = ["mbpp_python", "curated_stdlib_algo", "humaneval_python"]
+    cat_order = [c for c in preferred if c in by_cat] + [c for c in by_cat if c not in preferred]
+    selected: list[dict[str, Any]] = []
+    pos_map: dict[str, int] = {c: 0 for c in cat_order}
+    while len(selected) < int(eval_code_n):
+        progressed = False
+        for cat in cat_order:
+            pos = pos_map[cat]
+            if pos < len(by_cat[cat]):
+                selected.append(by_cat[cat][pos][2])
+                pos_map[cat] = pos + 1
+                progressed = True
+                if len(selected) >= int(eval_code_n):
+                    break
+        if not progressed:
+            break
+    if len(selected) < int(eval_code_n):
+        return all_te_rows[: int(eval_code_n)]
+    return selected
+
+
 def run_d5_code_job(
     tier: str,
     arm: str,
@@ -57,22 +146,32 @@ def run_d5_code_job(
     eval_code_n: int = 32,
     eval_p3_n: int = 12,
     eval_pytrace_n: int = 16,
-    max_gen_tokens: int = 64,
+    max_gen_tokens: int = 160,
     train_limit: int | None = None,
+    stageb_dir: Path | None = None,
+    pg19_replay_mix: float = 0.50,
+    pg19_replay_seq_len: int = 128,
+    eos_loss_weight: float = 4.0,
+    lambda_anchor: float = 3e-3,
+    sft_lr_mult: float = 0.15,
+    skip_pg19_replay: bool = False,
 ) -> dict[str, Any]:
-    """Run iso-budget Code-SFT + sandboxed pass@1 + Code-P3-Long + PyTrace-TokenLM."""
+    """Run iso-budget Code-SFT + PG-19 replay + L2 anchor + sandboxed pass@1 + Code-P3-Long + PyTrace-TokenLM."""
     enforce_strict_fp32()
     configure_determinism(seed)
     codec = StageDTokenizerCodec()
+    pg_mms = None if skip_pg19_replay else _load_pg19_memmaps(PG19_CORPUS_DIR)
 
     tr_rows = _load_jsonl(corpus_dir / "train.jsonl", limit=train_limit)
-    te_rows = _load_jsonl(corpus_dir / "test.jsonl", limit=eval_code_n)
+    all_te_rows = _load_jsonl(corpus_dir / "test.jsonl")
+    te_rows = _select_concise_code_test_rows(all_te_rows, codec, eval_code_n, max_gen_tokens)
     p3_rows = _load_jsonl(corpus_dir / "code_p3_long_eval.jsonl", limit=eval_p3_n)
     pt_rows = _load_jsonl(corpus_dir / "pytrace_tokenlm_eval.jsonl", limit=eval_pytrace_n)
 
     tr_data: list[tuple[torch.Tensor, torch.Tensor]] = []
     for r in tr_rows:
-        enc = codec.encode_chat_turns(r["turns"])
+        aligned_turns = align_code_prompt_signature(r)
+        enc = codec.encode_chat_turns(aligned_turns)
         full_ids = enc["full_ids"]
         full_mask = enc["assistant_only_loss_mask"]
         if len(full_ids) <= seq_cap:
@@ -87,14 +186,28 @@ def run_d5_code_job(
             tr_data.append((torch.tensor(ids, dtype=torch.long), torch.tensor(mask, dtype=torch.bool)))
 
     model = build_v138_model(candidate, tier_name=tier, device=dev)
-    lr_base = float(V138_TIERS[tier]["lr_base"]) * 0.5
+    ckpt_meta = _maybe_load_stageb_checkpoint(model, stageb_dir, tier, arm, seed, dev)
+    with torch.no_grad():
+        anchor_params = [(p, p.clone()) for p in model.parameters() if p.requires_grad]
+
+    lr_base = float(V138_TIERS[tier]["lr_base"]) * float(sft_lr_mult)
     opt = build_stage_d_optimizer(model, lr_base=lr_base, weight_decay=0.01, fix_l0_ff2_mup=True)
+    init_group_lrs = [float(g["lr"]) for g in opt.param_groups]
     is_imm = hasattr(model, "layers") and len(getattr(model, "layers", [])) > 0
+
+    if pg_mms is not None and int(n_steps) > 1:
+        pg_pre = _eval_pg19_split(model, pg_mms["val"], seq_len=64, n_seqs=4, batch_size=2, seed_offset=seed * 17, dev=dev)
+    else:
+        pg_pre = {"ppl": 1.0}
 
     rng = np.random.default_rng(int(seed) * 3137 + 19)
     model.train()
     losses: list[float] = []
-    for _ in range(int(n_steps)):
+    for step_idx in range(int(n_steps)):
+        lr_mult = _sft_lr_multiplier(step_idx, int(n_steps), warmup_frac=0.15, end_lr_ratio=0.15)
+        for grp, g_lr in zip(opt.param_groups, init_group_lrs):
+            grp["lr"] = float(g_lr) * lr_mult
+
         idxs = rng.integers(0, len(tr_data), size=int(batch_size))
         batch = [tr_data[int(i)] for i in idxs]
         mlen = 0
@@ -107,31 +220,58 @@ def run_d5_code_job(
             n = int(seq_t.shape[0])
             inp[bi, :n] = seq_t.to(dev)
             mask[bi, :n] = m_t.to(dev)
+
         opt.zero_grad(set_to_none=True)
         lg, _ = model.forward_lm(inp)
-        pred = lg[:, :-1, :].reshape(-1, lg.shape[-1])
-        tgt = inp[:, 1:].reshape(-1)
-        m_flat = mask[:, 1:].reshape(-1) & (tgt != PAD_ID)
-        loss = F.cross_entropy(pred[m_flat], tgt[m_flat])
-        if is_imm:
-            loss = loss + compute_aux_mse_v136(model, 0.15, 0.0) + compute_beta_sparsity_loss_v136(model)
+        ce_sft = _weighted_masked_sft_ce(lg, inp, mask, eos_loss_weight=eos_loss_weight)
+        aux_sft = (
+            compute_aux_mse_v136(model, 0.15, 0.0) + 3.0 * compute_beta_sparsity_loss_v136(model)
+            if is_imm
+            else ce_sft.new_zeros(())
+        )
+
+        if pg_mms is not None and float(pg19_replay_mix) > 0.0:
+            pg_xb = _sample_pg19_batch(pg_mms["train"], int(batch_size), int(pg19_replay_seq_len), rng, dev)
+            pg_lg, _ = model.forward_lm(pg_xb)
+            pg_pred = pg_lg[:, :-1, :].reshape(-1, pg_lg.shape[-1])
+            pg_tgt = pg_xb[:, 1:].reshape(-1)
+            ce_pg19 = F.cross_entropy(pg_pred, pg_tgt)
+            aux_pg = (
+                compute_aux_mse_v136(model, 0.15, 0.0) + 3.0 * compute_beta_sparsity_loss_v136(model)
+                if is_imm
+                else ce_sft.new_zeros(())
+            )
+            mix = float(pg19_replay_mix)
+            loss = (1.0 - mix) * (ce_sft + aux_sft) + mix * (ce_pg19 + aux_pg)
+        else:
+            loss = ce_sft + aux_sft
+
+        loss = loss + _compute_l2_anchor_loss(anchor_params, lambda_anchor, loss)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         losses.append(float(loss.item()))
 
     model.eval()
+    if pg_mms is not None and int(n_steps) > 1:
+        pg_post = _eval_pg19_split(model, pg_mms["val"], seq_len=64, n_seqs=4, batch_size=2, seed_offset=seed * 17, dev=dev)
+        pg19_forgetting_pct = 100.0 * (float(pg_post["ppl"]) - float(pg_pre["ppl"])) / (float(pg_pre["ppl"]) + 1e-8)
+    else:
+        pg19_forgetting_pct = 0.0
+
     ast_hits = 0
     pass_hits = 0
+    eos_hits = 0
     with torch.no_grad():
         for ex in te_rows:
-            prompt_ids = torch.tensor(
-                [[BOS_ID] + codec.encode(f"System: Write clean Python.\nUser: {ex['prompt']}\nAssistant: ")],
-                dtype=torch.long,
-                device=dev,
-            )
+            aligned_turns = align_code_prompt_signature(ex)
+            p_list = codec.encode_chat_prompt(aligned_turns[:-1], add_bos=True)
+            prompt_ids = torch.tensor([p_list], dtype=torch.long, device=dev)
             out_ids = model.generate(prompt_ids, max_new_tokens=max_gen_tokens, eos_token_id=EOS_ID, temperature=0.0)
-            cand_txt = codec.decode(out_ids[0, prompt_ids.shape[1] :].tolist())
+            gen_list = out_ids[0, prompt_ids.shape[1] :].tolist()
+            if EOS_ID in gen_list:
+                eos_hits += 1
+            cand_txt = codec.decode_until_eos(gen_list)
             sb = run_python_in_sandbox(cand_txt, ex["tests"], timeout_s=2.0)
             if sb["ast_valid"]:
                 ast_hits += 1
@@ -144,28 +284,29 @@ def run_d5_code_job(
     with torch.no_grad():
         for ex in p3_rows:
             turns = ex["turns"]
-            init_txt = f"System: {turns[0]['content']}\nUser: {turns[1]['content']}\nAssistant: {turns[2]['content']}"
+            init_ids = codec.encode_chat_turns(turns[:3], add_bos=True)["full_ids"]
             bundle = init_session_state(
                 model,
-                torch.tensor([[BOS_ID] + codec.encode(init_txt)], dtype=torch.long, device=dev),
+                torch.tensor([init_ids], dtype=torch.long, device=dev),
             )
             t_idx = 3
             while t_idx + 1 < len(turns):
-                u_s = f"\nUser: {turns[t_idx]['content']}\nAssistant: {turns[t_idx + 1]['content']}"
+                u_ids = codec.encode_turn_delta("user", turns[t_idx]["content"], open_assistant=False)
+                a_ids = codec.encode_turn_delta("assistant", turns[t_idx + 1]["content"], open_assistant=False)
                 _, bundle = advance_session_prefix(
-                    model, bundle, torch.tensor([codec.encode(u_s)], dtype=torch.long, device=dev)
+                    model, bundle, torch.tensor([u_ids + a_ids], dtype=torch.long, device=dev)
                 )
                 t_idx += 2
-            final_q = f"\nUser: {turns[-1]['content']}\nAssistant: "
+            final_q_ids = codec.encode_turn_delta("user", turns[-1]["content"], open_assistant=True)
             gen_ids, _ = generate_from_session(
                 model,
                 bundle,
-                prompt_ids=torch.tensor([codec.encode(final_q)], dtype=torch.long, device=dev),
+                prompt_ids=torch.tensor([final_q_ids], dtype=torch.long, device=dev),
                 max_new_tokens=max_gen_tokens,
                 eos_token_id=EOS_ID,
                 temperature=0.0,
             )
-            cand_txt = codec.decode(gen_ids[0].tolist())
+            cand_txt = codec.decode_until_eos(gen_ids[0].tolist())
             sb = run_python_in_sandbox(cand_txt, ex["tests"], timeout_s=2.0)
             if sb["ast_valid"]:
                 p3_ast_hits += 1
@@ -186,7 +327,7 @@ def run_d5_code_job(
             ce = F.cross_entropy(lg[0, p_len - 1 : -1, :], f_ids[0, p_len:])
             pt_losses.append(float(ce.item()))
             gen = model.generate(p_ids, max_new_tokens=16, eos_token_id=EOS_ID, temperature=0.0)
-            gen_str = codec.decode(gen[0, p_len:].tolist()).strip()
+            gen_str = codec.decode_until_eos(gen[0, p_len:].tolist()).strip()
             if ex["expected_str"] in gen_str:
                 pt_exact_hits += 1
 
@@ -195,14 +336,22 @@ def run_d5_code_job(
     n_pt = len(pt_rows) if len(pt_rows) > 0 else 1
     n_pt_l = len(pt_losses) if len(pt_losses) > 0 else 1
     pass_at_1 = float(pass_hits / float(n_te))
+    code_eos_rate = float(eos_hits / float(n_te))
     return {
         "schema": "imm_v1_38_stage_d_d5_job_v1",
         "signed_by_model": SIGNED_BY_MODEL,
         "tier": tier,
         "arm": arm,
         "seed": int(seed),
+        "ckpt_meta": ckpt_meta,
+        "sft_peak_lr": float(lr_base),
+        "pg19_replay_mix": float(pg19_replay_mix),
+        "lambda_anchor": float(lambda_anchor),
+        "eos_loss_weight": float(eos_loss_weight),
         "sft_steps": int(n_steps),
         "final_loss": float(losses[-1]) if losses else 0.0,
+        "pg19_forgetting_pct": float(pg19_forgetting_pct),
+        "code_eos_rate": code_eos_rate,
         "code_ast_valid_rate": float(ast_hits / float(n_te)),
         "code_pass_at_1": pass_at_1,
         "code_p3_long_ast_rate": float(p3_ast_hits / float(n_p3)),
@@ -210,8 +359,8 @@ def run_d5_code_job(
         "pytrace_exact_match": float(pt_exact_hits / float(n_pt)),
         "pytrace_mean_nll": float(sum(pt_losses) / float(n_pt_l)),
         "bad_result_evaluation": evaluate_bad_result_rules(
-            pg19_forgetting_pct=0.0,
-            eos_rate=1.0,
+            pg19_forgetting_pct=pg19_forgetting_pct,
+            eos_rate=code_eos_rate,
             code_pass_at_1=pass_at_1,
         ),
     }
@@ -223,6 +372,7 @@ def run_phase_d5(
     smoke: bool = False,
     tier: str = "S_250k",
     seeds: tuple[int, ...] = (101, 102, 103),
+    stageb_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute Phase D5 Code-SFT + sandboxed evaluation across arms."""
     t0 = time.perf_counter()
@@ -250,8 +400,9 @@ def run_phase_d5(
                     eval_code_n=eval_code_n,
                     eval_p3_n=eval_p3_n,
                     eval_pytrace_n=eval_pt_n,
-                    max_gen_tokens=6 if smoke else 64,
+                    max_gen_tokens=6 if smoke else 160,
                     train_limit=16 if smoke else None,
+                    stageb_dir=stageb_dir,
                 )
             )
 

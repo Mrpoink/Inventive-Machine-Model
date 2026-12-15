@@ -20,6 +20,8 @@ class StageDTokenizerCodec:
     """Deterministic reversible codec on top of frozen tokenizer_1_19.json within vocab_size=2048."""
 
     def __init__(self, tok_path: Path | str = DEFAULT_TOKENIZER_PATH) -> None:
+        if EOS_ID == PAD_ID or int(EOS_ID) != 3 or int(PAD_ID) != 0:
+            raise AssertionError(f"Expected EOS_ID=3 != PAD_ID=0, got EOS_ID={EOS_ID}, PAD_ID={PAD_ID}")
         self.tok_path = Path(tok_path)
         if not self.tok_path.exists():
             raise FileNotFoundError(f"Frozen tokenizer missing: {self.tok_path}")
@@ -138,3 +140,45 @@ class StageDTokenizerCodec:
             "assistant_only_loss_mask": loss_mask,
             "turn_spans": turn_spans,
         }
+
+    def encode_chat_prompt(
+        self,
+        turns: list[dict[str, str]],
+        add_bos: bool = True,
+    ) -> list[int]:
+        """Encode prompt turns identically to encode_chat_turns and open '\\nAssistant: '."""
+        full_ids: list[int] = [BOS_ID] if add_bos else []
+        for idx, turn in enumerate(turns):
+            role = str(turn["role"]).strip().lower()
+            content = str(turn["content"])
+            prefix_str = f"{'\n' if (idx > 0) else ''}{role.capitalize()}: "
+            full_ids.extend(self.encode(prefix_str))
+            full_ids.extend(self.encode(content))
+            full_ids.append(EOS_ID)
+        open_str = "\nAssistant: " if turns else "Assistant: "
+        full_ids.extend(self.encode(open_str))
+        return full_ids
+
+    def encode_turn_delta(
+        self,
+        role: str,
+        content: str,
+        open_assistant: bool = True,
+    ) -> list[int]:
+        """Encode one incremental turn delta '\\nRole: content<EOS>' (+ optional '\\nAssistant: ')."""
+        role_norm = str(role).strip().lower()
+        prefix_str = f"\n{role_norm.capitalize()}: "
+        out = self.encode(prefix_str) + self.encode(str(content)) + [EOS_ID]
+        if open_assistant:
+            out.extend(self.encode("\nAssistant: "))
+        return out
+
+    def decode_until_eos(self, ids: list[int]) -> str:
+        """Slice ids strictly before the first EOS_ID (if present) and decode with skip_special_tokens=True."""
+        trimmed: list[int] = []
+        for raw_tid in ids:
+            tid = int(raw_tid)
+            if tid == EOS_ID:
+                break
+            trimmed.append(tid)
+        return self.decode(trimmed, skip_special_tokens=True)

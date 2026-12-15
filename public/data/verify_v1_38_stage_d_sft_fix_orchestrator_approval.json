@@ -1,0 +1,45 @@
+{
+  "schema": "imm_v1_38_stage_d_orchestrator_approval_v1",
+  "signed_by_model": "Gemini 4 Neon",
+  "timestamp_utc": "2026-12-15T23:30:45Z",
+  "rejected_proposal": {
+    "proposal_id": "prop_692a3fc9d81d",
+    "experiment_id": "D2_chat_sft_pilot_m1m",
+    "trigger_job_id": "early_scout_5_m1m_s101",
+    "bad_metrics_json": "{\"imm_a_diff_l1_2k\": 0.41503560294707614, \"worst_code_pass_at_1\": 0.0, \"worst_eos_rate\": 0.0, \"worst_pg19_forgetting_pct\": 701.29660364356}",
+    "proposed_job_patch_json": "{\"proposed_mutations\": [{\"from\": 0.1, \"param\": \"pg19_replay_mix\", \"reason\": \"curb PG-19 forgetting\", \"to\": 0.25}, {\"from\": 1.0, \"param\": \"eos_loss_weight\", \"reason\": \"restore clean EOS termination\", \"to\": 2.0}, {\"from\": 1.0, \"param\": \"code_sft_steps\", \"reason\": \"extend code SFT budget\", \"to\": 1.5}], \"source\": \"early_scout_5_m1m_s101\", \"triggers\": [\"pg19_forgetting_pct=701.30 > 15.0\", \"eos_rate=0.000 < 0.85\", \"code_pass_at_1 == 0.0\"]}",
+    "affected_job_ids_json": "[\"stage_d__D2_chat_pilot_m1m\"]",
+    "status": "REJECTED",
+    "proposed_by_role": "worker",
+    "created_at_utc": "2026-12-15T21:13:00Z",
+    "resolved_at_utc": "2026-12-15T22:36:40Z"
+  },
+  "approved_proposal": {
+    "proposal_id": "prop_6117a9f1e226",
+    "experiment_id": "D2_chat_sft_pilot_m1m",
+    "trigger_job_id": "early_scout_5_m1m_s101",
+    "bad_metrics_json": "{\"imm_a_diff_l1_2k\": 0.0478373517592748, \"worst_code_pass_at_1\": 0.0, \"worst_eos_rate\": 0.125, \"worst_pg19_forgetting_pct\": 13.597539793222127}",
+    "proposed_job_patch_json": "{\"proposed_mutations\": [{\"from\": 1.0, \"param\": \"eos_loss_weight\", \"reason\": \"restore clean EOS termination\", \"to\": 2.0}, {\"from\": 0.0005, \"param\": \"beta_sparsity\", \"reason\": \"sharpen L1 vault gating past 2k\", \"to\": 0.0015}, {\"from\": 1.0, \"param\": \"code_sft_steps\", \"reason\": \"extend code SFT budget\", \"to\": 1.5}], \"source\": \"early_scout_5_m1m_s101\", \"triggers\": [\"eos_rate=0.125 < 0.85\", \"a_diff_l1_2k=0.0478 < 0.05\", \"code_pass_at_1 == 0.0\"]}",
+    "affected_job_ids_json": "[\"stage_d__D2_chat_pilot_m1m\"]",
+    "status": "APPROVED",
+    "proposed_by_role": "worker",
+    "created_at_utc": "2026-12-15T23:13:57Z",
+    "resolved_at_utc": "2026-12-15T23:29:58Z"
+  },
+  "d2_job_after_release": {
+    "job_id": "stage_d__D2_chat_pilot_m1m",
+    "experiment_id": "D2_chat_sft_pilot_m1m",
+    "status": "QUEUED",
+    "priority": 80
+  },
+  "verifiers": {
+    "gate_v1": {
+      "verdict": "APPROVED_CLEAN",
+      "signed_by_model": "Gemini 4 Pro"
+    },
+    "gate_v2_blinded": {
+      "verdict": "APPROVED_CLEAN",
+      "signed_by_model": "Gemini 4 Pro"
+    }
+  }
+}

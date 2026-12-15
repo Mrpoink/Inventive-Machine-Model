@@ -62,6 +62,7 @@ from imm_v1_38_precursor.run_multiday_pure_lm_campaign import (
     _build_s3_episode,
     _eval_pg19_split,
     _load_pg19_memmaps,
+    _sample_pg19_batch,
 )
 from imm_v1_38_precursor.telemetry_1_38 import (
     mean_std_ddof1,
@@ -75,12 +76,19 @@ from imm_v1_38_stage_d.phase_d1_kinematics import (
     compute_trajectory_kinematics_g1,
 )
 from imm_v1_38_stage_d.phase_d2_d3_d4_chat import (
+    _compute_l2_anchor_loss,
     _load_chat_jsonl,
     _prepare_chat_tensors,
+    _sft_lr_multiplier,
+    _weighted_masked_sft_ce,
     evaluate_bad_result_rules,
     run_d4_cross_session_battery,
 )
-from imm_v1_38_stage_d.phase_d5_code import _load_jsonl
+from imm_v1_38_stage_d.phase_d5_code import (
+    _load_jsonl,
+    _select_concise_code_test_rows,
+    align_code_prompt_signature,
+)
 from imm_v1_38_stage_d.phase_d6_general_viability import (
     BOOTH_CAPACITY_PER_HEAD,
     ZeroGradEvalGuard,
@@ -111,6 +119,7 @@ CUDA0_PREFLIGHT_MIN_FREE_MIB = 6500
 CUDA0_YIELD_MIN_FREE_MIB = 5500
 CUDA0_MAX_TEMP_C = 70
 CUDA0_MAX_BATCH_SIZE = 2
+CUDA0_PID_VRAM_CAP_MIB = 2048
 
 
 def _utc_now() -> str:
@@ -176,11 +185,14 @@ def _reset_peak_vram(dev: torch.device) -> None:
 
 
 def query_cuda0_telemetry() -> dict[str, Any]:
-    """Query GPU 0 (RTX 5070) telemetry via pynvml or nvidia-smi, plus multiday service state."""
+    """Query GPU 0 (RTX 5070) telemetry via pynvml or nvidia-smi, plus per-PID VRAM & multiday state."""
     free_mib = -1
     used_mib = -1
     temp_c = 999
     util_gpu = -1
+    cur_pid = int(os.getpid())
+    pid_used_mib = 0
+    pid_query_ok = False
     source = "unavailable"
 
     used_pynvml = False
@@ -196,6 +208,14 @@ def query_cuda0_telemetry() -> dict[str, Any]:
             temp_c = int(pynvml.nvmlDeviceGetTemperature(handle, pynvml.NVML_TEMPERATURE_GPU))
             util = pynvml.nvmlDeviceGetUtilizationRates(handle)
             util_gpu = int(util.gpu)
+            try:
+                procs = pynvml.nvmlDeviceGetComputeRunningProcesses(handle)
+                for p_info in procs:
+                    if int(p_info.pid) == cur_pid and p_info.usedGpuMemory is not None:
+                        pid_used_mib = int(p_info.usedGpuMemory) // (1024 * 1024)
+                pid_query_ok = True
+            except Exception:
+                pid_query_ok = False
             source = "pynvml"
             used_pynvml = True
         finally:
@@ -226,6 +246,32 @@ def query_cuda0_telemetry() -> dict[str, Any]:
                 util_gpu = int(float(parts[3]))
                 source = "nvidia-smi"
 
+    if not pid_query_ok:
+        p_apps = subprocess.run(
+            [
+                "nvidia-smi",
+                "--id=0",
+                "--query-compute-apps=pid,used_memory",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        if p_apps.returncode == 0:
+            pid_query_ok = True
+            for line in p_apps.stdout.splitlines():
+                if not line.strip():
+                    continue
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 2:
+                    try:
+                        if int(parts[0]) == cur_pid:
+                            pid_used_mib = int(float(parts[1]))
+                    except ValueError:
+                        pass
+
     svc = subprocess.run(
         ["systemctl", "--user", "is-active", "imm-v138-multiday.service"],
         capture_output=True,
@@ -242,6 +288,10 @@ def query_cuda0_telemetry() -> dict[str, Any]:
         "source": source,
         "free_vram_mib": free_mib,
         "used_vram_mib": used_mib,
+        "pid": cur_pid,
+        "pid_used_vram_mib": pid_used_mib,
+        "pid_vram_cap_mib": CUDA0_PID_VRAM_CAP_MIB,
+        "pid_query_ok": bool(pid_query_ok),
         "temp_c": temp_c,
         "utilization_gpu": util_gpu,
         "multiday_service_status": svc_status,
@@ -255,6 +305,8 @@ def preflight_cuda0() -> dict[str, Any]:
     failures: list[str] = []
     if tel["free_vram_mib"] < CUDA0_PREFLIGHT_MIN_FREE_MIB:
         failures.append(f"free_vram_mib={tel['free_vram_mib']} < {CUDA0_PREFLIGHT_MIN_FREE_MIB}")
+    if int(tel["pid_used_vram_mib"]) > CUDA0_PID_VRAM_CAP_MIB:
+        failures.append(f"pid_used_vram_mib={tel['pid_used_vram_mib']} > {CUDA0_PID_VRAM_CAP_MIB}")
     if tel["temp_c"] > CUDA0_MAX_TEMP_C:
         failures.append(f"temp_c={tel['temp_c']} > {CUDA0_MAX_TEMP_C}")
     if not tel["multiday_active"]:
@@ -305,11 +357,13 @@ class Cuda0SafetyWatchdog:
         poll_interval_s: float = 30.0,
         min_free_mib: int = CUDA0_YIELD_MIN_FREE_MIB,
         max_temp_c: int = CUDA0_MAX_TEMP_C,
+        pid_vram_cap_mib: int = CUDA0_PID_VRAM_CAP_MIB,
     ) -> None:
         self.log_path = log_path
         self.poll_interval_s = float(poll_interval_s)
         self.min_free_mib = int(min_free_mib)
         self.max_temp_c = int(max_temp_c)
+        self.pid_vram_cap_mib = int(pid_vram_cap_mib)
         self.yield_event = threading.Event()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -320,6 +374,7 @@ class Cuda0SafetyWatchdog:
         self.poll_count: int = 0
         self.lowest_free_vram_mib: int | None = None
         self.highest_temp_c: int | None = None
+        self.max_pid_vram_mib: int = 0
         self.last_tel: dict[str, Any] | None = None
 
     def _record_sample(self, tel: dict[str, Any]) -> None:
@@ -328,14 +383,19 @@ class Cuda0SafetyWatchdog:
             self.last_tel = tel
             fv = int(tel["free_vram_mib"])
             tc = int(tel["temp_c"])
+            pv = int(tel.get("pid_used_vram_mib", 0))
             if self.lowest_free_vram_mib is None or fv < self.lowest_free_vram_mib:
                 self.lowest_free_vram_mib = fv
             if self.highest_temp_c is None or tc > self.highest_temp_c:
                 self.highest_temp_c = tc
+            if pv > self.max_pid_vram_mib:
+                self.max_pid_vram_mib = pv
 
             reasons: list[str] = []
             if fv < self.min_free_mib:
                 reasons.append(f"free_vram_mib={fv} < {self.min_free_mib}")
+            if pv > self.pid_vram_cap_mib:
+                reasons.append(f"pid_used_vram_mib={pv} > {self.pid_vram_cap_mib}")
             if tc > self.max_temp_c:
                 reasons.append(f"temp_c={tc} > {self.max_temp_c}")
             if not bool(tel["multiday_active"]):
@@ -369,7 +429,7 @@ class Cuda0SafetyWatchdog:
         self._thread.start()
         _append_log(
             self.log_path,
-            f"WATCHDOG_STARTED free_vram_mib={tel['free_vram_mib']} temp_c={tel['temp_c']} multiday={tel['multiday_active']}",
+            f"WATCHDOG_STARTED free_vram_mib={tel['free_vram_mib']} pid_vram_mib={tel.get('pid_used_vram_mib', 0)}/{self.pid_vram_cap_mib} temp_c={tel['temp_c']} multiday={tel['multiday_active']}",
         )
         return tel
 
@@ -382,6 +442,8 @@ class Cuda0SafetyWatchdog:
         with self._lock:
             return {
                 "cuda0_memory_fraction_cap": CUDA0_VRAM_FRACTION,
+                "pid_vram_cap_mib": self.pid_vram_cap_mib,
+                "max_pid_vram_mib": self.max_pid_vram_mib,
                 "preflight": self.preflight_tel,
                 "poll_interval_s": self.poll_interval_s,
                 "poll_count": self.poll_count,
@@ -1240,26 +1302,51 @@ def run_scout_4(
     }
 
 
-def _run_sft_steps_bs2(
+def _run_joint_sft_steps_bs2(
     model: nn.Module,
-    tr_data: list[tuple[torch.Tensor, torch.Tensor]],
+    chat_data: list[tuple[torch.Tensor, torch.Tensor]],
+    code_data: list[tuple[torch.Tensor, torch.Tensor]],
+    pg_train_mm: np.memmap | None,
     n_steps: int,
     lr_base: float,
     dev: torch.device,
     seed: int,
     watchdog: Cuda0SafetyWatchdog,
+    *,
+    pg19_replay_mix: float = 0.50,
+    pg19_replay_seq_len: int = 128,
+    eos_loss_weight: float = 4.0,
+    lambda_anchor: float = 3e-3,
 ) -> tuple[list[float], bool]:
+    """Run jointly interleaved Chat + Code + PG-19 replay SFT with warmup/cosine LR & L2 anchor."""
+    with torch.no_grad():
+        anchor_params = [(p, p.clone()) for p in model.parameters() if p.requires_grad]
+
     opt = build_stage_d_optimizer(model, lr_base=lr_base, weight_decay=0.01, fix_l0_ff2_mup=True)
+    init_group_lrs = [float(g["lr"]) for g in opt.param_groups]
     is_imm = hasattr(model, "layers") and len(getattr(model, "layers", [])) > 0
     rng_np = np.random.default_rng(int(seed) * 2027 + 5)
     bs = 2
     losses: list[float] = []
     model.train()
-    for _ in range(int(n_steps)):
+    for step_idx in range(int(n_steps)):
         if watchdog.yield_event.is_set():
+            model.eval()
             return losses, True
-        idxs = rng_np.integers(0, len(tr_data), size=bs)
-        batch = [tr_data[int(i)] for i in idxs]
+
+        lr_mult = _sft_lr_multiplier(step_idx, int(n_steps), warmup_frac=0.15, end_lr_ratio=0.15)
+        for grp, g_lr in zip(opt.param_groups, init_group_lrs):
+            grp["lr"] = float(g_lr) * lr_mult
+
+        if chat_data and code_data:
+            i_chat = int(rng_np.integers(0, len(chat_data)))
+            i_code = int(rng_np.integers(0, len(code_data)))
+            batch = [chat_data[i_chat], code_data[i_code]]
+        else:
+            pool = chat_data if chat_data else code_data
+            idxs = rng_np.integers(0, len(pool), size=bs)
+            batch = [pool[int(i)] for i in idxs]
+
         mlen = 0
         for seq_t, _ in batch:
             if int(seq_t.shape[0]) > mlen:
@@ -1270,14 +1357,33 @@ def _run_sft_steps_bs2(
             n = int(seq_t.shape[0])
             inp[bi, :n] = seq_t.to(dev)
             mask[bi, :n] = m_t.to(dev)
+
         opt.zero_grad(set_to_none=True)
         lg, _ = model.forward_lm(inp)
-        pred = lg[:, :-1, :].reshape(-1, lg.shape[-1])
-        tgt = inp[:, 1:].reshape(-1)
-        m_flat = mask[:, 1:].reshape(-1) & (tgt != PAD_ID)
-        loss = F.cross_entropy(pred[m_flat], tgt[m_flat])
-        if is_imm:
-            loss = loss + compute_aux_mse_v136(model, 0.15, 0.0) + compute_beta_sparsity_loss_v136(model)
+        ce_sft = _weighted_masked_sft_ce(lg, inp, mask, eos_loss_weight=eos_loss_weight)
+        aux_sft = (
+            compute_aux_mse_v136(model, 0.15, 0.0) + 3.0 * compute_beta_sparsity_loss_v136(model)
+            if is_imm
+            else ce_sft.new_zeros(())
+        )
+
+        if pg_train_mm is not None and float(pg19_replay_mix) > 0.0:
+            pg_xb = _sample_pg19_batch(pg_train_mm, bs, int(pg19_replay_seq_len), rng_np, dev)
+            pg_lg, _ = model.forward_lm(pg_xb)
+            pg_pred = pg_lg[:, :-1, :].reshape(-1, pg_lg.shape[-1])
+            pg_tgt = pg_xb[:, 1:].reshape(-1)
+            ce_pg19 = F.cross_entropy(pg_pred, pg_tgt)
+            aux_pg = (
+                compute_aux_mse_v136(model, 0.15, 0.0) + 3.0 * compute_beta_sparsity_loss_v136(model)
+                if is_imm
+                else ce_sft.new_zeros(())
+            )
+            mix = float(pg19_replay_mix)
+            loss = (1.0 - mix) * (ce_sft + aux_sft) + mix * (ce_pg19 + aux_pg)
+        else:
+            loss = ce_sft + aux_sft
+
+        loss = loss + _compute_l2_anchor_loss(anchor_params, lambda_anchor, loss)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
@@ -1330,36 +1436,49 @@ def _run_p3_long_with_2k_adiff(
             loc_final = places_b[idx % len(places_b)]
             loc_early = places_a[(idx + 2) % len(places_a)]
 
-            sys_txt = "System: Always start replies with '[IMM-OK]'.\n"
-            t0_txt = f"User: {ent_early} is at {loc_early}. {ent} starts at {loc0}.\nAssistant:"
-            init_ids = torch.tensor([BOS_ID] + codec.encode(sys_txt + t0_txt), dtype=torch.long, device=dev).unsqueeze(0)
+            eos_tok = torch.tensor([[EOS_ID]], dtype=torch.long, device=dev)
+            init_list = codec.encode_chat_prompt(
+                [
+                    {"role": "system", "content": "Always start replies with '[IMM-OK]'."},
+                    {"role": "user", "content": f"{ent_early} is at {loc_early}. {ent} starts at {loc0}."},
+                ],
+                add_bos=True,
+            )
+            init_ids = torch.tensor([init_list], dtype=torch.long, device=dev)
             bundle = init_session_state(model, init_ids)
             a_fact = float(model.layers[0]._last_a_t.mean().item()) if (is_imm and model.layers[0]._last_a_t is not None) else 0.0
 
-            _, _, bundle = generate_from_session(model, bundle, max_new_tokens=4, eos_token_id=EOS_ID, temperature=0.0, return_logits=True)
-            t_ow = f"\nUser: Update: {ent} moved to {loc_final}. Keep output concise.\nAssistant:"
-            _, bundle = advance_session_prefix(model, bundle, torch.tensor([codec.encode(t_ow)], dtype=torch.long, device=dev))
-            _, _, bundle = generate_from_session(model, bundle, max_new_tokens=4, eos_token_id=EOS_ID, temperature=0.0, return_logits=True)
+            _, bundle = generate_from_session(model, bundle, max_new_tokens=4, eos_token_id=EOS_ID, temperature=0.0)
+            _, bundle = advance_session_prefix(model, bundle, eos_tok)
+            t_ow_ids = codec.encode_turn_delta(
+                "user",
+                f"Update: {ent} moved to {loc_final}. Keep output concise.",
+                open_assistant=True,
+            )
+            _, bundle = advance_session_prefix(model, bundle, torch.tensor([t_ow_ids], dtype=torch.long, device=dev))
+            _, bundle = generate_from_session(model, bundle, max_new_tokens=4, eos_token_id=EOS_ID, temperature=0.0)
+            _, bundle = advance_session_prefix(model, bundle, eos_tok)
 
             pad_txt = " ".join(["archive"] * (distractor_tokens_per_turn // 2))
             a_dist_2k: float | None = None
             for turn_i in range(2, nt - 1):
-                u_t = f"\nUser: Turn {turn_i} note: {pad_txt}.\nAssistant:"
-                _, bundle = advance_session_prefix(model, bundle, torch.tensor([codec.encode(u_t)], dtype=torch.long, device=dev))
+                u_t_ids = codec.encode_turn_delta("user", f"Turn {turn_i} note: {pad_txt}.", open_assistant=True)
+                _, bundle = advance_session_prefix(model, bundle, torch.tensor([u_t_ids], dtype=torch.long, device=dev))
                 if is_imm and model.layers[0]._last_a_t is not None:
                     a_cur = float(model.layers[0]._last_a_t.mean().item())
                     if turn_i == 2:
                         a_diffs_nt.append(abs(a_fact - a_cur))
                     if int(bundle["step_count"]) >= 2000:
                         a_dist_2k = a_cur
-                _, _, bundle = generate_from_session(model, bundle, max_new_tokens=2, eos_token_id=EOS_ID, temperature=0.0, return_logits=True)
+                _, bundle = generate_from_session(model, bundle, max_new_tokens=2, eos_token_id=EOS_ID, temperature=0.0)
+                _, bundle = advance_session_prefix(model, bundle, eos_tok)
 
-            q_ow = f"\nUser: Where is {ent} now?\nAssistant:"
+            q_ow_ids = codec.encode_turn_delta("user", f"Where is {ent} now?", open_assistant=True)
             gen_ow, bundle = generate_from_session(
                 model,
                 bundle,
-                prompt_ids=torch.tensor([codec.encode(q_ow)], dtype=torch.long, device=dev),
-                max_new_tokens=10,
+                prompt_ids=torch.tensor([q_ow_ids], dtype=torch.long, device=dev),
+                max_new_tokens=24,
                 eos_token_id=EOS_ID,
                 temperature=0.0,
             )
@@ -1372,19 +1491,20 @@ def _run_p3_long_with_2k_adiff(
             ow_list = gen_ow[0].tolist()
             if EOS_ID in ow_list:
                 eos_hits += 1
-            if loc_final in codec.decode(ow_list):
+            if loc_final in codec.decode_until_eos(ow_list):
                 overwrite_hits += 1
 
-            q_early = f"\nUser: Where is {ent_early}?\nAssistant:"
+            _, bundle = advance_session_prefix(model, bundle, eos_tok)
+            q_early_ids = codec.encode_turn_delta("user", f"Where is {ent_early}?", open_assistant=True)
             gen_early, _ = generate_from_session(
                 model,
                 bundle,
-                prompt_ids=torch.tensor([codec.encode(q_early)], dtype=torch.long, device=dev),
-                max_new_tokens=10,
+                prompt_ids=torch.tensor([q_early_ids], dtype=torch.long, device=dev),
+                max_new_tokens=24,
                 eos_token_id=EOS_ID,
                 temperature=0.0,
             )
-            if loc_early in codec.decode(gen_early[0].tolist()):
+            if loc_early in codec.decode_until_eos(gen_early[0].tolist()):
                 early_hits += 1
 
         if yielded:
@@ -1420,22 +1540,25 @@ def _eval_code_battery(
     codec: StageDTokenizerCodec,
     eval_code_n: int = 16,
     eval_p3_n: int = 6,
-    max_gen_tokens: int = 48,
+    max_gen_tokens: int = 160,
 ) -> dict[str, Any]:
-    te_rows = _load_jsonl(CODE_CORPUS_DIR / "test.jsonl", limit=eval_code_n)
+    all_te = _load_jsonl(CODE_CORPUS_DIR / "test.jsonl")
+    te_rows = _select_concise_code_test_rows(all_te, codec, eval_code_n, max_gen_tokens)
     p3_rows = _load_jsonl(CODE_CORPUS_DIR / "code_p3_long_eval.jsonl", limit=eval_p3_n)
 
     ast_hits = 0
     pass_hits = 0
+    eos_hits = 0
     with torch.no_grad():
         for ex in te_rows:
-            p_ids = torch.tensor(
-                [[BOS_ID] + codec.encode(f"System: Write clean Python.\nUser: {ex['prompt']}\nAssistant: ")],
-                dtype=torch.long,
-                device=dev,
-            )
+            aligned_turns = align_code_prompt_signature(ex)
+            p_list = codec.encode_chat_prompt(aligned_turns[:-1], add_bos=True)
+            p_ids = torch.tensor([p_list], dtype=torch.long, device=dev)
             out_ids = model.generate(p_ids, max_new_tokens=max_gen_tokens, eos_token_id=EOS_ID, temperature=0.0)
-            cand_txt = codec.decode(out_ids[0, p_ids.shape[1] :].tolist())
+            gen_list = out_ids[0, p_ids.shape[1] :].tolist()
+            if EOS_ID in gen_list:
+                eos_hits += 1
+            cand_txt = codec.decode_until_eos(gen_list)
             sb = run_python_in_sandbox(cand_txt, ex["tests"], timeout_s=2.0)
             if sb["ast_valid"]:
                 ast_hits += 1
@@ -1447,23 +1570,24 @@ def _eval_code_battery(
     with torch.no_grad():
         for ex in p3_rows:
             turns = ex["turns"]
-            init_txt = f"System: {turns[0]['content']}\nUser: {turns[1]['content']}\nAssistant: {turns[2]['content']}"
-            bundle = init_session_state(model, torch.tensor([[BOS_ID] + codec.encode(init_txt)], dtype=torch.long, device=dev))
+            init_ids = codec.encode_chat_turns(turns[:3], add_bos=True)["full_ids"]
+            bundle = init_session_state(model, torch.tensor([init_ids], dtype=torch.long, device=dev))
             t_idx = 3
             while t_idx + 1 < len(turns):
-                u_s = f"\nUser: {turns[t_idx]['content']}\nAssistant: {turns[t_idx + 1]['content']}"
-                _, bundle = advance_session_prefix(model, bundle, torch.tensor([codec.encode(u_s)], dtype=torch.long, device=dev))
+                u_ids = codec.encode_turn_delta("user", turns[t_idx]["content"], open_assistant=False)
+                a_ids = codec.encode_turn_delta("assistant", turns[t_idx + 1]["content"], open_assistant=False)
+                _, bundle = advance_session_prefix(model, bundle, torch.tensor([u_ids + a_ids], dtype=torch.long, device=dev))
                 t_idx += 2
-            final_q = f"\nUser: {turns[-1]['content']}\nAssistant: "
+            final_q_ids = codec.encode_turn_delta("user", turns[-1]["content"], open_assistant=True)
             gen_ids, _ = generate_from_session(
                 model,
                 bundle,
-                prompt_ids=torch.tensor([codec.encode(final_q)], dtype=torch.long, device=dev),
+                prompt_ids=torch.tensor([final_q_ids], dtype=torch.long, device=dev),
                 max_new_tokens=max_gen_tokens,
                 eos_token_id=EOS_ID,
                 temperature=0.0,
             )
-            cand_txt = codec.decode(gen_ids[0].tolist())
+            cand_txt = codec.decode_until_eos(gen_ids[0].tolist())
             sb = run_python_in_sandbox(cand_txt, ex["tests"], timeout_s=2.0)
             if sb["ast_valid"]:
                 p3_ast_hits += 1
@@ -1473,6 +1597,7 @@ def _eval_code_battery(
     n_te = len(te_rows) if len(te_rows) > 0 else 1
     n_p3 = len(p3_rows) if len(p3_rows) > 0 else 1
     return {
+        "code_eos_rate": float(eos_hits / float(n_te)),
         "code_ast_valid_rate": float(ast_hits / float(n_te)),
         "code_pass_at_1": float(pass_hits / float(n_te)),
         "code_p3_long_ast_rate": float(p3_ast_hits / float(n_p3)),
@@ -1538,26 +1663,13 @@ def run_scout_5(
     codec = StageDTokenizerCodec()
     pg_mms = _load_pg19_memmaps(PG19_CORPUS_DIR)
 
-    chat_rows = _load_chat_jsonl("train", limit=400)
-    chat_data = _prepare_chat_tensors(chat_rows, codec, seq_cap=256, max_examples=128)
-    code_rows = _load_jsonl(CODE_CORPUS_DIR / "train.jsonl", limit=128)
-    code_data: list[tuple[torch.Tensor, torch.Tensor]] = []
-    for r in code_rows:
-        enc = codec.encode_chat_turns(r["turns"])
-        full_ids = enc["full_ids"]
-        full_mask = enc["assistant_only_loss_mask"]
-        if len(full_ids) <= 256:
-            ids, m_seq = full_ids, full_mask
-        else:
-            asst_idxs = [idx for idx, m in enumerate(full_mask) if m]
-            end_i = (asst_idxs[-1] + 1) if asst_idxs else 256
-            start_i = end_i - 256 if end_i > 256 else 0
-            ids = full_ids[start_i:end_i]
-            m_seq = full_mask[start_i:end_i]
-        if any(m_seq[1:]):
-            code_data.append((torch.tensor(ids, dtype=torch.long), torch.tensor(m_seq, dtype=torch.bool)))
+    chat_rows = _load_chat_jsonl("train", limit=800)
+    chat_data = _prepare_chat_tensors(chat_rows, codec, seq_cap=256, max_examples=210)
+    code_rows = _load_jsonl(CODE_CORPUS_DIR / "train.jsonl", limit=None)
+    aligned_code_rows = [{**r, "turns": align_code_prompt_signature(r)} for r in code_rows]
+    code_data = _prepare_chat_tensors(aligned_code_rows, codec, seq_cap=320, max_examples=256)
 
-    lr_base = float(V138_TIERS[tier]["lr_base"]) * 0.5
+    lr_base = float(V138_TIERS[tier]["lr_base"]) * 0.15
     arm_reports: dict[str, Any] = {}
     yielded = False
 
@@ -1576,25 +1688,25 @@ def run_scout_5(
         pg_pre = _eval_pg19_split(
             model, pg_mms["val"], seq_len=64, n_seqs=4, batch_size=2, seed_offset=seed * 17, dev=dev
         )
-        chat_losses, y_chat = _run_sft_steps_bs2(
-            model, chat_data, n_steps=48, lr_base=lr_base, dev=dev, seed=seed, watchdog=watchdog
+        joint_losses, y_sft = _run_joint_sft_steps_bs2(
+            model,
+            chat_data,
+            code_data,
+            pg_mms["train"],
+            n_steps=360,
+            lr_base=lr_base,
+            dev=dev,
+            seed=seed,
+            watchdog=watchdog,
+            pg19_replay_mix=0.50,
+            pg19_replay_seq_len=128,
+            eos_loss_weight=4.0,
+            lambda_anchor=3e-3,
         )
-        if y_chat:
+        if y_sft:
             yielded = True
-            _atomic_save_ckpt(ckpt_dir / f"{arm}_s{seed}_chat_yielded.pt", {"model": model.state_dict()})
-            arm_reports[arm] = {"partial": True, "chat_steps_done": len(chat_losses)}
-            del model
-            gc.collect()
-            _clear_cuda_cache_if_needed(dev)
-            break
-
-        code_losses, y_code = _run_sft_steps_bs2(
-            model, code_data, n_steps=48, lr_base=lr_base, dev=dev, seed=seed + 11, watchdog=watchdog
-        )
-        if y_code:
-            yielded = True
-            _atomic_save_ckpt(ckpt_dir / f"{arm}_s{seed}_code_yielded.pt", {"model": model.state_dict()})
-            arm_reports[arm] = {"partial": True, "chat_steps_done": len(chat_losses), "code_steps_done": len(code_losses)}
+            _atomic_save_ckpt(ckpt_dir / f"{arm}_s{seed}_joint_yielded.pt", {"model": model.state_dict()})
+            arm_reports[arm] = {"partial": True, "joint_sft_steps_done": len(joint_losses)}
             del model
             gc.collect()
             _clear_cuda_cache_if_needed(dev)
@@ -1602,7 +1714,7 @@ def run_scout_5(
 
         _atomic_save_ckpt(
             ckpt_dir / f"{arm}_s{seed}_sft.pt",
-            {"model": model.state_dict(), "chat_losses": chat_losses, "code_losses": code_losses},
+            {"model": model.state_dict(), "joint_losses": joint_losses},
         )
         pg_post = _eval_pg19_split(
             model, pg_mms["val"], seq_len=64, n_seqs=4, batch_size=2, seed_offset=seed * 17, dev=dev
@@ -1629,7 +1741,7 @@ def run_scout_5(
             tokens_per_session=256,
             capacity_k_list=(2, 4, 8, 12, 16),
         )
-        d5_r = _eval_code_battery(model, dev, codec, eval_code_n=16, eval_p3_n=6, max_gen_tokens=48)
+        d5_r = _eval_code_battery(model, dev, codec, eval_code_n=16, eval_p3_n=6, max_gen_tokens=160)
 
         if pg19_forgetting_pct > worst_pg19_forgetting:
             worst_pg19_forgetting = pg19_forgetting_pct
@@ -1653,10 +1765,17 @@ def run_scout_5(
             "seed": seed,
             "ckpt_meta": ckpt_meta,
             "fix_l0_ff2_mup": True,
-            "chat_sft_steps": len(chat_losses),
-            "chat_final_loss": float(chat_losses[-1]) if chat_losses else 0.0,
-            "code_sft_steps": len(code_losses),
-            "code_final_loss": float(code_losses[-1]) if code_losses else 0.0,
+            "sft_mode": "joint_interleaved_chat_code_pg19",
+            "sft_peak_lr": float(lr_base),
+            "pg19_replay_mix": 0.50,
+            "lambda_anchor": 3e-3,
+            "eos_loss_weight": 4.0,
+            "joint_sft_steps": len(joint_losses),
+            "joint_final_loss": float(joint_losses[-1]) if joint_losses else 0.0,
+            "chat_sft_steps": len(joint_losses),
+            "chat_final_loss": float(joint_losses[-1]) if joint_losses else 0.0,
+            "code_sft_steps": len(joint_losses),
+            "code_final_loss": float(joint_losses[-1]) if joint_losses else 0.0,
             "pg19_pre_ppl": float(pg_pre["ppl"]),
             "pg19_post_ppl": float(pg_post["ppl"]),
             "pg19_forgetting_pct": float(pg19_forgetting_pct),

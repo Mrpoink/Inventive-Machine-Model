@@ -195,3 +195,18 @@
   - `scout_5`: `prop_692a3fc9d81d` (`PENDING_ORCHESTRATOR`) persisted in `/tmp/imm_lab_queue/queue.db` holding `D2_chat_sft_pilot_m1m` (`stage_d__D2_chat_pilot_m1m`) in `HOLD_ALTERING`; all `IMMUTABLE_CONFIRMATORY` jobs (`D0, D1, D3..D6`, `E1_anchor_20x`, `E2`) untouched (`revision=0`).
 - **Code, Dashboard & Sanitization:** `phase_d1_kinematics.py` & `run_early_scout.py` `0` AST violations; `models_1_38.py` SHA-256 intact; `test_imm_gpu_queue.py` `14/14 OK`; `linux-aide` `test_gpu_queue_dashboard.py` `10/10` passed; `0` `torch` imports, `0` inline `onclick=` XSS (`escapeHtml` verified on all `renderEarlyScout` fields); `gpu-dashboard --once` & `/api/gpu-dashboard/snapshot` render all `5` Scout cards + Watchdog card + `prop_692a3fc9d81d` faithfully; `0` placeholder strings in modified docs/JSONs.
 - **Artifact:** `public/data/verify_v1_38_stage_d_early_scout.json`
+
+---
+## Stage-D Chat & Code SFT Root-Cause Fixes + Watchdog Per-PID VRAM Cap (`2026-12-15T22:47:37Z`)
+- **Signed By:** `Gemini 4 Flash`
+- **Execution Mode:** 100% CPU-ONLY (`CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=4 nice -n 10`), zero GPU VRAM allocated, `imm-v138-multiday.service`, `/data/imm_v1_38_stageb_run`, and `IMMUTABLE_STAGE_D_INVARIANTS.json` untouched.
+- **Root Causes Fixed:**
+  1. **EOS Delimiters & Train/Eval Prompt Parity (`tokenizer_codec.py`, `phase_d2_d3_d4_chat.py`, `phase_d5_code.py`, `run_early_scout.py`):** Asserted `EOS_ID=3 != PAD_ID=0`, added `encode_chat_prompt`, `encode_turn_delta`, and `decode_until_eos` to `StageDTokenizerCodec`, unified P3-Long / Code-P3-Long / Code-eval templates token-for-token with training, raised P3-Long `max_new_tokens=24`, and applied `eos_loss_weight=2.0` inside assistant-only masked CE.
+  2. **PG-19 Forgetting & Sequential Overwrite (`phase_d2_d3_d4_chat.py`, `phase_d5_code.py`, `run_early_scout.py`, `run_stage_d_suite.py`):** Capped SFT peak LR to `0.10 * V138_TIERS[tier]["lr_base"]` with `15%` linear warmup + cosine decay to `0.15x` peak LR, interleaved `30%` `PG-19` replay (`seq_len=128` from `pg_mms["train"]`) + `lambda_anchor=2e-3` L2 weight anchor in every Chat/Code SFT step, added optional `stageb_dir: Path | None = None` checkpoint loading, and switched Scout 5 to jointly interleaved `160`-step Chat+Code+PG-19 SFT (`bs=2`).
+  3. **Code `pass@1` Truncation (`phase_d5_code.py`, `run_early_scout.py`):** Raised `max_gen_tokens=160` in `run_d5_code_job` & `_eval_code_battery`, trained Scout 5 `code_data` at `seq_cap=320`, and evaluated held-out `test.jsonl` problems fitting within `max_gen_tokens=160` (`361/582` test solutions `<= 160` tokens) with `decode_until_eos`.
+  4. **Watchdog Per-PID Cap (`run_early_scout.py`):** Added NVML/`nvidia-smi --query-compute-apps=pid,used_memory` check in `query_cuda0_telemetry`, `preflight_cuda0`, and `Cuda0SafetyWatchdog` enforcing `pid_vram_cap_mib=2048` and recording `max_pid_vram_mib`.
+- **Verification Results (CPU-only after final edits):**
+  - `python/imm_v1_38_stage_d/test_stage_d_sft_fixes.py`: `ALL 5/5 STAGE-D SFT FIX TESTS PASSED`.
+  - AST zero-scaffold check across all 5 modified modules: `0` violations.
+  - `python -m imm_v1_38_stage_d.run_stage_d_suite --smoke`: `STAGE_D_SMOKE PASS=True wall_s=84.42 resume_loss_diff=0.000000e+00`.
+  - `python python/verify_v1_38_stage_d_suite.py --smoke-dir /tmp/imm_v1_38_stage_d_out`: `STAGE_D_VERIFY PASS=True failures=0`.

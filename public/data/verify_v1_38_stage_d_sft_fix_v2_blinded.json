@@ -1,0 +1,154 @@
+{
+  "schema": "imm_v1_38_stage_d_sft_fix_v2_blinded_v1",
+  "gate": "Gate V2 (Clean-Room Blinded Adversarial Verification)",
+  "verdict": "APPROVED_CLEAN",
+  "passed": true,
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model": "Gemini 4 Flash",
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-15T23:29:12Z",
+  "execution_mode": "CPU_ONLY (CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=4 nice -n 10, 0 MiB VRAM)",
+  "safety_invariants": {
+    "imm_v138_multiday_service": "active",
+    "imm_v138_stage_d_waiter_service": "active",
+    "stageb_dir_readonly": true,
+    "precursor_worktree_clean": true,
+    "immutable_stage_d_invariants_unmodified": true,
+    "immutable_stage_d_invariants_sha256": "ed89ba25a528d78ba68fc9565a806d78a6440d2881aabb4cca59af8b55e06b40",
+    "models_1_38_sha256": "fe72aa65cd52df109beb51fe45dada8cedc9912ac82ba39e829191a5e3256ef5"
+  },
+  "blocker_count": 0,
+  "blockers": [],
+  "warning_count": 3,
+  "warnings": [
+    {
+      "id": "WARN-DASH-01",
+      "component": "src/linux_aide/gpu_queue_dashboard.py",
+      "detail": "_ingest_early_scout_readonly reads watchdog_telemetry.max_pid_vram_mib (1670) and pid_vram_cap_mib (2048), but _attach_live_pid_watchdog overwrites early_scout_pid_max_mib=0 and pid_cap_compliant=True when 0 live Early-Scout PIDs remain on GPU."
+    },
+    {
+      "id": "WARN-DOC-01",
+      "component": "docs/V1_38_STAGE_D_AND_DASHBOARD_LOG.md",
+      "detail": "Log section 2026-12-15T22:47:37Z retains intermediate hyperparameters (0.10x LR, 30% replay, 2e-3 anchor, 2.0 EOS weight, 160 steps, 5/5 tests) rather than final 0.15x / 0.50 / 3e-3 / 4.0 / 360 / 7/7 parameters."
+    },
+    {
+      "id": "WARN-VENV-01",
+      "component": "src/linux_aide/cli.py",
+      "detail": "Invoking gpu-dashboard --once from the dashboard worktree requires PYTHONPATH=src because the shared venv editable install points to main master."
+    }
+  ],
+  "cpa_stage_d_audit": {
+    "audited_files": [
+      "python/imm_v1_38_stage_d/tokenizer_codec.py",
+      "python/imm_v1_38_stage_d/phase_d2_d3_d4_chat.py",
+      "python/imm_v1_38_stage_d/phase_d5_code.py",
+      "python/imm_v1_38_stage_d/run_early_scout.py",
+      "python/imm_v1_38_stage_d/run_stage_d_suite.py",
+      "python/imm_v1_38_stage_d/test_stage_d_sft_fixes.py",
+      "public/data/v1_38_stage_d/IMMUTABLE_STAGE_D_INVARIANTS.json",
+      "tools/imm_gpu_queue.py",
+      "tools/test_imm_gpu_queue.py"
+    ],
+    "eos_id": 3,
+    "pad_id": 0,
+    "eos_neq_pad": true,
+    "prompt_and_delta_parity_verified": true,
+    "decode_until_eos_verified": true,
+    "stratified_7_cat_prepare_chat_tensors": true,
+    "sft_lr_cap_mult": 0.15,
+    "sft_warmup_and_cosine_end_ratio": 0.15,
+    "pg19_replay_mix": 0.5,
+    "lambda_anchor": 0.003,
+    "eos_loss_weight": 4.0,
+    "adversarial_cpu_d2_d5_with_pg19_replay": "PASS",
+    "align_code_prompt_signature_body_leaks": 0,
+    "align_code_prompt_signature_test_leaks": 0,
+    "code_corpus_splits": {
+      "train": 395,
+      "val": 98,
+      "test": 582,
+      "prompt_overlap_train_test": 0,
+      "ast_overlap_train_test": 0
+    },
+    "chat_corpus_splits": {
+      "train": 800,
+      "val": 120,
+      "test": 120,
+      "categories": 7,
+      "prompt_overlap_train_test": 0
+    },
+    "watchdog_per_pid_vram_cap_mib": 2048,
+    "ast_scaffold_violations": {
+      "core_and_scout_modules": 0,
+      "code_sandbox_scalar_min_max": 3,
+      "stage_d_corpora_scalar_min_max": 7
+    },
+    "tests": {
+      "test_stage_d_sft_fixes": "7/7 PASS",
+      "test_imm_gpu_queue": "14/14 OK",
+      "stage_d_cpu_smoke_wall_s": 83.85,
+      "stage_d_cpu_smoke_resume_loss_diff": 0.0,
+      "verify_v1_38_stage_d_suite_failures": 0,
+      "max_reload_logit_diff": 0.0,
+      "max_generate_parity_diff": 9.5367431640625e-07,
+      "future_turn_peek_max": 0.0,
+      "o1_byte_diff": 0,
+      "xxl_imm_o1_bytes": 111272
+    }
+  },
+  "early_scout_results_audit": {
+    "artifact_ref": "early_scout_results.json",
+    "tier_scope": "EARLY_SCOUT_NON_CONFIRMATORY",
+    "nan_inf_count": 0,
+    "max_pid_vram_mib": 1670,
+    "pid_vram_cap_mib": 2048,
+    "scout_5_arms": {
+      "IMM-PureLM": {
+        "pg19_forgetting_pct": 7.144321784380294,
+        "mean_eos_rate": 1.0,
+        "code_ast_valid_rate": 0.1875,
+        "code_pass_at_1": 0.0
+      },
+      "GatedDeltaNet-Fair-LM": {
+        "pg19_forgetting_pct": 11.85781467697458,
+        "mean_eos_rate": 0.5,
+        "code_ast_valid_rate": 0.0,
+        "code_pass_at_1": 0.0
+      },
+      "CausalTF-RoPE-Fair-LM": {
+        "pg19_forgetting_pct": 13.597539793222127,
+        "mean_eos_rate": 0.125,
+        "code_ast_valid_rate": 0.0,
+        "code_pass_at_1": 0.0
+      }
+    }
+  },
+  "queue_db_audit": {
+    "prop_692a3fc9d81d_status": "REJECTED",
+    "prop_692a3fc9d81d_hmac_verified": 1,
+    "prop_692a3fc9d81d_actor_role": "orchestrator",
+    "prop_692a3fc9d81d_rationale": "Scalar bump masks structural EOS=0.000 plumbing failure and 701% catastrophic SFT overwrite.",
+    "prop_6117a9f1e226_status": "PENDING_ORCHESTRATOR",
+    "held_job_id": "stage_d__D2_chat_pilot_m1m",
+    "held_job_status": "HOLD_ALTERING",
+    "immutable_confirmatory_untouched": true
+  },
+  "linux_aide_dashboard_audit": {
+    "audited_files": [
+      "src/linux_aide/gpu_queue_dashboard.py",
+      "tests/test_gpu_queue_dashboard.py",
+      "ui/web/gpu_dashboard.html",
+      "src/linux_aide/cli.py"
+    ],
+    "fix_a_d6_smoke_suppressed_when_zero_completed": true,
+    "fix_b_nvml_per_pid_vram_labels_and_watchdog_telemetry": true,
+    "fix_c_queue_status_ordering": true,
+    "fix_d_causaltf_ot_kv_cache_display": true,
+    "pytest_test_gpu_queue_dashboard": "14/14 passed",
+    "torch_imports": 0,
+    "inline_onclick_xss": 0,
+    "gpu_dashboard_once_clean": true
+  }
+}
