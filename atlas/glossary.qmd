@@ -1,0 +1,296 @@
+---
+title: "Glossary of Complex Terms & Architectural Metaphors"
+subtitle: "Mechanistic definitions, concrete analogies, and primary-source citations across all 37 verified IMM campaigns"
+---
+
+```{r setup}
+source("R/atlas_helpers.R")
+manifest <- get_verified_manifest()
+citations <- get_canonical_citations()
+
+render_glossary_entry <- function(term_id, title, subsystem_tag, metaphor_html, tech_html, cite_keys) {
+  cite_tags <- lapply(cite_keys, function(k) cite_work(k))
+  cite_joined <- htmltools::tagList(
+    htmltools::tags$strong("Primary Work(s): "),
+    purrr::imap(cite_tags, function(tag, idx) {
+      if (idx < length(cite_tags)) htmltools::tagList(tag, " · ") else tag
+    })
+  )
+  cat(sprintf("\n### %s {#%s}\n\n", title, term_id))
+  emit_raw_html(
+    htmltools::div(
+      class = "glossary-card",
+      htmltools::div(
+        style = "display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;flex-wrap:wrap;gap:0.4rem;",
+        htmltools::span(class = "audit-pill", paste("Subsystem / Domain:", subsystem_tag)),
+        htmltools::tags$code(paste0("#", term_id))
+      ),
+      htmltools::div(class = "glossary-metaphor-box", htmltools::HTML(paste0("<strong>Metaphor &amp; Role in IMM:</strong> ", metaphor_html))),
+      htmltools::div(class = "glossary-tech-box", htmltools::HTML(paste0("<strong>Technical Definition:</strong> ", tech_html))),
+      htmltools::div(class = "glossary-cite-row", cite_joined)
+    )
+  )
+  cat("\n")
+}
+```
+
+Every architectural mechanism and statistical test across the IMM Atlas (26 anchored terms) is paired below with both a **concrete physical metaphor** (showing *how it helps the IMM system as a whole*) and a **primary-source citation** to the original foundational work.
+
+::: {.governance-banner}
+**Quick Jump Index:** [O(1) State](#o1-state) · [SO(n) Lie Group](#lie-group-so-n) · [IEKF Riccati](#iekf-riccati) · [SPD8 Packing](#spd8-packing) · [WY Representation](#wy-representation) · [DFT-64 Spectrum](#dft64-spectrum) · [Rotary Monoid](#rotary-monoid) · [Josephson ST4 Snap](#josephson-snap) · [Fire-Marshal Clicker](#fire-marshal-clicker) · [VIP Booth Shield](#vip-booth-shield) · [Bar Overflow Sink](#bar-overflow-sink) · [Linear Key-Write](#linear-key-write) · [Write Hazard Gate](#write-hazard-gate) · [Dual-Speed Notebook](#dualspeed-notebook) · [muP Scaling](#mup-scaling) · [Chinchilla Scaling](#chinchilla-scaling) · [Zero-Scaffold AST](#zero-scaffold-ast) · [BABILong](#babilong-benchmark) · [StateBench](#statebench-benchmark) · [LongMemEval](#longmemeval-benchmark) · [PG-19](#pg19-corpus) · [Gated DeltaNet](#gated-deltanet) · [RoPE Transformer](#rope-transformer) · [Wilcoxon Test](#wilcoxon-signed-rank) · [Cal NLL & ECE](#cal-nll-ece) · [Dead-Slot Collapse](#dead-slot-collapse)
+:::
+
+## Core State Geometry & Algebra
+
+```{r entries-geometry, results='asis'}
+render_glossary_entry(
+  "o1-state",
+  "Constant-Memory O(1) Recurrent State",
+  "System Contract",
+  "Think of a submarine's compact instrument panel rather than a trail of paper tape unrolling behind it. No matter whether the voyage lasts 500 or 32,768 tokens, the panel keeps a fixed byte footprint—so IMM processes arbitrarily long documents without growing a KV cache.",
+  "A fixed-size recurrent state tensor whose per-head byte footprint (e.g., 2,004 bytes/head in packed SPD8 + slot buffers) remains strictly invariant across sequence length T, yielding O(T) time and O(1) memory per step.",
+  c("katharopoulos2020", "imm_results_readme")
+)
+
+render_glossary_entry(
+  "lie-group-so-n",
+  "Lie-Group Orthogonal State Transport SO(n)",
+  "J2 Lie Core",
+  "Imagine rotating a precision gyroscope compass rather than stretching or squashing a rubber sheet. Rotating state vectors inside SO(n) preserves distances and signal energy over thousands of steps so early facts do not evaporate or explode.",
+  "State transition matrices constrained to the special orthogonal Lie group SO(n) via Cayley transforms or Householder/WY products, ensuring unit singular values and norm-preserving associative composition.",
+  c("bischof1987", "su2021")
+)
+
+render_glossary_entry(
+  "iekf-riccati",
+  "Iterated Extended Kalman Filter (IEKF) & Riccati Precision Update",
+  "J2 Lie Core",
+  "Like a seasoned navigator updating both a ship's estimated position and a confidence ellipse around it: familiar signals tighten certainty around existing knowledge, while genuine surprises widen uncertainty so new facts can take hold.",
+  "Recursive Gauss-Newton / Kalman precision-matrix update tracking inverse covariance P⁻¹ via congruent Riccati steps, balancing prior state retention against incoming observation innovation.",
+  c("kalman1960", "bell1993")
+)
+
+render_glossary_entry(
+  "spd8-packing",
+  "Lossless 2,004 B/Head SPD8 Upper-Triangular Packing",
+  "CUDA Engine / J2 Core",
+  "Instead of mailing both halves of a symmetric mirror in separate boxes, fold the mirror once along the diagonal and ship only the upper triangle. IMM packs symmetric positive-definite 8x8 precision matrices into 2,004 bytes/head with zero rounding loss.",
+  "Bit-exact serialization of symmetric positive-definite (SPD) 8x8 block matrices storing only the n(n+1)/2 upper-triangular entries in strict IEEE FP32, achieving o1_byte_diff = 0 and 0.0 pack/unpack error in v1.36.",
+  c("imm_kernels", "kalman1960")
+)
+
+render_glossary_entry(
+  "wy-representation",
+  "Compact WY Orthogonal Representation",
+  "Readout Head / J2 Core",
+  "Rather than applying eight sequential mirror reflections one by one—each accumulating floating-point wobble—bundle all eight reflections into a single flat matrix pair (W, Y) and apply them in one fused shot.",
+  "Factorization of a product of k Householder transformations I - 2uu^T into rank-k matrix updates I - WY^T, enabling parallel GPU evaluation and FP64/FP32 numerical stability in Wave 8 tied-head readout.",
+  c("bischof1987")
+)
+
+render_glossary_entry(
+  "dft64-spectrum",
+  "DFT-64 Spectral Token Stem",
+  "Input Stem",
+  "Like passing an incoming sound wave through a 64-band graphic equalizer before storing it: separating fast ripples from slow syllables prevents distinct words from blurring together in the fast buffer.",
+  "Fixed 64-point Discrete Fourier Transform projection at the token input stem (Wave 8 Precursor), decomposing token representations into orthogonal spectral channels for downstream rotary monoid modulation.",
+  c("cooley1965")
+)
+
+render_glossary_entry(
+  "rotary-monoid",
+  "2-Rotary + 1-Static Token Monoid",
+  "L0 Fast Buffer / J2 Core",
+  "Picture two spinning clock hands paired with one stationary anchor peg. The spinning hands track relative positional phase cleanly while the static peg keeps non-positional identity intact across long token stretches.",
+  "Algebraic state-update monoid combining two block-diagonal 2D rotary phase-evolution generators with one static identity-preserving channel, enabling associative parallel scan and exact token-level causality.",
+  c("su2021", "imm_kernels")
+)
+
+render_glossary_entry(
+  "josephson-snap",
+  "Josephson ST4 Discrete Phase-Snap",
+  "J2 Lie Core / KV Booths",
+  "Think of a mechanical detent click on a combination dial that snaps floating phases onto clean discrete notches—stabilizing tight synthetic puzzles while risking quantized over-confidence when continuous analog nuance is needed on real text.",
+  "4th-order Suzuki-Trotter (ST4) symplectic operator splitting combined with a Josephson phase-locking potential snapping continuous rotary phases toward discrete attractors (audited in v1.21-v1.22, where continuous analog memory outperformed snap at 10M).",
+  c("yoshida1990st4", "josephson1962", "imm_kernels")
+)
+```
+
+## Memory Allocation, Marshal & Dual-Speed Control
+
+```{r entries-marshal, results='asis'}
+render_glossary_entry(
+  "fire-marshal-clicker",
+  "Fire-Marshal Occupancy Clicker",
+  "Write Marshal",
+  "A bouncer at a nightclub doorway clicking +1 every time a guest enters a booth. Once a booth approaches its safety limit, the clicker triggers smooth backpressure so new chatter cannot trample the facts already seated inside.",
+  "Cumulative per-slot occupancy counter occ_total and max-slot tracker governing multiplicative backpressure p_marshal(occ; C_marshal, kappa_marshal) in v1.29-v1.37 write routing.",
+  c("imm_kernels", "ramsauer2021")
+)
+
+render_glossary_entry(
+  "vip-booth-shield",
+  "VIP Guest Shielding (gamma_vip, eta_vip)",
+  "Write Marshal / KV Booths",
+  "Even when the lounge is packed, a genuine VIP fact carries a gold pass that lets it step past the crowd into a protected booth while low-salience filler stays outside.",
+  "Salience-modulated gating boost (gamma_vip, b_open) shielding high-information fact writes against Fire-Marshal backpressure while suppressing distractor admissions.",
+  c("imm_kernels", "miller2023")
+)
+
+render_glossary_entry(
+  "bar-overflow-sink",
+  "9th Standing-Room Bar Sink (b_bar)",
+  "KV Booths / Write Marshal",
+  "Give noisy background chatter a dedicated standing-room bar counter next to the 8 reserved seating booths. Instead of forcing meaningless filler tokens to evict real memories from the 8 booths, filler harmlessly drains into the 9th sink.",
+  "An extra un-read absorptive sink slot (inspired by Softmax+1 / quiet attention) collecting distractor probability mass b_bar so the 8 active KV memory booths remain unpolluted.",
+  c("miller2023")
+)
+
+render_glossary_entry(
+  "linear-key-write",
+  "Linear Key-Write Scaling (eta_k)",
+  "KV Booths / Write Marshal",
+  "Think of turning a sticky exponential gas pedal into a smooth linear throttle: halving the gate signal halves the write strength cleanly instead of squaring it down to near zero, preventing memory starvation.",
+  "Replacing quadratic O(g^2) write scaling with rational linear-O(g) scaling eta_k = (1.02 * g) / (g + 0.02) introduced in v1.35, eliminating unwritten-fact failures in Probe 5b.",
+  c("imm_kernels")
+)
+
+render_glossary_entry(
+  "write-hazard-gate",
+  "Write-Hazard & Retention Gate (alpha / beta)",
+  "Write Marshal / J2 Core",
+  "A smart eraser-and-pen controller that separates 'keep what is written' (retention alpha) from 'write something new now' (hazard beta), measuring whether facts trigger stronger writes than distractors (beta_diff = beta_fact - beta_distractor).",
+  "Continuous gating mechanism partitioning memory decay from new key-value insertion; audited via calibrated selectivity gap a_diff and beta_diff across all fact vs. distractor tokens.",
+  c("yang2024gdn", "schlag2021")
+)
+
+render_glossary_entry(
+  "dualspeed-notebook",
+  "Dual-Speed Fast/Slow Notebook (L0_fast / L1_slow)",
+  "L0 Fast Buffer / KV Booths",
+  "Picture a bartender jotting quick orders on a scratchpad (L0_fast) that fades after roughly 48 tokens while transferring verified VIP tab entries into a permanent leather ledger (L1_slow). Decoupling short-term conversational chatter from long-term archival memory aims to keep transient filler from jamming the 8 persistent booths—though v1.37.1 later falsified serial L0->L1 decay against a clean single-speed IMM-Standard trunk at 10M.",
+  "Two-timescale memory architecture pairing a transient L0_fast working buffer (e.g., tau=48 fade or rotary buffer) with persistent L1_slow archival KV booths across v1.31-v1.37.1, gated on C3 muP width invariance, a_diff_L1 selectivity, and corpus_dead_slots_frac.",
+  c("imm_kernels", "imm_prs_134_174", "yang2022mup")
+)
+```
+
+## Scaling Laws, Audits & Benchmarks
+
+```{r entries-scaling, results='asis'}
+render_glossary_entry(
+  "mup-scaling",
+  "Maximal Update Parametrization (muP / C3 Width Invariance)",
+  "Scaling Governance",
+  "Like tuning a model airplane's aerodynamics in a small wind tunnel so the wing lift stays identical when scaled to a full jumbo jet. Passing C3 muP guarantees hyperparameters tuned at 250k transfer predictably up to 10M.",
+  "Width-dependent initialization and learning-rate scaling (muP) verified in Probe 2 / C3 audits by requiring output/logit spread across widths (d=64 to d=384) to stay <= 12%.",
+  c("yang2022mup")
+)
+
+render_glossary_entry(
+  "chinchilla-scaling",
+  "Compute-Optimal (Chinchilla) Scaling Discipline",
+  "Scaling Governance",
+  "Do not build a giant engine if you only have half a tank of fuel. Compute-optimal scaling balances model parameter tiers (250k, 1M, 4M, 10M) against proportional token budgets so comparisons against rivals stay fair.",
+  "Empirical scaling framework relating active model parameters N and training tokens D under fixed FLOP budgets across multi-tier IMM scaling campaigns.",
+  c("hoffmann2022")
+)
+
+render_glossary_entry(
+  "zero-scaffold-ast",
+  "Zero-Scaffold AST Invariant",
+  "Verification Governance",
+  "No training wheels, no hidden cheat-sheets, and no mid-race resets. Every IMM forward and backward kernel must pass an automated AST scan proving zero clamps, detaches, or teacher-forcing leaks inside the math.",
+  "Automated static-analysis gate banning runtime scaffolds (clamp, round, masked_fill, logdet, detach) and oracle boundaries inside model/kernel source code from v1.17 onward.",
+  c("imm_ledger", "imm_kernels")
+)
+
+render_glossary_entry(
+  "babilong-benchmark",
+  "BABILong Reasoning-in-a-Haystack (0k -> 32k)",
+  "External Benchmark",
+  "Hiding a multi-step detective story inside thousands of unrelated book pages from 0k up to 32k tokens. A constant-memory model must spot the true clues, compose them, and ignore 99% haystack filler.",
+  "Long-context benchmark embedding bAbI multi-hop entity-tracking facts inside PG-19 distractor passages across context lengths 0k, 4k, 8k, 16k, and 32k tokens.",
+  c("kuratov2024", "weston2015")
+)
+
+render_glossary_entry(
+  "statebench-benchmark",
+  "StateBench Hierarchical State-Tracking (1x -> 16x)",
+  "External Benchmark",
+  "A stress test of structured and prose state transitions—like tracking evolving inventory or dialogue commitments across increasingly long rollout chains without losing earlier updates.",
+  "External fine-grained state-tracking benchmark suite (allenai/state-bench) testing structured and prose entity/state updates across 1x, 4x, and 16x length extrapolation splits in v1.19-v1.23.",
+  c("petty2026statebench", "statebench_repo")
+)
+
+render_glossary_entry(
+  "longmemeval-benchmark",
+  "LongMemEval Multi-Session Conversational Memory",
+  "External Benchmark",
+  "Checking whether an assistant remembers subtle user preferences and factual updates buried across sixteen separate chat sessions weeks apart.",
+  "Long-term interactive chat memory benchmark evaluating multi-session information extraction, temporal reasoning, and knowledge updates (audited in Stage 10b Task B2).",
+  c("wu2024longmemeval")
+)
+
+render_glossary_entry(
+  "pg19-corpus",
+  "PG-19 Long-Document Book Corpus",
+  "Language Modeling Benchmark",
+  "Full-length out-of-copyright books from Project Gutenberg—real prose with long chapters, dialogue, and shifting topics—testing whether IMM's pure-token LM generalizes beyond synthetic puzzles.",
+  "Large-scale long-range language modeling dataset of English books published before 1919, used to evaluate Wave 8 Precursor pure-token perplexity (cutting PPL from 15,172 to 21.03).",
+  c("rae2019")
+)
+
+render_glossary_entry(
+  "gated-deltanet",
+  "Gated DeltaNet (Primary Linear-RNN Rival)",
+  "Baseline Architecture",
+  "IMM's closest cousin in the constant-memory family: a modern linear-attention RNN armed with delta-rule error correction and decay gates, serving as our primary apples-to-apples rival across all fair pools.",
+  "Linear-time recurrent architecture combining Mamba2-style exponential gating with delta-rule fast-weight associative updates; implemented via Flash Linear Attention / fair PyTorch baselines.",
+  c("yang2024gdn", "dao2024mamba2", "schlag2021", "fla_repo", "pytorch_docs")
+)
+
+render_glossary_entry(
+  "rope-transformer",
+  "Causal Transformer with RoPE (CausalTF-RoPE-Fair)",
+  "Baseline Architecture",
+  "The gold-standard quadratic-memory benchmark: it keeps every past token in an explicit KV cache and rotates queries/keys by relative distance, trading O(T^2) attention cost for direct recall.",
+  "Standard multi-head causal Transformer baseline equipped with Rotary Position Embeddings, RMSNorm, and AdamW, matched on active parameter count against IMM.",
+  c("vaswani2017", "su2021", "zhang2019", "loshchilov2019")
+)
+
+render_glossary_entry(
+  "wilcoxon-signed-rank",
+  "Exact Paired Wilcoxon Signed-Rank Test (2^10)",
+  "Statistical Audit",
+  "Instead of assuming bell-curve luck from ten seeds, line up all 10 paired seed differences between IMM and a rival and compute the exact probability across all 2^10 = 1,024 sign flips.",
+  "Non-parametric paired two-sided significance test computed over the exact finite permutation distribution of n=10 matched seeds (minimum achievable p = 2 / 1024 = 0.001953) in v1.23-v1.37.1.",
+  c("wilcoxon1945")
+)
+
+render_glossary_entry(
+  "cal-nll-ece",
+  "Calibrated NLL & Expected Calibration Error (ECE-15)",
+  "Statistical Audit",
+  "Accuracy alone can hide overconfident guessing; calibrated NLL and ECE-15 check whether a model's 80% confidence bets actually come true 80% of the time.",
+  "Temperature-scaled negative log-likelihood (cal_nll) and 15-bin Expected Calibration Error (ECE-15) measuring probabilistic reliability independent of argmax accuracy.",
+  c("guo2017")
+)
+
+render_glossary_entry(
+  "dead-slot-collapse",
+  "Corpus Dead-Slot Collapse (corpus_dead_slots_frac)",
+  "Failure Forensics",
+  "Imagine an 8-lane highway where 2 lanes are permanently barricaded by dust—all traffic jams into the remaining lanes while unused capacity sits idle. IMM requires dead slots <= 12.5% to pass Stage-0.",
+  "Fraction of memory slots receiving negligible aggregate write mass across an evaluation corpus (corpus_dead_slots_frac > 0.125 triggered Stage-0 hard stops in v1.35-v1.36 before v1.37 achieved 0.0000).",
+  c("imm_results_readme", "imm_prs_134_174")
+)
+```
+
+```{r glossary-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = "glossary",
+  manifest = manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Glossary entries curated from verified manifest and canonical_citations.json; awaiting Gate R1/R2 review."
+)))
+```

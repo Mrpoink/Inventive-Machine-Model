@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Repaired Suite R6B: Fair Drift CUSUM &amp; Zero-Oracle Online-EM Router – IMM Verified Scientific Atlas</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../experiments/stage10a.html" rel="next">
+<link href="../experiments/repaired_r6a.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4a1de4136fff769a99d37b0a8d30a4b0.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<link href="../site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="../site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="../site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="../site_libs/typedarray-0.1/typedarray.min.js"></script>
+<script src="../site_libs/jquery-3.5.1/jquery.min.js"></script>
+<link href="../site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="../site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="../site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="../site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+<script src="../site_libs/ionrangeslider-javascript-2.3.1/js/ion.rangeSlider.min.js"></script>
+<script src="../site_libs/strftime-0.9.2/strftime-min.js"></script>
+<link href="../site_libs/ionrangeslider-css-2.3.1/css/ion.rangeSlider.css" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="../site_libs/bootstrap-grid-3.4.1/bootstrap-grid.min.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">IMM Verified Scientific Atlas</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../glossary.html"> 
+<span class="menu-text">Glossary</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/Mrpoink/Inventive-Machine-Model"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text">GitHub Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">Era 1: Foundations &amp; Hostile Audits (9)</a></li><li class="breadcrumb-item"><a href="../experiments/repaired_r6b.html">R6B: Drift CUSUM &amp; EM</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Atlas Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glossary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Glossary &amp; Metaphors</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References &amp; Provenance</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Era 1: Foundations &amp; Hostile Audits (9)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R1: Non-Multiset &amp; Fair TF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R2: ProPara Next-State</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R3: Latent Physics (4a–4d)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R4: Inductive FB15k-237</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R5: Held Template JSON</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6A: Fair MQ-NIAH</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6b.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">R6B: Drift CUSUM &amp; EM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10a: Wall 1 Comp</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10b: Wall 2 Qwen3</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 2: Native Lie-Group Core (8)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.11: Stress &amp; Prose</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_12.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.12: 17-Config Knockout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_13.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.13: Core &amp; W_U Sidecar</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_14.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.14: Native U0/U1 &amp; S5</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_15.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.15: Bayes Ceiling &amp; T=2048</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_16.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.16: Endomorphic Riccati</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_17.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.17: Zero-Scaffold CUDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_18.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.18: Bilinear &amp; T=4096</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 3: External &amp; CUDA Scaling (6)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_19.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.19: StateBench &amp; BABILong</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_20.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.20: CUDA Autograd &amp; Grok</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_21.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.21: Cayley-Schur &amp; Snap</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_22.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.22: 10M Scaling Gates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_23.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.23: N=10 Stat Funnel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_24.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.24: Ringless Gated-Decay</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 4: Single-Kernel &amp; Marshal (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_25.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.25: Unified Lie-Homotopy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_26.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.26: J2-Lie-KV Micro-Ring</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_27.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.27: Single-Kernel J2+KV</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_28.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.28: Serial KV-&gt;W-&gt;J2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_29.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.29: Fire-Marshal Clicker</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_30.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.30: Headcount &amp; Bar Sink</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_31.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.31: DualSpeed &amp; muP Fix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_32.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.32: L0 Skip-Drop &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_33.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.33: Around-L1 2x2 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 5: Breakthroughs &amp; Precursor (5)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_35.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.35: Linear Key-Write &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_36.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.36: Lossless 2,004B SPD8</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37: Fused 4-Bank &amp; 135-GEMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37_1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37.1: Verified 10M Campaign</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_38_precursor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.38 Precursor: Wave 0..8 LM</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#scientific-context-drift-remediation" id="toc-scientific-context-drift-remediation" class="nav-link active" data-scroll-target="#scientific-context-drift-remediation">Scientific Context &amp; Non-Stationary Drift Remediation</a></li>
+  <li><a href="#chart-1-pre-flip-vs.-post-adapt-stabilityplasticity-shift-animated" id="toc-chart-1-pre-flip-vs.-post-adapt-stabilityplasticity-shift-animated" class="nav-link" data-scroll-target="#chart-1-pre-flip-vs.-post-adapt-stabilityplasticity-shift-animated">Chart 1: Pre-Flip vs.&nbsp;Post-Adapt Stability–Plasticity Shift (Animated)</a></li>
+  <li><a href="#chart-2-seed-level-stabilityplasticity-frontier-pre-flip-vs-post-adapt-crosstalk" id="toc-chart-2-seed-level-stabilityplasticity-frontier-pre-flip-vs-post-adapt-crosstalk" class="nav-link" data-scroll-target="#chart-2-seed-level-stabilityplasticity-frontier-pre-flip-vs-post-adapt-crosstalk">Chart 2: Seed-Level Stability–Plasticity Frontier (<code>Pre-Flip</code> vs <code>Post-Adapt</code>, Crosstalk)</a></li>
+  <li><a href="#summary-scoreboard" id="toc-summary-scoreboard" class="nav-link" data-scroll-target="#summary-scoreboard">Summary Scoreboard</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-body" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">Era 1: Foundations &amp; Hostile Audits (9)</a></li><li class="breadcrumb-item"><a href="../experiments/repaired_r6b.html">R6B: Drift CUSUM &amp; EM</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Repaired Suite R6B: Fair Drift CUSUM &amp; Zero-Oracle Online-EM Router</h1>
+<p class="subtitle lead">Era 1 · v1.08_repaired · Clean replacement for VOID stage8b proving non-stationary regime adaptation without oracle leaks</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-body">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="big-idea-callout big-idea-breakthrough">
+<div class="big-idea-header">
+<span class="big-idea-badge badge-breakthrough">Verified Breakthrough</span>
+<span class="audit-pill audit-pill-fail">Audit: PARTIAL</span>
+</div>
+<div class="big-idea-headline">Replaces VOID stage8b cleanly: RLS-NoForget reaches 0.892 pre-flip (vs GatedDeltaNet 0.396) with zero oracle leakage.</div>
+<div class="big-idea-body">Replacing the confounded and excluded <code>stage8b / VOID</code> suite with zero oracle leakage, <code>RLS-NoForget</code> reaches <strong>0.892 ± 0.091</strong> pre-flip (vs <code>8r-GatedDeltaNet</code> <strong>0.396</strong>, <a class="cite-ref" href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener noreferrer" title="Gated Delta Networks: Improving Mamba2 with Delta Rule (ICLR 2025 / arXiv:2412.06464) — Yang, S., Kautz, J., &amp; Hatamizadeh, A.">Yang et al., 2024 (Gated DeltaNet)</a>) before collapsing to <strong>0.333</strong> post-flip. Adding sequential CUSUM drift detection (<a class="cite-ref" href="https://doi.org/10.1093/biomet/41.1-2.100" target="_blank" rel="noopener noreferrer" title="Continuous Inspection Schemes (Biometrika, 41(1/2), 100-115) — Page, E. S.">Page, 1954 (CUSUM)</a>; zero-oracle Online-EM routing: <a class="cite-ref" href="https://doi.org/10.1111/j.1467-9868.2009.00698.x" target="_blank" rel="noopener noreferrer" title="On-Line Expectation-Maximization Algorithm for Latent Data Models (Journal of the Royal Statistical Society Series B, 71(3), 593-613) — Cappé, O., &amp; Moulines, E.">Cappé &amp; Moulines, 2009 (Online-EM)</a>) inside <code>RLS-CUSUM-Drift</code> preserves <strong>0.889</strong> pre-flip and recovers to <strong>0.765 ± 0.105</strong> post-adapt (vs <code>GatedDeltaNet</code> <strong>0.371</strong>).</div>
+</div>
+<div class="lineage-bar">
+<div class="lineage-group">
+<span class="lineage-label">Builds Upon:</span>
+<a class="lineage-pill" href="../experiments/repaired_r6a.html">v1.08_repaired (repaired_r6a)</a>
+</div>
+<div class="lineage-group">
+<span class="lineage-label">Superseded By:</span>
+<a class="lineage-pill" href="../experiments/stage10a.html">v1.10:1 (stage10a)</a>
+</div>
+</div>
+<div class="imm-scope-pill">
+<span style="color:#1874CD;">●</span>
+Scope: Full-Model End-to-End Benchmark (subsystem spotlight omitted so end-to-end trajectories remain primary)
+</div>
+<section id="scientific-context-drift-remediation" class="level2">
+<h2 class="anchored" data-anchor-id="scientific-context-drift-remediation">Scientific Context &amp; Non-Stationary Drift Remediation</h2>
+<p>The original <code>stage8b</code> campaign was quarantined (<code>VOID</code>: raw entity leak &amp; oracle router; <code>1,300</code> rows strictly excluded from this Atlas per <a class="cite-ref" href="https://github.com/Mrpoink/Inventive-Machine-Model/blob/main/docs/experiment-ledger.md" target="_blank" rel="noopener noreferrer" title="IMM Audited Experimental Ledger (docs/experiment-ledger.md) (IMM Repository Artifact) — Inventive Machine Model Authors">docs/experiment-ledger.md</a>). Repaired Suite R6B evaluates non-stationary regime flips (<code>protocol1_drift.pre_flip</code> → <code>protocol1_drift.post_adapt</code>) using honest <a class="glossary-ref" href="../glossary.html#iekf-riccati">RLS</a> (<a class="cite-ref" href="https://doi.org/10.1115/1.3662552" target="_blank" rel="noopener noreferrer" title="A New Approach to Linear Filtering and Prediction Problems (Journal of Basic Engineering, 82(1), 35-45) — Kalman, R. E.">Kalman, 1960</a>) controllers (<code>RLS-CUSUM-Drift</code> via <a class="cite-ref" href="https://doi.org/10.1093/biomet/41.1-2.100" target="_blank" rel="noopener noreferrer" title="Continuous Inspection Schemes (Biometrika, 41(1/2), 100-115) — Page, E. S.">Page, 1954 (CUSUM)</a>, zero-oracle <code>Online-EM</code> routing via <a class="cite-ref" href="https://doi.org/10.1111/j.1467-9868.2009.00698.x" target="_blank" rel="noopener noreferrer" title="On-Line Expectation-Maximization Algorithm for Latent Data Models (Journal of the Royal Statistical Society Series B, 71(3), 593-613) — Cappé, O., &amp; Moulines, E.">Cappé &amp; Moulines, 2009 (Online-EM)</a> / <a class="cite-ref" href="https://doi.org/10.1111/j.2517-6161.1977.tb01600.x" target="_blank" rel="noopener noreferrer" title="Maximum Likelihood from Incomplete Data Via the EM Algorithm (Journal of the Royal Statistical Society Series B, 39(1), 1-22) — Dempster, A. P., Laird, N. M., &amp; Rubin, D. B.">Dempster et al., 1977 (EM)</a>, <code>RLS-FixedForget</code>, <code>RLS-Bonferroni-1Step</code>, <code>RLS-NoForget</code>) alongside <a class="glossary-ref" href="../glossary.html#gated-deltanet">8r-GatedDeltaNet</a> (<a class="cite-ref" href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener noreferrer" title="Gated Delta Networks: Improving Mamba2 with Delta Rule (ICLR 2025 / arXiv:2412.06464) — Yang, S., Kautz, J., &amp; Hatamizadeh, A.">Yang et al., 2024 (Gated DeltaNet)</a>) and <code>8r-TTT-Linear-Gated</code> (<a class="cite-ref" href="https://arxiv.org/abs/2407.04620" target="_blank" rel="noopener noreferrer" title="Learning to (Learn at Test Time): RNNs with Expressive Hidden States (arXiv:2407.04620) — Sun, Y., Li, X., Dalal, K., Xu, J., Vikram, A., Zhang, G., et al.">Sun et al., 2024 (TTT)</a>).</p>
+</section>
+<section id="chart-1-pre-flip-vs.-post-adapt-stabilityplasticity-shift-animated" class="level2">
+<h2 class="anchored" data-anchor-id="chart-1-pre-flip-vs.-post-adapt-stabilityplasticity-shift-animated">Chart 1: Pre-Flip vs.&nbsp;Post-Adapt Stability–Plasticity Shift (Animated)</h2>
+<p>Animate between <code>Pre-Flip (Stationary)</code> and <code>Post-Adapt (After Drift)</code> to watch <code>RLS-NoForget</code> collapse while <code>RLS-CUSUM-Drift</code> (<code>#EE4000</code>) adapts without oracle boundaries.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-41f21933fb1b1214d49b" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-41f21933fb1b1214d49b">{"x":{"visdat":{"3d902a417811e4":["function () ","plotlyVisDat"]},"cur_data":"3d902a417811e4","attrs":{"3d902a417811e4":{"x":{},"y":{},"ids":{},"text":{},"hoverinfo":"text","color":{},"frame":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"bar"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Drift-Haystack Accuracy Before and After Non-Stationary Flip<\/b><br><span style='font-size:12px;color:#555555;'>RLS-CUSUM-Drift retains 0.765 post-adapt while RLS-NoForget drops from 0.892 to 0.333<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Model Variant","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"tickangle":-18,"type":"category","categoryorder":"array","categoryarray":["RLS-CUSUM-Drift","RLS-FixedForget","RLS-Bonferroni-1Step","RLS-NoForget","8r-GatedDeltaNet","8r-TTT-Linear-Gated"]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Accuracy (proportion)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0,1.05]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest","sliders":[{"currentvalue":{"prefix":"Phase: ","xanchor":"right","font":{"size":12,"color":"#333333"}},"steps":[{"method":"animate","args":[["Pre-Flip (Stationary)"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Pre-Flip (Stationary)","value":"Pre-Flip (Stationary)"},{"method":"animate","args":[["Post-Adapt (After Drift)"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Post-Adapt (After Drift)","value":"Post-Adapt (After Drift)"}],"visible":true,"pad":{"t":40}}],"updatemenus":[{"type":"buttons","direction":"right","showactive":false,"y":0,"x":0,"yanchor":"top","xanchor":"right","pad":{"t":60,"r":5},"buttons":[{"label":"Play","method":"animate","args":[null,{"fromcurrent":true,"mode":"immediate","transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false}}]}],"visible":true}]},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":["8r-GatedDeltaNet"],"y":[0.39570312499999999],"ids":["8r-GatedDeltaNet"],"text":"<b>8r-GatedDeltaNet<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.396 ± 0.061<\/b>","hoverinfo":"text","frame":"Pre-Flip (Stationary)","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["RLS-CUSUM-Drift","RLS-FixedForget","RLS-Bonferroni-1Step","RLS-NoForget"],"y":[0.888671875,0.84928385416666663,0.88242187500000013,0.89238281249999996],"ids":["RLS-CUSUM-Drift","RLS-FixedForget","RLS-Bonferroni-1Step","RLS-NoForget"],"text":["<b>RLS-CUSUM-Drift<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.889 ± 0.095<\/b>","<b>RLS-FixedForget<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.849 ± 0.095<\/b>","<b>RLS-Bonferroni-1Step<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.882 ± 0.092<\/b>","<b>RLS-NoForget<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.892 ± 0.091<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Pre-Flip (Stationary)","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["8r-TTT-Linear-Gated"],"y":[0.29583333333333334],"ids":["8r-TTT-Linear-Gated"],"text":"<b>8r-TTT-Linear-Gated<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.296 ± 0.035<\/b>","hoverinfo":"text","frame":"Pre-Flip (Stationary)","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"frames":[{"name":"Pre-Flip (Stationary)","data":[{"x":["8r-GatedDeltaNet"],"y":[0.39570312499999999],"ids":["8r-GatedDeltaNet"],"text":"<b>8r-GatedDeltaNet<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.396 ± 0.061<\/b>","hoverinfo":"text","frame":"Pre-Flip (Stationary)","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["RLS-CUSUM-Drift","RLS-FixedForget","RLS-Bonferroni-1Step","RLS-NoForget"],"y":[0.888671875,0.84928385416666663,0.88242187500000013,0.89238281249999996],"ids":["RLS-CUSUM-Drift","RLS-FixedForget","RLS-Bonferroni-1Step","RLS-NoForget"],"text":["<b>RLS-CUSUM-Drift<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.889 ± 0.095<\/b>","<b>RLS-FixedForget<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.849 ± 0.095<\/b>","<b>RLS-Bonferroni-1Step<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.882 ± 0.092<\/b>","<b>RLS-NoForget<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.892 ± 0.091<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Pre-Flip (Stationary)","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["8r-TTT-Linear-Gated"],"y":[0.29583333333333334],"ids":["8r-TTT-Linear-Gated"],"text":"<b>8r-TTT-Linear-Gated<\/b><br>Phase: Pre-Flip (Stationary)<br>Accuracy: <b>0.296 ± 0.035<\/b>","hoverinfo":"text","frame":"Pre-Flip (Stationary)","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2]},{"name":"Post-Adapt (After Drift)","data":[{"x":["8r-GatedDeltaNet"],"y":[0.3708147321428571],"ids":["8r-GatedDeltaNet"],"text":"<b>8r-GatedDeltaNet<\/b><br>Phase: Post-Adapt (After Drift)<br>Accuracy: <b>0.371 ± 0.051<\/b>","hoverinfo":"text","frame":"Post-Adapt (After Drift)","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["RLS-CUSUM-Drift","RLS-FixedForget","RLS-Bonferroni-1Step","RLS-NoForget"],"y":[0.76523437499999991,0.7530691964285714,0.71964285714285714,0.33292410714285714],"ids":["RLS-CUSUM-Drift","RLS-FixedForget","RLS-Bonferroni-1Step","RLS-NoForget"],"text":["<b>RLS-CUSUM-Drift<\/b><br>Phase: Post-Adapt (After Drift)<br>Accuracy: <b>0.765 ± 0.105<\/b>","<b>RLS-FixedForget<\/b><br>Phase: Post-Adapt (After Drift)<br>Accuracy: <b>0.753 ± 0.092<\/b>","<b>RLS-Bonferroni-1Step<\/b><br>Phase: Post-Adapt (After Drift)<br>Accuracy: <b>0.720 ± 0.145<\/b>","<b>RLS-NoForget<\/b><br>Phase: Post-Adapt (After Drift)<br>Accuracy: <b>0.333 ± 0.015<\/b>"],"hoverinfo":["text","text","text","text"],"frame":"Post-Adapt (After Drift)","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["8r-TTT-Linear-Gated"],"y":[0.28348214285714285],"ids":["8r-TTT-Linear-Gated"],"text":"<b>8r-TTT-Linear-Gated<\/b><br>Phase: Post-Adapt (After Drift)<br>Accuracy: <b>0.283 ± 0.028<\/b>","hoverinfo":"text","frame":"Post-Adapt (After Drift)","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2]}],"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="chart-2-seed-level-stabilityplasticity-frontier-pre-flip-vs-post-adapt-crosstalk" class="level2">
+<h2 class="anchored" data-anchor-id="chart-2-seed-level-stabilityplasticity-frontier-pre-flip-vs-post-adapt-crosstalk">Chart 2: Seed-Level Stability–Plasticity Frontier (<code>Pre-Flip</code> vs <code>Post-Adapt</code>, Crosstalk)</h2>
+<p>Pairing each matched seed (60 seed-model pairs) across <code>Pre-Flip</code> and <code>Post-Adapt</code> reveals the stability–plasticity correlation (computed Pearson <span class="math inline">\(r\)</span> and Spearman <span class="math inline">\(\rho\)</span> below) and cleanly separates <code>RLS-NoForget</code> (high pre-flip, low post-adapt) from adaptive <code>RLS-CUSUM-Drift</code> and <code>RLS-FixedForget</code>. Filter variants via <a class="cite-ref" href="https://rstudio.github.io/crosstalk/" target="_blank" rel="noopener noreferrer" title="Crosstalk: Inter-Widget Interactivity for HTML Widgets (RStudio / Posit Official Documentation) — Cheng, J.">crosstalk (R)</a>.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="container-fluid crosstalk-bscols">
+<div class="row">
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="r6b_mod" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="r6b_mod">Model Variant</label>
+<div class="crosstalk-options-group">
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r6b_mod" value="8r-GatedDeltaNet">
+<span>8r-GatedDeltaNet</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r6b_mod" value="8r-TTT-Linear-Gated">
+<span>8r-TTT-Linear-Gated</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r6b_mod" value="RLS-Bonferroni-1Step">
+<span>RLS-Bonferroni-1Step</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r6b_mod" value="RLS-CUSUM-Drift">
+<span>RLS-CUSUM-Drift</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r6b_mod" value="RLS-FixedForget">
+<span>RLS-FixedForget</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="r6b_mod" value="RLS-NoForget">
+<span>RLS-NoForget</span>
+</label>
+</div>
+</div>
+<script type="application/json" data-for="r6b_mod">{
+  "map": {
+    "8r-GatedDeltaNet": ["8r-GatedDeltaNet::51", "8r-GatedDeltaNet::52", "8r-GatedDeltaNet::53", "8r-GatedDeltaNet::54", "8r-GatedDeltaNet::55", "8r-GatedDeltaNet::56", "8r-GatedDeltaNet::57", "8r-GatedDeltaNet::58", "8r-GatedDeltaNet::59", "8r-GatedDeltaNet::60"],
+    "8r-TTT-Linear-Gated": ["8r-TTT-Linear-Gated::51", "8r-TTT-Linear-Gated::52", "8r-TTT-Linear-Gated::53", "8r-TTT-Linear-Gated::54", "8r-TTT-Linear-Gated::55", "8r-TTT-Linear-Gated::56", "8r-TTT-Linear-Gated::57", "8r-TTT-Linear-Gated::58", "8r-TTT-Linear-Gated::59", "8r-TTT-Linear-Gated::60"],
+    "RLS-Bonferroni-1Step": ["RLS-Bonferroni-1Step::51", "RLS-Bonferroni-1Step::52", "RLS-Bonferroni-1Step::53", "RLS-Bonferroni-1Step::54", "RLS-Bonferroni-1Step::55", "RLS-Bonferroni-1Step::56", "RLS-Bonferroni-1Step::57", "RLS-Bonferroni-1Step::58", "RLS-Bonferroni-1Step::59", "RLS-Bonferroni-1Step::60"],
+    "RLS-CUSUM-Drift": ["RLS-CUSUM-Drift::51", "RLS-CUSUM-Drift::52", "RLS-CUSUM-Drift::53", "RLS-CUSUM-Drift::54", "RLS-CUSUM-Drift::55", "RLS-CUSUM-Drift::56", "RLS-CUSUM-Drift::57", "RLS-CUSUM-Drift::58", "RLS-CUSUM-Drift::59", "RLS-CUSUM-Drift::60"],
+    "RLS-FixedForget": ["RLS-FixedForget::51", "RLS-FixedForget::52", "RLS-FixedForget::53", "RLS-FixedForget::54", "RLS-FixedForget::55", "RLS-FixedForget::56", "RLS-FixedForget::57", "RLS-FixedForget::58", "RLS-FixedForget::59", "RLS-FixedForget::60"],
+    "RLS-NoForget": ["RLS-NoForget::51", "RLS-NoForget::52", "RLS-NoForget::53", "RLS-NoForget::54", "RLS-NoForget::55", "RLS-NoForget::56", "RLS-NoForget::57", "RLS-NoForget::58", "RLS-NoForget::59", "RLS-NoForget::60"]
+  },
+  "group": ["r6b_pairs"]
+}</script>
+</div>
+</div>
+</div>
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div class="form-group crosstalk-input crosstalk-input-slider js-range-slider" id="r6b_post">
+<label class="control-label" for="r6b_post">Post-Adapt Accuracy</label>
+<input data-skin="shiny" data-type="double" data-min="0.212053571428571" data-max="0.880022321428571" data-from="0.212053571428571" data-to="0.880022321428571" data-step="0.05" data-grid="true" data-grid-num="6.6796875" data-grid-snap="false" data-prettify-separator="," data-keyboard="true" data-keyboard-step="7.48538011695906" data-drag-interval="true" data-data-type="number">
+<script type="application/json" data-for="r6b_post">{
+  "values": [0.2121, 0.2656, 0.2796, 0.2812, 0.2941, 0.2952, 0.2958, 0.298, 0.2997, 0.3025, 0.303, 0.3103, 0.3181, 0.3253, 0.3259, 0.3298, 0.332, 0.3337, 0.3337, 0.3393, 0.3421, 0.3426, 0.351, 0.3516, 0.3549, 0.37, 0.375, 0.375, 0.4252, 0.4325, 0.4526, 0.5011, 0.519, 0.5558, 0.7266, 0.7355, 0.736, 0.736, 0.7394, 0.7394, 0.7405, 0.7439, 0.745, 0.7545, 0.7628, 0.7712, 0.7879, 0.7913, 0.7941, 0.8097, 0.8108, 0.8119, 0.8153, 0.8175, 0.822, 0.8265, 0.8292, 0.8477, 0.8538, 0.88],
+  "keys": ["8r-TTT-Linear-Gated::54", "8r-TTT-Linear-Gated::59", "8r-TTT-Linear-Gated::55", "8r-TTT-Linear-Gated::51", "8r-TTT-Linear-Gated::53", "8r-TTT-Linear-Gated::57", "8r-TTT-Linear-Gated::58", "8r-TTT-Linear-Gated::56", "RLS-NoForget::60", "8r-GatedDeltaNet::57", "8r-TTT-Linear-Gated::52", "8r-TTT-Linear-Gated::60", "8r-GatedDeltaNet::51", "RLS-NoForget::54", "RLS-NoForget::51", "RLS-NoForget::56", "RLS-NoForget::55", "RLS-NoForget::52", "RLS-NoForget::58", "8r-GatedDeltaNet::52", "8r-GatedDeltaNet::60", "RLS-NoForget::57", "8r-GatedDeltaNet::59", "RLS-NoForget::53", "RLS-NoForget::59", "8r-GatedDeltaNet::53", "8r-GatedDeltaNet::55", "RLS-Bonferroni-1Step::60", "8r-GatedDeltaNet::58", "8r-GatedDeltaNet::56", "8r-GatedDeltaNet::54", "RLS-CUSUM-Drift::60", "RLS-FixedForget::60", "RLS-Bonferroni-1Step::57", "RLS-Bonferroni-1Step::54", "RLS-FixedForget::59", "RLS-CUSUM-Drift::57", "RLS-FixedForget::54", "RLS-Bonferroni-1Step::53", "RLS-FixedForget::53", "RLS-FixedForget::57", "RLS-CUSUM-Drift::54", "RLS-CUSUM-Drift::53", "RLS-Bonferroni-1Step::55", "RLS-CUSUM-Drift::59", "RLS-Bonferroni-1Step::59", "RLS-FixedForget::51", "RLS-FixedForget::56", "RLS-CUSUM-Drift::51", "RLS-FixedForget::55", "RLS-Bonferroni-1Step::52", "RLS-Bonferroni-1Step::51", "RLS-CUSUM-Drift::56", "RLS-FixedForget::52", "RLS-Bonferroni-1Step::58", "RLS-CUSUM-Drift::52", "RLS-Bonferroni-1Step::56", "RLS-CUSUM-Drift::55", "RLS-FixedForget::58", "RLS-CUSUM-Drift::58"],
+  "group": ["r6b_pairs"]
+}</script>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-b7e18081e27ea1d785fc" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-b7e18081e27ea1d785fc">{"x":{"visdat":{"3d902a651e37d0":["function () ","plotlyVisDat"],"3d902a5585c0f":["function () ","data"]},"cur_data":"3d902a5585c0f","attrs":{"3d902a651e37d0":{"x":{},"y":{},"mode":"markers","marker":{"size":9,"opacity":0.84999999999999998,"line":{"color":"#262626","width":0.80000000000000004}},"text":{},"hoverinfo":"text","color":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"},"3d902a5585c0f":{"x":{},"y":{},"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":"skip","inherit":false}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Matched-Seed Pre-Flip vs. Post-Adapt Accuracy (Stability–Plasticity Frontier)<\/b><br><span style='font-size:12px;color:#555555;'>Pearson r = 0.709 | Spearman rho = 0.695 | OLS slope p = 2.24e-10 (n = 60 matched pairs)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Pre-Flip Accuracy (proportion)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"}},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Post-Adapt Accuracy (proportion)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0.14999999999999999,1.02]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"dragmode":"zoom","hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[0.33919270833333331,0.39778645833333331,0.373046875,0.44075520833333331,0.40625,0.47005208333333331,0.283203125,0.48502604166666669,0.40234375,0.359375],"y":[0.31808035714285715,0.3392857142857143,0.36997767857142855,0.4525669642857143,0.375,0.43247767857142855,0.30245535714285715,0.4252232142857143,0.3510044642857143,0.34207589285714285],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","size":9,"opacity":0.84999999999999998,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>8r-GatedDeltaNet<\/b> (Seed 51)<br>Pre-Flip: <b>0.339<\/b><br>Post-Adapt: <b>0.318<\/b><br>Drift Delta: -0.021","<b>8r-GatedDeltaNet<\/b> (Seed 52)<br>Pre-Flip: <b>0.398<\/b><br>Post-Adapt: <b>0.339<\/b><br>Drift Delta: -0.059","<b>8r-GatedDeltaNet<\/b> (Seed 53)<br>Pre-Flip: <b>0.373<\/b><br>Post-Adapt: <b>0.370<\/b><br>Drift Delta: -0.003","<b>8r-GatedDeltaNet<\/b> (Seed 54)<br>Pre-Flip: <b>0.441<\/b><br>Post-Adapt: <b>0.453<\/b><br>Drift Delta: +0.012","<b>8r-GatedDeltaNet<\/b> (Seed 55)<br>Pre-Flip: <b>0.406<\/b><br>Post-Adapt: <b>0.375<\/b><br>Drift Delta: -0.031","<b>8r-GatedDeltaNet<\/b> (Seed 56)<br>Pre-Flip: <b>0.470<\/b><br>Post-Adapt: <b>0.432<\/b><br>Drift Delta: -0.038","<b>8r-GatedDeltaNet<\/b> (Seed 57)<br>Pre-Flip: <b>0.283<\/b><br>Post-Adapt: <b>0.302<\/b><br>Drift Delta: +0.019","<b>8r-GatedDeltaNet<\/b> (Seed 58)<br>Pre-Flip: <b>0.485<\/b><br>Post-Adapt: <b>0.425<\/b><br>Drift Delta: -0.060","<b>8r-GatedDeltaNet<\/b> (Seed 59)<br>Pre-Flip: <b>0.402<\/b><br>Post-Adapt: <b>0.351<\/b><br>Drift Delta: -0.051","<b>8r-GatedDeltaNet<\/b> (Seed 60)<br>Pre-Flip: <b>0.359<\/b><br>Post-Adapt: <b>0.342<\/b><br>Drift Delta: -0.017"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["8r-GatedDeltaNet::51","8r-GatedDeltaNet::52","8r-GatedDeltaNet::53","8r-GatedDeltaNet::54","8r-GatedDeltaNet::55","8r-GatedDeltaNet::56","8r-GatedDeltaNet::57","8r-GatedDeltaNet::58","8r-GatedDeltaNet::59","8r-GatedDeltaNet::60"],"set":"r6b_pairs","name":"GatedDeltaNet","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.94856770833333337,0.93294270833333337,0.87109375,0.841796875,0.94921875,0.94466145833333337,0.83268229166666663,0.95182291666666663,0.89583333333333337,0.65559895833333337,0.94921875,0.94921875,0.88020833333333337,0.845703125,0.96419270833333337,0.9453125,0.82161458333333337,0.96809895833333337,0.90104166666666663,0.662109375,0.904296875,0.90299479166666663,0.82356770833333337,0.81184895833333337,0.93424479166666663,0.9140625,0.79427083333333337,0.93424479166666663,0.85286458333333337,0.62044270833333337,0.94856770833333337,0.947265625,0.8828125,0.84830729166666663,0.96484375,0.94986979166666663,0.83984375,0.96744791666666663,0.90494791666666663,0.669921875],"y":[0.8119419642857143,0.8108258928571429,0.7393973214285714,0.7265625,0.7544642857142857,0.8292410714285714,0.5558035714285714,0.8219866071428571,0.7712053571428571,0.375,0.7940848214285714,0.8264508928571429,0.7449776785714286,0.7438616071428571,0.84765625,0.8152901785714286,0.7360491071428571,0.8800223214285714,0.7628348214285714,0.5011160714285714,0.7879464285714286,0.8175223214285714,0.7393973214285714,0.7360491071428571,0.8097098214285714,0.7912946428571429,0.7405133928571429,0.8537946428571429,0.7354910714285714,0.5189732142857143,0.32589285714285715,0.33370535714285715,0.3515625,0.32533482142857145,0.33203125,0.32979910714285715,0.34263392857142855,0.33370535714285715,0.3549107142857143,0.29966517857142855],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","size":9,"opacity":0.84999999999999998,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>RLS-Bonferroni-1Step<\/b> (Seed 51)<br>Pre-Flip: <b>0.949<\/b><br>Post-Adapt: <b>0.812<\/b><br>Drift Delta: -0.137","<b>RLS-Bonferroni-1Step<\/b> (Seed 52)<br>Pre-Flip: <b>0.933<\/b><br>Post-Adapt: <b>0.811<\/b><br>Drift Delta: -0.122","<b>RLS-Bonferroni-1Step<\/b> (Seed 53)<br>Pre-Flip: <b>0.871<\/b><br>Post-Adapt: <b>0.739<\/b><br>Drift Delta: -0.132","<b>RLS-Bonferroni-1Step<\/b> (Seed 54)<br>Pre-Flip: <b>0.842<\/b><br>Post-Adapt: <b>0.727<\/b><br>Drift Delta: -0.115","<b>RLS-Bonferroni-1Step<\/b> (Seed 55)<br>Pre-Flip: <b>0.949<\/b><br>Post-Adapt: <b>0.754<\/b><br>Drift Delta: -0.195","<b>RLS-Bonferroni-1Step<\/b> (Seed 56)<br>Pre-Flip: <b>0.945<\/b><br>Post-Adapt: <b>0.829<\/b><br>Drift Delta: -0.115","<b>RLS-Bonferroni-1Step<\/b> (Seed 57)<br>Pre-Flip: <b>0.833<\/b><br>Post-Adapt: <b>0.556<\/b><br>Drift Delta: -0.277","<b>RLS-Bonferroni-1Step<\/b> (Seed 58)<br>Pre-Flip: <b>0.952<\/b><br>Post-Adapt: <b>0.822<\/b><br>Drift Delta: -0.130","<b>RLS-Bonferroni-1Step<\/b> (Seed 59)<br>Pre-Flip: <b>0.896<\/b><br>Post-Adapt: <b>0.771<\/b><br>Drift Delta: -0.125","<b>RLS-Bonferroni-1Step<\/b> (Seed 60)<br>Pre-Flip: <b>0.656<\/b><br>Post-Adapt: <b>0.375<\/b><br>Drift Delta: -0.281","<b>RLS-CUSUM-Drift<\/b> (Seed 51)<br>Pre-Flip: <b>0.949<\/b><br>Post-Adapt: <b>0.794<\/b><br>Drift Delta: -0.155","<b>RLS-CUSUM-Drift<\/b> (Seed 52)<br>Pre-Flip: <b>0.949<\/b><br>Post-Adapt: <b>0.826<\/b><br>Drift Delta: -0.123","<b>RLS-CUSUM-Drift<\/b> (Seed 53)<br>Pre-Flip: <b>0.880<\/b><br>Post-Adapt: <b>0.745<\/b><br>Drift Delta: -0.135","<b>RLS-CUSUM-Drift<\/b> (Seed 54)<br>Pre-Flip: <b>0.846<\/b><br>Post-Adapt: <b>0.744<\/b><br>Drift Delta: -0.102","<b>RLS-CUSUM-Drift<\/b> (Seed 55)<br>Pre-Flip: <b>0.964<\/b><br>Post-Adapt: <b>0.848<\/b><br>Drift Delta: -0.117","<b>RLS-CUSUM-Drift<\/b> (Seed 56)<br>Pre-Flip: <b>0.945<\/b><br>Post-Adapt: <b>0.815<\/b><br>Drift Delta: -0.130","<b>RLS-CUSUM-Drift<\/b> (Seed 57)<br>Pre-Flip: <b>0.822<\/b><br>Post-Adapt: <b>0.736<\/b><br>Drift Delta: -0.086","<b>RLS-CUSUM-Drift<\/b> (Seed 58)<br>Pre-Flip: <b>0.968<\/b><br>Post-Adapt: <b>0.880<\/b><br>Drift Delta: -0.088","<b>RLS-CUSUM-Drift<\/b> (Seed 59)<br>Pre-Flip: <b>0.901<\/b><br>Post-Adapt: <b>0.763<\/b><br>Drift Delta: -0.138","<b>RLS-CUSUM-Drift<\/b> (Seed 60)<br>Pre-Flip: <b>0.662<\/b><br>Post-Adapt: <b>0.501<\/b><br>Drift Delta: -0.161","<b>RLS-FixedForget<\/b> (Seed 51)<br>Pre-Flip: <b>0.904<\/b><br>Post-Adapt: <b>0.788<\/b><br>Drift Delta: -0.116","<b>RLS-FixedForget<\/b> (Seed 52)<br>Pre-Flip: <b>0.903<\/b><br>Post-Adapt: <b>0.818<\/b><br>Drift Delta: -0.085","<b>RLS-FixedForget<\/b> (Seed 53)<br>Pre-Flip: <b>0.824<\/b><br>Post-Adapt: <b>0.739<\/b><br>Drift Delta: -0.084","<b>RLS-FixedForget<\/b> (Seed 54)<br>Pre-Flip: <b>0.812<\/b><br>Post-Adapt: <b>0.736<\/b><br>Drift Delta: -0.076","<b>RLS-FixedForget<\/b> (Seed 55)<br>Pre-Flip: <b>0.934<\/b><br>Post-Adapt: <b>0.810<\/b><br>Drift Delta: -0.125","<b>RLS-FixedForget<\/b> (Seed 56)<br>Pre-Flip: <b>0.914<\/b><br>Post-Adapt: <b>0.791<\/b><br>Drift Delta: -0.123","<b>RLS-FixedForget<\/b> (Seed 57)<br>Pre-Flip: <b>0.794<\/b><br>Post-Adapt: <b>0.741<\/b><br>Drift Delta: -0.054","<b>RLS-FixedForget<\/b> (Seed 58)<br>Pre-Flip: <b>0.934<\/b><br>Post-Adapt: <b>0.854<\/b><br>Drift Delta: -0.080","<b>RLS-FixedForget<\/b> (Seed 59)<br>Pre-Flip: <b>0.853<\/b><br>Post-Adapt: <b>0.735<\/b><br>Drift Delta: -0.117","<b>RLS-FixedForget<\/b> (Seed 60)<br>Pre-Flip: <b>0.620<\/b><br>Post-Adapt: <b>0.519<\/b><br>Drift Delta: -0.101","<b>RLS-NoForget<\/b> (Seed 51)<br>Pre-Flip: <b>0.949<\/b><br>Post-Adapt: <b>0.326<\/b><br>Drift Delta: -0.623","<b>RLS-NoForget<\/b> (Seed 52)<br>Pre-Flip: <b>0.947<\/b><br>Post-Adapt: <b>0.334<\/b><br>Drift Delta: -0.614","<b>RLS-NoForget<\/b> (Seed 53)<br>Pre-Flip: <b>0.883<\/b><br>Post-Adapt: <b>0.352<\/b><br>Drift Delta: -0.531","<b>RLS-NoForget<\/b> (Seed 54)<br>Pre-Flip: <b>0.848<\/b><br>Post-Adapt: <b>0.325<\/b><br>Drift Delta: -0.523","<b>RLS-NoForget<\/b> (Seed 55)<br>Pre-Flip: <b>0.965<\/b><br>Post-Adapt: <b>0.332<\/b><br>Drift Delta: -0.633","<b>RLS-NoForget<\/b> (Seed 56)<br>Pre-Flip: <b>0.950<\/b><br>Post-Adapt: <b>0.330<\/b><br>Drift Delta: -0.620","<b>RLS-NoForget<\/b> (Seed 57)<br>Pre-Flip: <b>0.840<\/b><br>Post-Adapt: <b>0.343<\/b><br>Drift Delta: -0.497","<b>RLS-NoForget<\/b> (Seed 58)<br>Pre-Flip: <b>0.967<\/b><br>Post-Adapt: <b>0.334<\/b><br>Drift Delta: -0.634","<b>RLS-NoForget<\/b> (Seed 59)<br>Pre-Flip: <b>0.905<\/b><br>Post-Adapt: <b>0.355<\/b><br>Drift Delta: -0.550","<b>RLS-NoForget<\/b> (Seed 60)<br>Pre-Flip: <b>0.670<\/b><br>Post-Adapt: <b>0.300<\/b><br>Drift Delta: -0.370"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["RLS-Bonferroni-1Step::51","RLS-Bonferroni-1Step::52","RLS-Bonferroni-1Step::53","RLS-Bonferroni-1Step::54","RLS-Bonferroni-1Step::55","RLS-Bonferroni-1Step::56","RLS-Bonferroni-1Step::57","RLS-Bonferroni-1Step::58","RLS-Bonferroni-1Step::59","RLS-Bonferroni-1Step::60","RLS-CUSUM-Drift::51","RLS-CUSUM-Drift::52","RLS-CUSUM-Drift::53","RLS-CUSUM-Drift::54","RLS-CUSUM-Drift::55","RLS-CUSUM-Drift::56","RLS-CUSUM-Drift::57","RLS-CUSUM-Drift::58","RLS-CUSUM-Drift::59","RLS-CUSUM-Drift::60","RLS-FixedForget::51","RLS-FixedForget::52","RLS-FixedForget::53","RLS-FixedForget::54","RLS-FixedForget::55","RLS-FixedForget::56","RLS-FixedForget::57","RLS-FixedForget::58","RLS-FixedForget::59","RLS-FixedForget::60","RLS-NoForget::51","RLS-NoForget::52","RLS-NoForget::53","RLS-NoForget::54","RLS-NoForget::55","RLS-NoForget::56","RLS-NoForget::57","RLS-NoForget::58","RLS-NoForget::59","RLS-NoForget::60"],"set":"r6b_pairs","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.3125,0.341796875,0.28776041666666669,0.21354166666666663,0.298828125,0.29557291666666669,0.28580729166666669,0.294921875,0.28776041666666669,0.33984375],"y":[0.28125,0.30301339285714285,0.29408482142857145,0.21205357142857145,0.27957589285714285,0.29799107142857145,0.29520089285714285,0.29575892857142855,0.265625,0.31026785714285715],"mode":"markers","marker":{"color":"rgba(204,121,167,1)","size":9,"opacity":0.84999999999999998,"line":{"color":"#262626","width":0.80000000000000004}},"text":["<b>8r-TTT-Linear-Gated<\/b> (Seed 51)<br>Pre-Flip: <b>0.312<\/b><br>Post-Adapt: <b>0.281<\/b><br>Drift Delta: -0.031","<b>8r-TTT-Linear-Gated<\/b> (Seed 52)<br>Pre-Flip: <b>0.342<\/b><br>Post-Adapt: <b>0.303<\/b><br>Drift Delta: -0.039","<b>8r-TTT-Linear-Gated<\/b> (Seed 53)<br>Pre-Flip: <b>0.288<\/b><br>Post-Adapt: <b>0.294<\/b><br>Drift Delta: +0.006","<b>8r-TTT-Linear-Gated<\/b> (Seed 54)<br>Pre-Flip: <b>0.214<\/b><br>Post-Adapt: <b>0.212<\/b><br>Drift Delta: -0.001","<b>8r-TTT-Linear-Gated<\/b> (Seed 55)<br>Pre-Flip: <b>0.299<\/b><br>Post-Adapt: <b>0.280<\/b><br>Drift Delta: -0.019","<b>8r-TTT-Linear-Gated<\/b> (Seed 56)<br>Pre-Flip: <b>0.296<\/b><br>Post-Adapt: <b>0.298<\/b><br>Drift Delta: +0.002","<b>8r-TTT-Linear-Gated<\/b> (Seed 57)<br>Pre-Flip: <b>0.286<\/b><br>Post-Adapt: <b>0.295<\/b><br>Drift Delta: +0.009","<b>8r-TTT-Linear-Gated<\/b> (Seed 58)<br>Pre-Flip: <b>0.295<\/b><br>Post-Adapt: <b>0.296<\/b><br>Drift Delta: +0.001","<b>8r-TTT-Linear-Gated<\/b> (Seed 59)<br>Pre-Flip: <b>0.288<\/b><br>Post-Adapt: <b>0.266<\/b><br>Drift Delta: -0.022","<b>8r-TTT-Linear-Gated<\/b> (Seed 60)<br>Pre-Flip: <b>0.340<\/b><br>Post-Adapt: <b>0.310<\/b><br>Drift Delta: -0.030"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["8r-TTT-Linear-Gated::51","8r-TTT-Linear-Gated::52","8r-TTT-Linear-Gated::53","8r-TTT-Linear-Gated::54","8r-TTT-Linear-Gated::55","8r-TTT-Linear-Gated::56","8r-TTT-Linear-Gated::57","8r-TTT-Linear-Gated::58","8r-TTT-Linear-Gated::59","8r-TTT-Linear-Gated::60"],"set":"r6b_pairs","name":"Other","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"line":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.21354166666666663,0.22894079506802717,0.24433992346938771,0.25973905187074825,0.27513818027210879,0.29053730867346939,0.30593643707482987,0.32133556547619047,0.33673469387755101,0.35213382227891155,0.36753295068027209,0.38293207908163263,0.39833120748299317,0.41373033588435371,0.4291294642857143,0.44452859268707479,0.45992772108843538,0.47532684948979592,0.49072597789115646,0.50612510629251695,0.52152423469387754,0.53692336309523814,0.55232249149659862,0.56772161989795911,0.5831207482993197,0.5985198767006803,0.61391900510204078,0.62931813350340138,0.64471726190476186,0.66011639030612246,0.67551551870748305,0.69091464710884354,0.70631377551020402,0.72171290391156462,0.73711203231292521,0.7525111607142857,0.76791028911564629,0.78330941751700678,0.79870854591836737,0.81410767431972786,0.82950680272108845,0.84490593112244894,0.86030505952380953,0.87570418792517013,0.89110331632653061,0.90650244472789121,0.92190157312925169,0.93730070153061229,0.95269982993197277,0.96809895833333337],"y":[0.24286972535624857,0.25218359397496121,0.26149746259367385,0.27081133121238643,0.28012519983109907,0.28943906844981171,0.29875293706852435,0.30806680568723699,0.31738067430594963,0.32669454292466221,0.33600841154337485,0.34532228016208749,0.35463614878080013,0.36395001739951277,0.37326388601822541,0.38257775463693799,0.39189162325565069,0.40120549187436327,0.41051936049307591,0.4198332291117885,0.42914709773050119,0.43846096634921383,0.44777483496792642,0.457088703586639,0.4664025722053517,0.47571644082406433,0.48503030944277692,0.49434417806148961,0.5036580466802022,0.51297191529891484,0.52228578391762748,0.53159965253634012,0.54091352115505265,0.55022738977376529,0.55954125839247792,0.56885512701119056,0.5781689956299032,0.58748286424861584,0.59679673286732848,0.60611060148604112,0.61542447010475376,0.62473833872346629,0.63405220734217893,0.64336607596089157,0.65267994457960421,0.66199381319831685,0.67130768181702949,0.68062155043574213,0.68993541905445477,0.69924928767316741],"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":["skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip"],"marker":{"color":"rgba(214,39,40,1)","line":{"color":"rgba(214,39,40,1)"}},"error_y":{"color":"rgba(214,39,40,1)"},"error_x":{"color":"rgba(214,39,40,1)"},"xaxis":"x","yaxis":"y","frame":null}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0,"ctGroups":["r6b_pairs"]},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="summary-scoreboard" class="level2">
+<h2 class="anchored" data-anchor-id="summary-scoreboard">Summary Scoreboard</h2>
+<div class="atlas-table-wrap">
+
+<table class="atlas-table caption-top table">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Drift Phase</th>
+<th data-quarto-table-cell-role="th">Model Variant</th>
+<th data-quarto-table-cell-role="th">Family</th>
+<th data-quarto-table-cell-role="th">Accuracy (Mean ± SD)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pre-Flip (Stationary)</td>
+<td><code>RLS-NoForget</code></td>
+<td>IMM</td>
+<td>0.892 ± 0.091</td>
+</tr>
+<tr class="even">
+<td>Pre-Flip (Stationary)</td>
+<td><code>RLS-CUSUM-Drift</code></td>
+<td>IMM</td>
+<td>0.889 ± 0.095</td>
+</tr>
+<tr class="odd">
+<td>Pre-Flip (Stationary)</td>
+<td><code>RLS-Bonferroni-1Step</code></td>
+<td>IMM</td>
+<td>0.882 ± 0.092</td>
+</tr>
+<tr class="even">
+<td>Pre-Flip (Stationary)</td>
+<td><code>RLS-FixedForget</code></td>
+<td>IMM</td>
+<td>0.849 ± 0.095</td>
+</tr>
+<tr class="odd">
+<td>Pre-Flip (Stationary)</td>
+<td><code>8r-GatedDeltaNet</code></td>
+<td>GatedDeltaNet</td>
+<td>0.396 ± 0.061</td>
+</tr>
+<tr class="even">
+<td>Pre-Flip (Stationary)</td>
+<td><code>8r-TTT-Linear-Gated</code></td>
+<td>TTT</td>
+<td>0.296 ± 0.035</td>
+</tr>
+<tr class="odd">
+<td>Post-Adapt (After Drift)</td>
+<td><code>RLS-CUSUM-Drift</code></td>
+<td>IMM</td>
+<td>0.765 ± 0.105</td>
+</tr>
+<tr class="even">
+<td>Post-Adapt (After Drift)</td>
+<td><code>RLS-FixedForget</code></td>
+<td>IMM</td>
+<td>0.753 ± 0.092</td>
+</tr>
+<tr class="odd">
+<td>Post-Adapt (After Drift)</td>
+<td><code>RLS-Bonferroni-1Step</code></td>
+<td>IMM</td>
+<td>0.720 ± 0.145</td>
+</tr>
+<tr class="even">
+<td>Post-Adapt (After Drift)</td>
+<td><code>8r-GatedDeltaNet</code></td>
+<td>GatedDeltaNet</td>
+<td>0.371 ± 0.051</td>
+</tr>
+<tr class="odd">
+<td>Post-Adapt (After Drift)</td>
+<td><code>RLS-NoForget</code></td>
+<td>IMM</td>
+<td>0.333 ± 0.015</td>
+</tr>
+<tr class="even">
+<td>Post-Adapt (After Drift)</td>
+<td><code>8r-TTT-Linear-Gated</code></td>
+<td>TTT</td>
+<td>0.283 ± 0.028</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<details class="reviewer-audit-drawer">
+<summary>Reviewer Audit Drawer &amp; Verification Receipts</summary>
+<div class="audit-drawer-body">
+<ul>
+<li>
+<strong>Experiment ID: </strong>
+repaired_r6b
+</li>
+<li>
+<strong>Review Status: </strong>
+APPROVED_CLEAN
+— 
+Verified clean zero-oracle replacement for quarantined drift runs across 12 summary and 120 seed runs (RLS-CUSUM-Drift 0.765 post-adapt vs GatedDeltaNet 0.371), clean heading anchor, and stability-plasticity correlation (r = 0.709, rho = 0.695); pending Gate R2. | Blinded Gate R2 (Gemini 4 Pro): APPROVED_CLEAN.
+</li>
+<li>
+<strong>CSV Stages Tracked: </strong>
+repaired_r6b
+</li>
+<li>
+<strong>Verified Row Counts: </strong>
+imm_seed_runs_verified.csv: 120 | imm_summary_metrics_verified.csv: 12
+</li>
+<li>
+<strong>Source Artifacts: </strong>
+public/data/repaired_r6b_drift_haystack.json
+</li>
+<li>
+<strong>Claim Governance Invariants: </strong>
+<code>public_beat_claim = false</code>
+| 
+<code>is_general_model = false</code>
+| 
+Excludes 
+<code>stage8b / VOID</code>
+, 
+<code>v1.34</code>
+, and live 
+<code>v1.38 Stage-C</code>
+.
+</li>
+</ul>
+</div>
+</details>
+<div class="model-signatures-footer">
+<span>
+<strong>Author / Builder Model: </strong>
+Gemini 4 Flash
+</span>
+<span>
+<strong>Orchestrator Model: </strong>
+Gemini 4 Neon
+</span>
+<span>
+<strong>Reviewer Signature(s): </strong>
+Gemini 4 Pro (Gate R1 Contextual &amp; Gate R2 Clean-Room Blinded)
+</span>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation column-body">
+  <div class="nav-page nav-page-previous">
+      <a href="../experiments/repaired_r6a.html" class="pagination-link" aria-label="R6A: Fair MQ-NIAH">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">R6A: Fair MQ-NIAH</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../experiments/stage10a.html" class="pagination-link" aria-label="Stage 10a: Wall 1 Comp">
+        <span class="nav-page-text">Stage 10a: Wall 1 Comp</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

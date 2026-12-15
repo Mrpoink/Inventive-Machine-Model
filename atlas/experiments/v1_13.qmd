@@ -1,0 +1,255 @@
+---
+title: "v1.13: Streaming Filter Refinement & Qwen3 W_U Sidecar Readout"
+subtitle: "Era 2 · v1.13 · T4+M_best holds 0.322 on core monoid trunks while frozen Qwen3 W_U sidecar fails prose transfer"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "v1_13"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+core_sum <- sum_df %>%
+  dplyr::filter(benchmark %in% c("core_filter_refinement", "core_monoid_trunks"), !is.na(secondary_score)) %>%
+  dplyr::mutate(
+    stage_label = dplyr::if_else(
+      benchmark == "core_filter_refinement",
+      "1.13:1 Filter Refinement (M0..M3)",
+      "1.13:2 Monoid Trunks (T4, T5a..c)"
+    ),
+    row_key = paste(benchmark, model_variant, sep = "::")
+  )
+
+prose_sum <- sum_df %>%
+  dplyr::filter(stringr::str_starts(benchmark, "prose_sidecar_")) %>%
+  dplyr::mutate(
+    bench_label = dplyr::recode(
+      benchmark,
+      "prose_sidecar_p1" = "Prose P1 (Entity Recall)",
+      "prose_sidecar_p2" = "Prose P2 (Multi-Turn)",
+      "prose_sidecar_p4" = "Prose P4 (Distractor)"
+    )
+  )
+
+seeds_prose <- atlas$seeds %>%
+  dplyr::filter(exp_id == this_exp_id, stringr::str_starts(benchmark, "prose_sidecar_"), !is_repeat, !is.na(latency_ms)) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    row_key = paste(benchmark, model_variant, seed, sep = "::")
+  )
+
+t4m_best <- core_sum %>% dplyr::filter(benchmark == "core_monoid_trunks", model_variant == "T4+M_best") %>% dplyr::slice(1)
+t5a      <- core_sum %>% dplyr::filter(benchmark == "core_monoid_trunks", model_variant == "T5a+M0") %>% dplyr::slice(1)
+t5c      <- core_sum %>% dplyr::filter(benchmark == "core_monoid_trunks", model_variant == "T5c+M0") %>% dplyr::slice(1)
+pro_imm  <- sum_df %>% dplyr::filter(benchmark == "propara_p3", split == "held") %>% dplyr::slice(1)
+p1_lex   <- prose_sum %>% dplyr::filter(benchmark == "prose_sidecar_p1", model_variant == "0p-Lexical-Empirical") %>% dplyr::slice(1)
+p1_imm   <- prose_sum %>% dplyr::filter(benchmark == "prose_sidecar_p1", model_variant == "1.13-IMM-Sidecar-R0") %>% dplyr::slice(1)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Refining streaming filters and testing alternative %s trunks confirms <code>T4+M_best</code> at <strong>%.3f &plusmn; %.3f</strong> (vs <code>T5a+M0</code> <strong>%.3f</strong> and <code>T5c+M0</code> <strong>%.3f</strong>). Meanwhile, injecting memory via a frozen %s <code>W_U</code> logit sidecar stalls at <strong>%.3f</strong> on %s held (<code>P3</code>) and <strong>%.3f</strong> on <code>prose_sidecar_p1</code> (vs <code>0p-Lexical-Empirical</code> <strong>%.3f</strong>)—closing the frozen-LLM sidecar branch in favor of pure native trunks.",
+  as.character(glossary_link("rotary-monoid", "rotary monoid", rel_prefix = "../")),
+  t4m_best$primary_score, t4m_best$primary_score_sd,
+  t5a$primary_score, t5c$primary_score,
+  as.character(cite_work("qwen2024")),
+  pro_imm$primary_score, as.character(cite_work("dalvi2018")),
+  p1_imm$primary_score, p1_lex$primary_score
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r system-svg, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_entry$highlight_subsystems),
+  focus_caption = "TESTED HERE (v1.13): Monoid trunk geometry (T4, T5a–c) inside J2 Lie Core & Qwen3 W_U logit-sidecar Readout Head.",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## Scientific Context: Monoid Trunks vs. Logit-Sidecar Grounding
+
+Campaign `v1.13` (`r as.character(cite_work("imm_ledger"))`) tests filter refinements (`M0..M3`, `1,345 B` `r as.character(glossary_link("o1-state", "O(1) state", rel_prefix = "../"))`) and alternative `r as.character(glossary_link("rotary-monoid", "monoid trunks", rel_prefix = "../"))` (`T5a..T5c`, `r as.character(cite_work("su2021"))`) alongside a frozen `r as.character(cite_work("qwen2024"))` unembedding-matrix (`W_U`) sidecar compared against `r as.character(glossary_link("gated-deltanet", "Gated DeltaNet", rel_prefix = "../"))` (`r as.character(cite_work("yang2024gdn"))`) and `0p-Lexical-Empirical`.
+
+## Chart 1: Prose Sidecar Generalization Across `P1 → P2 → P4` (Animated)
+
+Animate across `Prose P1 (Entity Recall) → Prose P2 (Multi-Turn) → Prose P4 (Distractor)` to see why `W_U` sidecar variants fail to surpass `0p-Lexical-Empirical` (`#333333`) and `Qwen3-TurnRAG-Top4`.
+
+```{r chart-1}
+c1_df <- prose_sum %>%
+  dplyr::mutate(
+    bench_frame = factor(bench_label, levels = c("Prose P1 (Entity Recall)", "Prose P2 (Multi-Turn)", "Prose P4 (Distractor)")),
+    variant_order = factor(model_variant, levels = unique(prose_sum$model_variant)),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Probe: %s<br>Accuracy: <b>%.3f ± %.3f</b>",
+      model_variant, bench_label, primary_score, primary_score_sd
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "variant_order", x_col = "bench_frame")
+
+p1 <- plotly::plot_ly(
+  data = c1_df,
+  x = ~variant_order,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  frame = ~bench_frame,
+  ids = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.13:4 Frozen Qwen3 W_U Sidecar Across Prose Probes (P1, P2, P4)",
+    subtitle = "Sidecar readout fails to beat 0p-Lexical-Empirical / TurnRAG across all three prose regimes",
+    xlab = "Sidecar / Baseline Variant",
+    ylab = "Prose Accuracy (proportion)",
+    y_range = c(0, 0.30)
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -24)) %>%
+  apply_imm_animation(prefix = "Prose Probe: ")
+
+p1
+```
+
+## Chart 2: Val-to-Test Core Fidelity (`n = 12`) & Sidecar Seed Latency (`Crosstalk`)
+
+On the core monoid/filter grid (`1.13:1` & `1.13:2`), `Val` composite (`secondary_score`) strongly predicts `Held-Test` composite (`primary_score`, see Pearson $r$ and Spearman $\rho$ below), proving `T4` robustly beats `T5a` and `T5c`. Below, filter the `r nrow(core_sum)` core summary configs interactively with `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-2}
+ct_r <- stats::cor.test(core_sum$secondary_score, core_sum$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(core_sum$secondary_score, core_sum$primary_score, method = "spearman", exact = FALSE)
+fit <- stats::lm(primary_score ~ secondary_score, data = core_sum)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  secondary_score = seq(min(core_sum$secondary_score), max(core_sum$secondary_score), length.out = 40)
+) %>%
+  dplyr::mutate(primary_score = stats::predict(fit, newdata = .))
+
+core_plot <- core_sum %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s<br>Val Composite: <b>%.4f</b><br>Held-Test Composite: <b>%.4f ± %.4f</b>",
+      model_variant, stage_label, secondary_score, primary_score, primary_score_sd
+    )
+  )
+
+sd_13 <- crosstalk::SharedData$new(core_plot, key = ~row_key, group = "v13_core")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v13_stg", "Core Stage", sd_13, ~stage_label, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_slider("v13_test", "Held-Test Composite", sd_13, ~primary_score, step = 0.01)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_13,
+  x = ~secondary_score,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  symbol = ~stage_label,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 10.5, opacity = 0.9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~secondary_score,
+    y = ~primary_score,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "Core Filter & Monoid Trunk Val-to-Test Generalization",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d configs)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(core_sum)
+    ),
+    xlab = "Validation Composite Accuracy (secondary_score)",
+    ylab = "Held-Test Composite Accuracy (primary_score)",
+    y_range = c(0.19, 0.35)
+  )
+
+p2 <- dedupe_plotly_legend(p2)
+p2
+```
+
+## Core Monoid Trunk Scoreboard
+
+```{r summary-table, results='asis'}
+tbl_rows <- core_sum %>%
+  dplyr::arrange(dplyr::desc(primary_score)) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(r$stage_label),
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(r$architecture_family),
+      htmltools::tags$td(scales::comma(r$active_params)),
+      htmltools::tags$td(sprintf("%.4f ± %.4f", r$primary_score, r$primary_score_sd)),
+      htmltools::tags$td(sprintf("%.4f", r$secondary_score))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Stage"),
+          htmltools::tags$th("Trunk / Filter"),
+          htmltools::tags$th("Family"),
+          htmltools::tags$th("Active Params"),
+          htmltools::tags$th("Held-Test Composite (Mean ± SD)"),
+          htmltools::tags$th("Val Composite")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified PARTIAL: T4+M_best retains 0.322 core composite while W_U sidecar fails prose transfer.",
+  rel_prefix = "../"
+)))
+```

@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Stage 10b: Wall 2 Frozen Qwen3-0.6B Text Grounding – IMM Verified Scientific Atlas</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../experiments/v1_11.html" rel="next">
+<link href="../experiments/stage10a.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4a1de4136fff769a99d37b0a8d30a4b0.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<link href="../site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="../site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="../site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="../site_libs/typedarray-0.1/typedarray.min.js"></script>
+<script src="../site_libs/jquery-3.5.1/jquery.min.js"></script>
+<link href="../site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="../site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="../site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="../site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+<script src="../site_libs/ionrangeslider-javascript-2.3.1/js/ion.rangeSlider.min.js"></script>
+<script src="../site_libs/strftime-0.9.2/strftime-min.js"></script>
+<link href="../site_libs/ionrangeslider-css-2.3.1/css/ion.rangeSlider.css" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="../site_libs/bootstrap-grid-3.4.1/bootstrap-grid.min.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">IMM Verified Scientific Atlas</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../glossary.html"> 
+<span class="menu-text">Glossary</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/Mrpoink/Inventive-Machine-Model"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text">GitHub Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">Era 1: Foundations &amp; Hostile Audits (9)</a></li><li class="breadcrumb-item"><a href="../experiments/stage10b.html">Stage 10b: Wall 2 Qwen3</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Atlas Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glossary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Glossary &amp; Metaphors</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References &amp; Provenance</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Era 1: Foundations &amp; Hostile Audits (9)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R1: Non-Multiset &amp; Fair TF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R2: ProPara Next-State</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R3: Latent Physics (4a–4d)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R4: Inductive FB15k-237</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R5: Held Template JSON</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6A: Fair MQ-NIAH</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6B: Drift CUSUM &amp; EM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10a: Wall 1 Comp</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10b.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Stage 10b: Wall 2 Qwen3</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 2: Native Lie-Group Core (8)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.11: Stress &amp; Prose</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_12.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.12: 17-Config Knockout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_13.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.13: Core &amp; W_U Sidecar</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_14.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.14: Native U0/U1 &amp; S5</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_15.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.15: Bayes Ceiling &amp; T=2048</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_16.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.16: Endomorphic Riccati</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_17.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.17: Zero-Scaffold CUDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_18.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.18: Bilinear &amp; T=4096</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 3: External &amp; CUDA Scaling (6)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_19.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.19: StateBench &amp; BABILong</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_20.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.20: CUDA Autograd &amp; Grok</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_21.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.21: Cayley-Schur &amp; Snap</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_22.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.22: 10M Scaling Gates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_23.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.23: N=10 Stat Funnel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_24.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.24: Ringless Gated-Decay</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 4: Single-Kernel &amp; Marshal (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_25.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.25: Unified Lie-Homotopy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_26.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.26: J2-Lie-KV Micro-Ring</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_27.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.27: Single-Kernel J2+KV</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_28.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.28: Serial KV-&gt;W-&gt;J2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_29.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.29: Fire-Marshal Clicker</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_30.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.30: Headcount &amp; Bar Sink</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_31.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.31: DualSpeed &amp; muP Fix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_32.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.32: L0 Skip-Drop &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_33.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.33: Around-L1 2x2 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 5: Breakthroughs &amp; Precursor (5)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_35.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.35: Linear Key-Write &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_36.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.36: Lossless 2,004B SPD8</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37: Fused 4-Bank &amp; 135-GEMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37_1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37.1: Verified 10M Campaign</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_38_precursor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.38 Precursor: Wave 0..8 LM</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#scientific-context-why-frozen-llm-scaffolding-hit-wall-2" id="toc-scientific-context-why-frozen-llm-scaffolding-hit-wall-2" class="nav-link active" data-scroll-target="#scientific-context-why-frozen-llm-scaffolding-hit-wall-2">Scientific Context: Why Frozen-LLM Scaffolding Hit Wall 2</a></li>
+  <li><a href="#chart-1-propara-task-b1-accuracy-across-evaluation-slices-animated" id="toc-chart-1-propara-task-b1-accuracy-across-evaluation-slices-animated" class="nav-link" data-scroll-target="#chart-1-propara-task-b1-accuracy-across-evaluation-slices-animated">Chart 1: ProPara Task B1 Accuracy Across Evaluation Slices (Animated)</a></li>
+  <li><a href="#chart-2-propara-seed-nll-vs.-accuracy-across-360-frozen-backbone-runs-crosstalk" id="toc-chart-2-propara-seed-nll-vs.-accuracy-across-360-frozen-backbone-runs-crosstalk" class="nav-link" data-scroll-target="#chart-2-propara-seed-nll-vs.-accuracy-across-360-frozen-backbone-runs-crosstalk">Chart 2: ProPara Seed NLL vs.&nbsp;Accuracy Across 360 Frozen-Backbone Runs (<code>Crosstalk</code>)</a></li>
+  <li><a href="#task-b2-summary-wall2_longmemeval_b2" id="toc-task-b2-summary-wall2_longmemeval_b2" class="nav-link" data-scroll-target="#task-b2-summary-wall2_longmemeval_b2">Task B2 Summary (<code>wall2_longmemeval_b2</code>)</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-body" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/repaired_r1.html">Era 1: Foundations &amp; Hostile Audits (9)</a></li><li class="breadcrumb-item"><a href="../experiments/stage10b.html">Stage 10b: Wall 2 Qwen3</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Stage 10b: Wall 2 Frozen Qwen3-0.6B Text Grounding</h1>
+<p class="subtitle lead">Era 1 · v1.10:2 · Frozen LLM adapter scaffolding fails to surpass 0p-ActionStep-Empirical on ProPara or TurnRAG-Top4 on LongMemEval</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-body">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="big-idea-callout big-idea-falsification">
+<div class="big-idea-header">
+<span class="big-idea-badge badge-falsification">Verified Falsification / Reduction</span>
+<span class="audit-pill audit-pill-fail">Audit: FAIL</span>
+</div>
+<div class="big-idea-headline">FAIL: Qwen3-IMMv2-Episodic reaches 0.661 on ProPara held vs 0p-ActionStep-Empirical 0.827, proving frozen-LLM scaffolding limits.</div>
+<div class="big-idea-body">Bolting IMM adapters onto a frozen <a class="cite-ref" href="https://arxiv.org/abs/2412.15115" target="_blank" rel="noopener noreferrer" title="Qwen2.5 Technical Report (arXiv:2412.15115) — Qwen Team">Qwen Team, 2024</a> backbone (<code>10b-Qwen3-IMMv2-Episodic</code>) reaches <strong>0.661 ± 0.015</strong> on <a class="cite-ref" href="https://aclanthology.org/N18-1144/" target="_blank" rel="noopener noreferrer" title="Tracking State Changes in Procedural Text: A Challenge Dataset and Models for Process Paragraph Comprehension (NAACL-HLT 2018) — Dalvi, B., Huang, L., Tandon, N., Yih, W., &amp; Clark, P.">Dalvi et al., 2018 (ProPara)</a> held (beating <code>10b-Qwen3-GatedDeltaNet</code> <strong>0.636</strong>, <a class="cite-ref" href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener noreferrer" title="Gated Delta Networks: Improving Mamba2 with Delta Rule (ICLR 2025 / arXiv:2412.06464) — Yang, S., Kautz, J., &amp; Hatamizadeh, A.">Yang et al., 2024 (Gated DeltaNet)</a>, <a class="cite-ref" href="https://doi.org/10.2307/3001968" target="_blank" rel="noopener noreferrer" title="Individual Comparisons by Ranking Methods (Biometrics Bulletin, 1(6), 80-83) — Wilcoxon, F.">Wilcoxon, 1945</a> p = 0.0078), yet trails zero-parameter <code>0p-ActionStep-Empirical</code> (<strong>0.827</strong>) by 16.6 pp. On <a class="glossary-ref" href="../glossary.html#longmemeval-benchmark">LongMemEval</a> (<a class="cite-ref" href="https://arxiv.org/abs/2410.10813" target="_blank" rel="noopener noreferrer" title="LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory (ICLR 2025 (arXiv:2410.10813)) — Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W., &amp; Yu, D.">Wu et al., 2024 (LongMemEval)</a>, B2), <code>10b-Qwen3-IMMv2-Hybrid</code> achieves only <strong>0.0487</strong> substring recall vs <code>10b-Qwen3-TurnRAG-Top4</code> (<strong>0.1376</strong>)—motivating the Era 2 shift to end-to-end <a class="glossary-ref" href="../glossary.html#o1-state">O(1) native cores</a>.</div>
+</div>
+<div class="lineage-bar">
+<div class="lineage-group">
+<span class="lineage-label">Builds Upon:</span>
+<a class="lineage-pill" href="../experiments/stage10a.html">v1.10:1 (stage10a)</a>
+</div>
+<div class="lineage-group">
+<span class="lineage-label">Superseded By:</span>
+<a class="lineage-pill" href="../experiments/v1_11.html">v1.11 (v1_11)</a>
+</div>
+</div>
+<div class="imm-scope-pill">
+<span style="color:#1874CD;">●</span>
+Scope: Full-Model End-to-End Benchmark (subsystem spotlight omitted so end-to-end trajectories remain primary)
+</div>
+<section id="scientific-context-why-frozen-llm-scaffolding-hit-wall-2" class="level2">
+<h2 class="anchored" data-anchor-id="scientific-context-why-frozen-llm-scaffolding-hit-wall-2">Scientific Context: Why Frozen-LLM Scaffolding Hit Wall 2</h2>
+<p>Stage 10b (<a class="cite-ref" href="https://github.com/Mrpoink/Inventive-Machine-Model/blob/main/docs/experiment-ledger.md" target="_blank" rel="noopener noreferrer" title="IMM Audited Experimental Ledger (docs/experiment-ledger.md) (IMM Repository Artifact) — Inventive Machine Model Authors">docs/experiment-ledger.md</a>) tests whether frozen <a class="cite-ref" href="https://arxiv.org/abs/2412.15115" target="_blank" rel="noopener noreferrer" title="Qwen2.5 Technical Report (arXiv:2412.15115) — Qwen Team">Qwen Team, 2024</a> (<code>Qwen3-0.6B</code>) middle-layer hidden states (<code>h_mid</code>) can drive IMM memory without retraining the backbone: - <strong>Task B1 (<code>wall2_propara_b1</code>):</strong> Next-state classification on <a class="cite-ref" href="https://aclanthology.org/N18-1144/" target="_blank" rel="noopener noreferrer" title="Tracking State Changes in Procedural Text: A Challenge Dataset and Models for Process Paragraph Comprehension (NAACL-HLT 2018) — Dalvi, B., Huang, L., Tandon, N., Yih, W., &amp; Clark, P.">Dalvi et al., 2018 (ProPara)</a> (<code>~88k</code> trainable adapter params) vs <a class="glossary-ref" href="../glossary.html#gated-deltanet">Gated DeltaNet</a> (<a class="cite-ref" href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener noreferrer" title="Gated Delta Networks: Improving Mamba2 with Delta Rule (ICLR 2025 / arXiv:2412.06464) — Yang, S., Kautz, J., &amp; Hatamizadeh, A.">Yang et al., 2024 (Gated DeltaNet)</a>) and zero-parameter <code>0p-ActionStep-Empirical</code>. - <strong>Task B2 (<code>wall2_longmemeval_b2</code>):</strong> 16-session <a class="glossary-ref" href="../glossary.html#longmemeval-benchmark">LongMemEval</a> retrieval (<a class="cite-ref" href="https://arxiv.org/abs/2410.10813" target="_blank" rel="noopener noreferrer" title="LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory (ICLR 2025 (arXiv:2410.10813)) — Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W., &amp; Yu, D.">Wu et al., 2024 (LongMemEval)</a>, <code>~1.2M</code> adapter params) vs <code>NoMemory</code> and <code>TurnRAG-Top4</code>.</p>
+</section>
+<section id="chart-1-propara-task-b1-accuracy-across-evaluation-slices-animated" class="level2">
+<h2 class="anchored" data-anchor-id="chart-1-propara-task-b1-accuracy-across-evaluation-slices-animated">Chart 1: ProPara Task B1 Accuracy Across Evaluation Slices (Animated)</h2>
+<p>Animate across <code>Seen → Held → Held (t &gt;= 1) → Held (Para 2+)</code> to inspect how <code>0p-ActionStep-Empirical</code> (<code>#333333</code>) dominates frozen-backbone adapters on every ProPara slice.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-6d4a6299d7d8f41054d4" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-6d4a6299d7d8f41054d4">{"x":{"visdat":{"3da73339396370":["function () ","plotlyVisDat"]},"cur_data":"3da73339396370","attrs":{"3da73339396370":{"x":{},"y":{},"ids":{},"text":{},"hoverinfo":"text","color":{},"frame":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"bar"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Stage 10b Task B1 (ProPara): Frozen Qwen3 Adapters vs. 0p Floor<\/b><br><span style='font-size:12px;color:#555555;'>IMMv2 edges Qwen3-GatedDeltaNet & CausalHead yet trails 0p-ActionStep-Empirical (animate across slices)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Model Variant","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"tickangle":-22,"type":"category","categoryorder":"array","categoryarray":["0p-ActionStep-Empirical","0p-Majority-Present","10b-Qwen3-CausalHead","10b-Qwen3-GatedDeltaNet","10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"ProPara Accuracy (proportion)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0,0.94999999999999996]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest","sliders":[{"currentvalue":{"prefix":"ProPara Slice: ","xanchor":"right","font":{"size":12,"color":"#333333"}},"steps":[{"method":"animate","args":[["Seen"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Seen","value":"Seen"},{"method":"animate","args":[["Overall"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Overall","value":"Overall"},{"method":"animate","args":[["Held"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Held","value":"Held"},{"method":"animate","args":[["Held (t >= 1)"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Held (t >= 1)","value":"Held (t >= 1)"},{"method":"animate","args":[["Held (Para 2+)"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Held (Para 2+)","value":"Held (Para 2+)"}],"visible":true,"pad":{"t":40}}],"updatemenus":[{"type":"buttons","direction":"right","showactive":false,"y":0,"x":0,"yanchor":"top","xanchor":"right","pad":{"t":60,"r":5},"buttons":[{"label":"Play","method":"animate","args":[null,{"fromcurrent":true,"mode":"immediate","transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false}}]}],"visible":true}]},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":["10b-Qwen3-GatedDeltaNet"],"y":[0.54520958083832338],"ids":["10b-Qwen3-GatedDeltaNet"],"text":"<b>10b-Qwen3-GatedDeltaNet<\/b><br>Slice: Seen<br>Accuracy: <b>0.545 ± 0.016<\/b>","hoverinfo":"text","frame":"Seen","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"y":[0.55808383233532943,0.55868263473053903],"ids":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"text":["<b>10b-Qwen3-IMMv2-Episodic<\/b><br>Slice: Seen<br>Accuracy: <b>0.558 ± 0.007<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b><br>Slice: Seen<br>Accuracy: <b>0.559 ± 0.008<\/b>"],"hoverinfo":["text","text"],"frame":"Seen","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-CausalHead"],"y":[0.55449101796407196],"ids":["10b-Qwen3-CausalHead"],"text":"<b>10b-Qwen3-CausalHead<\/b><br>Slice: Seen<br>Accuracy: <b>0.554 ± 0.018<\/b>","hoverinfo":"text","frame":"Seen","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["0p-ActionStep-Empirical","0p-Majority-Present"],"y":[0.67664670658682635,0.49401197604790414],"ids":["0p-ActionStep-Empirical","0p-Majority-Present"],"text":["<b>0p-ActionStep-Empirical<\/b><br>Slice: Seen<br>Accuracy: <b>0.677 ± 0.000<\/b>","<b>0p-Majority-Present<\/b><br>Slice: Seen<br>Accuracy: <b>0.494 ± 0.000<\/b>"],"hoverinfo":["text","text"],"frame":"Seen","type":"bar","name":"ZeroParam","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"frames":[{"name":"Seen","data":[{"x":["10b-Qwen3-GatedDeltaNet"],"y":[0.54520958083832338],"ids":["10b-Qwen3-GatedDeltaNet"],"text":"<b>10b-Qwen3-GatedDeltaNet<\/b><br>Slice: Seen<br>Accuracy: <b>0.545 ± 0.016<\/b>","hoverinfo":"text","frame":"Seen","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"y":[0.55808383233532943,0.55868263473053903],"ids":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"text":["<b>10b-Qwen3-IMMv2-Episodic<\/b><br>Slice: Seen<br>Accuracy: <b>0.558 ± 0.007<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b><br>Slice: Seen<br>Accuracy: <b>0.559 ± 0.008<\/b>"],"hoverinfo":["text","text"],"frame":"Seen","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-CausalHead"],"y":[0.55449101796407196],"ids":["10b-Qwen3-CausalHead"],"text":"<b>10b-Qwen3-CausalHead<\/b><br>Slice: Seen<br>Accuracy: <b>0.554 ± 0.018<\/b>","hoverinfo":"text","frame":"Seen","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["0p-ActionStep-Empirical","0p-Majority-Present"],"y":[0.67664670658682635,0.49401197604790414],"ids":["0p-ActionStep-Empirical","0p-Majority-Present"],"text":["<b>0p-ActionStep-Empirical<\/b><br>Slice: Seen<br>Accuracy: <b>0.677 ± 0.000<\/b>","<b>0p-Majority-Present<\/b><br>Slice: Seen<br>Accuracy: <b>0.494 ± 0.000<\/b>"],"hoverinfo":["text","text"],"frame":"Seen","type":"bar","name":"ZeroParam","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3]},{"name":"Overall","data":[{"x":["10b-Qwen3-GatedDeltaNet"],"y":[0.63580246913580252],"ids":["10b-Qwen3-GatedDeltaNet"],"text":"<b>10b-Qwen3-GatedDeltaNet<\/b><br>Slice: Held<br>Accuracy: <b>0.636 ± 0.028<\/b><br>Macro-F1: 0.459","hoverinfo":"text","frame":"Held","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":false},{"x":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"y":[0.66111111111111109,0.65987654320987654],"ids":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"text":["<b>10b-Qwen3-IMMv2-Episodic<\/b><br>Slice: Held<br>Accuracy: <b>0.661 ± 0.015<\/b><br>Macro-F1: 0.481","<b>10b-Qwen3-IMMv2-Persistent<\/b><br>Slice: Held<br>Accuracy: <b>0.660 ± 0.013<\/b><br>Macro-F1: 0.481"],"hoverinfo":["text","text"],"frame":"Held","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":false},{"x":["10b-Qwen3-CausalHead"],"y":[0.62037037037037046],"ids":["10b-Qwen3-CausalHead"],"text":"<b>10b-Qwen3-CausalHead<\/b><br>Slice: Held<br>Accuracy: <b>0.620 ± 0.027<\/b><br>Macro-F1: 0.462","hoverinfo":"text","frame":"Held","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":false},{"x":["0p-ActionStep-Empirical","0p-Majority-Present"],"y":[0.82716049382716039,0.61728395061728392],"ids":["0p-ActionStep-Empirical","0p-Majority-Present"],"text":["<b>0p-ActionStep-Empirical<\/b><br>Slice: Held<br>Accuracy: <b>0.827 ± 0.000<\/b><br>Macro-F1: 0.612","<b>0p-Majority-Present<\/b><br>Slice: Held<br>Accuracy: <b>0.617 ± 0.000<\/b><br>Macro-F1: 0.254"],"hoverinfo":["text","text"],"frame":"Held","type":"bar","name":"ZeroParam","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":false}],"traces":[0,1,2,3]},{"name":"Held","data":[{"x":["10b-Qwen3-GatedDeltaNet"],"y":[0.63580246913580252],"ids":["10b-Qwen3-GatedDeltaNet"],"text":"<b>10b-Qwen3-GatedDeltaNet<\/b><br>Slice: Held<br>Accuracy: <b>0.636 ± 0.028<\/b><br>Macro-F1: 0.459","hoverinfo":"text","frame":"Held","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"y":[0.66111111111111109,0.65987654320987654],"ids":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"text":["<b>10b-Qwen3-IMMv2-Episodic<\/b><br>Slice: Held<br>Accuracy: <b>0.661 ± 0.015<\/b><br>Macro-F1: 0.481","<b>10b-Qwen3-IMMv2-Persistent<\/b><br>Slice: Held<br>Accuracy: <b>0.660 ± 0.013<\/b><br>Macro-F1: 0.481"],"hoverinfo":["text","text"],"frame":"Held","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-CausalHead"],"y":[0.62037037037037046],"ids":["10b-Qwen3-CausalHead"],"text":"<b>10b-Qwen3-CausalHead<\/b><br>Slice: Held<br>Accuracy: <b>0.620 ± 0.027<\/b><br>Macro-F1: 0.462","hoverinfo":"text","frame":"Held","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["0p-ActionStep-Empirical","0p-Majority-Present"],"y":[0.82716049382716039,0.61728395061728392],"ids":["0p-ActionStep-Empirical","0p-Majority-Present"],"text":["<b>0p-ActionStep-Empirical<\/b><br>Slice: Held<br>Accuracy: <b>0.827 ± 0.000<\/b><br>Macro-F1: 0.612","<b>0p-Majority-Present<\/b><br>Slice: Held<br>Accuracy: <b>0.617 ± 0.000<\/b><br>Macro-F1: 0.254"],"hoverinfo":["text","text"],"frame":"Held","type":"bar","name":"ZeroParam","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3]},{"name":"Held (t >= 1)","data":[{"x":["10b-Qwen3-GatedDeltaNet"],"y":[0.59393939393939399],"ids":["10b-Qwen3-GatedDeltaNet"],"text":"<b>10b-Qwen3-GatedDeltaNet<\/b><br>Slice: Held (t >= 1)<br>Accuracy: <b>0.594 ± 0.027<\/b>","hoverinfo":"text","frame":"Held (t >= 1)","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"y":[0.61212121212121218,0.60909090909090913],"ids":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"text":["<b>10b-Qwen3-IMMv2-Episodic<\/b><br>Slice: Held (t >= 1)<br>Accuracy: <b>0.612 ± 0.029<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b><br>Slice: Held (t >= 1)<br>Accuracy: <b>0.609 ± 0.027<\/b>"],"hoverinfo":["text","text"],"frame":"Held (t >= 1)","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-CausalHead"],"y":[0.57727272727272727],"ids":["10b-Qwen3-CausalHead"],"text":"<b>10b-Qwen3-CausalHead<\/b><br>Slice: Held (t >= 1)<br>Accuracy: <b>0.577 ± 0.038<\/b>","hoverinfo":"text","frame":"Held (t >= 1)","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["0p-ActionStep-Empirical","0p-Majority-Present"],"y":[0.80303030303030298,0.45454545454545447],"ids":["0p-ActionStep-Empirical","0p-Majority-Present"],"text":["<b>0p-ActionStep-Empirical<\/b><br>Slice: Held (t >= 1)<br>Accuracy: <b>0.803 ± 0.000<\/b>","<b>0p-Majority-Present<\/b><br>Slice: Held (t >= 1)<br>Accuracy: <b>0.455 ± 0.000<\/b>"],"hoverinfo":["text","text"],"frame":"Held (t >= 1)","type":"bar","name":"ZeroParam","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3]},{"name":"Held (Para 2+)","data":[{"x":["10b-Qwen3-GatedDeltaNet"],"y":[0.53076923076923077],"ids":["10b-Qwen3-GatedDeltaNet"],"text":"<b>10b-Qwen3-GatedDeltaNet<\/b><br>Slice: Held (Para 2+)<br>Accuracy: <b>0.531 ± 0.058<\/b>","hoverinfo":"text","frame":"Held (Para 2+)","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"y":[0.58205128205128198,0.57692307692307687],"ids":["10b-Qwen3-IMMv2-Episodic","10b-Qwen3-IMMv2-Persistent"],"text":["<b>10b-Qwen3-IMMv2-Episodic<\/b><br>Slice: Held (Para 2+)<br>Accuracy: <b>0.582 ± 0.032<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b><br>Slice: Held (Para 2+)<br>Accuracy: <b>0.577 ± 0.025<\/b>"],"hoverinfo":["text","text"],"frame":"Held (Para 2+)","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["10b-Qwen3-CausalHead"],"y":[0.51538461538461533],"ids":["10b-Qwen3-CausalHead"],"text":"<b>10b-Qwen3-CausalHead<\/b><br>Slice: Held (Para 2+)<br>Accuracy: <b>0.515 ± 0.044<\/b>","hoverinfo":"text","frame":"Held (Para 2+)","type":"bar","name":"Other","marker":{"color":"rgba(204,121,167,1)","line":{"color":"rgba(204,121,167,1)"}},"textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","visible":true},{"x":["0p-ActionStep-Empirical","0p-Majority-Present"],"y":[0.76923076923076927,0.51282051282051277],"ids":["0p-ActionStep-Empirical","0p-Majority-Present"],"text":["<b>0p-ActionStep-Empirical<\/b><br>Slice: Held (Para 2+)<br>Accuracy: <b>0.769 ± 0.000<\/b>","<b>0p-Majority-Present<\/b><br>Slice: Held (Para 2+)<br>Accuracy: <b>0.513 ± 0.000<\/b>"],"hoverinfo":["text","text"],"frame":"Held (Para 2+)","type":"bar","name":"ZeroParam","marker":{"color":"rgba(51,51,51,1)","line":{"color":"rgba(51,51,51,1)"}},"textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","visible":true}],"traces":[0,1,2,3]}],"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="chart-2-propara-seed-nll-vs.-accuracy-across-360-frozen-backbone-runs-crosstalk" class="level2">
+<h2 class="anchored" data-anchor-id="chart-2-propara-seed-nll-vs.-accuracy-across-360-frozen-backbone-runs-crosstalk">Chart 2: ProPara Seed NLL vs.&nbsp;Accuracy Across 360 Frozen-Backbone Runs (<code>Crosstalk</code>)</h2>
+<p>Across all 360 unique ProPara seed runs, NLL correlates strongly with accuracy (Pearson <span class="math inline">\(r\)</span> and Spearman <span class="math inline">\(\rho\)</span> reported below), yet <code>0p-ActionStep-Empirical</code> achieves both the lowest NLL and highest accuracy. Filter interactively via <a class="cite-ref" href="https://rstudio.github.io/crosstalk/" target="_blank" rel="noopener noreferrer" title="Crosstalk: Inter-Widget Interactivity for HTML Widgets (RStudio / Posit Official Documentation) — Cheng, J.">crosstalk (R)</a>.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="container-fluid crosstalk-bscols">
+<div class="row">
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="s10b_mod" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="s10b_mod">ProPara Arm</label>
+<div class="crosstalk-options-group">
+<div class="checkbox">
+<label>
+<input type="checkbox" name="s10b_mod" value="0p-ActionStep-Empirical">
+<span>0p-ActionStep-Empirical</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="s10b_mod" value="0p-Majority-Present">
+<span>0p-Majority-Present</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="s10b_mod" value="10b-Qwen3-CausalHead">
+<span>10b-Qwen3-CausalHead</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="s10b_mod" value="10b-Qwen3-GatedDeltaNet">
+<span>10b-Qwen3-GatedDeltaNet</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="s10b_mod" value="10b-Qwen3-IMMv2-Episodic">
+<span>10b-Qwen3-IMMv2-Episodic</span>
+</label>
+</div>
+<div class="checkbox">
+<label>
+<input type="checkbox" name="s10b_mod" value="10b-Qwen3-IMMv2-Persistent">
+<span>10b-Qwen3-IMMv2-Persistent</span>
+</label>
+</div>
+</div>
+<script type="application/json" data-for="s10b_mod">{
+  "map": {
+    "0p-ActionStep-Empirical": ["0p-ActionStep-Empirical::held::8", "0p-ActionStep-Empirical::held::51", "0p-ActionStep-Empirical::held::52", "0p-ActionStep-Empirical::held::53", "0p-ActionStep-Empirical::held::54", "0p-ActionStep-Empirical::held::55", "0p-ActionStep-Empirical::held::56", "0p-ActionStep-Empirical::held::57", "0p-ActionStep-Empirical::held::58", "0p-ActionStep-Empirical::held::59", "0p-ActionStep-Empirical::held::60", "0p-ActionStep-Empirical::held::209", "0p-ActionStep-Empirical::held_para2_plus::8", "0p-ActionStep-Empirical::held_para2_plus::51", "0p-ActionStep-Empirical::held_para2_plus::52", "0p-ActionStep-Empirical::held_para2_plus::53", "0p-ActionStep-Empirical::held_para2_plus::54", "0p-ActionStep-Empirical::held_para2_plus::55", "0p-ActionStep-Empirical::held_para2_plus::56", "0p-ActionStep-Empirical::held_para2_plus::57", "0p-ActionStep-Empirical::held_para2_plus::58", "0p-ActionStep-Empirical::held_para2_plus::59", "0p-ActionStep-Empirical::held_para2_plus::60", "0p-ActionStep-Empirical::held_para2_plus::209", "0p-ActionStep-Empirical::held_t_ge_1::8", "0p-ActionStep-Empirical::held_t_ge_1::51", "0p-ActionStep-Empirical::held_t_ge_1::52", "0p-ActionStep-Empirical::held_t_ge_1::53", "0p-ActionStep-Empirical::held_t_ge_1::54", "0p-ActionStep-Empirical::held_t_ge_1::55", "0p-ActionStep-Empirical::held_t_ge_1::56", "0p-ActionStep-Empirical::held_t_ge_1::57", "0p-ActionStep-Empirical::held_t_ge_1::58", "0p-ActionStep-Empirical::held_t_ge_1::59", "0p-ActionStep-Empirical::held_t_ge_1::60", "0p-ActionStep-Empirical::held_t_ge_1::209", "0p-ActionStep-Empirical::overall::8", "0p-ActionStep-Empirical::overall::51", "0p-ActionStep-Empirical::overall::52", "0p-ActionStep-Empirical::overall::53", "0p-ActionStep-Empirical::overall::54", "0p-ActionStep-Empirical::overall::55", "0p-ActionStep-Empirical::overall::56", "0p-ActionStep-Empirical::overall::57", "0p-ActionStep-Empirical::overall::58", "0p-ActionStep-Empirical::overall::59", "0p-ActionStep-Empirical::overall::60", "0p-ActionStep-Empirical::overall::209", "0p-ActionStep-Empirical::seen::8", "0p-ActionStep-Empirical::seen::51", "0p-ActionStep-Empirical::seen::52", "0p-ActionStep-Empirical::seen::53", "0p-ActionStep-Empirical::seen::54", "0p-ActionStep-Empirical::seen::55", "0p-ActionStep-Empirical::seen::56", "0p-ActionStep-Empirical::seen::57", "0p-ActionStep-Empirical::seen::58", "0p-ActionStep-Empirical::seen::59", "0p-ActionStep-Empirical::seen::60", "0p-ActionStep-Empirical::seen::209"],
+    "0p-Majority-Present": ["0p-Majority-Present::held::8", "0p-Majority-Present::held::51", "0p-Majority-Present::held::52", "0p-Majority-Present::held::53", "0p-Majority-Present::held::54", "0p-Majority-Present::held::55", "0p-Majority-Present::held::56", "0p-Majority-Present::held::57", "0p-Majority-Present::held::58", "0p-Majority-Present::held::59", "0p-Majority-Present::held::60", "0p-Majority-Present::held::209", "0p-Majority-Present::held_para2_plus::8", "0p-Majority-Present::held_para2_plus::51", "0p-Majority-Present::held_para2_plus::52", "0p-Majority-Present::held_para2_plus::53", "0p-Majority-Present::held_para2_plus::54", "0p-Majority-Present::held_para2_plus::55", "0p-Majority-Present::held_para2_plus::56", "0p-Majority-Present::held_para2_plus::57", "0p-Majority-Present::held_para2_plus::58", "0p-Majority-Present::held_para2_plus::59", "0p-Majority-Present::held_para2_plus::60", "0p-Majority-Present::held_para2_plus::209", "0p-Majority-Present::held_t_ge_1::8", "0p-Majority-Present::held_t_ge_1::51", "0p-Majority-Present::held_t_ge_1::52", "0p-Majority-Present::held_t_ge_1::53", "0p-Majority-Present::held_t_ge_1::54", "0p-Majority-Present::held_t_ge_1::55", "0p-Majority-Present::held_t_ge_1::56", "0p-Majority-Present::held_t_ge_1::57", "0p-Majority-Present::held_t_ge_1::58", "0p-Majority-Present::held_t_ge_1::59", "0p-Majority-Present::held_t_ge_1::60", "0p-Majority-Present::held_t_ge_1::209", "0p-Majority-Present::overall::8", "0p-Majority-Present::overall::51", "0p-Majority-Present::overall::52", "0p-Majority-Present::overall::53", "0p-Majority-Present::overall::54", "0p-Majority-Present::overall::55", "0p-Majority-Present::overall::56", "0p-Majority-Present::overall::57", "0p-Majority-Present::overall::58", "0p-Majority-Present::overall::59", "0p-Majority-Present::overall::60", "0p-Majority-Present::overall::209", "0p-Majority-Present::seen::8", "0p-Majority-Present::seen::51", "0p-Majority-Present::seen::52", "0p-Majority-Present::seen::53", "0p-Majority-Present::seen::54", "0p-Majority-Present::seen::55", "0p-Majority-Present::seen::56", "0p-Majority-Present::seen::57", "0p-Majority-Present::seen::58", "0p-Majority-Present::seen::59", "0p-Majority-Present::seen::60", "0p-Majority-Present::seen::209"],
+    "10b-Qwen3-CausalHead": ["10b-Qwen3-CausalHead::held::8", "10b-Qwen3-CausalHead::held::51", "10b-Qwen3-CausalHead::held::52", "10b-Qwen3-CausalHead::held::53", "10b-Qwen3-CausalHead::held::54", "10b-Qwen3-CausalHead::held::55", "10b-Qwen3-CausalHead::held::56", "10b-Qwen3-CausalHead::held::57", "10b-Qwen3-CausalHead::held::58", "10b-Qwen3-CausalHead::held::59", "10b-Qwen3-CausalHead::held::60", "10b-Qwen3-CausalHead::held::209", "10b-Qwen3-CausalHead::held_para2_plus::8", "10b-Qwen3-CausalHead::held_para2_plus::51", "10b-Qwen3-CausalHead::held_para2_plus::52", "10b-Qwen3-CausalHead::held_para2_plus::53", "10b-Qwen3-CausalHead::held_para2_plus::54", "10b-Qwen3-CausalHead::held_para2_plus::55", "10b-Qwen3-CausalHead::held_para2_plus::56", "10b-Qwen3-CausalHead::held_para2_plus::57", "10b-Qwen3-CausalHead::held_para2_plus::58", "10b-Qwen3-CausalHead::held_para2_plus::59", "10b-Qwen3-CausalHead::held_para2_plus::60", "10b-Qwen3-CausalHead::held_para2_plus::209", "10b-Qwen3-CausalHead::held_t_ge_1::8", "10b-Qwen3-CausalHead::held_t_ge_1::51", "10b-Qwen3-CausalHead::held_t_ge_1::52", "10b-Qwen3-CausalHead::held_t_ge_1::53", "10b-Qwen3-CausalHead::held_t_ge_1::54", "10b-Qwen3-CausalHead::held_t_ge_1::55", "10b-Qwen3-CausalHead::held_t_ge_1::56", "10b-Qwen3-CausalHead::held_t_ge_1::57", "10b-Qwen3-CausalHead::held_t_ge_1::58", "10b-Qwen3-CausalHead::held_t_ge_1::59", "10b-Qwen3-CausalHead::held_t_ge_1::60", "10b-Qwen3-CausalHead::held_t_ge_1::209", "10b-Qwen3-CausalHead::overall::8", "10b-Qwen3-CausalHead::overall::51", "10b-Qwen3-CausalHead::overall::52", "10b-Qwen3-CausalHead::overall::53", "10b-Qwen3-CausalHead::overall::54", "10b-Qwen3-CausalHead::overall::55", "10b-Qwen3-CausalHead::overall::56", "10b-Qwen3-CausalHead::overall::57", "10b-Qwen3-CausalHead::overall::58", "10b-Qwen3-CausalHead::overall::59", "10b-Qwen3-CausalHead::overall::60", "10b-Qwen3-CausalHead::overall::209", "10b-Qwen3-CausalHead::seen::8", "10b-Qwen3-CausalHead::seen::51", "10b-Qwen3-CausalHead::seen::52", "10b-Qwen3-CausalHead::seen::53", "10b-Qwen3-CausalHead::seen::54", "10b-Qwen3-CausalHead::seen::55", "10b-Qwen3-CausalHead::seen::56", "10b-Qwen3-CausalHead::seen::57", "10b-Qwen3-CausalHead::seen::58", "10b-Qwen3-CausalHead::seen::59", "10b-Qwen3-CausalHead::seen::60", "10b-Qwen3-CausalHead::seen::209"],
+    "10b-Qwen3-GatedDeltaNet": ["10b-Qwen3-GatedDeltaNet::held::8", "10b-Qwen3-GatedDeltaNet::held::51", "10b-Qwen3-GatedDeltaNet::held::52", "10b-Qwen3-GatedDeltaNet::held::53", "10b-Qwen3-GatedDeltaNet::held::54", "10b-Qwen3-GatedDeltaNet::held::55", "10b-Qwen3-GatedDeltaNet::held::56", "10b-Qwen3-GatedDeltaNet::held::57", "10b-Qwen3-GatedDeltaNet::held::58", "10b-Qwen3-GatedDeltaNet::held::59", "10b-Qwen3-GatedDeltaNet::held::60", "10b-Qwen3-GatedDeltaNet::held::209", "10b-Qwen3-GatedDeltaNet::held_para2_plus::8", "10b-Qwen3-GatedDeltaNet::held_para2_plus::51", "10b-Qwen3-GatedDeltaNet::held_para2_plus::52", "10b-Qwen3-GatedDeltaNet::held_para2_plus::53", "10b-Qwen3-GatedDeltaNet::held_para2_plus::54", "10b-Qwen3-GatedDeltaNet::held_para2_plus::55", "10b-Qwen3-GatedDeltaNet::held_para2_plus::56", "10b-Qwen3-GatedDeltaNet::held_para2_plus::57", "10b-Qwen3-GatedDeltaNet::held_para2_plus::58", "10b-Qwen3-GatedDeltaNet::held_para2_plus::59", "10b-Qwen3-GatedDeltaNet::held_para2_plus::60", "10b-Qwen3-GatedDeltaNet::held_para2_plus::209", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::8", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::51", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::52", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::53", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::54", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::55", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::56", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::57", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::58", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::59", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::60", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::209", "10b-Qwen3-GatedDeltaNet::overall::8", "10b-Qwen3-GatedDeltaNet::overall::51", "10b-Qwen3-GatedDeltaNet::overall::52", "10b-Qwen3-GatedDeltaNet::overall::53", "10b-Qwen3-GatedDeltaNet::overall::54", "10b-Qwen3-GatedDeltaNet::overall::55", "10b-Qwen3-GatedDeltaNet::overall::56", "10b-Qwen3-GatedDeltaNet::overall::57", "10b-Qwen3-GatedDeltaNet::overall::58", "10b-Qwen3-GatedDeltaNet::overall::59", "10b-Qwen3-GatedDeltaNet::overall::60", "10b-Qwen3-GatedDeltaNet::overall::209", "10b-Qwen3-GatedDeltaNet::seen::8", "10b-Qwen3-GatedDeltaNet::seen::51", "10b-Qwen3-GatedDeltaNet::seen::52", "10b-Qwen3-GatedDeltaNet::seen::53", "10b-Qwen3-GatedDeltaNet::seen::54", "10b-Qwen3-GatedDeltaNet::seen::55", "10b-Qwen3-GatedDeltaNet::seen::56", "10b-Qwen3-GatedDeltaNet::seen::57", "10b-Qwen3-GatedDeltaNet::seen::58", "10b-Qwen3-GatedDeltaNet::seen::59", "10b-Qwen3-GatedDeltaNet::seen::60", "10b-Qwen3-GatedDeltaNet::seen::209"],
+    "10b-Qwen3-IMMv2-Episodic": ["10b-Qwen3-IMMv2-Episodic::held::8", "10b-Qwen3-IMMv2-Episodic::held::51", "10b-Qwen3-IMMv2-Episodic::held::52", "10b-Qwen3-IMMv2-Episodic::held::53", "10b-Qwen3-IMMv2-Episodic::held::54", "10b-Qwen3-IMMv2-Episodic::held::55", "10b-Qwen3-IMMv2-Episodic::held::56", "10b-Qwen3-IMMv2-Episodic::held::57", "10b-Qwen3-IMMv2-Episodic::held::58", "10b-Qwen3-IMMv2-Episodic::held::59", "10b-Qwen3-IMMv2-Episodic::held::60", "10b-Qwen3-IMMv2-Episodic::held::209", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::8", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::51", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::52", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::53", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::54", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::55", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::56", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::57", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::58", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::59", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::60", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::209", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::8", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::51", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::52", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::53", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::54", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::55", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::56", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::57", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::58", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::59", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::60", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::209", "10b-Qwen3-IMMv2-Episodic::overall::8", "10b-Qwen3-IMMv2-Episodic::overall::51", "10b-Qwen3-IMMv2-Episodic::overall::52", "10b-Qwen3-IMMv2-Episodic::overall::53", "10b-Qwen3-IMMv2-Episodic::overall::54", "10b-Qwen3-IMMv2-Episodic::overall::55", "10b-Qwen3-IMMv2-Episodic::overall::56", "10b-Qwen3-IMMv2-Episodic::overall::57", "10b-Qwen3-IMMv2-Episodic::overall::58", "10b-Qwen3-IMMv2-Episodic::overall::59", "10b-Qwen3-IMMv2-Episodic::overall::60", "10b-Qwen3-IMMv2-Episodic::overall::209", "10b-Qwen3-IMMv2-Episodic::seen::8", "10b-Qwen3-IMMv2-Episodic::seen::51", "10b-Qwen3-IMMv2-Episodic::seen::52", "10b-Qwen3-IMMv2-Episodic::seen::53", "10b-Qwen3-IMMv2-Episodic::seen::54", "10b-Qwen3-IMMv2-Episodic::seen::55", "10b-Qwen3-IMMv2-Episodic::seen::56", "10b-Qwen3-IMMv2-Episodic::seen::57", "10b-Qwen3-IMMv2-Episodic::seen::58", "10b-Qwen3-IMMv2-Episodic::seen::59", "10b-Qwen3-IMMv2-Episodic::seen::60", "10b-Qwen3-IMMv2-Episodic::seen::209"],
+    "10b-Qwen3-IMMv2-Persistent": ["10b-Qwen3-IMMv2-Persistent::held::8", "10b-Qwen3-IMMv2-Persistent::held::51", "10b-Qwen3-IMMv2-Persistent::held::52", "10b-Qwen3-IMMv2-Persistent::held::53", "10b-Qwen3-IMMv2-Persistent::held::54", "10b-Qwen3-IMMv2-Persistent::held::55", "10b-Qwen3-IMMv2-Persistent::held::56", "10b-Qwen3-IMMv2-Persistent::held::57", "10b-Qwen3-IMMv2-Persistent::held::58", "10b-Qwen3-IMMv2-Persistent::held::59", "10b-Qwen3-IMMv2-Persistent::held::60", "10b-Qwen3-IMMv2-Persistent::held::209", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::8", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::51", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::52", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::53", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::54", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::55", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::56", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::57", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::58", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::59", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::60", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::209", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::8", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::51", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::52", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::53", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::54", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::55", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::56", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::57", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::58", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::59", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::60", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::209", "10b-Qwen3-IMMv2-Persistent::overall::8", "10b-Qwen3-IMMv2-Persistent::overall::51", "10b-Qwen3-IMMv2-Persistent::overall::52", "10b-Qwen3-IMMv2-Persistent::overall::53", "10b-Qwen3-IMMv2-Persistent::overall::54", "10b-Qwen3-IMMv2-Persistent::overall::55", "10b-Qwen3-IMMv2-Persistent::overall::56", "10b-Qwen3-IMMv2-Persistent::overall::57", "10b-Qwen3-IMMv2-Persistent::overall::58", "10b-Qwen3-IMMv2-Persistent::overall::59", "10b-Qwen3-IMMv2-Persistent::overall::60", "10b-Qwen3-IMMv2-Persistent::overall::209", "10b-Qwen3-IMMv2-Persistent::seen::8", "10b-Qwen3-IMMv2-Persistent::seen::51", "10b-Qwen3-IMMv2-Persistent::seen::52", "10b-Qwen3-IMMv2-Persistent::seen::53", "10b-Qwen3-IMMv2-Persistent::seen::54", "10b-Qwen3-IMMv2-Persistent::seen::55", "10b-Qwen3-IMMv2-Persistent::seen::56", "10b-Qwen3-IMMv2-Persistent::seen::57", "10b-Qwen3-IMMv2-Persistent::seen::58", "10b-Qwen3-IMMv2-Persistent::seen::59", "10b-Qwen3-IMMv2-Persistent::seen::60", "10b-Qwen3-IMMv2-Persistent::seen::209"]
+  },
+  "group": ["s10b_seeds"]
+}</script>
+</div>
+</div>
+</div>
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="s10b_spl" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="s10b_spl">Slice</label>
+<div class="crosstalk-options-group">
+<label class="checkbox-inline">
+<input type="checkbox" name="s10b_spl" value="held">
+<span>held</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="s10b_spl" value="held_para2_plus">
+<span>held_para2_plus</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="s10b_spl" value="held_t_ge_1">
+<span>held_t_ge_1</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="s10b_spl" value="overall">
+<span>overall</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="s10b_spl" value="seen">
+<span>seen</span>
+</label>
+</div>
+<script type="application/json" data-for="s10b_spl">{
+  "map": {
+    "held": ["0p-ActionStep-Empirical::held::8", "0p-ActionStep-Empirical::held::51", "0p-ActionStep-Empirical::held::52", "0p-ActionStep-Empirical::held::53", "0p-ActionStep-Empirical::held::54", "0p-ActionStep-Empirical::held::55", "0p-ActionStep-Empirical::held::56", "0p-ActionStep-Empirical::held::57", "0p-ActionStep-Empirical::held::58", "0p-ActionStep-Empirical::held::59", "0p-ActionStep-Empirical::held::60", "0p-ActionStep-Empirical::held::209", "0p-Majority-Present::held::8", "0p-Majority-Present::held::51", "0p-Majority-Present::held::52", "0p-Majority-Present::held::53", "0p-Majority-Present::held::54", "0p-Majority-Present::held::55", "0p-Majority-Present::held::56", "0p-Majority-Present::held::57", "0p-Majority-Present::held::58", "0p-Majority-Present::held::59", "0p-Majority-Present::held::60", "0p-Majority-Present::held::209", "10b-Qwen3-CausalHead::held::8", "10b-Qwen3-CausalHead::held::51", "10b-Qwen3-CausalHead::held::52", "10b-Qwen3-CausalHead::held::53", "10b-Qwen3-CausalHead::held::54", "10b-Qwen3-CausalHead::held::55", "10b-Qwen3-CausalHead::held::56", "10b-Qwen3-CausalHead::held::57", "10b-Qwen3-CausalHead::held::58", "10b-Qwen3-CausalHead::held::59", "10b-Qwen3-CausalHead::held::60", "10b-Qwen3-CausalHead::held::209", "10b-Qwen3-GatedDeltaNet::held::8", "10b-Qwen3-GatedDeltaNet::held::51", "10b-Qwen3-GatedDeltaNet::held::52", "10b-Qwen3-GatedDeltaNet::held::53", "10b-Qwen3-GatedDeltaNet::held::54", "10b-Qwen3-GatedDeltaNet::held::55", "10b-Qwen3-GatedDeltaNet::held::56", "10b-Qwen3-GatedDeltaNet::held::57", "10b-Qwen3-GatedDeltaNet::held::58", "10b-Qwen3-GatedDeltaNet::held::59", "10b-Qwen3-GatedDeltaNet::held::60", "10b-Qwen3-GatedDeltaNet::held::209", "10b-Qwen3-IMMv2-Episodic::held::8", "10b-Qwen3-IMMv2-Episodic::held::51", "10b-Qwen3-IMMv2-Episodic::held::52", "10b-Qwen3-IMMv2-Episodic::held::53", "10b-Qwen3-IMMv2-Episodic::held::54", "10b-Qwen3-IMMv2-Episodic::held::55", "10b-Qwen3-IMMv2-Episodic::held::56", "10b-Qwen3-IMMv2-Episodic::held::57", "10b-Qwen3-IMMv2-Episodic::held::58", "10b-Qwen3-IMMv2-Episodic::held::59", "10b-Qwen3-IMMv2-Episodic::held::60", "10b-Qwen3-IMMv2-Episodic::held::209", "10b-Qwen3-IMMv2-Persistent::held::8", "10b-Qwen3-IMMv2-Persistent::held::51", "10b-Qwen3-IMMv2-Persistent::held::52", "10b-Qwen3-IMMv2-Persistent::held::53", "10b-Qwen3-IMMv2-Persistent::held::54", "10b-Qwen3-IMMv2-Persistent::held::55", "10b-Qwen3-IMMv2-Persistent::held::56", "10b-Qwen3-IMMv2-Persistent::held::57", "10b-Qwen3-IMMv2-Persistent::held::58", "10b-Qwen3-IMMv2-Persistent::held::59", "10b-Qwen3-IMMv2-Persistent::held::60", "10b-Qwen3-IMMv2-Persistent::held::209"],
+    "held_para2_plus": ["0p-ActionStep-Empirical::held_para2_plus::8", "0p-ActionStep-Empirical::held_para2_plus::51", "0p-ActionStep-Empirical::held_para2_plus::52", "0p-ActionStep-Empirical::held_para2_plus::53", "0p-ActionStep-Empirical::held_para2_plus::54", "0p-ActionStep-Empirical::held_para2_plus::55", "0p-ActionStep-Empirical::held_para2_plus::56", "0p-ActionStep-Empirical::held_para2_plus::57", "0p-ActionStep-Empirical::held_para2_plus::58", "0p-ActionStep-Empirical::held_para2_plus::59", "0p-ActionStep-Empirical::held_para2_plus::60", "0p-ActionStep-Empirical::held_para2_plus::209", "0p-Majority-Present::held_para2_plus::8", "0p-Majority-Present::held_para2_plus::51", "0p-Majority-Present::held_para2_plus::52", "0p-Majority-Present::held_para2_plus::53", "0p-Majority-Present::held_para2_plus::54", "0p-Majority-Present::held_para2_plus::55", "0p-Majority-Present::held_para2_plus::56", "0p-Majority-Present::held_para2_plus::57", "0p-Majority-Present::held_para2_plus::58", "0p-Majority-Present::held_para2_plus::59", "0p-Majority-Present::held_para2_plus::60", "0p-Majority-Present::held_para2_plus::209", "10b-Qwen3-CausalHead::held_para2_plus::8", "10b-Qwen3-CausalHead::held_para2_plus::51", "10b-Qwen3-CausalHead::held_para2_plus::52", "10b-Qwen3-CausalHead::held_para2_plus::53", "10b-Qwen3-CausalHead::held_para2_plus::54", "10b-Qwen3-CausalHead::held_para2_plus::55", "10b-Qwen3-CausalHead::held_para2_plus::56", "10b-Qwen3-CausalHead::held_para2_plus::57", "10b-Qwen3-CausalHead::held_para2_plus::58", "10b-Qwen3-CausalHead::held_para2_plus::59", "10b-Qwen3-CausalHead::held_para2_plus::60", "10b-Qwen3-CausalHead::held_para2_plus::209", "10b-Qwen3-GatedDeltaNet::held_para2_plus::8", "10b-Qwen3-GatedDeltaNet::held_para2_plus::51", "10b-Qwen3-GatedDeltaNet::held_para2_plus::52", "10b-Qwen3-GatedDeltaNet::held_para2_plus::53", "10b-Qwen3-GatedDeltaNet::held_para2_plus::54", "10b-Qwen3-GatedDeltaNet::held_para2_plus::55", "10b-Qwen3-GatedDeltaNet::held_para2_plus::56", "10b-Qwen3-GatedDeltaNet::held_para2_plus::57", "10b-Qwen3-GatedDeltaNet::held_para2_plus::58", "10b-Qwen3-GatedDeltaNet::held_para2_plus::59", "10b-Qwen3-GatedDeltaNet::held_para2_plus::60", "10b-Qwen3-GatedDeltaNet::held_para2_plus::209", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::8", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::51", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::52", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::53", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::54", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::55", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::56", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::57", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::58", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::59", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::60", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::209", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::8", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::51", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::52", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::53", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::54", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::55", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::56", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::57", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::58", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::59", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::60", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::209"],
+    "held_t_ge_1": ["0p-ActionStep-Empirical::held_t_ge_1::8", "0p-ActionStep-Empirical::held_t_ge_1::51", "0p-ActionStep-Empirical::held_t_ge_1::52", "0p-ActionStep-Empirical::held_t_ge_1::53", "0p-ActionStep-Empirical::held_t_ge_1::54", "0p-ActionStep-Empirical::held_t_ge_1::55", "0p-ActionStep-Empirical::held_t_ge_1::56", "0p-ActionStep-Empirical::held_t_ge_1::57", "0p-ActionStep-Empirical::held_t_ge_1::58", "0p-ActionStep-Empirical::held_t_ge_1::59", "0p-ActionStep-Empirical::held_t_ge_1::60", "0p-ActionStep-Empirical::held_t_ge_1::209", "0p-Majority-Present::held_t_ge_1::8", "0p-Majority-Present::held_t_ge_1::51", "0p-Majority-Present::held_t_ge_1::52", "0p-Majority-Present::held_t_ge_1::53", "0p-Majority-Present::held_t_ge_1::54", "0p-Majority-Present::held_t_ge_1::55", "0p-Majority-Present::held_t_ge_1::56", "0p-Majority-Present::held_t_ge_1::57", "0p-Majority-Present::held_t_ge_1::58", "0p-Majority-Present::held_t_ge_1::59", "0p-Majority-Present::held_t_ge_1::60", "0p-Majority-Present::held_t_ge_1::209", "10b-Qwen3-CausalHead::held_t_ge_1::8", "10b-Qwen3-CausalHead::held_t_ge_1::51", "10b-Qwen3-CausalHead::held_t_ge_1::52", "10b-Qwen3-CausalHead::held_t_ge_1::53", "10b-Qwen3-CausalHead::held_t_ge_1::54", "10b-Qwen3-CausalHead::held_t_ge_1::55", "10b-Qwen3-CausalHead::held_t_ge_1::56", "10b-Qwen3-CausalHead::held_t_ge_1::57", "10b-Qwen3-CausalHead::held_t_ge_1::58", "10b-Qwen3-CausalHead::held_t_ge_1::59", "10b-Qwen3-CausalHead::held_t_ge_1::60", "10b-Qwen3-CausalHead::held_t_ge_1::209", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::8", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::51", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::52", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::53", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::54", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::55", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::56", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::57", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::58", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::59", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::60", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::209", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::8", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::51", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::52", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::53", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::54", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::55", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::56", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::57", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::58", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::59", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::60", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::209", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::8", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::51", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::52", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::53", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::54", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::55", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::56", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::57", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::58", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::59", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::60", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::209"],
+    "overall": ["0p-ActionStep-Empirical::overall::8", "0p-ActionStep-Empirical::overall::51", "0p-ActionStep-Empirical::overall::52", "0p-ActionStep-Empirical::overall::53", "0p-ActionStep-Empirical::overall::54", "0p-ActionStep-Empirical::overall::55", "0p-ActionStep-Empirical::overall::56", "0p-ActionStep-Empirical::overall::57", "0p-ActionStep-Empirical::overall::58", "0p-ActionStep-Empirical::overall::59", "0p-ActionStep-Empirical::overall::60", "0p-ActionStep-Empirical::overall::209", "0p-Majority-Present::overall::8", "0p-Majority-Present::overall::51", "0p-Majority-Present::overall::52", "0p-Majority-Present::overall::53", "0p-Majority-Present::overall::54", "0p-Majority-Present::overall::55", "0p-Majority-Present::overall::56", "0p-Majority-Present::overall::57", "0p-Majority-Present::overall::58", "0p-Majority-Present::overall::59", "0p-Majority-Present::overall::60", "0p-Majority-Present::overall::209", "10b-Qwen3-CausalHead::overall::8", "10b-Qwen3-CausalHead::overall::51", "10b-Qwen3-CausalHead::overall::52", "10b-Qwen3-CausalHead::overall::53", "10b-Qwen3-CausalHead::overall::54", "10b-Qwen3-CausalHead::overall::55", "10b-Qwen3-CausalHead::overall::56", "10b-Qwen3-CausalHead::overall::57", "10b-Qwen3-CausalHead::overall::58", "10b-Qwen3-CausalHead::overall::59", "10b-Qwen3-CausalHead::overall::60", "10b-Qwen3-CausalHead::overall::209", "10b-Qwen3-GatedDeltaNet::overall::8", "10b-Qwen3-GatedDeltaNet::overall::51", "10b-Qwen3-GatedDeltaNet::overall::52", "10b-Qwen3-GatedDeltaNet::overall::53", "10b-Qwen3-GatedDeltaNet::overall::54", "10b-Qwen3-GatedDeltaNet::overall::55", "10b-Qwen3-GatedDeltaNet::overall::56", "10b-Qwen3-GatedDeltaNet::overall::57", "10b-Qwen3-GatedDeltaNet::overall::58", "10b-Qwen3-GatedDeltaNet::overall::59", "10b-Qwen3-GatedDeltaNet::overall::60", "10b-Qwen3-GatedDeltaNet::overall::209", "10b-Qwen3-IMMv2-Episodic::overall::8", "10b-Qwen3-IMMv2-Episodic::overall::51", "10b-Qwen3-IMMv2-Episodic::overall::52", "10b-Qwen3-IMMv2-Episodic::overall::53", "10b-Qwen3-IMMv2-Episodic::overall::54", "10b-Qwen3-IMMv2-Episodic::overall::55", "10b-Qwen3-IMMv2-Episodic::overall::56", "10b-Qwen3-IMMv2-Episodic::overall::57", "10b-Qwen3-IMMv2-Episodic::overall::58", "10b-Qwen3-IMMv2-Episodic::overall::59", "10b-Qwen3-IMMv2-Episodic::overall::60", "10b-Qwen3-IMMv2-Episodic::overall::209", "10b-Qwen3-IMMv2-Persistent::overall::8", "10b-Qwen3-IMMv2-Persistent::overall::51", "10b-Qwen3-IMMv2-Persistent::overall::52", "10b-Qwen3-IMMv2-Persistent::overall::53", "10b-Qwen3-IMMv2-Persistent::overall::54", "10b-Qwen3-IMMv2-Persistent::overall::55", "10b-Qwen3-IMMv2-Persistent::overall::56", "10b-Qwen3-IMMv2-Persistent::overall::57", "10b-Qwen3-IMMv2-Persistent::overall::58", "10b-Qwen3-IMMv2-Persistent::overall::59", "10b-Qwen3-IMMv2-Persistent::overall::60", "10b-Qwen3-IMMv2-Persistent::overall::209"],
+    "seen": ["0p-ActionStep-Empirical::seen::8", "0p-ActionStep-Empirical::seen::51", "0p-ActionStep-Empirical::seen::52", "0p-ActionStep-Empirical::seen::53", "0p-ActionStep-Empirical::seen::54", "0p-ActionStep-Empirical::seen::55", "0p-ActionStep-Empirical::seen::56", "0p-ActionStep-Empirical::seen::57", "0p-ActionStep-Empirical::seen::58", "0p-ActionStep-Empirical::seen::59", "0p-ActionStep-Empirical::seen::60", "0p-ActionStep-Empirical::seen::209", "0p-Majority-Present::seen::8", "0p-Majority-Present::seen::51", "0p-Majority-Present::seen::52", "0p-Majority-Present::seen::53", "0p-Majority-Present::seen::54", "0p-Majority-Present::seen::55", "0p-Majority-Present::seen::56", "0p-Majority-Present::seen::57", "0p-Majority-Present::seen::58", "0p-Majority-Present::seen::59", "0p-Majority-Present::seen::60", "0p-Majority-Present::seen::209", "10b-Qwen3-CausalHead::seen::8", "10b-Qwen3-CausalHead::seen::51", "10b-Qwen3-CausalHead::seen::52", "10b-Qwen3-CausalHead::seen::53", "10b-Qwen3-CausalHead::seen::54", "10b-Qwen3-CausalHead::seen::55", "10b-Qwen3-CausalHead::seen::56", "10b-Qwen3-CausalHead::seen::57", "10b-Qwen3-CausalHead::seen::58", "10b-Qwen3-CausalHead::seen::59", "10b-Qwen3-CausalHead::seen::60", "10b-Qwen3-CausalHead::seen::209", "10b-Qwen3-GatedDeltaNet::seen::8", "10b-Qwen3-GatedDeltaNet::seen::51", "10b-Qwen3-GatedDeltaNet::seen::52", "10b-Qwen3-GatedDeltaNet::seen::53", "10b-Qwen3-GatedDeltaNet::seen::54", "10b-Qwen3-GatedDeltaNet::seen::55", "10b-Qwen3-GatedDeltaNet::seen::56", "10b-Qwen3-GatedDeltaNet::seen::57", "10b-Qwen3-GatedDeltaNet::seen::58", "10b-Qwen3-GatedDeltaNet::seen::59", "10b-Qwen3-GatedDeltaNet::seen::60", "10b-Qwen3-GatedDeltaNet::seen::209", "10b-Qwen3-IMMv2-Episodic::seen::8", "10b-Qwen3-IMMv2-Episodic::seen::51", "10b-Qwen3-IMMv2-Episodic::seen::52", "10b-Qwen3-IMMv2-Episodic::seen::53", "10b-Qwen3-IMMv2-Episodic::seen::54", "10b-Qwen3-IMMv2-Episodic::seen::55", "10b-Qwen3-IMMv2-Episodic::seen::56", "10b-Qwen3-IMMv2-Episodic::seen::57", "10b-Qwen3-IMMv2-Episodic::seen::58", "10b-Qwen3-IMMv2-Episodic::seen::59", "10b-Qwen3-IMMv2-Episodic::seen::60", "10b-Qwen3-IMMv2-Episodic::seen::209", "10b-Qwen3-IMMv2-Persistent::seen::8", "10b-Qwen3-IMMv2-Persistent::seen::51", "10b-Qwen3-IMMv2-Persistent::seen::52", "10b-Qwen3-IMMv2-Persistent::seen::53", "10b-Qwen3-IMMv2-Persistent::seen::54", "10b-Qwen3-IMMv2-Persistent::seen::55", "10b-Qwen3-IMMv2-Persistent::seen::56", "10b-Qwen3-IMMv2-Persistent::seen::57", "10b-Qwen3-IMMv2-Persistent::seen::58", "10b-Qwen3-IMMv2-Persistent::seen::59", "10b-Qwen3-IMMv2-Persistent::seen::60", "10b-Qwen3-IMMv2-Persistent::seen::209"]
+  },
+  "group": ["s10b_seeds"]
+}</script>
+</div>
+<div class="form-group crosstalk-input crosstalk-input-slider js-range-slider" id="s10b_acc">
+<label class="control-label" for="s10b_acc">Seed Accuracy</label>
+<input data-skin="shiny" data-type="double" data-min="0.41025641025641" data-max="0.827160493827161" data-from="0.41025641025641" data-to="0.827160493827161" data-step="0.05" data-grid="true" data-grid-num="8.338081671415" data-grid-snap="false" data-prettify-separator="," data-keyboard="true" data-keyboard-step="11.9931662870159" data-drag-interval="true" data-data-type="number">
+<script type="application/json" data-for="s10b_acc">{
+  "values": [0.4103, 0.4359, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4545, 0.4615, 0.4872, 0.4872, 0.4872, 0.4872, 0.4872, 0.4872, 0.4872, 0.494, 0.494, 0.494, 0.494, 0.494, 0.494, 0.494, 0.494, 0.494, 0.494, 0.494, 0.494, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.5128, 0.515, 0.515, 0.5152, 0.5299, 0.5303, 0.5303, 0.5329, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5343, 0.5359, 0.5385, 0.5385, 0.5385, 0.5385, 0.5385, 0.5385, 0.5385, 0.5385, 0.5389, 0.5389, 0.5455, 0.5455, 0.5464, 0.5479, 0.5479, 0.5479, 0.5484, 0.5504, 0.5509, 0.5509, 0.5509, 0.5509, 0.5509, 0.5509, 0.5539, 0.5539, 0.5539, 0.5539, 0.5539, 0.5539, 0.5544, 0.5569, 0.5569, 0.5569, 0.5569, 0.5569, 0.5569, 0.5569, 0.5569, 0.5585, 0.5599, 0.5599, 0.5599, 0.5599, 0.5599, 0.5606, 0.5606, 0.5625, 0.5629, 0.5629, 0.5629, 0.5641, 0.5641, 0.5641, 0.5641, 0.5641, 0.5641, 0.5641, 0.5641, 0.5641, 0.5645, 0.5659, 0.5659, 0.5659, 0.5659, 0.5665, 0.5665, 0.5685, 0.5719, 0.5719, 0.5719, 0.5726, 0.5726, 0.5741, 0.5741, 0.5749, 0.5749, 0.5749, 0.5758, 0.5758, 0.5758, 0.5758, 0.5758, 0.5758, 0.5802, 0.5827, 0.5827, 0.5827, 0.5827, 0.5827, 0.5827, 0.5847, 0.5867, 0.5867, 0.5867, 0.5867, 0.5867, 0.5867, 0.5867, 0.5867, 0.5887, 0.5887, 0.5887, 0.5887, 0.5887, 0.5897, 0.5897, 0.5897, 0.5897, 0.5897, 0.5897, 0.5897, 0.5897, 0.5897, 0.5897, 0.5907, 0.5907, 0.5907, 0.5909, 0.5909, 0.5909, 0.5909, 0.5909, 0.5909, 0.5909, 0.5909, 0.5909, 0.5926, 0.5926, 0.5927, 0.5927, 0.5948, 0.5948, 0.5948, 0.5968, 0.5968, 0.5968, 0.5968, 0.5988, 0.5988, 0.5988, 0.6049, 0.6049, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6061, 0.6069, 0.6109, 0.6111, 0.6154, 0.6154, 0.6154, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6173, 0.6212, 0.6212, 0.6212, 0.6212, 0.6212, 0.6235, 0.6296, 0.6358, 0.6364, 0.6364, 0.6364, 0.6364, 0.641, 0.641, 0.642, 0.642, 0.642, 0.642, 0.642, 0.6481, 0.6481, 0.6481, 0.6481, 0.6481, 0.6481, 0.6515, 0.6515, 0.6543, 0.6543, 0.6543, 0.6543, 0.6543, 0.6543, 0.6605, 0.6605, 0.6605, 0.6605, 0.6667, 0.6667, 0.6667, 0.6667, 0.6667, 0.6667, 0.6667, 0.6728, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.6766, 0.679, 0.679, 0.679, 0.6914, 0.6914, 0.6975, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7258, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.7692, 0.803, 0.803, 0.803, 0.803, 0.803, 0.803, 0.803, 0.803, 0.803, 0.803, 0.803, 0.803, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272, 0.8272],
+  "keys": ["10b-Qwen3-GatedDeltaNet::held_para2_plus::58", "10b-Qwen3-CausalHead::held_para2_plus::57", "0p-Majority-Present::held_t_ge_1::8", "0p-Majority-Present::held_t_ge_1::51", "0p-Majority-Present::held_t_ge_1::52", "0p-Majority-Present::held_t_ge_1::53", "0p-Majority-Present::held_t_ge_1::54", "0p-Majority-Present::held_t_ge_1::55", "0p-Majority-Present::held_t_ge_1::56", "0p-Majority-Present::held_t_ge_1::57", "0p-Majority-Present::held_t_ge_1::58", "0p-Majority-Present::held_t_ge_1::59", "0p-Majority-Present::held_t_ge_1::60", "0p-Majority-Present::held_t_ge_1::209", "10b-Qwen3-GatedDeltaNet::held_para2_plus::8", "10b-Qwen3-CausalHead::held_para2_plus::55", "10b-Qwen3-CausalHead::held_para2_plus::56", "10b-Qwen3-CausalHead::held_para2_plus::59", "10b-Qwen3-GatedDeltaNet::held_para2_plus::51", "10b-Qwen3-GatedDeltaNet::held_para2_plus::54", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::209", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::209", "0p-Majority-Present::seen::8", "0p-Majority-Present::seen::51", "0p-Majority-Present::seen::52", "0p-Majority-Present::seen::53", "0p-Majority-Present::seen::54", "0p-Majority-Present::seen::55", "0p-Majority-Present::seen::56", "0p-Majority-Present::seen::57", "0p-Majority-Present::seen::58", "0p-Majority-Present::seen::59", "0p-Majority-Present::seen::60", "0p-Majority-Present::seen::209", "0p-Majority-Present::held_para2_plus::8", "0p-Majority-Present::held_para2_plus::51", "0p-Majority-Present::held_para2_plus::52", "0p-Majority-Present::held_para2_plus::53", "0p-Majority-Present::held_para2_plus::54", "0p-Majority-Present::held_para2_plus::55", "0p-Majority-Present::held_para2_plus::56", "0p-Majority-Present::held_para2_plus::57", "0p-Majority-Present::held_para2_plus::58", "0p-Majority-Present::held_para2_plus::59", "0p-Majority-Present::held_para2_plus::60", "0p-Majority-Present::held_para2_plus::209", "10b-Qwen3-CausalHead::held_para2_plus::8", "10b-Qwen3-CausalHead::held_para2_plus::51", "10b-Qwen3-CausalHead::held_para2_plus::52", "10b-Qwen3-CausalHead::held_para2_plus::209", "10b-Qwen3-GatedDeltaNet::held_para2_plus::57", "10b-Qwen3-CausalHead::seen::54", "10b-Qwen3-GatedDeltaNet::seen::54", "10b-Qwen3-CausalHead::held_t_ge_1::54", "10b-Qwen3-GatedDeltaNet::seen::57", "10b-Qwen3-CausalHead::held_t_ge_1::51", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::58", "10b-Qwen3-GatedDeltaNet::seen::58", "0p-Majority-Present::overall::8", "0p-Majority-Present::overall::51", "0p-Majority-Present::overall::52", "0p-Majority-Present::overall::53", "0p-Majority-Present::overall::54", "0p-Majority-Present::overall::55", "0p-Majority-Present::overall::56", "0p-Majority-Present::overall::57", "0p-Majority-Present::overall::58", "0p-Majority-Present::overall::59", "0p-Majority-Present::overall::60", "0p-Majority-Present::overall::209", "10b-Qwen3-GatedDeltaNet::seen::51", "10b-Qwen3-CausalHead::held_para2_plus::54", "10b-Qwen3-CausalHead::held_para2_plus::60", "10b-Qwen3-GatedDeltaNet::held_para2_plus::60", "10b-Qwen3-GatedDeltaNet::held_para2_plus::209", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::51", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::52", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::51", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::52", "10b-Qwen3-CausalHead::seen::52", "10b-Qwen3-GatedDeltaNet::seen::8", "10b-Qwen3-CausalHead::held_t_ge_1::59", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::8", "10b-Qwen3-GatedDeltaNet::overall::58", "10b-Qwen3-IMMv2-Episodic::seen::8", "10b-Qwen3-IMMv2-Episodic::seen::53", "10b-Qwen3-IMMv2-Persistent::seen::53", "10b-Qwen3-GatedDeltaNet::overall::54", "10b-Qwen3-GatedDeltaNet::overall::8", "10b-Qwen3-CausalHead::seen::59", "10b-Qwen3-GatedDeltaNet::seen::55", "10b-Qwen3-GatedDeltaNet::seen::59", "10b-Qwen3-IMMv2-Episodic::seen::52", "10b-Qwen3-IMMv2-Persistent::seen::8", "10b-Qwen3-IMMv2-Persistent::seen::52", "10b-Qwen3-CausalHead::seen::55", "10b-Qwen3-CausalHead::seen::57", "10b-Qwen3-CausalHead::seen::209", "10b-Qwen3-IMMv2-Episodic::seen::54", "10b-Qwen3-IMMv2-Persistent::seen::54", "10b-Qwen3-IMMv2-Persistent::seen::58", "10b-Qwen3-CausalHead::overall::54", "10b-Qwen3-CausalHead::seen::8", "10b-Qwen3-GatedDeltaNet::seen::53", "10b-Qwen3-GatedDeltaNet::seen::60", "10b-Qwen3-IMMv2-Episodic::seen::57", "10b-Qwen3-IMMv2-Episodic::seen::58", "10b-Qwen3-IMMv2-Episodic::seen::60", "10b-Qwen3-IMMv2-Persistent::seen::57", "10b-Qwen3-IMMv2-Persistent::seen::60", "10b-Qwen3-GatedDeltaNet::overall::51", "10b-Qwen3-CausalHead::seen::53", "10b-Qwen3-CausalHead::seen::60", "10b-Qwen3-GatedDeltaNet::seen::52", "10b-Qwen3-IMMv2-Episodic::seen::55", "10b-Qwen3-IMMv2-Episodic::seen::56", "10b-Qwen3-CausalHead::held_t_ge_1::8", "10b-Qwen3-CausalHead::held_t_ge_1::55", "10b-Qwen3-CausalHead::overall::57", "10b-Qwen3-CausalHead::seen::56", "10b-Qwen3-GatedDeltaNet::seen::56", "10b-Qwen3-IMMv2-Persistent::seen::56", "10b-Qwen3-CausalHead::held_para2_plus::58", "10b-Qwen3-GatedDeltaNet::held_para2_plus::53", "10b-Qwen3-GatedDeltaNet::held_para2_plus::55", "10b-Qwen3-GatedDeltaNet::held_para2_plus::56", "10b-Qwen3-GatedDeltaNet::held_para2_plus::59", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::55", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::57", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::55", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::57", "10b-Qwen3-CausalHead::overall::59", "10b-Qwen3-IMMv2-Episodic::seen::51", "10b-Qwen3-IMMv2-Persistent::seen::51", "10b-Qwen3-IMMv2-Persistent::seen::55", "10b-Qwen3-IMMv2-Persistent::seen::209", "10b-Qwen3-CausalHead::overall::209", "10b-Qwen3-GatedDeltaNet::overall::57", "10b-Qwen3-CausalHead::overall::52", "10b-Qwen3-GatedDeltaNet::seen::209", "10b-Qwen3-IMMv2-Episodic::seen::59", "10b-Qwen3-IMMv2-Persistent::seen::59", "10b-Qwen3-CausalHead::overall::8", "10b-Qwen3-CausalHead::overall::55", "10b-Qwen3-GatedDeltaNet::held::8", "10b-Qwen3-GatedDeltaNet::held::58", "10b-Qwen3-CausalHead::seen::51", "10b-Qwen3-CausalHead::seen::58", "10b-Qwen3-IMMv2-Episodic::seen::209", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::54", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::59", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::52", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::55", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::52", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::55", "10b-Qwen3-CausalHead::held::57", "10b-Qwen3-CausalHead::overall::51", "10b-Qwen3-CausalHead::overall::56", "10b-Qwen3-GatedDeltaNet::overall::55", "10b-Qwen3-IMMv2-Episodic::overall::52", "10b-Qwen3-IMMv2-Persistent::overall::52", "10b-Qwen3-IMMv2-Persistent::overall::209", "10b-Qwen3-GatedDeltaNet::overall::59", "10b-Qwen3-CausalHead::overall::60", "10b-Qwen3-IMMv2-Episodic::overall::53", "10b-Qwen3-IMMv2-Episodic::overall::54", "10b-Qwen3-IMMv2-Episodic::overall::57", "10b-Qwen3-IMMv2-Persistent::overall::53", "10b-Qwen3-IMMv2-Persistent::overall::54", "10b-Qwen3-IMMv2-Persistent::overall::57", "10b-Qwen3-IMMv2-Persistent::overall::58", "10b-Qwen3-CausalHead::overall::58", "10b-Qwen3-GatedDeltaNet::overall::53", "10b-Qwen3-GatedDeltaNet::overall::56", "10b-Qwen3-IMMv2-Episodic::overall::58", "10b-Qwen3-IMMv2-Episodic::overall::209", "10b-Qwen3-CausalHead::held_para2_plus::53", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::53", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::54", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::56", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::60", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::53", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::54", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::56", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::59", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::60", "10b-Qwen3-GatedDeltaNet::overall::60", "10b-Qwen3-IMMv2-Episodic::overall::51", "10b-Qwen3-IMMv2-Persistent::overall::51", "10b-Qwen3-CausalHead::held_t_ge_1::52", "10b-Qwen3-CausalHead::held_t_ge_1::57", "10b-Qwen3-CausalHead::held_t_ge_1::60", "10b-Qwen3-CausalHead::held_t_ge_1::209", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::55", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::54", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::209", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::54", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::209", "10b-Qwen3-CausalHead::held::59", "10b-Qwen3-CausalHead::held::209", "10b-Qwen3-GatedDeltaNet::overall::52", "10b-Qwen3-IMMv2-Episodic::overall::56", "10b-Qwen3-IMMv2-Episodic::overall::8", "10b-Qwen3-IMMv2-Episodic::overall::55", "10b-Qwen3-IMMv2-Persistent::overall::56", "10b-Qwen3-CausalHead::overall::53", "10b-Qwen3-GatedDeltaNet::overall::209", "10b-Qwen3-IMMv2-Episodic::overall::60", "10b-Qwen3-IMMv2-Persistent::overall::60", "10b-Qwen3-CausalHead::held::51", "10b-Qwen3-IMMv2-Persistent::overall::8", "10b-Qwen3-IMMv2-Persistent::overall::55", "10b-Qwen3-CausalHead::held::8", "10b-Qwen3-GatedDeltaNet::held::51", "10b-Qwen3-CausalHead::held_t_ge_1::53", "10b-Qwen3-CausalHead::held_t_ge_1::58", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::51", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::56", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::57", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::60", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::51", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::53", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::60", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::51", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::53", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::59", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::60", "10b-Qwen3-IMMv2-Persistent::overall::59", "10b-Qwen3-IMMv2-Episodic::overall::59", "10b-Qwen3-CausalHead::held::55", "10b-Qwen3-GatedDeltaNet::held_para2_plus::52", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::58", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::58", "0p-Majority-Present::held::8", "0p-Majority-Present::held::51", "0p-Majority-Present::held::52", "0p-Majority-Present::held::53", "0p-Majority-Present::held::54", "0p-Majority-Present::held::55", "0p-Majority-Present::held::56", "0p-Majority-Present::held::57", "0p-Majority-Present::held::58", "0p-Majority-Present::held::59", "0p-Majority-Present::held::60", "0p-Majority-Present::held::209", "10b-Qwen3-CausalHead::held::58", "10b-Qwen3-GatedDeltaNet::held::54", "10b-Qwen3-IMMv2-Episodic::held::209", "10b-Qwen3-IMMv2-Persistent::held::209", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::52", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::53", "10b-Qwen3-GatedDeltaNet::held_t_ge_1::209", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::58", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::58", "10b-Qwen3-CausalHead::held::56", "10b-Qwen3-CausalHead::held::52", "10b-Qwen3-CausalHead::held::54", "10b-Qwen3-CausalHead::held_t_ge_1::56", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::56", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::59", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::56", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::8", "10b-Qwen3-IMMv2-Episodic::held_para2_plus::59", "10b-Qwen3-CausalHead::held::60", "10b-Qwen3-GatedDeltaNet::held::56", "10b-Qwen3-GatedDeltaNet::held::57", "10b-Qwen3-IMMv2-Episodic::held::51", "10b-Qwen3-IMMv2-Persistent::held::51", "10b-Qwen3-GatedDeltaNet::held::55", "10b-Qwen3-GatedDeltaNet::held::209", "10b-Qwen3-IMMv2-Episodic::held::52", "10b-Qwen3-IMMv2-Episodic::held::57", "10b-Qwen3-IMMv2-Persistent::held::52", "10b-Qwen3-IMMv2-Persistent::held::57", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::8", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::8", "10b-Qwen3-GatedDeltaNet::held::53", "10b-Qwen3-GatedDeltaNet::held::59", "10b-Qwen3-IMMv2-Episodic::held::54", "10b-Qwen3-IMMv2-Episodic::held::58", "10b-Qwen3-IMMv2-Persistent::held::54", "10b-Qwen3-IMMv2-Persistent::held::58", "10b-Qwen3-GatedDeltaNet::held::52", "10b-Qwen3-GatedDeltaNet::held::60", "10b-Qwen3-IMMv2-Episodic::held::56", "10b-Qwen3-IMMv2-Persistent::held::56", "10b-Qwen3-IMMv2-Episodic::held::53", "10b-Qwen3-IMMv2-Episodic::held::55", "10b-Qwen3-IMMv2-Persistent::held::53", "10b-Qwen3-IMMv2-Persistent::held::55", "10b-Qwen3-IMMv2-Persistent::held_para2_plus::8", "10b-Qwen3-IMMv2-Episodic::held_t_ge_1::57", "10b-Qwen3-IMMv2-Persistent::held_t_ge_1::57", "10b-Qwen3-CausalHead::held::53", "0p-ActionStep-Empirical::seen::8", "0p-ActionStep-Empirical::seen::51", "0p-ActionStep-Empirical::seen::52", "0p-ActionStep-Empirical::seen::53", "0p-ActionStep-Empirical::seen::54", "0p-ActionStep-Empirical::seen::55", "0p-ActionStep-Empirical::seen::56", "0p-ActionStep-Empirical::seen::57", "0p-ActionStep-Empirical::seen::58", "0p-ActionStep-Empirical::seen::59", "0p-ActionStep-Empirical::seen::60", "0p-ActionStep-Empirical::seen::209", "10b-Qwen3-IMMv2-Episodic::held::60", "10b-Qwen3-IMMv2-Persistent::held::59", "10b-Qwen3-IMMv2-Persistent::held::60", "10b-Qwen3-IMMv2-Episodic::held::8", "10b-Qwen3-IMMv2-Episodic::held::59", "10b-Qwen3-IMMv2-Persistent::held::8", "0p-ActionStep-Empirical::overall::8", "0p-ActionStep-Empirical::overall::51", "0p-ActionStep-Empirical::overall::52", "0p-ActionStep-Empirical::overall::53", "0p-ActionStep-Empirical::overall::54", "0p-ActionStep-Empirical::overall::55", "0p-ActionStep-Empirical::overall::56", "0p-ActionStep-Empirical::overall::57", "0p-ActionStep-Empirical::overall::58", "0p-ActionStep-Empirical::overall::59", "0p-ActionStep-Empirical::overall::60", "0p-ActionStep-Empirical::overall::209", "0p-ActionStep-Empirical::held_para2_plus::8", "0p-ActionStep-Empirical::held_para2_plus::51", "0p-ActionStep-Empirical::held_para2_plus::52", "0p-ActionStep-Empirical::held_para2_plus::53", "0p-ActionStep-Empirical::held_para2_plus::54", "0p-ActionStep-Empirical::held_para2_plus::55", "0p-ActionStep-Empirical::held_para2_plus::56", "0p-ActionStep-Empirical::held_para2_plus::57", "0p-ActionStep-Empirical::held_para2_plus::58", "0p-ActionStep-Empirical::held_para2_plus::59", "0p-ActionStep-Empirical::held_para2_plus::60", "0p-ActionStep-Empirical::held_para2_plus::209", "0p-ActionStep-Empirical::held_t_ge_1::8", "0p-ActionStep-Empirical::held_t_ge_1::51", "0p-ActionStep-Empirical::held_t_ge_1::52", "0p-ActionStep-Empirical::held_t_ge_1::53", "0p-ActionStep-Empirical::held_t_ge_1::54", "0p-ActionStep-Empirical::held_t_ge_1::55", "0p-ActionStep-Empirical::held_t_ge_1::56", "0p-ActionStep-Empirical::held_t_ge_1::57", "0p-ActionStep-Empirical::held_t_ge_1::58", "0p-ActionStep-Empirical::held_t_ge_1::59", "0p-ActionStep-Empirical::held_t_ge_1::60", "0p-ActionStep-Empirical::held_t_ge_1::209", "0p-ActionStep-Empirical::held::8", "0p-ActionStep-Empirical::held::51", "0p-ActionStep-Empirical::held::52", "0p-ActionStep-Empirical::held::53", "0p-ActionStep-Empirical::held::54", "0p-ActionStep-Empirical::held::55", "0p-ActionStep-Empirical::held::56", "0p-ActionStep-Empirical::held::57", "0p-ActionStep-Empirical::held::58", "0p-ActionStep-Empirical::held::59", "0p-ActionStep-Empirical::held::60", "0p-ActionStep-Empirical::held::209"],
+  "group": ["s10b_seeds"]
+}</script>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-e57524a385fdbbbb219a" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-e57524a385fdbbbb219a">{"x":{"visdat":{"3da73364ffb8e4":["function () ","plotlyVisDat"],"3da733712ff8b6":["function () ","data"]},"cur_data":"3da733712ff8b6","attrs":{"3da73364ffb8e4":{"x":{},"y":{},"mode":"markers","marker":{"size":7.5,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.69999999999999996}},"text":{},"hoverinfo":"text","color":{},"colors":["#EE4000","#E69F00","#1874CD","#737373","#333333","#009E73","#CC79A7"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"},"3da733712ff8b6":{"x":{},"y":{},"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":"skip","inherit":false}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Task B1 ProPara Seed NLL vs. Accuracy (360 Runs)<\/b><br><span style='font-size:12px;color:#555555;'>Pearson r = -0.955 | Spearman rho = -0.918 | OLS slope p = < 2.2e-16 (n = 360)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Negative Log-Likelihood (nll_or_loss, nats)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"}},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"ProPara Accuracy (proportion)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0.34999999999999998,0.92000000000000004]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"dragmode":"zoom","hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[0.88170755596288808,0.87481510684929698,0.8109089399006516,0.85710261514329344,0.86869438121320808,0.85457244340538785,0.84795340709550504,0.83853602036263186,0.91368494887725338,0.85460143653417242,0.8502872921830783,0.87737372234990241,1.038560449019504,1.0271847544737931,0.91526462556439403,0.98806470417681924,1.0152042220604311,0.95556416468672878,0.97986527400270917,0.95559250254728023,1.1285954736166808,0.95230868686226922,0.98508082682573395,0.99675359049975676,0.96197917003569522,0.96012841151730677,0.91977445692772142,0.95205955953664556,0.96065415735192239,0.96182518512173976,0.95492879477337356,0.94685318406222985,0.99207885547176922,0.95891639724525124,0.94756765296782886,0.96734946694954704,0.93817440155534604,0.94166679702035683,0.90802517583745923,0.93044372064921144,0.95665987208440861,0.94295408500500622,0.93411898251527681,0.94170795975883481,0.98127220871729959,0.93172309122038521,0.92973571553301282,0.93855849469263941,0.96556251229180756,0.97409186830093075,0.9551294579385452,0.966016352661064,0.99932576885427238,0.98582182733775536,0.97591186640151339,0.99174943934621496,1.0140540533103759,0.96912940277477577,0.96827057955304097,0.96823494115827835],"y":[0.57407407407407407,0.60493827160493829,0.66049382716049387,0.65432098765432101,0.61728395061728392,0.64814814814814814,0.64197530864197527,0.64197530864197527,0.57407407407407407,0.65432098765432101,0.66049382716049387,0.64814814814814814,0.46153846153846162,0.48717948717948723,0.61538461538461542,0.5641025641025641,0.48717948717948723,0.5641025641025641,0.5641025641025641,0.51282051282051277,0.41025641025641024,0.5641025641025641,0.53846153846153844,0.53846153846153844,0.54545454545454541,0.60606060606060608,0.62121212121212122,0.62121212121212122,0.5757575757575758,0.59090909090909094,0.60606060606060608,0.60606060606060608,0.53030303030303028,0.5757575757575758,0.60606060606060608,0.62121212121212122,0.55040322580645162,0.55846774193548387,0.592741935483871,0.58870967741935487,0.54838709677419351,0.58266129032258063,0.58870967741935487,0.56653225806451613,0.5463709677419355,0.58467741935483875,0.59072580645161288,0.59677419354838712,0.53892215568862278,0.5359281437125748,0.55988023952095811,0.55688622754491013,0.51497005988023947,0.55089820359281438,0.56287425149700598,0.52994011976047906,0.53293413173652693,0.55089820359281438,0.55688622754491013,0.57185628742514971],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","size":7.5,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.69999999999999996}},"text":["<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 8)<br>Slice: held<br>Accuracy: <b>0.574<\/b> | NLL: <b>0.882<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 51)<br>Slice: held<br>Accuracy: <b>0.605<\/b> | NLL: <b>0.875<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 52)<br>Slice: held<br>Accuracy: <b>0.660<\/b> | NLL: <b>0.811<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 53)<br>Slice: held<br>Accuracy: <b>0.654<\/b> | NLL: <b>0.857<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 54)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.869<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 55)<br>Slice: held<br>Accuracy: <b>0.648<\/b> | NLL: <b>0.855<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 56)<br>Slice: held<br>Accuracy: <b>0.642<\/b> | NLL: <b>0.848<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 57)<br>Slice: held<br>Accuracy: <b>0.642<\/b> | NLL: <b>0.839<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 58)<br>Slice: held<br>Accuracy: <b>0.574<\/b> | NLL: <b>0.914<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 59)<br>Slice: held<br>Accuracy: <b>0.654<\/b> | NLL: <b>0.855<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 60)<br>Slice: held<br>Accuracy: <b>0.660<\/b> | NLL: <b>0.850<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 209)<br>Slice: held<br>Accuracy: <b>0.648<\/b> | NLL: <b>0.877<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 8)<br>Slice: held_para2_plus<br>Accuracy: <b>0.462<\/b> | NLL: <b>1.039<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 51)<br>Slice: held_para2_plus<br>Accuracy: <b>0.487<\/b> | NLL: <b>1.027<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 52)<br>Slice: held_para2_plus<br>Accuracy: <b>0.615<\/b> | NLL: <b>0.915<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 53)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.988<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 54)<br>Slice: held_para2_plus<br>Accuracy: <b>0.487<\/b> | NLL: <b>1.015<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 55)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.956<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 56)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.980<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 57)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>0.956<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 58)<br>Slice: held_para2_plus<br>Accuracy: <b>0.410<\/b> | NLL: <b>1.129<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 59)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.952<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 60)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>0.985<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 209)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>0.997<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 8)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.545<\/b> | NLL: <b>0.962<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 51)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.960<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 52)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.621<\/b> | NLL: <b>0.920<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 53)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.621<\/b> | NLL: <b>0.952<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 54)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.576<\/b> | NLL: <b>0.961<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 55)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.962<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 56)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.955<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 57)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.947<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 58)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.530<\/b> | NLL: <b>0.992<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 59)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.576<\/b> | NLL: <b>0.959<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 60)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.948<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 209)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.621<\/b> | NLL: <b>0.967<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 8)<br>Slice: overall<br>Accuracy: <b>0.550<\/b> | NLL: <b>0.938<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 51)<br>Slice: overall<br>Accuracy: <b>0.558<\/b> | NLL: <b>0.942<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 52)<br>Slice: overall<br>Accuracy: <b>0.593<\/b> | NLL: <b>0.908<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 53)<br>Slice: overall<br>Accuracy: <b>0.589<\/b> | NLL: <b>0.930<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 54)<br>Slice: overall<br>Accuracy: <b>0.548<\/b> | NLL: <b>0.957<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 55)<br>Slice: overall<br>Accuracy: <b>0.583<\/b> | NLL: <b>0.943<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 56)<br>Slice: overall<br>Accuracy: <b>0.589<\/b> | NLL: <b>0.934<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 57)<br>Slice: overall<br>Accuracy: <b>0.567<\/b> | NLL: <b>0.942<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 58)<br>Slice: overall<br>Accuracy: <b>0.546<\/b> | NLL: <b>0.981<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 59)<br>Slice: overall<br>Accuracy: <b>0.585<\/b> | NLL: <b>0.932<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 60)<br>Slice: overall<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.930<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 209)<br>Slice: overall<br>Accuracy: <b>0.597<\/b> | NLL: <b>0.939<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 8)<br>Slice: seen<br>Accuracy: <b>0.539<\/b> | NLL: <b>0.966<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 51)<br>Slice: seen<br>Accuracy: <b>0.536<\/b> | NLL: <b>0.974<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 52)<br>Slice: seen<br>Accuracy: <b>0.560<\/b> | NLL: <b>0.955<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 53)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.966<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 54)<br>Slice: seen<br>Accuracy: <b>0.515<\/b> | NLL: <b>0.999<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 55)<br>Slice: seen<br>Accuracy: <b>0.551<\/b> | NLL: <b>0.986<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 56)<br>Slice: seen<br>Accuracy: <b>0.563<\/b> | NLL: <b>0.976<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 57)<br>Slice: seen<br>Accuracy: <b>0.530<\/b> | NLL: <b>0.992<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 58)<br>Slice: seen<br>Accuracy: <b>0.533<\/b> | NLL: <b>1.014<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 59)<br>Slice: seen<br>Accuracy: <b>0.551<\/b> | NLL: <b>0.969<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 60)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.968<\/b>","<b>10b-Qwen3-GatedDeltaNet<\/b> (Seed 209)<br>Slice: seen<br>Accuracy: <b>0.572<\/b> | NLL: <b>0.968<\/b>"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["10b-Qwen3-GatedDeltaNet::held::8","10b-Qwen3-GatedDeltaNet::held::51","10b-Qwen3-GatedDeltaNet::held::52","10b-Qwen3-GatedDeltaNet::held::53","10b-Qwen3-GatedDeltaNet::held::54","10b-Qwen3-GatedDeltaNet::held::55","10b-Qwen3-GatedDeltaNet::held::56","10b-Qwen3-GatedDeltaNet::held::57","10b-Qwen3-GatedDeltaNet::held::58","10b-Qwen3-GatedDeltaNet::held::59","10b-Qwen3-GatedDeltaNet::held::60","10b-Qwen3-GatedDeltaNet::held::209","10b-Qwen3-GatedDeltaNet::held_para2_plus::8","10b-Qwen3-GatedDeltaNet::held_para2_plus::51","10b-Qwen3-GatedDeltaNet::held_para2_plus::52","10b-Qwen3-GatedDeltaNet::held_para2_plus::53","10b-Qwen3-GatedDeltaNet::held_para2_plus::54","10b-Qwen3-GatedDeltaNet::held_para2_plus::55","10b-Qwen3-GatedDeltaNet::held_para2_plus::56","10b-Qwen3-GatedDeltaNet::held_para2_plus::57","10b-Qwen3-GatedDeltaNet::held_para2_plus::58","10b-Qwen3-GatedDeltaNet::held_para2_plus::59","10b-Qwen3-GatedDeltaNet::held_para2_plus::60","10b-Qwen3-GatedDeltaNet::held_para2_plus::209","10b-Qwen3-GatedDeltaNet::held_t_ge_1::8","10b-Qwen3-GatedDeltaNet::held_t_ge_1::51","10b-Qwen3-GatedDeltaNet::held_t_ge_1::52","10b-Qwen3-GatedDeltaNet::held_t_ge_1::53","10b-Qwen3-GatedDeltaNet::held_t_ge_1::54","10b-Qwen3-GatedDeltaNet::held_t_ge_1::55","10b-Qwen3-GatedDeltaNet::held_t_ge_1::56","10b-Qwen3-GatedDeltaNet::held_t_ge_1::57","10b-Qwen3-GatedDeltaNet::held_t_ge_1::58","10b-Qwen3-GatedDeltaNet::held_t_ge_1::59","10b-Qwen3-GatedDeltaNet::held_t_ge_1::60","10b-Qwen3-GatedDeltaNet::held_t_ge_1::209","10b-Qwen3-GatedDeltaNet::overall::8","10b-Qwen3-GatedDeltaNet::overall::51","10b-Qwen3-GatedDeltaNet::overall::52","10b-Qwen3-GatedDeltaNet::overall::53","10b-Qwen3-GatedDeltaNet::overall::54","10b-Qwen3-GatedDeltaNet::overall::55","10b-Qwen3-GatedDeltaNet::overall::56","10b-Qwen3-GatedDeltaNet::overall::57","10b-Qwen3-GatedDeltaNet::overall::58","10b-Qwen3-GatedDeltaNet::overall::59","10b-Qwen3-GatedDeltaNet::overall::60","10b-Qwen3-GatedDeltaNet::overall::209","10b-Qwen3-GatedDeltaNet::seen::8","10b-Qwen3-GatedDeltaNet::seen::51","10b-Qwen3-GatedDeltaNet::seen::52","10b-Qwen3-GatedDeltaNet::seen::53","10b-Qwen3-GatedDeltaNet::seen::54","10b-Qwen3-GatedDeltaNet::seen::55","10b-Qwen3-GatedDeltaNet::seen::56","10b-Qwen3-GatedDeltaNet::seen::57","10b-Qwen3-GatedDeltaNet::seen::58","10b-Qwen3-GatedDeltaNet::seen::59","10b-Qwen3-GatedDeltaNet::seen::60","10b-Qwen3-GatedDeltaNet::seen::209"],"set":"s10b_seeds","name":"GatedDeltaNet","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.82705543372914525,0.82709910050634106,0.82436484382576125,0.83652192959653593,0.83059752647675078,0.821668136524486,0.83027340360134139,0.85442217301364443,0.8172795456206815,0.8035167435500481,0.83390245350680059,0.83369269195356677,0.82709154806732677,0.82716911543380101,0.82431484740127625,0.83777159735787954,0.83028127390087914,0.82662538221788251,0.8299613470139986,0.85509618609615157,0.81924518855179551,0.81435959644626443,0.83390245465725799,0.83235893880791845,0.89974714930449018,0.96684970288115035,0.95131682051865363,0.92404155736522142,0.91560090817723883,0.93791984443548038,0.91805937992973485,0.94746561218059278,0.93271449645585158,0.82177393708952029,0.91663314070592961,0.92736090198244203,0.90291889274297377,0.96714052294803676,0.95110914913766342,0.92470800037269818,0.9142872330150088,0.95851147268159997,0.91676313963482581,0.95026536176346477,0.93057575896472944,0.86475674225336552,0.91663315517141264,0.91357176574182519,0.96122070450357322,0.90518373137604102,0.93875039460011744,0.95590157291608524,0.93413063814334318,0.93338787776094356,0.901236875926268,0.950748244523832,0.9128330080864876,0.91445556729639599,0.9049886414836994,0.91840851851762839,0.96003450562768344,0.90519520966206757,0.93978090537812098,0.95559326526461241,0.9339335757392464,0.93755489668523417,0.90132960274713325,0.95713194798786405,0.91961676683044924,0.92043441095991319,0.90498864289573422,0.90997405374273221,0.93663743963877599,0.92346690736486603,0.93453799533605264,0.93661220161845604,0.93653302025269158,0.89801324717095676,0.90621279047817804,0.92227749708489082,0.91462482521248079,0.93440135918941403,0.91437679874772959,0.93877227468306401,0.94279807151588457,0.92393910010626723,0.93441482382454077,0.93954045976664757,0.93745652511526401,0.89734908310422845,0.90867641323222936,0.92249763721944955,0.92456054722551517,0.93197580810881397,0.91480712443553758,0.93760776274267699,0.98978799340332724,0.97020817895492883,0.98797527241589456,0.98515898026381843,0.98791490645539359,0.93504291161625075,0.94304566674778156,0.95518936085597417,0.96184020034383277,0.99788431647557363,0.95340926560111439,0.98973901840216139,0.99891919965560438,0.9708754399773436,0.98781660879630384,0.98890140500682877,0.98943973079409742,0.93165219551018075,0.94685557708658075,0.9551893590217676,0.97564164933672082,0.98902319220861323,0.95404831157350523,0.98865659351342816],"y":[0.69135802469135799,0.64197530864197527,0.64814814814814814,0.66666666666666663,0.65432098765432101,0.66666666666666663,0.66049382716049387,0.64814814814814814,0.65432098765432101,0.69135802469135799,0.67901234567901236,0.61728395061728392,0.69753086419753085,0.64197530864197527,0.64814814814814814,0.66666666666666663,0.65432098765432101,0.66666666666666663,0.66049382716049387,0.64814814814814814,0.65432098765432101,0.67901234567901236,0.67901234567901236,0.61728395061728392,0.64102564102564108,0.53846153846153844,0.53846153846153844,0.58974358974358976,0.58974358974358976,0.5641025641025641,0.58974358974358976,0.5641025641025641,0.61538461538461542,0.64102564102564108,0.58974358974358976,0.48717948717948723,0.66666666666666663,0.53846153846153844,0.53846153846153844,0.58974358974358976,0.58974358974358976,0.5641025641025641,0.58974358974358976,0.5641025641025641,0.61538461538461542,0.58974358974358976,0.58974358974358976,0.48717948717948723,0.65151515151515149,0.60606060606060608,0.5757575757575758,0.60606060606060608,0.59090909090909094,0.5757575757575758,0.63636363636363635,0.66666666666666663,0.62121212121212122,0.63636363636363635,0.60606060606060608,0.59090909090909094,0.65151515151515149,0.60606060606060608,0.5757575757575758,0.60606060606060608,0.59090909090909094,0.5757575757575758,0.63636363636363635,0.66666666666666663,0.62121212121212122,0.60606060606060608,0.60606060606060608,0.59090909090909094,0.594758064516129,0.59072580645161288,0.58266129032258063,0.58669354838709675,0.58669354838709675,0.594758064516129,0.592741935483871,0.58669354838709675,0.58870967741935487,0.61088709677419351,0.59677419354838712,0.58870967741935487,0.59879032258064513,0.59072580645161288,0.58266129032258063,0.58669354838709675,0.58669354838709675,0.59879032258064513,0.594758064516129,0.58669354838709675,0.58669354838709675,0.60685483870967738,0.59677419354838712,0.58266129032258063,0.54790419161676651,0.56586826347305386,0.55089820359281438,0.54790419161676651,0.55389221556886226,0.55988023952095811,0.55988023952095811,0.55688622754491013,0.55688622754491013,0.57185628742514971,0.55688622754491013,0.57485029940119758,0.55089820359281438,0.56586826347305386,0.55089820359281438,0.54790419161676651,0.55389221556886226,0.56586826347305386,0.56287425149700598,0.55688622754491013,0.55389221556886226,0.57185628742514971,0.55688622754491013,0.56586826347305386],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","size":7.5,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.69999999999999996}},"text":["<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 8)<br>Slice: held<br>Accuracy: <b>0.691<\/b> | NLL: <b>0.827<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 51)<br>Slice: held<br>Accuracy: <b>0.642<\/b> | NLL: <b>0.827<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 52)<br>Slice: held<br>Accuracy: <b>0.648<\/b> | NLL: <b>0.824<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 53)<br>Slice: held<br>Accuracy: <b>0.667<\/b> | NLL: <b>0.837<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 54)<br>Slice: held<br>Accuracy: <b>0.654<\/b> | NLL: <b>0.831<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 55)<br>Slice: held<br>Accuracy: <b>0.667<\/b> | NLL: <b>0.822<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 56)<br>Slice: held<br>Accuracy: <b>0.660<\/b> | NLL: <b>0.830<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 57)<br>Slice: held<br>Accuracy: <b>0.648<\/b> | NLL: <b>0.854<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 58)<br>Slice: held<br>Accuracy: <b>0.654<\/b> | NLL: <b>0.817<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 59)<br>Slice: held<br>Accuracy: <b>0.691<\/b> | NLL: <b>0.804<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 60)<br>Slice: held<br>Accuracy: <b>0.679<\/b> | NLL: <b>0.834<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 209)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.834<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 8)<br>Slice: held<br>Accuracy: <b>0.698<\/b> | NLL: <b>0.827<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 51)<br>Slice: held<br>Accuracy: <b>0.642<\/b> | NLL: <b>0.827<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 52)<br>Slice: held<br>Accuracy: <b>0.648<\/b> | NLL: <b>0.824<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 53)<br>Slice: held<br>Accuracy: <b>0.667<\/b> | NLL: <b>0.838<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 54)<br>Slice: held<br>Accuracy: <b>0.654<\/b> | NLL: <b>0.830<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 55)<br>Slice: held<br>Accuracy: <b>0.667<\/b> | NLL: <b>0.827<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 56)<br>Slice: held<br>Accuracy: <b>0.660<\/b> | NLL: <b>0.830<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 57)<br>Slice: held<br>Accuracy: <b>0.648<\/b> | NLL: <b>0.855<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 58)<br>Slice: held<br>Accuracy: <b>0.654<\/b> | NLL: <b>0.819<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 59)<br>Slice: held<br>Accuracy: <b>0.679<\/b> | NLL: <b>0.814<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 60)<br>Slice: held<br>Accuracy: <b>0.679<\/b> | NLL: <b>0.834<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 209)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.832<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 8)<br>Slice: held_para2_plus<br>Accuracy: <b>0.641<\/b> | NLL: <b>0.900<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 51)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>0.967<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 52)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>0.951<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 53)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.924<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 54)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.916<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 55)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.938<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 56)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.918<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 57)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.947<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 58)<br>Slice: held_para2_plus<br>Accuracy: <b>0.615<\/b> | NLL: <b>0.933<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 59)<br>Slice: held_para2_plus<br>Accuracy: <b>0.641<\/b> | NLL: <b>0.822<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 60)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.917<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 209)<br>Slice: held_para2_plus<br>Accuracy: <b>0.487<\/b> | NLL: <b>0.927<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 8)<br>Slice: held_para2_plus<br>Accuracy: <b>0.667<\/b> | NLL: <b>0.903<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 51)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>0.967<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 52)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>0.951<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 53)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.925<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 54)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.914<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 55)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.959<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 56)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.917<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 57)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.950<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 58)<br>Slice: held_para2_plus<br>Accuracy: <b>0.615<\/b> | NLL: <b>0.931<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 59)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.865<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 60)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.917<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 209)<br>Slice: held_para2_plus<br>Accuracy: <b>0.487<\/b> | NLL: <b>0.914<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 8)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.652<\/b> | NLL: <b>0.961<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 51)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.905<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 52)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.576<\/b> | NLL: <b>0.939<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 53)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.956<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 54)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.934<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 55)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.576<\/b> | NLL: <b>0.933<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 56)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.636<\/b> | NLL: <b>0.901<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 57)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.667<\/b> | NLL: <b>0.951<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 58)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.621<\/b> | NLL: <b>0.913<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 59)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.636<\/b> | NLL: <b>0.914<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 60)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.905<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 209)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.918<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 8)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.652<\/b> | NLL: <b>0.960<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 51)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.905<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 52)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.576<\/b> | NLL: <b>0.940<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 53)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.956<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 54)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.934<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 55)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.576<\/b> | NLL: <b>0.938<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 56)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.636<\/b> | NLL: <b>0.901<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 57)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.667<\/b> | NLL: <b>0.957<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 58)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.621<\/b> | NLL: <b>0.920<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 59)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.920<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 60)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.905<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 209)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.910<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 8)<br>Slice: overall<br>Accuracy: <b>0.595<\/b> | NLL: <b>0.937<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 51)<br>Slice: overall<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.923<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 52)<br>Slice: overall<br>Accuracy: <b>0.583<\/b> | NLL: <b>0.935<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 53)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.937<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 54)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.937<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 55)<br>Slice: overall<br>Accuracy: <b>0.595<\/b> | NLL: <b>0.898<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 56)<br>Slice: overall<br>Accuracy: <b>0.593<\/b> | NLL: <b>0.906<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 57)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.922<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 58)<br>Slice: overall<br>Accuracy: <b>0.589<\/b> | NLL: <b>0.915<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 59)<br>Slice: overall<br>Accuracy: <b>0.611<\/b> | NLL: <b>0.934<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 60)<br>Slice: overall<br>Accuracy: <b>0.597<\/b> | NLL: <b>0.914<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 209)<br>Slice: overall<br>Accuracy: <b>0.589<\/b> | NLL: <b>0.939<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 8)<br>Slice: overall<br>Accuracy: <b>0.599<\/b> | NLL: <b>0.943<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 51)<br>Slice: overall<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.924<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 52)<br>Slice: overall<br>Accuracy: <b>0.583<\/b> | NLL: <b>0.934<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 53)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.940<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 54)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.937<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 55)<br>Slice: overall<br>Accuracy: <b>0.599<\/b> | NLL: <b>0.897<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 56)<br>Slice: overall<br>Accuracy: <b>0.595<\/b> | NLL: <b>0.909<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 57)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.922<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 58)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.925<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 59)<br>Slice: overall<br>Accuracy: <b>0.607<\/b> | NLL: <b>0.932<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 60)<br>Slice: overall<br>Accuracy: <b>0.597<\/b> | NLL: <b>0.915<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 209)<br>Slice: overall<br>Accuracy: <b>0.583<\/b> | NLL: <b>0.938<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 8)<br>Slice: seen<br>Accuracy: <b>0.548<\/b> | NLL: <b>0.990<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 51)<br>Slice: seen<br>Accuracy: <b>0.566<\/b> | NLL: <b>0.970<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 52)<br>Slice: seen<br>Accuracy: <b>0.551<\/b> | NLL: <b>0.988<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 53)<br>Slice: seen<br>Accuracy: <b>0.548<\/b> | NLL: <b>0.985<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 54)<br>Slice: seen<br>Accuracy: <b>0.554<\/b> | NLL: <b>0.988<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 55)<br>Slice: seen<br>Accuracy: <b>0.560<\/b> | NLL: <b>0.935<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 56)<br>Slice: seen<br>Accuracy: <b>0.560<\/b> | NLL: <b>0.943<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 57)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.955<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 58)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.962<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 59)<br>Slice: seen<br>Accuracy: <b>0.572<\/b> | NLL: <b>0.998<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 60)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.953<\/b>","<b>10b-Qwen3-IMMv2-Episodic<\/b> (Seed 209)<br>Slice: seen<br>Accuracy: <b>0.575<\/b> | NLL: <b>0.990<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 8)<br>Slice: seen<br>Accuracy: <b>0.551<\/b> | NLL: <b>0.999<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 51)<br>Slice: seen<br>Accuracy: <b>0.566<\/b> | NLL: <b>0.971<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 52)<br>Slice: seen<br>Accuracy: <b>0.551<\/b> | NLL: <b>0.988<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 53)<br>Slice: seen<br>Accuracy: <b>0.548<\/b> | NLL: <b>0.989<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 54)<br>Slice: seen<br>Accuracy: <b>0.554<\/b> | NLL: <b>0.989<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 55)<br>Slice: seen<br>Accuracy: <b>0.566<\/b> | NLL: <b>0.932<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 56)<br>Slice: seen<br>Accuracy: <b>0.563<\/b> | NLL: <b>0.947<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 57)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.955<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 58)<br>Slice: seen<br>Accuracy: <b>0.554<\/b> | NLL: <b>0.976<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 59)<br>Slice: seen<br>Accuracy: <b>0.572<\/b> | NLL: <b>0.989<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 60)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.954<\/b>","<b>10b-Qwen3-IMMv2-Persistent<\/b> (Seed 209)<br>Slice: seen<br>Accuracy: <b>0.566<\/b> | NLL: <b>0.989<\/b>"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["10b-Qwen3-IMMv2-Episodic::held::8","10b-Qwen3-IMMv2-Episodic::held::51","10b-Qwen3-IMMv2-Episodic::held::52","10b-Qwen3-IMMv2-Episodic::held::53","10b-Qwen3-IMMv2-Episodic::held::54","10b-Qwen3-IMMv2-Episodic::held::55","10b-Qwen3-IMMv2-Episodic::held::56","10b-Qwen3-IMMv2-Episodic::held::57","10b-Qwen3-IMMv2-Episodic::held::58","10b-Qwen3-IMMv2-Episodic::held::59","10b-Qwen3-IMMv2-Episodic::held::60","10b-Qwen3-IMMv2-Episodic::held::209","10b-Qwen3-IMMv2-Persistent::held::8","10b-Qwen3-IMMv2-Persistent::held::51","10b-Qwen3-IMMv2-Persistent::held::52","10b-Qwen3-IMMv2-Persistent::held::53","10b-Qwen3-IMMv2-Persistent::held::54","10b-Qwen3-IMMv2-Persistent::held::55","10b-Qwen3-IMMv2-Persistent::held::56","10b-Qwen3-IMMv2-Persistent::held::57","10b-Qwen3-IMMv2-Persistent::held::58","10b-Qwen3-IMMv2-Persistent::held::59","10b-Qwen3-IMMv2-Persistent::held::60","10b-Qwen3-IMMv2-Persistent::held::209","10b-Qwen3-IMMv2-Episodic::held_para2_plus::8","10b-Qwen3-IMMv2-Episodic::held_para2_plus::51","10b-Qwen3-IMMv2-Episodic::held_para2_plus::52","10b-Qwen3-IMMv2-Episodic::held_para2_plus::53","10b-Qwen3-IMMv2-Episodic::held_para2_plus::54","10b-Qwen3-IMMv2-Episodic::held_para2_plus::55","10b-Qwen3-IMMv2-Episodic::held_para2_plus::56","10b-Qwen3-IMMv2-Episodic::held_para2_plus::57","10b-Qwen3-IMMv2-Episodic::held_para2_plus::58","10b-Qwen3-IMMv2-Episodic::held_para2_plus::59","10b-Qwen3-IMMv2-Episodic::held_para2_plus::60","10b-Qwen3-IMMv2-Episodic::held_para2_plus::209","10b-Qwen3-IMMv2-Persistent::held_para2_plus::8","10b-Qwen3-IMMv2-Persistent::held_para2_plus::51","10b-Qwen3-IMMv2-Persistent::held_para2_plus::52","10b-Qwen3-IMMv2-Persistent::held_para2_plus::53","10b-Qwen3-IMMv2-Persistent::held_para2_plus::54","10b-Qwen3-IMMv2-Persistent::held_para2_plus::55","10b-Qwen3-IMMv2-Persistent::held_para2_plus::56","10b-Qwen3-IMMv2-Persistent::held_para2_plus::57","10b-Qwen3-IMMv2-Persistent::held_para2_plus::58","10b-Qwen3-IMMv2-Persistent::held_para2_plus::59","10b-Qwen3-IMMv2-Persistent::held_para2_plus::60","10b-Qwen3-IMMv2-Persistent::held_para2_plus::209","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::8","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::51","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::52","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::53","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::54","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::55","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::56","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::57","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::58","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::59","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::60","10b-Qwen3-IMMv2-Episodic::held_t_ge_1::209","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::8","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::51","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::52","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::53","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::54","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::55","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::56","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::57","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::58","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::59","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::60","10b-Qwen3-IMMv2-Persistent::held_t_ge_1::209","10b-Qwen3-IMMv2-Episodic::overall::8","10b-Qwen3-IMMv2-Episodic::overall::51","10b-Qwen3-IMMv2-Episodic::overall::52","10b-Qwen3-IMMv2-Episodic::overall::53","10b-Qwen3-IMMv2-Episodic::overall::54","10b-Qwen3-IMMv2-Episodic::overall::55","10b-Qwen3-IMMv2-Episodic::overall::56","10b-Qwen3-IMMv2-Episodic::overall::57","10b-Qwen3-IMMv2-Episodic::overall::58","10b-Qwen3-IMMv2-Episodic::overall::59","10b-Qwen3-IMMv2-Episodic::overall::60","10b-Qwen3-IMMv2-Episodic::overall::209","10b-Qwen3-IMMv2-Persistent::overall::8","10b-Qwen3-IMMv2-Persistent::overall::51","10b-Qwen3-IMMv2-Persistent::overall::52","10b-Qwen3-IMMv2-Persistent::overall::53","10b-Qwen3-IMMv2-Persistent::overall::54","10b-Qwen3-IMMv2-Persistent::overall::55","10b-Qwen3-IMMv2-Persistent::overall::56","10b-Qwen3-IMMv2-Persistent::overall::57","10b-Qwen3-IMMv2-Persistent::overall::58","10b-Qwen3-IMMv2-Persistent::overall::59","10b-Qwen3-IMMv2-Persistent::overall::60","10b-Qwen3-IMMv2-Persistent::overall::209","10b-Qwen3-IMMv2-Episodic::seen::8","10b-Qwen3-IMMv2-Episodic::seen::51","10b-Qwen3-IMMv2-Episodic::seen::52","10b-Qwen3-IMMv2-Episodic::seen::53","10b-Qwen3-IMMv2-Episodic::seen::54","10b-Qwen3-IMMv2-Episodic::seen::55","10b-Qwen3-IMMv2-Episodic::seen::56","10b-Qwen3-IMMv2-Episodic::seen::57","10b-Qwen3-IMMv2-Episodic::seen::58","10b-Qwen3-IMMv2-Episodic::seen::59","10b-Qwen3-IMMv2-Episodic::seen::60","10b-Qwen3-IMMv2-Episodic::seen::209","10b-Qwen3-IMMv2-Persistent::seen::8","10b-Qwen3-IMMv2-Persistent::seen::51","10b-Qwen3-IMMv2-Persistent::seen::52","10b-Qwen3-IMMv2-Persistent::seen::53","10b-Qwen3-IMMv2-Persistent::seen::54","10b-Qwen3-IMMv2-Persistent::seen::55","10b-Qwen3-IMMv2-Persistent::seen::56","10b-Qwen3-IMMv2-Persistent::seen::57","10b-Qwen3-IMMv2-Persistent::seen::58","10b-Qwen3-IMMv2-Persistent::seen::59","10b-Qwen3-IMMv2-Persistent::seen::60","10b-Qwen3-IMMv2-Persistent::seen::209"],"set":"s10b_seeds","name":"IMM","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.87285220298743638,0.87187298550374881,0.86252596737861542,0.84672827225061187,0.85646629281283626,0.86135392917401954,0.86097326042744482,0.90208736116822963,0.8756637353419916,0.8489644946858862,0.89877272708675782,0.87971136926231908,0.96748546732040164,1.013849816574502,0.97891860568236444,0.98581710857453664,0.98175359033320064,0.99900637118118241,0.98726895231163658,1.0273628041483738,0.947652297179986,0.97666857921151762,1.0361650318841602,0.98187718817646397,0.95849767856058921,0.94507320992398536,0.93033938308547504,0.93033146540565981,0.97868578734206901,0.94444376814292164,0.91477252766132078,0.96825143582253104,0.92909839367508562,0.90295535068575961,0.99319182066808642,0.9168512665226094,0.94639475722937638,0.92384530371415596,0.93252772120988325,0.9340181569711028,0.95865260505412764,0.94285862570478318,0.92564863179695001,0.95069722648473198,0.94737384288675996,0.93958114596687925,0.94134041783352895,0.95238829118533697,0.98206509790959884,0.94905343410363485,0.96648066767894136,0.97635636453014318,1.0082160259615804,0.98239084378257857,0.9570181232995244,0.97427446654842442,0.98215539205518043,0.9835329349115528,0.9619870223274718,0.9876387742737468],"y":[0.60493827160493829,0.59876543209876543,0.62962962962962965,0.6728395061728395,0.63580246913580252,0.61111111111111116,0.62345679012345678,0.58024691358024694,0.61728395061728392,0.59259259259259256,0.64197530864197527,0.59259259259259256,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.58974358974358976,0.53846153846153844,0.48717948717948723,0.48717948717948723,0.4358974358974359,0.5641025641025641,0.48717948717948723,0.53846153846153844,0.51282051282051277,0.56060606060606055,0.53030303030303028,0.59090909090909094,0.60606060606060608,0.51515151515151514,0.56060606060606055,0.63636363636363635,0.59090909090909094,0.60606060606060608,0.54545454545454541,0.59090909090909094,0.59090909090909094,0.57258064516129037,0.58266129032258063,0.56854838709677424,0.59677419354838712,0.55443548387096775,0.57258064516129037,0.58266129032258063,0.5625,0.58870967741935487,0.56451612903225812,0.58669354838709675,0.56653225806451613,0.55688622754491013,0.57485029940119758,0.53892215568862278,0.55988023952095811,0.51497005988023947,0.55389221556886226,0.56287425149700598,0.55389221556886226,0.57485029940119758,0.55089820359281438,0.55988023952095811,0.55389221556886226],"mode":"markers","marker":{"color":"rgba(204,121,167,1)","size":7.5,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.69999999999999996}},"text":["<b>10b-Qwen3-CausalHead<\/b> (Seed 8)<br>Slice: held<br>Accuracy: <b>0.605<\/b> | NLL: <b>0.873<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 51)<br>Slice: held<br>Accuracy: <b>0.599<\/b> | NLL: <b>0.872<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 52)<br>Slice: held<br>Accuracy: <b>0.630<\/b> | NLL: <b>0.863<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 53)<br>Slice: held<br>Accuracy: <b>0.673<\/b> | NLL: <b>0.847<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 54)<br>Slice: held<br>Accuracy: <b>0.636<\/b> | NLL: <b>0.856<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 55)<br>Slice: held<br>Accuracy: <b>0.611<\/b> | NLL: <b>0.861<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 56)<br>Slice: held<br>Accuracy: <b>0.623<\/b> | NLL: <b>0.861<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 57)<br>Slice: held<br>Accuracy: <b>0.580<\/b> | NLL: <b>0.902<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 58)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.876<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 59)<br>Slice: held<br>Accuracy: <b>0.593<\/b> | NLL: <b>0.849<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 60)<br>Slice: held<br>Accuracy: <b>0.642<\/b> | NLL: <b>0.899<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 209)<br>Slice: held<br>Accuracy: <b>0.593<\/b> | NLL: <b>0.880<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 8)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>0.967<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 51)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.014<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 52)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>0.979<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 53)<br>Slice: held_para2_plus<br>Accuracy: <b>0.590<\/b> | NLL: <b>0.986<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 54)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>0.982<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 55)<br>Slice: held_para2_plus<br>Accuracy: <b>0.487<\/b> | NLL: <b>0.999<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 56)<br>Slice: held_para2_plus<br>Accuracy: <b>0.487<\/b> | NLL: <b>0.987<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 57)<br>Slice: held_para2_plus<br>Accuracy: <b>0.436<\/b> | NLL: <b>1.027<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 58)<br>Slice: held_para2_plus<br>Accuracy: <b>0.564<\/b> | NLL: <b>0.948<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 59)<br>Slice: held_para2_plus<br>Accuracy: <b>0.487<\/b> | NLL: <b>0.977<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 60)<br>Slice: held_para2_plus<br>Accuracy: <b>0.538<\/b> | NLL: <b>1.036<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 209)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>0.982<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 8)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.561<\/b> | NLL: <b>0.958<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 51)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.530<\/b> | NLL: <b>0.945<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 52)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.930<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 53)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.930<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 54)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.515<\/b> | NLL: <b>0.979<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 55)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.561<\/b> | NLL: <b>0.944<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 56)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.636<\/b> | NLL: <b>0.915<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 57)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.968<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 58)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.606<\/b> | NLL: <b>0.929<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 59)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.545<\/b> | NLL: <b>0.903<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 60)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.993<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 209)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.591<\/b> | NLL: <b>0.917<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 8)<br>Slice: overall<br>Accuracy: <b>0.573<\/b> | NLL: <b>0.946<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 51)<br>Slice: overall<br>Accuracy: <b>0.583<\/b> | NLL: <b>0.924<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 52)<br>Slice: overall<br>Accuracy: <b>0.569<\/b> | NLL: <b>0.933<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 53)<br>Slice: overall<br>Accuracy: <b>0.597<\/b> | NLL: <b>0.934<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 54)<br>Slice: overall<br>Accuracy: <b>0.554<\/b> | NLL: <b>0.959<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 55)<br>Slice: overall<br>Accuracy: <b>0.573<\/b> | NLL: <b>0.943<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 56)<br>Slice: overall<br>Accuracy: <b>0.583<\/b> | NLL: <b>0.926<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 57)<br>Slice: overall<br>Accuracy: <b>0.562<\/b> | NLL: <b>0.951<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 58)<br>Slice: overall<br>Accuracy: <b>0.589<\/b> | NLL: <b>0.947<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 59)<br>Slice: overall<br>Accuracy: <b>0.565<\/b> | NLL: <b>0.940<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 60)<br>Slice: overall<br>Accuracy: <b>0.587<\/b> | NLL: <b>0.941<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 209)<br>Slice: overall<br>Accuracy: <b>0.567<\/b> | NLL: <b>0.952<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 8)<br>Slice: seen<br>Accuracy: <b>0.557<\/b> | NLL: <b>0.982<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 51)<br>Slice: seen<br>Accuracy: <b>0.575<\/b> | NLL: <b>0.949<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 52)<br>Slice: seen<br>Accuracy: <b>0.539<\/b> | NLL: <b>0.966<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 53)<br>Slice: seen<br>Accuracy: <b>0.560<\/b> | NLL: <b>0.976<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 54)<br>Slice: seen<br>Accuracy: <b>0.515<\/b> | NLL: <b>1.008<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 55)<br>Slice: seen<br>Accuracy: <b>0.554<\/b> | NLL: <b>0.982<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 56)<br>Slice: seen<br>Accuracy: <b>0.563<\/b> | NLL: <b>0.957<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 57)<br>Slice: seen<br>Accuracy: <b>0.554<\/b> | NLL: <b>0.974<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 58)<br>Slice: seen<br>Accuracy: <b>0.575<\/b> | NLL: <b>0.982<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 59)<br>Slice: seen<br>Accuracy: <b>0.551<\/b> | NLL: <b>0.984<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 60)<br>Slice: seen<br>Accuracy: <b>0.560<\/b> | NLL: <b>0.962<\/b>","<b>10b-Qwen3-CausalHead<\/b> (Seed 209)<br>Slice: seen<br>Accuracy: <b>0.554<\/b> | NLL: <b>0.988<\/b>"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["10b-Qwen3-CausalHead::held::8","10b-Qwen3-CausalHead::held::51","10b-Qwen3-CausalHead::held::52","10b-Qwen3-CausalHead::held::53","10b-Qwen3-CausalHead::held::54","10b-Qwen3-CausalHead::held::55","10b-Qwen3-CausalHead::held::56","10b-Qwen3-CausalHead::held::57","10b-Qwen3-CausalHead::held::58","10b-Qwen3-CausalHead::held::59","10b-Qwen3-CausalHead::held::60","10b-Qwen3-CausalHead::held::209","10b-Qwen3-CausalHead::held_para2_plus::8","10b-Qwen3-CausalHead::held_para2_plus::51","10b-Qwen3-CausalHead::held_para2_plus::52","10b-Qwen3-CausalHead::held_para2_plus::53","10b-Qwen3-CausalHead::held_para2_plus::54","10b-Qwen3-CausalHead::held_para2_plus::55","10b-Qwen3-CausalHead::held_para2_plus::56","10b-Qwen3-CausalHead::held_para2_plus::57","10b-Qwen3-CausalHead::held_para2_plus::58","10b-Qwen3-CausalHead::held_para2_plus::59","10b-Qwen3-CausalHead::held_para2_plus::60","10b-Qwen3-CausalHead::held_para2_plus::209","10b-Qwen3-CausalHead::held_t_ge_1::8","10b-Qwen3-CausalHead::held_t_ge_1::51","10b-Qwen3-CausalHead::held_t_ge_1::52","10b-Qwen3-CausalHead::held_t_ge_1::53","10b-Qwen3-CausalHead::held_t_ge_1::54","10b-Qwen3-CausalHead::held_t_ge_1::55","10b-Qwen3-CausalHead::held_t_ge_1::56","10b-Qwen3-CausalHead::held_t_ge_1::57","10b-Qwen3-CausalHead::held_t_ge_1::58","10b-Qwen3-CausalHead::held_t_ge_1::59","10b-Qwen3-CausalHead::held_t_ge_1::60","10b-Qwen3-CausalHead::held_t_ge_1::209","10b-Qwen3-CausalHead::overall::8","10b-Qwen3-CausalHead::overall::51","10b-Qwen3-CausalHead::overall::52","10b-Qwen3-CausalHead::overall::53","10b-Qwen3-CausalHead::overall::54","10b-Qwen3-CausalHead::overall::55","10b-Qwen3-CausalHead::overall::56","10b-Qwen3-CausalHead::overall::57","10b-Qwen3-CausalHead::overall::58","10b-Qwen3-CausalHead::overall::59","10b-Qwen3-CausalHead::overall::60","10b-Qwen3-CausalHead::overall::209","10b-Qwen3-CausalHead::seen::8","10b-Qwen3-CausalHead::seen::51","10b-Qwen3-CausalHead::seen::52","10b-Qwen3-CausalHead::seen::53","10b-Qwen3-CausalHead::seen::54","10b-Qwen3-CausalHead::seen::55","10b-Qwen3-CausalHead::seen::56","10b-Qwen3-CausalHead::seen::57","10b-Qwen3-CausalHead::seen::58","10b-Qwen3-CausalHead::seen::59","10b-Qwen3-CausalHead::seen::60","10b-Qwen3-CausalHead::seen::209"],"set":"s10b_seeds","name":"Other","textfont":{"color":"rgba(204,121,167,1)"},"error_y":{"color":"rgba(204,121,167,1)"},"error_x":{"color":"rgba(204,121,167,1)"},"line":{"color":"rgba(204,121,167,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.42924548844435817,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.93196500013323924,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,0.52580599380552973,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,1.0624792781157268,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,0.44994973110442837,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,1.1361002780733198,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,0.61088479721226985,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,1.0358205732876975,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,0.69898530026736494,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077,1.0861936357159077],"y":[0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.8271604938271605,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.61728395061728392,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.76923076923076927,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.51282051282051277,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.80303030303030298,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.45454545454545459,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.72580645161290325,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.53427419354838712,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.67664670658682635,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042,0.4940119760479042],"mode":"markers","marker":{"color":"rgba(51,51,51,1)","size":7.5,"opacity":0.80000000000000004,"line":{"color":"#262626","width":0.69999999999999996}},"text":["<b>0p-ActionStep-Empirical<\/b> (Seed 8)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 51)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 52)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 53)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 54)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 55)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 56)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 57)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 58)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 59)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 60)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 209)<br>Slice: held<br>Accuracy: <b>0.827<\/b> | NLL: <b>0.429<\/b>","<b>0p-Majority-Present<\/b> (Seed 8)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 51)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 52)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 53)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 54)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 55)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 56)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 57)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 58)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 59)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 60)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-Majority-Present<\/b> (Seed 209)<br>Slice: held<br>Accuracy: <b>0.617<\/b> | NLL: <b>0.932<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 8)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 51)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 52)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 53)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 54)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 55)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 56)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 57)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 58)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 59)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 60)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 209)<br>Slice: held_para2_plus<br>Accuracy: <b>0.769<\/b> | NLL: <b>0.526<\/b>","<b>0p-Majority-Present<\/b> (Seed 8)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 51)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 52)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 53)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 54)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 55)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 56)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 57)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 58)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 59)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 60)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-Majority-Present<\/b> (Seed 209)<br>Slice: held_para2_plus<br>Accuracy: <b>0.513<\/b> | NLL: <b>1.062<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 8)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 51)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 52)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 53)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 54)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 55)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 56)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 57)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 58)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 59)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 60)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 209)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.803<\/b> | NLL: <b>0.450<\/b>","<b>0p-Majority-Present<\/b> (Seed 8)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 51)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 52)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 53)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 54)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 55)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 56)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 57)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 58)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 59)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 60)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-Majority-Present<\/b> (Seed 209)<br>Slice: held_t_ge_1<br>Accuracy: <b>0.455<\/b> | NLL: <b>1.136<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 8)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 51)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 52)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 53)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 54)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 55)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 56)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 57)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 58)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 59)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 60)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 209)<br>Slice: overall<br>Accuracy: <b>0.726<\/b> | NLL: <b>0.611<\/b>","<b>0p-Majority-Present<\/b> (Seed 8)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 51)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 52)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 53)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 54)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 55)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 56)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 57)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 58)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 59)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 60)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-Majority-Present<\/b> (Seed 209)<br>Slice: overall<br>Accuracy: <b>0.534<\/b> | NLL: <b>1.036<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 8)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 51)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 52)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 53)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 54)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 55)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 56)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 57)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 58)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 59)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 60)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-ActionStep-Empirical<\/b> (Seed 209)<br>Slice: seen<br>Accuracy: <b>0.677<\/b> | NLL: <b>0.699<\/b>","<b>0p-Majority-Present<\/b> (Seed 8)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 51)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 52)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 53)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 54)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 55)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 56)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 57)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 58)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 59)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 60)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>","<b>0p-Majority-Present<\/b> (Seed 209)<br>Slice: seen<br>Accuracy: <b>0.494<\/b> | NLL: <b>1.086<\/b>"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["0p-ActionStep-Empirical::held::8","0p-ActionStep-Empirical::held::51","0p-ActionStep-Empirical::held::52","0p-ActionStep-Empirical::held::53","0p-ActionStep-Empirical::held::54","0p-ActionStep-Empirical::held::55","0p-ActionStep-Empirical::held::56","0p-ActionStep-Empirical::held::57","0p-ActionStep-Empirical::held::58","0p-ActionStep-Empirical::held::59","0p-ActionStep-Empirical::held::60","0p-ActionStep-Empirical::held::209","0p-Majority-Present::held::8","0p-Majority-Present::held::51","0p-Majority-Present::held::52","0p-Majority-Present::held::53","0p-Majority-Present::held::54","0p-Majority-Present::held::55","0p-Majority-Present::held::56","0p-Majority-Present::held::57","0p-Majority-Present::held::58","0p-Majority-Present::held::59","0p-Majority-Present::held::60","0p-Majority-Present::held::209","0p-ActionStep-Empirical::held_para2_plus::8","0p-ActionStep-Empirical::held_para2_plus::51","0p-ActionStep-Empirical::held_para2_plus::52","0p-ActionStep-Empirical::held_para2_plus::53","0p-ActionStep-Empirical::held_para2_plus::54","0p-ActionStep-Empirical::held_para2_plus::55","0p-ActionStep-Empirical::held_para2_plus::56","0p-ActionStep-Empirical::held_para2_plus::57","0p-ActionStep-Empirical::held_para2_plus::58","0p-ActionStep-Empirical::held_para2_plus::59","0p-ActionStep-Empirical::held_para2_plus::60","0p-ActionStep-Empirical::held_para2_plus::209","0p-Majority-Present::held_para2_plus::8","0p-Majority-Present::held_para2_plus::51","0p-Majority-Present::held_para2_plus::52","0p-Majority-Present::held_para2_plus::53","0p-Majority-Present::held_para2_plus::54","0p-Majority-Present::held_para2_plus::55","0p-Majority-Present::held_para2_plus::56","0p-Majority-Present::held_para2_plus::57","0p-Majority-Present::held_para2_plus::58","0p-Majority-Present::held_para2_plus::59","0p-Majority-Present::held_para2_plus::60","0p-Majority-Present::held_para2_plus::209","0p-ActionStep-Empirical::held_t_ge_1::8","0p-ActionStep-Empirical::held_t_ge_1::51","0p-ActionStep-Empirical::held_t_ge_1::52","0p-ActionStep-Empirical::held_t_ge_1::53","0p-ActionStep-Empirical::held_t_ge_1::54","0p-ActionStep-Empirical::held_t_ge_1::55","0p-ActionStep-Empirical::held_t_ge_1::56","0p-ActionStep-Empirical::held_t_ge_1::57","0p-ActionStep-Empirical::held_t_ge_1::58","0p-ActionStep-Empirical::held_t_ge_1::59","0p-ActionStep-Empirical::held_t_ge_1::60","0p-ActionStep-Empirical::held_t_ge_1::209","0p-Majority-Present::held_t_ge_1::8","0p-Majority-Present::held_t_ge_1::51","0p-Majority-Present::held_t_ge_1::52","0p-Majority-Present::held_t_ge_1::53","0p-Majority-Present::held_t_ge_1::54","0p-Majority-Present::held_t_ge_1::55","0p-Majority-Present::held_t_ge_1::56","0p-Majority-Present::held_t_ge_1::57","0p-Majority-Present::held_t_ge_1::58","0p-Majority-Present::held_t_ge_1::59","0p-Majority-Present::held_t_ge_1::60","0p-Majority-Present::held_t_ge_1::209","0p-ActionStep-Empirical::overall::8","0p-ActionStep-Empirical::overall::51","0p-ActionStep-Empirical::overall::52","0p-ActionStep-Empirical::overall::53","0p-ActionStep-Empirical::overall::54","0p-ActionStep-Empirical::overall::55","0p-ActionStep-Empirical::overall::56","0p-ActionStep-Empirical::overall::57","0p-ActionStep-Empirical::overall::58","0p-ActionStep-Empirical::overall::59","0p-ActionStep-Empirical::overall::60","0p-ActionStep-Empirical::overall::209","0p-Majority-Present::overall::8","0p-Majority-Present::overall::51","0p-Majority-Present::overall::52","0p-Majority-Present::overall::53","0p-Majority-Present::overall::54","0p-Majority-Present::overall::55","0p-Majority-Present::overall::56","0p-Majority-Present::overall::57","0p-Majority-Present::overall::58","0p-Majority-Present::overall::59","0p-Majority-Present::overall::60","0p-Majority-Present::overall::209","0p-ActionStep-Empirical::seen::8","0p-ActionStep-Empirical::seen::51","0p-ActionStep-Empirical::seen::52","0p-ActionStep-Empirical::seen::53","0p-ActionStep-Empirical::seen::54","0p-ActionStep-Empirical::seen::55","0p-ActionStep-Empirical::seen::56","0p-ActionStep-Empirical::seen::57","0p-ActionStep-Empirical::seen::58","0p-ActionStep-Empirical::seen::59","0p-ActionStep-Empirical::seen::60","0p-ActionStep-Empirical::seen::209","0p-Majority-Present::seen::8","0p-Majority-Present::seen::51","0p-Majority-Present::seen::52","0p-Majority-Present::seen::53","0p-Majority-Present::seen::54","0p-Majority-Present::seen::55","0p-Majority-Present::seen::56","0p-Majority-Present::seen::57","0p-Majority-Present::seen::58","0p-Majority-Present::seen::59","0p-Majority-Present::seen::60","0p-Majority-Present::seen::209"],"set":"s10b_seeds","name":"ZeroParam","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"line":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.42924548844435817,0.44122607809908632,0.45320666775381452,0.46518725740854266,0.47716784706327081,0.48914843671799901,0.50112902637272716,0.51310961602745531,0.52509020568218345,0.5370707953369116,0.54905138499163986,0.561031974646368,0.57301256430109615,0.5849931539558243,0.59697374361055244,0.60895433326528059,0.62093492292000874,0.63291551257473699,0.64489610222946514,0.65687669188419329,0.66885728153892143,0.68083787119364958,0.69281846084837784,0.70479905050310587,0.71677964015783413,0.72876022981256228,0.74074081946729042,0.75272140912201857,0.76470199877674672,0.77668258843147497,0.78866317808620301,0.80064376774093127,0.81262435739565941,0.82460494705038756,0.83658553670511582,0.84856612635984385,0.86054671601457211,0.87252730566930026,0.8845078953240284,0.89648848497875655,0.9084690746334847,0.92044966428821295,0.9324302539429411,0.94441084359766925,0.95639143325239739,0.96837202290712554,0.98035261256185369,0.99233320221658183,1.0043137918713101,1.0162943815260381,1.0282749711807664,1.0402555608354946,1.0522361504902227,1.0642167401449507,1.076197329799679,1.0881779194544072,1.1001585091091353,1.1121390987638635,1.1241196884185918,1.1361002780733198],"y":[0.82775931574296269,0.82189237996071163,0.81602544417846068,0.81015850839620962,0.80429157261395867,0.79842463683170761,0.79255770104945666,0.78669076526720561,0.78082382948495455,0.7749568937027036,0.76908995792045254,0.76322302213820148,0.75735608635595053,0.75148915057369947,0.74562221479144841,0.73975527900919746,0.73388834322694652,0.72802140744469535,0.7221544716624444,0.71628753588019345,0.71042060009794239,0.70455366431569133,0.69868672853344038,0.69281979275118943,0.68695285696893826,0.68108592118668732,0.67521898540443637,0.66935204962218531,0.66348511383993425,0.6576181780576833,0.65175124227543235,0.64588430649318118,0.64001737071093023,0.63415043492867917,0.62828349914642811,0.62241656336417717,0.61654962758192611,0.61068269179967505,0.6048157560174241,0.59894882023517315,0.59308188445292209,0.58721494867067103,0.58134801288842008,0.57548107710616903,0.56961414132391797,0.56374720554166702,0.55788026975941607,0.55201333397716501,0.54614639819491395,0.540279462412663,0.53441252663041194,0.52854559084816088,0.52267865506590994,0.51681171928365899,0.51094478350140793,0.50507784771915687,0.49921091193690592,0.49334397615465486,0.4874770403724038,0.48161010459015285],"type":"scatter","mode":"lines","name":"OLS Trend","line":{"color":"#333333","dash":"dash","width":1.8},"hoverinfo":["skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip","skip"],"marker":{"color":"rgba(148,103,189,1)","line":{"color":"rgba(148,103,189,1)"}},"error_y":{"color":"rgba(148,103,189,1)"},"error_x":{"color":"rgba(148,103,189,1)"},"xaxis":"x","yaxis":"y","frame":null}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0,"ctGroups":["s10b_seeds"]},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="task-b2-summary-wall2_longmemeval_b2" class="level2">
+<h2 class="anchored" data-anchor-id="task-b2-summary-wall2_longmemeval_b2">Task B2 Summary (<code>wall2_longmemeval_b2</code>)</h2>
+<div class="atlas-table-wrap">
+
+<table class="atlas-table caption-top table">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">LongMemEval Arm</th>
+<th data-quarto-table-cell-role="th">Family</th>
+<th data-quarto-table-cell-role="th">Trainable Params</th>
+<th data-quarto-table-cell-role="th">Substring Recall (Mean ± SD)</th>
+<th data-quarto-table-cell-role="th">Token F1 (Mean ± SD)</th>
+<th data-quarto-table-cell-role="th">Query Latency</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>10b-Qwen3-TurnRAG-Top4</code></td>
+<td>Qwen3_Baseline</td>
+<td>0</td>
+<td>0.1376 ± 0.0000</td>
+<td>0.1201 ± 0.0000</td>
+<td>80.7 ms</td>
+</tr>
+<tr class="even">
+<td><code>10b-Qwen3-IMMv2-Hybrid</code></td>
+<td>Qwen3_IMM</td>
+<td>1,199,811</td>
+<td>0.0487 ± 0.0111</td>
+<td>0.1323 ± 0.0209</td>
+<td>56.9 ms</td>
+</tr>
+<tr class="odd">
+<td><code>10b-Qwen3-GatedDeltaNet-Adapter</code></td>
+<td>Qwen3_GDN</td>
+<td>1,199,138</td>
+<td>0.0481 ± 0.0118</td>
+<td>0.1397 ± 0.0279</td>
+<td>38.7 ms</td>
+</tr>
+<tr class="even">
+<td><code>10b-Qwen3-NoMemory</code></td>
+<td>Qwen3_Baseline</td>
+<td>0</td>
+<td>0.0476 ± 0.0000</td>
+<td>0.1082 ± 0.0000</td>
+<td>25.9 ms</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<details class="reviewer-audit-drawer">
+<summary>Reviewer Audit Drawer &amp; Verification Receipts</summary>
+<div class="audit-drawer-body">
+<ul>
+<li>
+<strong>Experiment ID: </strong>
+stage10b
+</li>
+<li>
+<strong>Review Status: </strong>
+APPROVED_CLEAN
+— 
+Verified across 28 summary and 442 seed evaluations: frozen Qwen3-IMMv2-Episodic Wall-2 falsification (0.661 vs 0p-ActionStep 0.827) clearly argued with full-model scope pill and NLL correlation (r = -0.955, rho = -0.918); pending Gate R2. | Blinded Gate R2 (Gemini 4 Pro): APPROVED_CLEAN.
+</li>
+<li>
+<strong>CSV Stages Tracked: </strong>
+stage10b, stage10b_wall2_qwen_text
+</li>
+<li>
+<strong>Verified Row Counts: </strong>
+imm_seed_runs_verified.csv: 442 | imm_summary_metrics_verified.csv: 28
+</li>
+<li>
+<strong>Source Artifacts: </strong>
+docs/stage10b-numbers.json
+</li>
+<li>
+<strong>Claim Governance Invariants: </strong>
+<code>public_beat_claim = false</code>
+| 
+<code>is_general_model = false</code>
+| 
+Excludes 
+<code>stage8b / VOID</code>
+, 
+<code>v1.34</code>
+, and live 
+<code>v1.38 Stage-C</code>
+.
+</li>
+</ul>
+</div>
+</details>
+<div class="model-signatures-footer">
+<span>
+<strong>Author / Builder Model: </strong>
+Gemini 4 Flash
+</span>
+<span>
+<strong>Orchestrator Model: </strong>
+Gemini 4 Neon
+</span>
+<span>
+<strong>Reviewer Signature(s): </strong>
+Gemini 4 Pro (Gate R1 Contextual &amp; Gate R2 Clean-Room Blinded)
+</span>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation column-body">
+  <div class="nav-page nav-page-previous">
+      <a href="../experiments/stage10a.html" class="pagination-link" aria-label="Stage 10a: Wall 1 Comp">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Stage 10a: Wall 1 Comp</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../experiments/v1_11.html" class="pagination-link" aria-label="v1.11: Stress &amp; Prose">
+        <span class="nav-page-text">v1.11: Stress &amp; Prose</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

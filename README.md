@@ -49,6 +49,21 @@ All numbers below come directly from the tidy dataset in [`results/imm_summary_m
 
 ---
 
+## Verified Scientific Atlas (Interactive Quarto R Site)
+
+The standalone [`atlas/`](atlas/) directory houses the interactive **IMM Verified Scientific Atlas**, built with Quarto, R (`tidyverse`, `plotly`, `crosstalk`, `htmltools`), and sanitized verified datasets in [`atlas/data/`](atlas/data/):
+
+- **Entry & Navigation:** [`atlas/index.qmd`](atlas/index.qmd) (cross-version timeline, Crosstalk explorer, and 5-era architectural lineage map) and [`atlas/glossary.qmd`](atlas/glossary.qmd) (26 complex terms with physical metaphors and primary citations).
+- **Pre-rendered Output:** Open `atlas/_site/index.html` in any browser once rendered.
+- **Rebuild from Source (CPU-only):**
+
+```bash
+cd atlas
+CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=4 nice -n 10 /usr/lib/rstudio/resources/app/bin/quarto/bin/quarto render
+```
+
+---
+
 ## Repository Layout
 
 - [`results/`](results/) — Clean, R/tidyverse-ready experimental CSV dataset (`imm_summary_metrics.csv`, `imm_seed_runs.csv`, `imm_kernel_telemetry.csv`, `imm_training_dynamics.csv`, `imm_failure_forensics.csv`), schema guide ([`results/README.md`](results/README.md)), and deterministic parser ([`results/build_results.py`](results/build_results.py)).

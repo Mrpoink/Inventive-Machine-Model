@@ -1,0 +1,239 @@
+---
+title: "v1.21: Cayley-Schur, Congruent SPD & Josephson ST4 Discrete Snap"
+subtitle: "Era 3: External Benchmarks & CUDA Scaling — Core Algebra & Fair C++ GDN Parity"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_21"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+j1_ab <- sum_exp %>% dplyr::filter(benchmark == "core_4slice", split == "S2_abelian", model_variant == "J1") %>% dplyr::slice(1)
+j2_ab <- sum_exp %>% dplyr::filter(benchmark == "core_4slice", split == "S2_abelian", model_variant == "J2") %>% dplyr::slice(1)
+j2_comp <- sum_exp %>% dplyr::filter(benchmark == "core_4slice", split == "test_composite", model_variant == "J2") %>% dplyr::slice(1)
+j1_lat <- kern_exp %>% dplyr::filter(kernel_name == "core_bench_T2048_B4", model_variant == "J1") %>% dplyr::slice(1)
+j2_lat <- kern_exp %>% dplyr::filter(kernel_name == "core_bench_T2048_B4", model_variant == "J2") %>% dplyr::slice(1)
+gdn_cases <- kern_exp %>% dplyr::filter(model_variant == "GatedDeltaNet-CUDA", stringr::str_starts(kernel_name, "gdn_parity_"))
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam,
+  "Other" = IMM_PALETTE$Other
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Tests Cayley-Schur orthogonal transport, congruent SPD precision decay (`J2`, deleting `warp_chol8_inv`), `r as.character(glossary_link("josephson-snap", "Josephson ST4 discrete snap"))` (`J3` / `IMM-Snap-v121`; `r as.character(cite_work("yoshida1990st4"))`, `r as.character(cite_work("josephson1962"))`), and a custom fused C++ `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-CUDA"))` kernel (`r nrow(kern_exp)` telemetry rows, `r nrow(sum_exp)` summary rows).
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Deleting <code>warp_chol8_inv</code> via congruent precision decay in <code>J2</code> cuts <code>T=2048, B=4</code> step latency by <strong>%.2f&times;</strong> (<code>%.1f ms</code> &rarr; <strong>%.1f ms</strong>) while lifting <code>S2_abelian</code> accuracy from <strong>%.1f%%</strong> (<code>J1</code>) to <strong>%.1f%%</strong> (<code>J2</code>, <code>test_composite = %.1f%%</code>). Simultaneously, all <strong>%d/%d</strong> custom C++ <code>GatedDeltaNet-CUDA</code> parity checks pass (%s), establishing an apples-to-apples rival baseline—while discrete <code>IMM-Snap-v121</code> degrades on external BABILong.",
+  j1_lat$latency_ms / j2_lat$latency_ms,
+  j1_lat$latency_ms, j2_lat$latency_ms,
+  100 * j1_ab$primary_score,
+  100 * j2_ab$primary_score,
+  100 * j2_comp$primary_score,
+  sum(gdn_cases$parity_pass, na.rm = TRUE), nrow(gdn_cases),
+  as.character(cite_work("yang2024gdn"))
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Congruent SPD precision updates (j2_lie_core), snap KV-ring tests (kv_booths), and fused C++ GDN / CUDA kernels (cuda_engine).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Core Sequence-Length Kernel Scaling (`T = 32 -> 2048`)
+
+Deleting `warp_chol8_inv` transforms the `r as.character(glossary_link("iekf-riccati", "congruent SPD Riccati"))` (`r as.character(cite_work("bell1993"))`, `r as.character(cite_work("bischof1987"))`) update from a quadratic-bottleneck inverse into a clean congruent step (`J2`, `#EE4000`). Step through sequence lengths `T = 32, 128, 512, 2048` below.
+
+```{r chart-core-bench}
+cb_df <- kern_exp %>%
+  dplyr::filter(stringr::str_starts(kernel_name, "core_bench_")) %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    t_label = paste0("T=", seq_len_tokens),
+    t_ord = match(seq_len_tokens, c(32, 128, 512, 2048)),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Seq Len: %d tokens (B=%d)<br>Latency: <b>%.2f ms</b><br>Peak VRAM: %.1f MB",
+      model_variant, seq_len_tokens, batch_size, latency_ms, memory_mb
+    )
+  )
+
+t_levels <- c("T=32", "T=128", "T=512", "T=2048")
+cum_cb <- purrr::map_dfr(seq_along(t_levels), function(k) {
+  cb_df %>%
+    dplyr::filter(t_ord <= k) %>%
+    dplyr::mutate(frame_t = factor(t_levels[k], levels = t_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "t_ord")
+
+plotly::plot_ly(
+  data = cum_cb,
+  x = ~t_ord,
+  y = ~latency_ms,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  legendgroup = ~model_variant,
+  ids = ~paste(model_variant, t_ord, sep = "::"),
+  frame = ~frame_t,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.3),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Core Kernel Step Latency Scaling (T = 32 → 2,048 Tokens)",
+    subtitle = "Congruent J2 eliminates warp_chol8_inv bottleneck (4.46x faster than J1 at T=2,048)",
+    xlab = "Sequence Length (Tokens)",
+    ylab = "Latency (ms, log scale)"
+  ) %>%
+  plotly::layout(
+    yaxis = list(type = "log"),
+    xaxis = list(tickmode = "array", tickvals = 1:4, ticktext = t_levels)
+  ) %>%
+  apply_imm_animation(prefix = "Seq Len: ")
+```
+
+## 2. `Core_4slice` & External Benchmark Profile (`Crosstalk` Filter)
+
+Compare `J0`, `J1`, `J2`, and `J3` across all 11 `core_4slice` algebraic probes alongside external `babilong` and `statebench` runs (`IMM-Analog-v120` vs `IMM-Snap-v121` vs fair baselines) using the `r as.character(cite_work("crosstalk_r"))` filter bar.
+
+```{r chart-core-slices}
+slice_df <- sum_exp %>%
+  dplyr::mutate(
+    row_key = paste(benchmark, split, model_variant, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s · %s<br>Score: <b>%.3f</b>%s<br>Active Params: %s",
+      model_variant, benchmark, split, primary_score,
+      ifelse(is.na(primary_score_sd), "", sprintf(" ± %.3f", primary_score_sd)),
+      ifelse(is.na(active_params), "—", scales::comma(active_params))
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split")
+
+sd_v121 <- crosstalk::SharedData$new(slice_df, key = ~row_key, group = "v121_sum")
+
+p_slice <- plotly::plot_ly(
+  data = sd_v121,
+  x = ~split,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.21 Core Algebraic Splits & External Benchmarks",
+    subtitle = "Filter by benchmark to isolate Core_4slice (J0–J3) from BABILong & StateBench",
+    xlab = "Evaluation Split",
+    ylab = "Accuracy / Exact Match",
+    y_range = c(0, 0.85)
+  ) %>%
+  plotly::layout(barmode = "group", xaxis = list(tickangle = -25))
+```
+
+Benchmark cross-checks include `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`) and `r as.character(glossary_link("statebench-benchmark", "StateBench"))` (`r as.character(cite_work("petty2026statebench"))`) alongside `Core_4slice`.
+
+```{r crosstalk-slice-render}
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v121_bench", "Benchmark", sd_v121, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v121_var", "Model Variant", sd_v121, ~model_variant, multiple = TRUE)
+  )
+)
+
+p_slice <- dedupe_plotly_legend(p_slice)
+p_slice
+```
+
+## 3. Strict FP32 Kernel Forward vs. Gradient Parity Correlation (`n = 150` Telemetry Rows)
+
+Across all verified parity cases (`GatedDeltaNet-CUDA` and `IMM-Snap-*` kernels), forward output drift (`max_fwd_diff`) and relative gradient error (`max_rel_grad_err`) remain tightly bounded under strict `allow_tf32 = False` IEEE FP32.
+
+```{r chart-parity-corr}
+par_df <- kern_exp %>%
+  dplyr::filter(!is.na(max_fwd_diff), !is.na(max_rel_grad_err), max_fwd_diff > 0, max_rel_grad_err > 0) %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s)<br>Device: %s<br>Max Fwd Diff: %.2e<br>Max Rel Grad Err: %.2e<br>Parity Pass: %s",
+      kernel_name, model_variant, device_label, max_fwd_diff, max_rel_grad_err, parity_pass
+    )
+  )
+
+ct_r <- stats::cor.test(log10(par_df$max_fwd_diff), log10(par_df$max_rel_grad_err), method = "pearson")
+ct_rho <- stats::cor.test(par_df$max_fwd_diff, par_df$max_rel_grad_err, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(log10(max_rel_grad_err) ~ log10(max_fwd_diff), data = par_df))
+
+plotly::plot_ly(
+  data = par_df,
+  x = ~max_fwd_diff,
+  y = ~max_rel_grad_err,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 8, opacity = 0.8, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "CUDA Kernel Forward Drift vs. Relative Gradient Error (Log-Log)",
+    subtitle = sprintf(
+      "log10 Pearson r = %.3f | Spearman ρ = %.3f | OLS slope %s (n = %d parity cases)",
+      ct_r$estimate, ct_rho$estimate, format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"]), nrow(par_df)
+    ),
+    xlab = "Max Forward Output Difference (log scale)",
+    ylab = "Max Relative Gradient Error (log scale)"
+  ) %>%
+  plotly::layout(xaxis = list(type = "log"), yaxis = list(type = "log"))
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Congruent J2 precision decay, Josephson ST4 snap tests, and 150-row C++ GDN / CUDA parity telemetry verified.",
+  rel_prefix = "../"
+)))
+```

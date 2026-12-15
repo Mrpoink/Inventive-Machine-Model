@@ -1,0 +1,290 @@
+---
+title: "v1.19: External StateBench & BABILong (Zero-Scaffold CUDA)"
+subtitle: "Era 3: External Benchmarks & CUDA Scaling — Full-Model End-to-End Baseline"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_19"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+seeds_exp <- atlas$seeds %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+imm_0k <- sum_exp %>% dplyr::filter(benchmark == "babilong", split == "0k", model_variant == "IMM-ZeroScaffold") %>% dplyr::slice(1)
+gdn_0k <- sum_exp %>% dplyr::filter(benchmark == "babilong", split == "0k", model_variant == "GatedDeltaNet-Fair") %>% dplyr::slice(1)
+imm_32k <- sum_exp %>% dplyr::filter(benchmark == "babilong", split == "32k", model_variant == "IMM-ZeroScaffold") %>% dplyr::slice(1)
+floor_32k <- sum_exp %>% dplyr::filter(benchmark == "babilong", split == "32k", model_variant == "0p-LastMention") %>% dplyr::slice(1)
+sb_1x <- sum_exp %>% dplyr::filter(benchmark == "statebench", split == "test_1x", model_variant == "IMM-ZeroScaffold") %>% dplyr::slice(1)
+sb_16x <- sum_exp %>% dplyr::filter(benchmark == "statebench", split == "test_16x", model_variant == "IMM-ZeroScaffold") %>% dplyr::slice(1)
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+First external transfer audit of the `r as.character(glossary_link("zero-scaffold-ast", "zero-scaffold", rel_prefix = "../"))` `r as.character(glossary_link("o1-state", "O(1) constant-memory", rel_prefix = "../"))` CUDA engine (`r scales::comma(imm_0k$o1_state_bytes)` bytes) across `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`0k`–`32k`) and external `r as.character(glossary_link("statebench-benchmark", "StateBench"))` (`r as.character(cite_work("petty2026statebench"))`; `1x`–`16x`) using `r nrow(sum_exp)` summary rows and `r nrow(seeds_exp)` paired seed evaluations.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Moving out of synthetic algebra into external %s and %s (%s) exposes a clear learning bottleneck under forward-only/unoptimized autograd: <code>IMM-ZeroScaffold</code> reaches <strong>%.1f%% &plusmn; %.1f%%</strong> at <code>0k</code> (vs <code>GatedDeltaNet-Fair</code> <strong>%.1f%% &plusmn; %.1f%%</strong>) and drops to <strong>%.1f%%</strong> at <code>32k</code>—trailing the <code>0p-LastMention</code> empirical floor (<strong>%.1f%%</strong>, <code>p = %.4f</code>). On StateBench, accuracy moves from <strong>%.1f%%</strong> (<code>1x</code>) to <strong>%.1f%%</strong> (<code>16x</code>).",
+  as.character(cite_work("kuratov2024")),
+  as.character(glossary_link("statebench-benchmark", "StateBench")),
+  as.character(cite_work("petty2026statebench")),
+  100 * imm_0k$primary_score, 100 * imm_0k$primary_score_sd,
+  100 * gdn_0k$primary_score, 100 * gdn_0k$primary_score_sd,
+  100 * imm_32k$primary_score,
+  100 * floor_32k$primary_score, floor_32k$p_value_wilcoxon,
+  100 * sb_1x$primary_score, 100 * sb_16x$primary_score
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r scope-badge, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  is_full_model = TRUE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated BABILong Horizon Trajectory (`0k -> 32k`)
+
+Every architecture faces five escalating `r as.character(glossary_link("babilong-benchmark", "BABILong"))` context lengths (`0k`, `1k`, `4k`, `16k`, `32k`) evaluated with matched ~`r scales::comma(round(imm_0k$active_params))` active parameters (`r as.character(cite_work("kuratov2024"))`, `r as.character(cite_work("weston2015"))`). Use **Play** or the horizon slider to watch how `IMM-ZeroScaffold` (`#EE4000`), `r as.character(glossary_link("gated-deltanet", "Gated DeltaNet"))` (`#1874CD`), and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE"))` (`#737373`) decay against the `0p-LastMention` empirical floor (`#333333`).
+
+```{r chart-horizon}
+split_levels <- c("0k", "1k", "4k", "16k", "32k")
+babi_df <- sum_exp %>%
+  dplyr::filter(benchmark == "babilong", split %in% split_levels) %>%
+  dplyr::mutate(
+    split_ord = match(split, split_levels),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Horizon: %s<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Cal NLL: %.3f<br>Latency: %.2f ms | VRAM: %.1f MB",
+      model_variant, split, 100 * primary_score, 100 * sd_clean,
+      cal_nll, latency_ms, memory_mb
+    )
+  )
+
+cum_babi <- purrr::map_dfr(seq_along(split_levels), function(k) {
+  babi_df %>%
+    dplyr::filter(split_ord <= k) %>%
+    dplyr::mutate(frame_split = factor(split_levels[k], levels = split_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split_ord")
+
+p_babi <- build_clean_animated_scatter(
+  df = cum_babi,
+  x_col = "split_ord",
+  y_col = "primary_score",
+  frame_col = "frame_split",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = "sd_clean",
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 8,
+  line_width = 2.4,
+  prefix = "Horizon: ",
+  title = "v1.19 BABILong Horizon Decay (0k → 32k Tokens)",
+  subtitle = "Mean accuracy (±1 SD across matched seeds); all learned models fall below 0p-LastMention beyond 1k",
+  xlab = "Context Horizon (Tokens)",
+  ylab = "Exact-Answer Accuracy",
+  y_range = c(0, 0.50),
+  xaxis_extra = list(tickmode = "array", tickvals = seq_along(split_levels), ticktext = split_levels)
+)
+
+p_babi
+```
+
+## 2. Accuracy vs. Calibration Tradeoff (`Crosstalk` Linked Explorer)
+
+To test whether `r as.character(glossary_link("cal-nll-ece", "calibrated negative log-likelihood"))` (`r as.character(cite_work("guo2017"))`) tracks accuracy cleanly across both `BABILong` and `StateBench`, we compute the correlation across all `r nrow(sum_exp)` summary rows and link client-side `r as.character(cite_work("crosstalk_r"))` filters to the full verification table.
+
+```{r chart-corr-crosstalk}
+corr_df <- sum_exp %>%
+  dplyr::filter(!is.na(cal_nll), !is.na(primary_score)) %>%
+  dplyr::mutate(
+    row_key = paste(benchmark, split, model_variant, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s · %s)<br>Accuracy: <b>%.3f</b><br>Cal NLL: <b>%.3f</b><br>ECE-15: %s<br>Wilcoxon p vs IMM: %s",
+      model_variant, benchmark, split, primary_score, cal_nll,
+      fmt_na_num(ece_15, 3),
+      ifelse(is.na(p_value_wilcoxon), "Ref", sprintf("%.4f", p_value_wilcoxon))
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "cal_nll")
+
+ct_r <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(primary_score ~ cal_nll, data = corr_df))
+lm_p <- lm_fit$coefficients["cal_nll", "Pr(>|t|)"]
+
+sd_sum <- crosstalk::SharedData$new(corr_df, key = ~row_key, group = "v119_sum")
+
+p_corr <- plotly::plot_ly(
+  data = sd_sum,
+  x = ~cal_nll,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  symbol = ~benchmark,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 10, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Accuracy vs. Calibrated NLL Across BABILong & StateBench",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients["cal_nll", "Estimate"], format_p_clause(lm_p)
+    ),
+    xlab = "Calibrated NLL (nats, lower is better)",
+    ylab = "Accuracy (higher is better)",
+    y_range = c(0, 0.55)
+  )
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v119_bench", "Benchmark", sd_sum, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v119_var", "Model Variant", sd_sum, ~model_variant, multiple = TRUE)
+  )
+)
+
+p_corr <- dedupe_plotly_legend(p_corr)
+p_corr
+```
+
+Every `N=10` paired comparison below is tested via exact two-sided `r as.character(glossary_link("wilcoxon-signed-rank", "Wilcoxon signed-rank"))` permutations (`r as.character(cite_work("wilcoxon1945"))`).
+
+```{r table-v119, results='asis'}
+tbl_rows <- purrr::pmap(corr_df, function(benchmark, split, model_variant, role, primary_score, primary_score_sd, cal_nll, latency_ms, memory_mb, p_value_wilcoxon, row_key, ...) {
+  htmltools::tags$tr(
+    `data-key` = row_key,
+    htmltools::tags$td(benchmark),
+    htmltools::tags$td(split),
+    htmltools::tags$td(htmltools::tags$strong(model_variant)),
+    htmltools::tags$td(sprintf("%.3f%s", primary_score, ifelse(is.na(primary_score_sd), "", sprintf(" ± %.3f", primary_score_sd)))),
+    htmltools::tags$td(sprintf("%.3f", cal_nll)),
+    htmltools::tags$td(ifelse(is.na(latency_ms), "—", sprintf("%.2f ms", latency_ms))),
+    htmltools::tags$td(ifelse(is.na(memory_mb), "—", sprintf("%.1f MB", memory_mb))),
+    htmltools::tags$td(ifelse(is.na(p_value_wilcoxon), "Ref", sprintf("%.4f", p_value_wilcoxon)))
+  )
+})
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      id = "v119-summary-table",
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Benchmark"),
+          htmltools::tags$th("Split"),
+          htmltools::tags$th("Variant"),
+          htmltools::tags$th("Accuracy ± SD"),
+          htmltools::tags$th("Cal NLL"),
+          htmltools::tags$th("Latency"),
+          htmltools::tags$th("VRAM"),
+          htmltools::tags$th("Wilcoxon p")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  if (window.crosstalk) {
+    var fh = new crosstalk.FilterHandle("v119_sum");
+    var tbl = document.getElementById("v119-summary-table");
+    if (tbl) {
+      fh.on("change", function(e) {
+        var allowed = e.value ? new Set(e.value) : null;
+        tbl.querySelectorAll("tbody tr").forEach(function(tr) {
+          tr.style.display = (!allowed || allowed.has(tr.getAttribute("data-key"))) ? "" : "none";
+        });
+      });
+    }
+  }
+});
+</script>
+
+## 3. Seed-Level Distribution & Memory Scaling (`n = 648` Runs)
+
+Across `r nrow(seeds_exp)` individual seed runs (`r as.character(cite_work("imm_results_readme"))`), `IMM-ZeroScaffold` maintains `r scales::comma(imm_0k$o1_state_bytes)` bytes of persistent state, yet peak evaluation VRAM (`r scales::comma(round(imm_32k$memory_mb))` MB at `32k`) and slow training throughput motivated the fused segment-checkpointed CUDA backward kernel in [v1.20](v1_20.html).
+
+```{r chart-seeds-v119}
+sb_df <- sum_exp %>%
+  dplyr::filter(benchmark == "statebench") %>%
+  dplyr::mutate(
+    split = factor(split, levels = c("test_1x", "test_4x", "test_16x")),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    hover_txt = sprintf("<b>%s</b><br>StateBench %s<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Latency: %.2f ms",
+                        model_variant, split, 100 * primary_score, 100 * sd_clean, latency_ms)
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split")
+
+plotly::plot_ly(
+  data = sb_df,
+  x = ~split,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "bar",
+  error_y = list(array = ~sd_clean, visible = TRUE, thickness = 1.2, width = 3),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "External StateBench Generalization (1x → 16x Horizon)",
+    subtitle = "Grouped bar comparison across matched-parameter architectures",
+    xlab = "StateBench Rollout Horizon",
+    ylab = "Accuracy",
+    y_range = c(0, 0.55)
+  ) %>%
+  plotly::layout(barmode = "group")
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "First external BABILong & StateBench transfer campaign verified against 48 summary rows and 648 seed runs; awaiting Gate R1/R2 review.",
+  rel_prefix = "../"
+)))
+```

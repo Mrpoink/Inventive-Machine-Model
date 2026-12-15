@@ -1,0 +1,459 @@
+{
+  "schema": "imm_atlas_viz_review_tree_v1",
+  "governance": {
+    "MAX_MAJOR_REVIEWS": 5,
+    "MAX_PAGE_OR_VIZ_FIXES_PER_REVIEW": 10,
+    "reviewer_model": "Gemini 4 Pro",
+    "reviewer_tier_rank": 3,
+    "builder_model": "Gemini 4 Flash",
+    "builder_tier_rank": 1,
+    "orchestrator_model": "Gemini 4 Neon"
+  },
+  "current_round": 5,
+  "overall_status": "APPROVED_CLEAN",
+  "rounds": [
+    {
+      "round": 1,
+      "gate": "Gate R1",
+      "timestamp_utc": "2026-12-14T23:52:00Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "GATE_R1_REJECT_NEEDS_WAVE1_FIXES",
+      "max_fixes_allowed": 10,
+      "fixes_assigned_count": 9,
+      "audit_metrics_snapshot": {
+        "pages_rendered": 40,
+        "external_urls_audited": 44,
+        "citation_origin_rejects": 1,
+        "citation_minor_metadata_defects": 3,
+        "pandoc_raw_html_code_block_leaks_pages": 40,
+        "pandoc_raw_html_code_block_leaks_total": 227,
+        "broken_internal_links": 49,
+        "unlinked_method_mentions": 39,
+        "excluded_token_findings": 3,
+        "plotly_canvas_html_overlay_pages": 1,
+        "forensics_mixed_unit_scale_crushing_pages": 7,
+        "p_value_underflow_zero_pages": 1,
+        "overcrowded_legend_trace_pages": 6
+      },
+      "prioritized_fixes": [
+        {
+          "fix_id": "R1-F01",
+          "priority": 1,
+          "severity": "BLOCKER_CITATION_ORIGIN_REJECT",
+          "category": "citations_and_verifier",
+          "summary": "Replace wrong primary DOI for bischof1987 (10.1137/0724001 -> 10.1137/0908009), fix minor citation metadata, and harden Crossref verification.",
+          "affected_files": [
+            "atlas/data/canonical_citations.json",
+            "tools/verify_atlas_links_and_citations.py"
+          ],
+          "exact_actions": [
+            "Replace bischof1987 URL https://doi.org/10.1137/0724001 (which resolves via Crossref to Jeltsch & Smit 1987 'Accuracy Barriers of Two Time Level Difference Schemes for Hyperbolic Equations') with https://doi.org/10.1137/0908009 (Bischof & Van Loan 1987 'The WY Representation for Products of Householder Matrices', SIAM J. Sci. Stat. Comput. 8(1), s2-s13).",
+            "Fix yang2022mup author typo ('Yu, E. J.' -> 'Hu, E. J.') and align plotly_r URL (https://plotly-r.com/ matching Sievert 2020 book title, or align title to Plotly R docs) and pytorch_docs metadata.",
+            "Update tools/verify_atlas_links_and_citations.py to trigger Crossref fallback on HTTP 202 (IEEE) and challenge HTML (JSTOR) and validate Crossref title token overlap against canonical_citations.json."
+          ]
+        },
+        {
+          "fix_id": "R1-F02",
+          "priority": 2,
+          "severity": "BLOCKER_DOM_RENDERING",
+          "category": "pandoc_raw_html_corruption",
+          "summary": "Eliminate Pandoc 4-space indentation <pre><code>&lt;... raw-HTML corruption across all 40 pages (227 blocks total).",
+          "affected_files": [
+            "atlas/R/atlas_helpers.R",
+            "atlas/glossary.qmd",
+            "atlas/index.qmd",
+            "atlas/references.qmd",
+            "atlas/experiments/*.qmd"
+          ],
+          "exact_actions": [
+            "Wrap raw HTML output in knitr::raw_html(...) or Pandoc raw HTML blocks (``` {=html} ... ```) or strip leading 2/4-space HTML indentation in emit_raw_html() inside atlas/R/atlas_helpers.R.",
+            "Update render_big_idea(), render_lineage_bar(), render_imm_system_diagram(), render_reviewer_drawer(), glossary.qmd render_glossary_entry(), index.qmd master-table/lineage-map, references.qmd tables, and all 37 experiments/*.qmd tables/drawers so zero <pre><code>&lt; tags appear in atlas/_site/*.html (fixing 45 blocks in glossary.html, 8 in index.html, 1 in references.html, and 4-5 per experiment page)."
+          ]
+        },
+        {
+          "fix_id": "R1-F03",
+          "priority": 3,
+          "severity": "BLOCKER_BROKEN_LINKS",
+          "category": "internal_links",
+          "summary": "Fix all 49 broken relative glossary.html#<slug> internal links across experiments/*.qmd.",
+          "affected_files": [
+            "atlas/R/atlas_helpers.R",
+            "atlas/experiments/*.qmd"
+          ],
+          "exact_actions": [
+            "Default glossary_link(..., rel_prefix = resolve_rel_prefix()) in atlas/R/atlas_helpers.R so nested experiments/*.qmd pages automatically resolve ../glossary.html#<slug>.",
+            "Explicitly pass rel_prefix = '../' to glossary_link() calls across all affected experiments/*.qmd files (including links inside big-idea callouts in v1_12..v1_18 exposed after R1-F02)."
+          ]
+        },
+        {
+          "fix_id": "R1-F04",
+          "priority": 4,
+          "severity": "BLOCKER_UNCITED_METHODS",
+          "category": "method_and_dataset_citations",
+          "summary": "Resolve all 39 unlinked method/dataset/benchmark mentions (6 via R1-F03 + 33 explicit inline citations).",
+          "affected_files": [
+            "atlas/index.qmd",
+            "atlas/glossary.qmd",
+            "atlas/R/atlas_helpers.R",
+            "atlas/experiments/v1_11.qmd",
+            "atlas/experiments/v1_13.qmd",
+            "atlas/experiments/v1_14.qmd",
+            "atlas/experiments/v1_18.qmd",
+            "atlas/experiments/v1_19.qmd",
+            "atlas/experiments/v1_20.qmd",
+            "atlas/experiments/v1_21.qmd",
+            "atlas/experiments/v1_24.qmd",
+            "atlas/experiments/v1_25.qmd",
+            "atlas/experiments/v1_26.qmd",
+            "atlas/experiments/v1_27.qmd",
+            "atlas/experiments/v1_28.qmd",
+            "atlas/experiments/v1_29.qmd",
+            "atlas/experiments/v1_30.qmd",
+            "atlas/experiments/v1_31.qmd",
+            "atlas/experiments/v1_32.qmd",
+            "atlas/experiments/v1_33.qmd",
+            "atlas/experiments/v1_35.qmd",
+            "atlas/experiments/v1_36.qmd",
+            "atlas/experiments/v1_37.qmd",
+            "atlas/experiments/v1_38_precursor.qmd"
+          ],
+          "exact_actions": [
+            "On index.qmd, link BABILong (kuratov2024, weston2015), ProPara (dalvi2018), FB15k-237 (toutanova2015), Wilcoxon (wilcoxon1945), and Qwen (qwen2024) in main prose.",
+            "On glossary.qmd, add dao2024mamba2 to gated-deltanet primary works (where Mamba2 is referenced).",
+            "Add primary/glossary citations for IEKF (kalman1960 / bell1993 / #iekf-riccati) across the 17 component/experiment pages displaying IEKF in prose or SVG, BABILong (kuratov2024 / #babilong-benchmark) across the 8 missing experiment pages, and Wilcoxon (wilcoxon1945 / #wilcoxon-signed-rank) on v1_14.qmd and v1_19.qmd."
+          ]
+        },
+        {
+          "fix_id": "R1-F05",
+          "priority": 5,
+          "severity": "BLOCKER_EXCLUDED_TOKENS",
+          "category": "excluded_stage_hygiene",
+          "summary": "Eliminate all 3 excluded_token_findings in link_href and table zones without removing honest exclusion disclosures.",
+          "affected_files": [
+            "atlas/experiments/repaired_r6b.qmd",
+            "atlas/references.qmd"
+          ],
+          "exact_actions": [
+            "In atlas/experiments/repaired_r6b.qmd, change the section heading '## Scientific Context & VOID `stage8b` Remediation' to '## Scientific Context & Non-Stationary Drift Remediation {#scientific-context-drift-remediation}' so the generated TOC href contains zero stage8b token while retaining the honest prose exclusion note.",
+            "In atlas/references.qmd Section 5, replace the HTML <table> listing excluded stage identifiers with a structured .governance-banner prose disclosure containing explicit exclusion cues (quarantined/excluded/intercepted/0 rows ingested)."
+          ]
+        },
+        {
+          "fix_id": "R1-F06",
+          "priority": 6,
+          "severity": "HIGH_VIZ_DEFECT",
+          "category": "plotly_canvas_ergonomics",
+          "summary": "Fix raw HTML hover string painted onto canvas markers in v1_38_precursor.qmd Chart 1.",
+          "affected_files": [
+            "atlas/experiments/v1_38_precursor.qmd"
+          ],
+          "exact_actions": [
+            "In v1_38_precursor.qmd chart-wave-anim, replace mode = 'markers+text' (which renders raw HTML <b>Node 0</b>... text directly on markers across all 9 frames) with mode = 'markers' while keeping text = ~hover_txt, hoverinfo = 'text'."
+          ]
+        },
+        {
+          "fix_id": "R1-F07",
+          "priority": 7,
+          "severity": "HIGH_VIZ_DEFECT",
+          "category": "mixed_unit_scale_crushing",
+          "summary": "Fix 1e6x–1.34e10x mixed-unit scale crushing on Stage-0 forensics bar charts across 7 Era 4-5 pages.",
+          "affected_files": [
+            "atlas/experiments/v1_27.qmd",
+            "atlas/experiments/v1_28.qmd",
+            "atlas/experiments/v1_29.qmd",
+            "atlas/experiments/v1_30.qmd",
+            "atlas/experiments/v1_32.qmd",
+            "atlas/experiments/v1_33.qmd",
+            "atlas/experiments/v1_36.qmd"
+          ],
+          "exact_actions": [
+            "Split or normalize mixed-unit Stage-0 probe bar charts (which currently plot ~145 ms Probe 3 latency, % width spread, [0,1] accuracy/fraction, and ~1e-8 parity diff on one linear y-axis) into unit-consistent subplots or gate-threshold-normalized bars plus a full Crosstalk-linked probe table."
+          ]
+        },
+        {
+          "fix_id": "R1-F08",
+          "priority": 8,
+          "severity": "MEDIUM_VIZ_POLISH",
+          "category": "formatting_and_legend_clutter",
+          "summary": "Fix p = 0.00e+00 underflow in v1_37_1.qmd and deduplicate 12-26 item scatter legends.",
+          "affected_files": [
+            "atlas/experiments/v1_37_1.qmd",
+            "atlas/experiments/repaired_r2.qmd",
+            "atlas/experiments/repaired_r4.qmd",
+            "atlas/experiments/v1_15.qmd",
+            "atlas/experiments/v1_19.qmd",
+            "atlas/experiments/v1_22.qmd",
+            "atlas/experiments/v1_23.qmd"
+          ],
+          "exact_actions": [
+            "Format p-values < 2.2e-16 in v1_37_1.qmd Chart 3 as '< 2.2e-16' instead of '0.00e+00'.",
+            "Deduplicate repetitive legend entries on high-trace scatter plots (21-26 traces in repaired_r2, v1_22, v1_23, repaired_r4, v1_15; 12 traces in v1_19) using clean role/variant grouping and legendgroup."
+          ]
+        },
+        {
+          "fix_id": "R1-F09",
+          "priority": 9,
+          "severity": "GOVERNANCE_RECEIPTS",
+          "category": "verifier_and_reviewer_drawers",
+          "summary": "Harden HTML verifier checks and prepare Reviewer Audit Drawers for real Gate R1/R2 verdicts post-Wave 1.",
+          "affected_files": [
+            "tools/verify_atlas_links_and_citations.py",
+            "atlas/index.qmd",
+            "atlas/glossary.qmd",
+            "atlas/references.qmd",
+            "atlas/experiments/*.qmd"
+          ],
+          "exact_actions": [
+            "Add checks in tools/verify_atlas_links_and_citations.py to fail on any <pre><code>&lt; Pandoc raw-HTML escape, markers+text HTML canvas leaks, and p = 0.00e+00 underflow.",
+            "Re-render full Quarto site and re-run live citation & link audit; once verified clean, Gate R1/R2 will populate authentic signed pass rationales into all 40 Reviewer Audit Drawers."
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "gate": "Gate R1 Re-Review",
+      "timestamp_utc": "2026-12-15T00:05:30Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "GATE_R1_APPROVED_CLEAN",
+      "max_fixes_allowed": 10,
+      "fixes_assigned_count": 0,
+      "verified_wave1_fixes": [
+        "R1-F01",
+        "R1-F02",
+        "R1-F03",
+        "R1-F04",
+        "R1-F05",
+        "R1-F06",
+        "R1-F07",
+        "R1-F08",
+        "R1-F09"
+      ],
+      "audit_metrics_snapshot": {
+        "pages_rendered": 40,
+        "external_urls_audited": 44,
+        "original_primary_work_count": 44,
+        "citation_origin_rejects": 0,
+        "citation_minor_metadata_defects": 0,
+        "crossref_title_mismatches": 0,
+        "pandoc_raw_html_code_block_leaks_pages": 0,
+        "pandoc_raw_html_code_block_leaks_total": 0,
+        "internal_links_checked": 2708,
+        "broken_internal_links": 0,
+        "verified_method_mentions": 159,
+        "unlinked_method_mentions": 0,
+        "excluded_token_findings": 0,
+        "excluded_tokens_in_exclusion_notes": 47,
+        "plotly_canvas_html_overlay_pages": 0,
+        "forensics_mixed_unit_scale_crushing_pages": 0,
+        "p_value_underflow_zero_pages": 0,
+        "overcrowded_legend_trace_pages": 0,
+        "diagram_rule_violations": 0,
+        "full_model_badge_violations": 0,
+        "reviewer_drawer_missing": 0
+      },
+      "note": "All 9 Wave 1 fixes verified directly against rendered atlas/_site/*.html DOM, Plotly JSON payloads, and live citations; 40 page-specific Gate R1 rationales written to atlas/data/reviewer_notes.json (note: core index/glossary/references QMDs pass exp_id='overview' and pick up the clean Gate R1 overview status; setting explicit 'index'/'glossary'/'references' IDs is recommended before final Gate R2 re-render)."
+    },
+    {
+      "round": 3,
+      "gate": "Gate R1 Re-Verification (Post-Wave 2)",
+      "timestamp_utc": "2026-12-15T00:33:35Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "GATE_R1_REJECT_NEEDS_WAVE3_FIXES",
+      "max_fixes_allowed": 10,
+      "fixes_assigned_count": 2,
+      "verified_wave2_fixes": [
+        "R2-B01",
+        "R2-B02",
+        "R2-B03",
+        "stage10b_typo"
+      ],
+      "audit_metrics_snapshot": {
+        "pages_rendered": 40,
+        "external_urls_audited": 44,
+        "original_primary_work_count": 44,
+        "citation_origin_rejects": 0,
+        "pandoc_raw_html_code_block_leaks_total": 0,
+        "na_pct_hits": 0,
+        "internal_links_checked": 2734,
+        "broken_internal_links": 0,
+        "verified_method_mentions_verifier": 236,
+        "unlinked_method_mentions_verifier": 0,
+        "residual_uncited_underscore_code_mentions_gate_r1": 2,
+        "excluded_token_findings": 0
+      },
+      "prioritized_fixes": [
+        {
+          "fix_id": "R1-R3-F01",
+          "priority": 1,
+          "severity": "BLOCKER_UNCITED_METHODS",
+          "category": "underscore_code_citations_and_verifier",
+          "summary": "Link remaining 2 underscore-delimited <code> mentions (BABILong in v1_23.qmd; muP in v1_36.qmd) and replace \\b with alphanumeric boundaries in tools/verify_atlas_links_and_citations.py.",
+          "affected_files": [
+            "atlas/experiments/v1_23.qmd",
+            "atlas/experiments/v1_36.qmd",
+            "tools/verify_atlas_links_and_citations.py"
+          ],
+          "exact_actions": [
+            "In atlas/experiments/v1_23.qmd, cite kuratov2024 / weston2015 and link glossary_link('babilong-benchmark', 'BABILong') where babilong_1A_S_250k / babilong_* pools are referenced.",
+            "In atlas/experiments/v1_36.qmd, cite yang2022mup and link glossary_link('mup-scaling', 'muP') where C3_mup_live / C3 muP is referenced.",
+            "In tools/verify_atlas_links_and_citations.py _METHOD_CITATION_RULES, replace Python \\b boundaries (which treat '_' as \\w and miss babilong_1A_S_250k and C3_mup_live) with (?<![A-Za-z0-9])...(?![A-Za-z0-9]) and case-insensitive muP matching."
+          ]
+        },
+        {
+          "fix_id": "R1-R3-F02",
+          "priority": 2,
+          "severity": "GOVERNANCE_RECEIPTS",
+          "category": "reviewer_drawers_sync",
+          "summary": "Re-render site after R1-R3-F01 and sync atlas/data/reviewer_notes.json (repaired_r1 currently shows READY_FOR_R1_R2_REVERIFY; v1_23, v1_27, v1_31, v1_37_1 rationales to reflect Wave 2 verified metrics) upon Round 4 clearance.",
+          "affected_files": [
+            "atlas/data/reviewer_notes.json"
+          ],
+          "exact_actions": [
+            "After Builder completes R1-R3-F01, re-renders atlas/_site/, and re-runs verify_atlas_links_and_citations.py --live-fetch, Gate R1 Round 4 will update repaired_r1, v1_23, v1_27, v1_31, and v1_37_1 in atlas/data/reviewer_notes.json to GATE_R1_APPROVED_PENDING_R2."
+          ]
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "gate": "Gate R1 Final Re-Verification (Post-Wave 3)",
+      "timestamp_utc": "2026-12-15T00:39:14Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "GATE_R1_APPROVED_CLEAN",
+      "max_fixes_allowed": 10,
+      "fixes_assigned_count": 0,
+      "verified_wave3_fixes": [
+        "R1-R3-F01",
+        "R1-R3-F02"
+      ],
+      "audit_metrics_snapshot": {
+        "pages_rendered": 40,
+        "external_urls_audited": 44,
+        "original_primary_work_count": 44,
+        "citation_origin_rejects": 0,
+        "crossref_title_mismatches": 0,
+        "pandoc_raw_html_code_block_leaks_total": 0,
+        "na_pct_hits": 0,
+        "internal_links_checked": 2739,
+        "broken_internal_links": 0,
+        "verified_method_mentions_verifier": 239,
+        "unlinked_method_mentions_verifier": 0,
+        "independent_underscore_aware_uncited_mentions": 0,
+        "excluded_token_findings": 0,
+        "excluded_tokens_in_exclusion_notes": 47,
+        "diagram_rule_violations": 0,
+        "full_model_badge_violations": 0,
+        "reviewer_drawer_missing": 0
+      },
+      "note": "All R1-F01..R1-F09, R2-B01..R2-B04, and R1-R3-F01..R1-R3-F02 verified clean across 40/40 HTML pages; atlas/data/reviewer_notes.json synced to GATE_R1_APPROVED_PENDING_R2 across all 40 pages (repaired_r1, v1_23, v1_27, v1_31, v1_36, v1_37_1 updated; note final render of repaired_r1 will pick up the synced drawer status if desired by Gate R2)."
+    },
+    {
+      "round": 5,
+      "gate": "Gate R1 Delta Verification (Post-Wave 4)",
+      "timestamp_utc": "2026-12-15T01:01:51Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "GATE_R1_APPROVED_CLEAN",
+      "max_fixes_allowed": 10,
+      "fixes_assigned_count": 0,
+      "verified_wave4_fixes": [
+        "DEF-R2-01",
+        "DEF-R2-02",
+        "DEF-R2-03",
+        "DEF-R2-04",
+        "DEF-R2-05"
+      ],
+      "audit_metrics_snapshot": {
+        "pages_rendered": 40,
+        "external_urls_audited": 56,
+        "original_primary_work_count": 56,
+        "citation_origin_rejects": 0,
+        "crossref_title_mismatches": 0,
+        "plotly_widgets_audited": 103,
+        "plotly_error_y_points_checked": 731,
+        "plotly_error_y_mismatches": 0,
+        "plotly_animation_frame_mismatches": 0,
+        "plotly_legend_artifacts": 0,
+        "plotly_json_na_leaks": 0,
+        "na_pct_hits": 0,
+        "internal_links_checked": 2758,
+        "broken_internal_links": 0,
+        "verified_method_mentions": 268,
+        "unlinked_method_mentions": 0,
+        "excluded_token_findings": 0
+      },
+      "note": "Focused Round 5 delta verification confirmed all 12 new external primary URLs (44->56, including live Crossref confirmation of Elsevier DOIs josephson1962 10.1016/0031-9163(62)91369-0 and yoshida1990st4 10.1016/0375-9601(90)90092-3), 0/731 scrambled error_y points (including 30/30 spot-checked v1_19 animated points vs CSV), 0 hover NA/NA% leaks, 0 frame mismatches, and 0 legend artifacts across 103 Plotly widgets."
+    }
+  ],
+  "gate_r2_rounds": [
+    {
+      "round": 1,
+      "gate": "Gate R2 (Clean-Room Blinded)",
+      "timestamp_utc": "2026-12-15T00:47:38Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "REJECT_NEEDS_FIXES",
+      "defects_raised": [
+        "DEF-R2-01",
+        "DEF-R2-02",
+        "DEF-R2-03",
+        "DEF-R2-04",
+        "DEF-R2-05"
+      ],
+      "remediated_in_wave": "Wave 4"
+    },
+    {
+      "round": 2,
+      "gate": "Gate R2 (Fresh Clean-Room Blinded Post-Wave 4)",
+      "timestamp_utc": "2026-12-15T01:10:01Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "REJECT_NEEDS_FIXES",
+      "defects_raised": [
+        "DEF-R2-06",
+        "DEF-R2-07"
+      ],
+      "remediated_in_wave": "Wave 5"
+    },
+    {
+      "round": 3,
+      "gate": "Gate R2 (Final Delta Confirmation Post-Wave 5)",
+      "timestamp_utc": "2026-12-15T01:20:00Z",
+      "reviewer_model": "Gemini 4 Pro",
+      "reviewer_tier_rank": 3,
+      "verdict": "APPROVED_CLEAN",
+      "verified_wave5_fixes": [
+        "DEF-R2-06",
+        "DEF-R2-07"
+      ],
+      "audit_metrics_snapshot": {
+        "pages_rendered": 40,
+        "external_urls_audited": 56,
+        "original_primary_work_count": 56,
+        "non_original_work_links": 0,
+        "internal_links_checked": 2783,
+        "broken_links": 0,
+        "method_and_module_rule_mentions_verified": 379,
+        "unlinked_method_mentions": 0,
+        "unverified_experiments_included": 0,
+        "glossary_entries_verified": 26,
+        "plotly_widgets_audited": 103,
+        "plotly_animated_widgets": 38,
+        "plotly_error_y_points_checked": 731,
+        "error_y_mismatches": 0,
+        "frame_mismatches": 0,
+        "legend_artifacts": 0,
+        "na_pct_hits": 0,
+        "raw_html_leaks": 0,
+        "component_svg_rule_violations": 0,
+        "full_model_scope_badge_violations": 0
+      },
+      "note": "All DEF-R2-01..DEF-R2-07 verified closed across rendered atlas/_site/ and README.md with zero regressions; all 40 pages in reviewer_notes.json signed APPROVED_CLEAN."
+    }
+  ]
+}

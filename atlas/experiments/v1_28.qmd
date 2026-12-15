@@ -1,0 +1,216 @@
+---
+title: "v1.28: Serial KV -> W_kv2lie -> J2 Single Kernel & 3-Bucket Forensics"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — 3-Bucket Error Taxonomy"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_28"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id)
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+val0k <- sum_exp %>% dplyr::filter(split == "val_0k") %>% dplyr::slice(1)
+d8_c88 <- sum_exp %>% dplyr::filter(split == "Core_88k_val") %>% dplyr::slice(1)
+d8_s250 <- sum_exp %>% dplyr::filter(split == "S_250k_val") %>% dplyr::slice(1)
+f_5b <- for_exp %>% dplyr::filter(probe_id == "5b", !is.na(err_slot_collision_smear_frac)) %>% dplyr::slice(1)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Rewires the single kernel into a serial `KV -> W_kv2lie -> J2` pipeline and introduces the 3-bucket error taxonomy on `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`; `r nrow(for_exp)` forensics rows, `r nrow(dyn_exp)` dynamics checkpoints, `r nrow(kern_exp)` FP32/FP64 parity rows). Terminated at Stage-0 Hard Stop.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Routing associative KV outputs serially through <code>W_kv2lie</code> into the <code>J2</code> core lifts <code>Core_88k</code> dense 8-hop accuracy to <strong>%.1f%%</strong> (<code>S_250k</code>: <strong>%.1f%%</strong>) and <code>val_0k</code> BABILong to <strong>%.1f%%</strong> (%s). However, the newly introduced 3-bucket forensics on Probe <code>5b</code> pinpoints why long-context recall still stalls: <strong>%.1f%%</strong> of errors stem from <em>slot-collision smear</em> and <strong>%.1f%%</strong> from <em>unwritten/evicted facts</em> (alongside <strong>%.1f%%</strong> %s).",
+  100 * d8_c88$primary_score,
+  100 * d8_s250$primary_score,
+  100 * val0k$primary_score,
+  as.character(cite_work("imm_kernels")),
+  100 * f_5b$err_slot_collision_smear_frac,
+  100 * f_5b$err_unwritten_or_evicted_frac,
+  100 * f_5b$metric_value,
+  as.character(glossary_link("dead-slot-collapse", "dead slots"))
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Serial KV booths -> W_kv2lie coupling -> J2 Lie core inside one fused kernel (kv_booths, j2_lie_core, cuda_engine).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Training Trajectory (`Epoch 0 -> 22`)
+
+Step through training epochs (`0 -> 22`) to observe `val_acc`, `a_diff`, and `corpus_dead_slots_frac` across `S_250k` (`IMM-v128`) and `Core_88k` (`IMM-v128-Core`).
+
+```{r chart-dyn-v128}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>a_diff: %+.3f | Dead Slots: %s",
+        model_variant, tier, epoch, val_acc, a_diff, fmt_na_pct(corpus_dead_slots_frac, 1)
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = c("IMM-v128" = IMM_PALETTE$IMM, "IMM-v128-Core" = IMM_PALETTE$GatedDeltaNet),
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.4),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.28 Serial KV → W_kv2lie → J2 Training Trajectory (Epoch 0 → 22)",
+    subtitle = "Validation accuracy progresses steadily on S_250k while Core_88k saturates near 0.334",
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0.10, 0.60)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated `a_diff` Selectivity vs. Accuracy & 3-Bucket Error Taxonomy
+
+Probe `5b` decomposes residual errors into three mutually exclusive mechanistic failure buckets (`r as.character(glossary_link("dead-slot-collapse", "slot diagnostics", rel_prefix = "../"))`), while dynamics checkpoints track `r as.character(glossary_link("write-hazard-gate", "write selectivity (a_diff)", rel_prefix = "../"))` vs. `val_acc`.
+
+```{r chart-corr-v128}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+dyn_plot <- dyn_exp %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Ep %d)<br>a_diff: <b>%+.3f</b> | Val Acc: <b>%.3f</b><br>Occ Total: %s | Dead Slots: %s",
+      model_variant, epoch, a_diff, val_acc, fmt_na_num(occ_total_mean, 2), fmt_na_pct(corpus_dead_slots_frac, 1)
+    )
+  )
+
+plotly::plot_ly(
+  data = dyn_plot,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = c("IMM-v128" = IMM_PALETTE$IMM, "IMM-v128-Core" = IMM_PALETTE$GatedDeltaNet),
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write-Hazard Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+```
+
+## 3. 3-Bucket Error Breakdown & Stage-0 Forensics (`Crosstalk`)
+
+Filter Stage-0 gate outcomes interactively with `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-3bucket-v128}
+b3_df <- tibble::tibble(
+  bucket = c("Slot Collision Smear", "Unwritten / Evicted Fact", "Isolated Readout Miss"),
+  frac = c(f_5b$err_slot_collision_smear_frac, f_5b$err_unwritten_or_evicted_frac, f_5b$err_isolated_readout_miss_frac)
+) %>%
+  dplyr::mutate(hover_txt = sprintf("<b>%s</b><br>Error Share: <b>%.2f%%</b>", bucket, 100 * frac))
+
+p_b3 <- plotly::plot_ly(
+  data = b3_df,
+  x = ~bucket,
+  y = ~frac,
+  color = ~bucket,
+  colors = c(
+    "Slot Collision Smear" = IMM_PALETTE$IMM,
+    "Unwritten / Evicted Fact" = IMM_PALETTE$GatedDeltaNet,
+    "Isolated Readout Miss" = IMM_PALETTE$CausalTF
+  ),
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.28 Probe 5b 3-Bucket Error Taxonomy",
+    subtitle = "Collision smear (77.6%) and evictions (17.2%) dominate—motivating v1.29's Fire-Marshal Clicker",
+    xlab = "Error Bucket",
+    ylab = "Fraction of Total Errors",
+    y_range = c(0, 1.0),
+    show_legend = FALSE
+  )
+
+for_tbl <- prepare_normalized_forensics(for_exp, use_variant_x = FALSE)
+sd_f <- crosstalk::SharedData$new(for_tbl, key = ~row_key, group = "v128_f")
+
+p_for <- plot_normalized_forensics(
+  sd_f,
+  title = "Stage-0 Gate Ratio (Value / Threshold)",
+  subtitle = "1.0 = pass/fail boundary (native units in table below)",
+  xlab = "Probe ID"
+)
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  p_b3,
+  htmltools::tagList(
+    htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v128_g", "Gate Verdict", sd_f, ~gate_label, inline = TRUE)),
+    p_for
+  )
+)
+```
+
+```{r table-forensics-v128-html, results='asis'}
+emit_forensics_table(for_tbl, "v128_f", "v128-forensics-table")
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "3-bucket error taxonomy and serial KV -> W_kv2lie -> J2 kernel verified across all 5 CSV tables.",
+  rel_prefix = "../"
+)))
+```
