@@ -157,6 +157,8 @@ def _clone_same_device(obj: Any) -> Any:
         return tuple(_clone_same_device(x) for x in obj)
     if isinstance(obj, list):
         return [_clone_same_device(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _clone_same_device(v) for k, v in obj.items()}
     return obj
 
 

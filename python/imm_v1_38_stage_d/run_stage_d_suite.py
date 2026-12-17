@@ -19,18 +19,21 @@ import torch
 from imm_v1_38_precursor.models_1_38 import enforce_strict_fp32
 from imm_v1_38_stage_d import SIGNED_BY_MODEL
 from imm_v1_38_stage_d.phase_d0_equalizer import run_phase_d0
-from imm_v1_38_stage_d.phase_d1_kinematics import run_phase_d1
+from imm_v1_38_stage_d.phase_d1_kinematics import run_phase_d1, run_phase_d1_v2_pretrained
 from imm_v1_38_stage_d.phase_d2_d3_d4_chat import (
     run_d2_chat_sft_job,
     run_d3_p3_long_battery,
     run_d4_cross_session_battery,
     run_phase_d2_d3_d4,
+    run_phase_d2_d3_d4_v2_pretrained,
 )
-from imm_v1_38_stage_d.phase_d5_code import run_phase_d5
-from imm_v1_38_stage_d.phase_d6_general_viability import run_phase_d6
+from imm_v1_38_stage_d.phase_d5_code import run_phase_d5, run_phase_d5_v2_pretrained
+from imm_v1_38_stage_d.phase_d6_general_viability import run_phase_d6, run_phase_d6_v2_pretrained
+from imm_v1_38_stage_d.pretrained_loader import STAGE_B_DIR
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_OUT_DIR = Path("/tmp/imm_v1_38_stage_d_out")
+DEFAULT_PRETRAINED_OUT_DIR = Path("/data/imm_v1_38_stage_d_pretrained_out")
 QUEUE_TOOL = REPO_ROOT / "tools" / "imm_gpu_queue.py"
 CPA_VENV_PYTHON = Path("/home/mrpoink/Projects/CPA/.venv/bin/python")
 
@@ -351,12 +354,19 @@ def enqueue_stage_d_jobs(db_path: Path, out_dir: Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="IMM v1.38 Stage D Runner")
     parser.add_argument("--smoke", action="store_true", help="Run full CPU-only D0..D6 smoke + SIGKILL resume (<90s)")
-    parser.add_argument("--phase", choices=["D0", "D1", "D2", "D3", "D4", "D5", "D6"], default=None)
+    parser.add_argument(
+        "--phase",
+        choices=["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D1_v2", "D2_v2", "D5_v2", "D6_v2"],
+        default=None,
+    )
     parser.add_argument("--enqueue", action="store_true", help="Enqueue Stage D jobs into queue.db")
     parser.add_argument("--db", type=Path, default=Path("/tmp/imm_lab_queue/queue.db"))
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--out-dir", type=Path, default=None)
     parser.add_argument("--tier", type=str, default="S_250k")
+    parser.add_argument("--tiers", type=str, default=None)
     parser.add_argument("--device", type=str, default="auto")
+    parser.add_argument("--stageb-dir", type=Path, default=None)
+    parser.add_argument("--require-pretrained", action="store_true", help="Require read-only Stage-C pretrained checkpoints")
     parser.add_argument("--d2-resume-worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--steps", type=int, default=6, help=argparse.SUPPRESS)
     parser.add_argument("--ckpt-every", type=int, default=2, help=argparse.SUPPRESS)
@@ -364,14 +374,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-resume", dest="resume", action="store_false", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
+    is_v2_phase = bool(args.phase is not None and str(args.phase).endswith("_v2"))
+    out_dir = args.out_dir if args.out_dir is not None else (DEFAULT_PRETRAINED_OUT_DIR if is_v2_phase else DEFAULT_OUT_DIR)
+    sb_dir = args.stageb_dir if args.stageb_dir is not None else (STAGE_B_DIR if is_v2_phase else None)
+    tiers_override = tuple(t.strip() for t in str(args.tiers).split(",") if t.strip()) if args.tiers else None
+
     if args.d2_resume_worker:
+        args.out_dir = out_dir
         return _d2_resume_worker(args)
     if args.enqueue:
-        rep = enqueue_stage_d_jobs(args.db, args.out_dir)
+        rep = enqueue_stage_d_jobs(args.db, out_dir)
         print(f"ENQUEUED {len(rep['jobs'])} Stage-D jobs to {args.db}")
         return 0
     if args.smoke:
-        rep = run_smoke_suite(args.out_dir)
+        rep = run_smoke_suite(out_dir)
         print(
             f"STAGE_D_SMOKE PASS={rep['within_90s_budget']} wall_s={rep['wall_s']:.2f} "
             f"resume_loss_diff={rep['resume_loss_diff']:.6e}"
@@ -380,26 +396,86 @@ def main(argv: list[str] | None = None) -> int:
 
     dev = resolve_device(args.device)
     if args.phase == "D0":
-        run_phase_d0(args.out_dir, dev, smoke=False)
+        run_phase_d0(out_dir, dev, smoke=False)
     elif args.phase == "D1":
-        run_phase_d1(args.out_dir, dev, smoke=False, tier=args.tier)
+        run_phase_d1(
+            out_dir,
+            dev,
+            smoke=False,
+            tier=args.tier,
+            stageb_dir=sb_dir,
+            require_pretrained=bool(args.require_pretrained),
+        )
+    elif args.phase == "D1_v2":
+        run_phase_d1_v2_pretrained(
+            out_dir,
+            dev,
+            stageb_dir=(sb_dir or STAGE_B_DIR),
+            require_pretrained=True,
+            tiers=(tiers_override or ("M_1M", "L_4M", "XL_10M")),
+        )
+    elif args.phase == "D2_v2":
+        run_phase_d2_d3_d4_v2_pretrained(
+            out_dir,
+            dev,
+            stageb_dir=(sb_dir or STAGE_B_DIR),
+            require_pretrained=True,
+            tiers=(tiers_override or ("M_1M", "XL_10M", "XXL_30M")),
+        )
+    elif args.phase == "D5_v2":
+        run_phase_d5_v2_pretrained(
+            out_dir,
+            dev,
+            stageb_dir=(sb_dir or STAGE_B_DIR),
+            require_pretrained=True,
+            tiers=(tiers_override or ("M_1M", "XL_10M", "XXL_30M")),
+        )
+    elif args.phase == "D6_v2":
+        run_phase_d6_v2_pretrained(
+            out_dir,
+            dev,
+            stageb_dir=(sb_dir or STAGE_B_DIR),
+            require_pretrained=True,
+            tiers=(tiers_override or ("M_1M", "XL_10M", "XXL_30M")),
+        )
     elif args.phase in ("D2", "D3", "D4"):
         if args.phase == "D2":
-            run_phase_d2_d3_d4(args.out_dir, dev, smoke=False, tier=args.tier)
+            run_phase_d2_d3_d4(
+                out_dir,
+                dev,
+                smoke=False,
+                tier=args.tier,
+                stageb_dir=sb_dir,
+                require_pretrained=bool(args.require_pretrained),
+            )
         else:
             from imm_v1_38_precursor.models_1_38 import build_v138_model
 
             m = build_v138_model("arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1", tier_name=args.tier, device=dev)
             if args.phase == "D3":
                 r = run_d3_p3_long_battery(m, "IMM-PureLM", dev)
-                (args.out_dir / "phase_d3_report.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
+                (out_dir / "phase_d3_report.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
             else:
-                r = run_d4_cross_session_battery(m, "IMM-PureLM", args.out_dir / "d4_sessions", dev)
-                (args.out_dir / "phase_d4_report.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
+                r = run_d4_cross_session_battery(m, "IMM-PureLM", out_dir / "d4_sessions", dev)
+                (out_dir / "phase_d4_report.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
     elif args.phase == "D5":
-        run_phase_d5(args.out_dir, dev, smoke=False, tier=args.tier)
+        run_phase_d5(
+            out_dir,
+            dev,
+            smoke=False,
+            tier=args.tier,
+            stageb_dir=sb_dir,
+            require_pretrained=bool(args.require_pretrained),
+        )
     elif args.phase == "D6":
-        run_phase_d6(args.out_dir, dev, smoke=False)
+        d6_sb_dir = sb_dir if args.require_pretrained else (sb_dir or STAGE_B_DIR)
+        run_phase_d6(
+            out_dir,
+            dev,
+            smoke=False,
+            stageb_dir=d6_sb_dir,
+            require_pretrained=bool(args.require_pretrained),
+        )
     else:
         parser.print_help()
         return 1

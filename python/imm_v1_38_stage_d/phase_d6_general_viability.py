@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import functools
+import gc
 import hashlib
 import json
 import math
@@ -28,6 +29,12 @@ from imm_v1_38_precursor.models_1_38 import (
 from imm_v1_38_precursor.run_multiday_pure_lm_campaign import CAMPAIGN_ARMS
 from imm_v1_38_precursor.telemetry_1_38 import mean_std_ddof1, measure_o1_state_bytes
 from imm_v1_38_stage_d import SIGNED_BY_MODEL
+from imm_v1_38_stage_d.pretrained_loader import (
+    STAGE_B_DIR,
+    atomic_write_json,
+    load_pretrained_stage_c_checkpoint,
+    sanitize_receipt_path,
+)
 from imm_v1_38_stage_d.session_persistence import (
     advance_session_prefix,
     generate_from_session,
@@ -36,7 +43,6 @@ from imm_v1_38_stage_d.session_persistence import (
 )
 from imm_v1_38_stage_d.tokenizer_codec import StageDTokenizerCodec
 
-STAGE_B_DIR = Path("/data/imm_v1_38_stageb_run")
 BOOTH_CAPACITY_PER_HEAD = 8
 D6B_K_GRID: tuple[int, ...] = (4, 8, 16, 32, 64, 128)
 D6A_SHOTS: tuple[int, ...] = (0, 1, 4, 16)
@@ -242,24 +248,40 @@ def _load_frozen_checkpoint(
     seed: int,
     out_dir: Path,
     dev: torch.device,
-    stageb_dir: Path = STAGE_B_DIR,
-) -> tuple[nn.Module, str]:
-    """Load frozen Stage D2 or read-only Stage B checkpoint; fallback to deterministic init."""
+    stageb_dir: Path | None = STAGE_B_DIR,
+    *,
+    require_pretrained: bool = False,
+) -> tuple[nn.Module, str, dict[str, Any] | None]:
+    """Prioritize read-only Stage-C checkpoint with strict=True; raise if require_pretrained=True and missing."""
     model = build_v138_model(candidate, tier_name=tier, device=dev)
+    ckpt_meta = load_pretrained_stage_c_checkpoint(
+        model,
+        tier,
+        arm,
+        seed,
+        stageb_dir,
+        dev,
+        require_pretrained=require_pretrained,
+    )
+    if ckpt_meta is not None:
+        ckpt_src = f"stage_b_readonly_ckpt:{ckpt_meta['ckpt_path_readonly']}"
+        model = model.to(dev)
+        model.eval()
+        return model, ckpt_src, ckpt_meta
+
     d2_ckpt = out_dir / "d2_jobs" / f"{tier}__{arm}__s{seed}" / "ckpt_latest.pt"
-    sb_ckpt = stageb_dir / "jobs" / f"{tier}__{arm}__s{seed}" / "ckpt_latest.pt"
-    ckpt_src = "deterministic_init"
-    for label, ckpt_p in (("stage_d2_ckpt", d2_ckpt), ("stage_b_readonly_ckpt", sb_ckpt)):
-        if ckpt_p.exists():
-            raw = torch.load(ckpt_p, map_location="cpu", weights_only=False)
-            sd = raw.get("model_state_dict", raw.get("model", raw))
-            if isinstance(sd, dict):
-                model.load_state_dict(sd, strict=False)
-                ckpt_src = f"{label}:{ckpt_p}"
-                break
+    if d2_ckpt.exists():
+        raw = torch.load(d2_ckpt, map_location="cpu", weights_only=False)
+        sd = raw.get("model_state_dict", raw.get("model", raw)) if isinstance(raw, dict) else None
+        if isinstance(sd, dict):
+            model.load_state_dict(sd, strict=True)
+            model = model.to(dev)
+            model.eval()
+            return model, f"stage_d2_ckpt:{sanitize_receipt_path(d2_ckpt)}", None
+
     model = model.to(dev)
     model.eval()
-    return model, ckpt_src
+    return model, "deterministic_init", None
 
 
 def _prefill_chunked_session(
@@ -1017,12 +1039,17 @@ def run_phase_d6(
     smoke: bool = False,
     tiers: tuple[str, ...] = ("M_1M", "XL_10M", "XXL_30M"),
     seeds: tuple[int, ...] = (101, 102, 103),
-    stageb_dir: Path = STAGE_B_DIR,
+    stageb_dir: Path | None = STAGE_B_DIR,
+    *,
+    require_pretrained: bool = False,
+    label: str | None = None,
+    report_filename: str = "phase_d6_report.json",
 ) -> dict[str, Any]:
     """Execute Phase D6 (D6a..D6d) strict zero-gradient general-model viability suite."""
     enforce_strict_fp32()
     t0 = time.perf_counter()
     out_dir.mkdir(parents=True, exist_ok=True)
+    out_p = out_dir / report_filename
 
     if smoke:
         tiers = ("S_250k",)
@@ -1032,11 +1059,21 @@ def run_phase_d6(
         arms = CAMPAIGN_ARMS
 
     eval_records: list[dict[str, Any]] = []
+    summary_ddof1: dict[str, Any] = {}
     for tier in tiers:
         for arm, cand in arms:
             for seed in seeds:
                 configure_determinism(seed)
-                model, ckpt_src = _load_frozen_checkpoint(tier, arm, cand, seed, out_dir, dev, stageb_dir=stageb_dir)
+                model, ckpt_src, ckpt_meta = _load_frozen_checkpoint(
+                    tier,
+                    arm,
+                    cand,
+                    seed,
+                    out_dir,
+                    dev,
+                    stageb_dir=stageb_dir,
+                    require_pretrained=require_pretrained,
+                )
                 d6a = run_d6a_compositional_icl(model, arm, dev, smoke=smoke, seed=seed)
                 d6b = run_d6b_mqar_passkey(model, arm, dev, smoke=smoke, seed=seed)
                 d6c = run_d6c_cot_and_json(model, arm, dev, smoke=smoke)
@@ -1047,15 +1084,18 @@ def run_phase_d6(
                         "arm": arm,
                         "seed": int(seed),
                         "checkpoint_source": ckpt_src,
+                        "ckpt_meta": ckpt_meta,
                         "d6a": d6a,
                         "d6b": d6b,
                         "d6c": d6c,
                         "d6d": d6d,
                     }
                 )
+                del model
+                gc.collect()
+                if dev.type == "cuda":
+                    torch.cuda.empty_cache()
 
-    summary_ddof1: dict[str, Any] = {}
-    for tier in tiers:
         summary_ddof1[tier] = {}
         for arm, _ in arms:
             recs = [r for r in eval_records if r["tier"] == tier and r["arm"] == arm]
@@ -1065,19 +1105,62 @@ def run_phase_d6(
                 "json_parse_rate": mean_std_ddof1([r["d6c"]["json_parse_rate"] for r in recs]),
                 "selective_abstention_auroc": mean_std_ddof1([r["d6d"]["selective_abstention_auroc_combined"] for r in recs]),
             }
+        partial_report: dict[str, Any] = {
+            "schema": "imm_v1_38_stage_d_d6_general_viability_v1",
+            "signed_by_model": SIGNED_BY_MODEL,
+            "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "smoke": bool(smoke),
+            "require_pretrained": bool(require_pretrained),
+            "zero_grad_enforced": True,
+            "wall_s": float(time.perf_counter() - t0),
+            "tiers": list(tiers),
+            "tiers_completed": list(summary_ddof1.keys()),
+            "arms": [a for a, _ in arms],
+            "summary_ddof1": summary_ddof1,
+            "records": eval_records,
+        }
+        if label is not None:
+            partial_report["label"] = label
+        atomic_write_json(out_p, partial_report)
 
-    report = {
+    report: dict[str, Any] = {
         "schema": "imm_v1_38_stage_d_d6_general_viability_v1",
         "signed_by_model": SIGNED_BY_MODEL,
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "smoke": bool(smoke),
+        "require_pretrained": bool(require_pretrained),
         "zero_grad_enforced": True,
         "wall_s": float(time.perf_counter() - t0),
         "tiers": list(tiers),
+        "tiers_completed": list(summary_ddof1.keys()),
         "arms": [a for a, _ in arms],
         "summary_ddof1": summary_ddof1,
         "records": eval_records,
     }
-    out_p = out_dir / "phase_d6_report.json"
-    out_p.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if label is not None:
+        report["label"] = label
+    atomic_write_json(out_p, report)
     return report
+
+
+def run_phase_d6_v2_pretrained(
+    out_dir: Path,
+    dev: torch.device,
+    *,
+    stageb_dir: Path = STAGE_B_DIR,
+    require_pretrained: bool = True,
+    tiers: tuple[str, ...] = ("M_1M", "XL_10M", "XXL_30M"),
+    seeds: tuple[int, ...] = (101, 102, 103),
+) -> dict[str, Any]:
+    """Execute pretrained-strict Phase D6_v2 general viability suite across Stage-C checkpoints."""
+    return run_phase_d6(
+        out_dir,
+        dev,
+        smoke=False,
+        tiers=tiers,
+        seeds=seeds,
+        stageb_dir=stageb_dir,
+        require_pretrained=require_pretrained,
+        label="PRETRAINED_CONFIRMATORY",
+        report_filename="phase_d6_v2_pretrained_report.json",
+    )

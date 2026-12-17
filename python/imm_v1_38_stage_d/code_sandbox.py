@@ -150,6 +150,11 @@ _BLOCKED_CALL_NAMES: frozenset[str] = frozenset(
         "dir",
         "attrgetter",
         "methodcaller",
+        "Formatter",
+        "Template",
+        "get_field",
+        "get_value",
+        "vformat",
     }
 )
 
@@ -167,6 +172,12 @@ _BLOCKED_NAME_IDS: frozenset[str] = frozenset(
         "dir",
         "attrgetter",
         "methodcaller",
+        "Formatter",
+        "Template",
+        "get_field",
+        "get_value",
+        "vformat",
+        "_wrap_close",
         "__builtins__",
         "__loader__",
         "__spec__",
@@ -192,9 +203,18 @@ _BLOCKED_ATTRS: frozenset[str] = (
             "socket",
             "attrgetter",
             "methodcaller",
+            "Formatter",
+            "Template",
+            "get_field",
+            "get_value",
+            "vformat",
+            "format_field",
+            "_wrap_close",
+            "_string",
             "bltns",
             "_os",
             "_sys",
+            "_exit",
             "sys",
         }
     )
@@ -224,7 +244,7 @@ def check_candidate_ast_safety(code_src: str) -> tuple[bool, bool, str]:
             if root not in ALLOWED_STDLIB_MODULES:
                 return True, True, f"SANDBOX_BLOCKED: disallowed import-from {node.module}"
             for alias in node.names:
-                if alias.name in ("attrgetter", "methodcaller") or alias.name.startswith("_"):
+                if alias.name in ("attrgetter", "methodcaller", "Formatter", "Template") or alias.name.startswith("_"):
                     return True, True, f"SANDBOX_BLOCKED: disallowed import symbol {alias.name}"
         elif isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name) and node.func.id in _BLOCKED_CALL_NAMES:
@@ -260,6 +280,8 @@ import io as _io_mod
 import json
 import os as _os_mod
 import posix as _posix_mod
+import resource as _resource_mod
+import signal as _signal_mod
 import subprocess as _subprocess_mod
 import sys
 import traceback
@@ -298,6 +320,11 @@ ALLOWED_MODULES = frozenset({
     "datetime", "numbers",
 })
 
+_SAFE_STRING_CONSTANTS = frozenset({
+    "ascii_letters", "ascii_lowercase", "ascii_uppercase",
+    "digits", "hexdigits", "octdigits", "punctuation", "whitespace", "printable",
+})
+
 BLOCKED_DUNDERS = frozenset({
     "__subclasses__", "__bases__", "__base__", "__mro__", "__globals__",
     "__builtins__", "__code__", "__closure__", "__import__", "__loader__",
@@ -317,10 +344,15 @@ BLOCKED_FRAME_ATTRS = frozenset({
     "func_globals", "func_code", "func_closure", "func_defaults",
 })
 
+_BLOCKED_ATTR_EXTRA = frozenset({
+    "Formatter", "Template", "get_field", "get_value", "vformat", "format_field",
+    "_wrap_close", "_string", "_exit",
+})
+
 _ORIG_IMPORT = _py_builtins.__import__
 _ORIG_GETATTR = _py_builtins.getattr
 _ORIG_HASATTR = _py_builtins.hasattr
-_BLOCKED_MOD_REFS = (_os_mod, _posix_mod, sys, _subprocess_mod, _io_mod, _py_builtins)
+_BLOCKED_MOD_REFS = (_os_mod, _posix_mod, sys, _subprocess_mod, _io_mod, _py_builtins, _resource_mod)
 _SAFE_MOD_CACHE = {}
 _SYS_MODULES = sys.modules
 _SYS_GETFRAME = sys._getframe
@@ -332,14 +364,24 @@ def _blocked_operator_helper(*_args, **_kwargs):
     raise PermissionError("SANDBOX_BLOCKED: operator attrgetter/methodcaller disallowed")
 
 
+def _make_safe_string_module(mod):
+    ns_kwargs = {"__name__": "string"}
+    for cname in _SAFE_STRING_CONSTANTS:
+        if hasattr(mod, cname):
+            ns_kwargs[cname] = _ORIG_GETATTR(mod, cname)
+    return _types_mod.SimpleNamespace(**ns_kwargs)
+
+
 def _make_safe_module(mod):
+    if mod.__name__ == "string":
+        return _make_safe_string_module(mod)
     safe_m = _types_mod.ModuleType(mod.__name__)
     for k, v in vars(mod).items():
         if k.startswith("_") and k != "__name__":
             continue
         if any(v is bm for bm in _BLOCKED_MOD_REFS):
             continue
-        if getattr(v, "__name__", "") in ("os", "posix", "sys", "subprocess", "io", "_io", "builtins"):
+        if getattr(v, "__name__", "") in ("os", "posix", "sys", "subprocess", "io", "_io", "builtins", "resource", "_string"):
             continue
         if mod.__name__ == "operator" and k in ("attrgetter", "methodcaller"):
             continue
@@ -358,6 +400,10 @@ def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
     root = name_s.split(".")[0]
     if level != 0 or root not in ALLOWED_MODULES:
         raise PermissionError(f"SANDBOX_BLOCKED: disallowed import {name!r}")
+    if root == "string" and fromlist:
+        for attr in fromlist:
+            if str(attr) not in _SAFE_STRING_CONSTANTS:
+                raise PermissionError(f"SANDBOX_BLOCKED: string.{attr} disallowed")
     mod = _ORIG_IMPORT(name_s, globals, locals, fromlist, level)
     if fromlist:
         for attr in fromlist:
@@ -376,14 +422,24 @@ def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
 
 def _safe_getattr(obj, name, *default):
     name_s = str(name)
-    if name_s in BLOCKED_DUNDERS or name_s in BLOCKED_FRAME_ATTRS or name_s.startswith("_"):
+    if (
+        name_s in BLOCKED_DUNDERS
+        or name_s in BLOCKED_FRAME_ATTRS
+        or name_s in _BLOCKED_ATTR_EXTRA
+        or name_s.startswith("_")
+    ):
         raise PermissionError(f"SANDBOX_BLOCKED: getattr blocked for {name_s!r}")
     return _ORIG_GETATTR(obj, name, *default)
 
 
 def _safe_hasattr(obj, name):
     name_s = str(name)
-    if name_s in BLOCKED_DUNDERS or name_s in BLOCKED_FRAME_ATTRS or name_s.startswith("_"):
+    if (
+        name_s in BLOCKED_DUNDERS
+        or name_s in BLOCKED_FRAME_ATTRS
+        or name_s in _BLOCKED_ATTR_EXTRA
+        or name_s.startswith("_")
+    ):
         raise PermissionError(f"SANDBOX_BLOCKED: hasattr blocked for {name_s!r}")
     return _ORIG_HASATTR(obj, name)
 
@@ -506,44 +562,51 @@ def _exec_isolated(code_obj, tests_obj, ns) -> tuple[bool, bool, str]:
         return False, ("SANDBOX_BLOCKED" in tb), tb
 
 
-def main() -> None:
-    payload = json.loads(sys.stdin.read())
-    code_src = payload["code"]
-    tests_src = payload["tests"]
-    nonce_fd = int(payload["nonce_fd"])
-    del payload
-
-    # Redirect fd 1/2 to /dev/null and keep private result pipe handle
-    res_fd = _os_mod.dup(1)
-    devnull_fd = _os_mod.open(_os_mod.devnull, _os_mod.O_WRONLY)
-    _os_mod.dup2(devnull_fd, 1)
-    _os_mod.dup2(devnull_fd, 2)
-    _os_mod.close(devnull_fd)
-    result_stream = _os_mod.fdopen(res_fd, "w", encoding="utf-8")
-    nonce_stream = _os_mod.fdopen(nonce_fd, "r", encoding="utf-8")
-
-    code_obj = compile(code_src, "<candidate>", "exec")
-    tests_obj = compile(tests_src, "<tests>", "exec")
-    del code_src, tests_src
+def _run_grandchild_exec(
+    code_obj,
+    tests_obj,
+    child_w_fd: int,
+    mem_limit_bytes: int,
+    cpu_limit_s: int,
+) -> None:
+    _resource_mod.setrlimit(_resource_mod.RLIMIT_FSIZE, (0, 0))
+    _resource_mod.setrlimit(_resource_mod.RLIMIT_CPU, (cpu_limit_s, cpu_limit_s))
+    _resource_mod.setrlimit(_resource_mod.RLIMIT_NPROC, (0, 0))
+    try:
+        _, hard = _resource_mod.getrlimit(_resource_mod.RLIMIT_AS)
+        target = mem_limit_bytes if hard == _resource_mod.RLIM_INFINITY else min(mem_limit_bytes, hard)
+        _resource_mod.setrlimit(_resource_mod.RLIMIT_AS, (target, target))
+    except Exception:
+        pass
 
     _prewarm_safe_modules()
     operator.attrgetter = _blocked_operator_helper
     operator.methodcaller = _blocked_operator_helper
     if hasattr(random, "_os"):
         delattr(random, "_os")
+    if hasattr(string, "Formatter"):
+        delattr(string, "Formatter")
+    if hasattr(string, "Template"):
+        delattr(string, "Template")
 
     _install_audit_hook((code_obj, tests_obj))
     ns = {"__name__": "__sandbox__", "__builtins__": _build_safe_builtins()}
     sys_ref = sys
     stringio_cls = _io_mod.StringIO
+    os_write = _os_mod.write
+    os_close = _os_mod.close
+    os_exit = _os_mod._exit
+    json_dumps = _json_mod.dumps
 
     # Scrub privileged module references from harness globals before untrusted execution
     g = globals()
     for _priv_k in (
         "_os_mod", "_posix_mod", "_subprocess_mod", "_io_mod", "_types_mod",
-        "_py_builtins", "_BLOCKED_MOD_REFS", "_SYS_MODULES", "_SYS_GETFRAME",
-        "_SYS_ADDAUDITHOOK", "_make_safe_module", "_prewarm_safe_modules",
-        "_install_audit_hook", "_build_safe_builtins", "sys", "operator", "random",
+        "_resource_mod", "_signal_mod", "_py_builtins", "_BLOCKED_MOD_REFS",
+        "_SYS_MODULES", "_SYS_GETFRAME", "_SYS_ADDAUDITHOOK",
+        "_make_safe_module", "_make_safe_string_module", "_prewarm_safe_modules",
+        "_install_audit_hook", "_build_safe_builtins", "sys", "operator",
+        "random", "string", "json", "_json_mod",
     ):
         g.pop(_priv_k, None)
 
@@ -557,13 +620,81 @@ def main() -> None:
         sys_ref.stdout = orig_out
         sys_ref.stderr = orig_err
 
+    msg = json_dumps({"passed": passed, "security_blocked": sec_blk, "stderr": err_msg}).encode("utf-8")
+    os_write(child_w_fd, msg)
+    os_close(child_w_fd)
+    os_exit(0)
+
+
+def main() -> None:
+    payload = json.loads(sys.stdin.read())
+    code_src = payload["code"]
+    tests_src = payload["tests"]
+    nonce_fd = int(payload["nonce_fd"])
+    mem_limit_bytes = int(payload["mem_limit_bytes"])
+    cpu_limit_s = int(payload["cpu_limit_s"])
+    del payload
+
+    # Redirect fd 1/2 to /dev/null and keep private result pipe handle in outer worker ONLY
+    res_fd = _os_mod.dup(1)
+    devnull_fd = _os_mod.open(_os_mod.devnull, _os_mod.O_WRONLY)
+    _os_mod.dup2(devnull_fd, 1)
+    _os_mod.dup2(devnull_fd, 2)
+    _os_mod.close(devnull_fd)
+    result_stream = _os_mod.fdopen(res_fd, "w", encoding="utf-8")
+    nonce_stream = _os_mod.fdopen(nonce_fd, "r", encoding="utf-8")
     nonce_val = nonce_stream.read().strip()
     nonce_stream.close()
+
+    code_obj = compile(code_src, "<candidate>", "exec")
+    tests_obj = compile(tests_src, "<tests>", "exec")
+    del code_src, tests_src
+
+    child_r, child_w = _os_mod.pipe()
+    pid = _os_mod.fork()
+    if pid == 0:
+        _os_mod.close(child_r)
+        result_stream.close()
+        del result_stream, nonce_stream, nonce_val, res_fd
+        _run_grandchild_exec(code_obj, tests_obj, child_w, mem_limit_bytes, cpu_limit_s)
+        _os_mod._exit(1)
+
+    _os_mod.close(child_w)
+    del nonce_stream
+    chunks = []
+    while True:
+        chunk = _os_mod.read(child_r, 65536)
+        if not chunk:
+            break
+        chunks.append(chunk)
+    _os_mod.close(child_r)
+    _, status = _os_mod.waitpid(pid, 0)
+
+    passed = False
+    sec_blk = True
+    timed_out = False
+    err_msg = "SANDBOX_BLOCKED: child exited abnormally"
+    if _os_mod.WIFSIGNALED(status) and _os_mod.WTERMSIG(status) == _signal_mod.SIGXCPU:
+        sec_blk = False
+        timed_out = True
+        err_msg = f"RLIMIT_CPU ({cpu_limit_s}s) exceeded"
+    elif _os_mod.WIFEXITED(status) and _os_mod.WEXITSTATUS(status) == 0 and chunks:
+        try:
+            child_res = json.loads(b"".join(chunks).decode("utf-8"))
+            passed = bool(child_res.get("passed", False))
+            sec_blk = bool(child_res.get("security_blocked", False))
+            err_msg = str(child_res.get("stderr", ""))
+        except Exception as exc:
+            passed = False
+            sec_blk = True
+            err_msg = f"SANDBOX_BLOCKED: invalid child report ({exc})"
+
     result_stream.write(
         json.dumps(
             {
                 "nonce": nonce_val,
                 "passed": passed,
+                "timed_out": timed_out,
                 "security_blocked": sec_blk,
                 "stderr": err_msg,
             }
@@ -581,8 +712,7 @@ if __name__ == "__main__":
 def _make_preexec_limits(mem_limit_bytes: int, cpu_limit_s: int):
     def _apply() -> None:
         resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit_s, cpu_limit_s))
-        resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit_s + 1, cpu_limit_s + 1))
         try:
             _, hard = resource.getrlimit(resource.RLIMIT_AS)
             target = mem_limit_bytes if hard == resource.RLIM_INFINITY else min(mem_limit_bytes, hard)
@@ -640,24 +770,38 @@ def run_python_in_sandbox(
     os.write(nonce_w, nonce.encode("utf-8"))
     os.close(nonce_w)
 
-    payload = json.dumps({"code": code_src, "tests": tests_src, "nonce_fd": nonce_r})
+    payload = json.dumps(
+        {
+            "code": code_src,
+            "tests": tests_src,
+            "nonce_fd": nonce_r,
+            "mem_limit_bytes": int(mem_limit_bytes),
+            "cpu_limit_s": int(cpu_lim),
+        }
+    )
 
     try:
         with tempfile.TemporaryDirectory() as sandbox_cwd:
+            proc = subprocess.Popen(
+                [sys.executable, "-I", "-S", "-c", _RUNNER_SCRIPT],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=clean_env,
+                cwd=sandbox_cwd,
+                pass_fds=(nonce_r,),
+                start_new_session=True,
+                preexec_fn=_make_preexec_limits(int(mem_limit_bytes), cpu_lim),
+            )
             try:
-                proc = subprocess.run(
-                    [sys.executable, "-I", "-S", "-c", _RUNNER_SCRIPT],
-                    input=payload,
-                    text=True,
-                    capture_output=True,
-                    timeout=float(timeout_s),
-                    env=clean_env,
-                    cwd=sandbox_cwd,
-                    pass_fds=(nonce_r,),
-                    preexec_fn=_make_preexec_limits(int(mem_limit_bytes), cpu_lim),
-                    check=False,
-                )
+                stdout_txt, stderr_txt = proc.communicate(input=payload, timeout=float(timeout_s))
             except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait()
                 return {
                     "ast_valid": True,
                     "passed": False,
@@ -680,7 +824,7 @@ def run_python_in_sandbox(
             "stderr": f"RLIMIT_CPU ({cpu_lim}s) exceeded",
         }
 
-    stdout_lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+    stdout_lines = [ln.strip() for ln in stdout_txt.splitlines() if ln.strip()]
     if proc.returncode == 0 and len(stdout_lines) == 1:
         try:
             res = json.loads(stdout_lines[0])
@@ -688,18 +832,18 @@ def run_python_in_sandbox(
                 return {
                     "ast_valid": True,
                     "passed": bool(res.get("passed", False)),
-                    "timed_out": False,
+                    "timed_out": bool(res.get("timed_out", False)),
                     "security_blocked": bool(res.get("security_blocked", False)),
                     "stderr": str(res.get("stderr", "")),
                 }
         except json.JSONDecodeError:
             pass
 
-    sec_err = "PermissionError" in proc.stderr or "SANDBOX_BLOCKED" in proc.stderr
+    sec_err = "PermissionError" in stderr_txt or "SANDBOX_BLOCKED" in stderr_txt
     return {
         "ast_valid": True,
         "passed": False,
         "timed_out": False,
         "security_blocked": sec_err,
-        "stderr": (proc.stderr or proc.stdout or f"Exit code {proc.returncode}")[:500],
+        "stderr": (stderr_txt or stdout_txt or f"Exit code {proc.returncode}")[:500],
     }

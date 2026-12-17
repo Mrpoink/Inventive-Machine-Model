@@ -88,6 +88,7 @@ from imm_v1_38_stage_d.phase_d5_code import (
     _load_jsonl,
     _select_concise_code_test_rows,
     align_code_prompt_signature,
+    evaluate_python_syntax,
 )
 from imm_v1_38_stage_d.phase_d6_general_viability import (
     BOOTH_CAPACITY_PER_HEAD,
@@ -1547,6 +1548,7 @@ def _eval_code_battery(
     p3_rows = _load_jsonl(CODE_CORPUS_DIR / "code_p3_long_eval.jsonl", limit=eval_p3_n)
 
     ast_hits = 0
+    empty_hits = 0
     pass_hits = 0
     eos_hits = 0
     with torch.no_grad():
@@ -1559,13 +1561,17 @@ def _eval_code_battery(
             if EOS_ID in gen_list:
                 eos_hits += 1
             cand_txt = codec.decode_until_eos(gen_list)
+            syn = evaluate_python_syntax(cand_txt)
+            if syn["is_empty_or_whitespace"]:
+                empty_hits += 1
             sb = run_python_in_sandbox(cand_txt, ex["tests"], timeout_s=2.0)
-            if sb["ast_valid"]:
+            if syn["substantive_ast_valid"] and sb["ast_valid"]:
                 ast_hits += 1
             if sb["passed"]:
                 pass_hits += 1
 
     p3_ast_hits = 0
+    p3_empty_hits = 0
     p3_pass_hits = 0
     with torch.no_grad():
         for ex in p3_rows:
@@ -1588,8 +1594,11 @@ def _eval_code_battery(
                 temperature=0.0,
             )
             cand_txt = codec.decode_until_eos(gen_ids[0].tolist())
+            syn_p3 = evaluate_python_syntax(cand_txt)
+            if syn_p3["is_empty_or_whitespace"]:
+                p3_empty_hits += 1
             sb = run_python_in_sandbox(cand_txt, ex["tests"], timeout_s=2.0)
-            if sb["ast_valid"]:
+            if syn_p3["substantive_ast_valid"] and sb["ast_valid"]:
                 p3_ast_hits += 1
             if sb["passed"]:
                 p3_pass_hits += 1
@@ -1599,8 +1608,10 @@ def _eval_code_battery(
     return {
         "code_eos_rate": float(eos_hits / float(n_te)),
         "code_ast_valid_rate": float(ast_hits / float(n_te)),
+        "code_empty_or_whitespace_rate": float(empty_hits / float(n_te)),
         "code_pass_at_1": float(pass_hits / float(n_te)),
         "code_p3_long_ast_rate": float(p3_ast_hits / float(n_p3)),
+        "code_p3_long_empty_rate": float(p3_empty_hits / float(n_p3)),
         "code_p3_long_pass_at_1": float(p3_pass_hits / float(n_p3)),
     }
 

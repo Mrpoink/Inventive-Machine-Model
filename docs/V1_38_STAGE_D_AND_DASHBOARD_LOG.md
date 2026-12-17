@@ -210,3 +210,17 @@
   - AST zero-scaffold check across all 5 modified modules: `0` violations.
   - `python -m imm_v1_38_stage_d.run_stage_d_suite --smoke`: `STAGE_D_SMOKE PASS=True wall_s=84.42 resume_loss_diff=0.000000e+00`.
   - `python python/verify_v1_38_stage_d_suite.py --smoke-dir /tmp/imm_v1_38_stage_d_out`: `STAGE_D_VERIFY PASS=True failures=0`.
+
+---
+## IMM v1.38 Stage D Warm-Started Pretrained Rerun Suite (`D1_v2..D6_v2`) (`2026-12-17T11:43:30Z`)
+- **Signed By:** `Gemini 4 Flash`
+- **Execution Mode:** 100% CPU-ONLY (`CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=4 nice -n 10`), `0` GPU VRAM allocated; `stage_d__D0_equalizer`, `stage_d__D6_general_viability`, `imm-v138-stage-d-drain.service`, `/data/imm_v1_38_stageb_run` (read-only), `IMMUTABLE_STAGE_D_INVARIANTS.json`, `models_1_38.py`, and `code_sandbox.py` untouched.
+- **Changes Implemented:**
+  1. **Hard Pretrained Gate (`pretrained_loader.py`, `phase_d6_general_viability.py`):** Added `PretrainedCheckpointRequiredError` and `load_pretrained_stage_c_checkpoint(..., strict=True)` with SHA-256, `result.json`/`pg19_scaling_curve.csv` metadata extraction, and exact `seq_len=512, n_seqs=64, seed+3001` pre-SFT PG-19 val PPL tolerance gate (`<= 5%`); updated `_load_frozen_checkpoint` to prioritize read-only Stage-C checkpoints with `strict=True` and added `run_phase_d6_v2_pretrained`.
+  2. **Non-Trivial Python AST Metric (`phase_d5_code.py`, `run_early_scout.py`):** Implemented `evaluate_python_syntax` requiring non-empty/whitespace, `len(tree.body) >= 1`, and substantive AST statements, and wired `code_ast_valid_rate` + `code_empty_or_whitespace_rate`.
+  3. **Warm-Started `D1_v2..D5_v2` & CLI (`phase_d1_kinematics.py`, `phase_d2_d3_d4_chat.py`, `phase_d5_code.py`, `run_stage_d_suite.py`):** Added `run_phase_d1_v2_pretrained` (`M_1M`/`L_4M`/`XL_10M`), `run_phase_d2_d3_d4_v2_pretrained` (`M_1M`/`XL_10M`/`XXL_30M` with `bs=1, grad_accum=2` on `30M`, `1/m_ff` vs `1/m_d` ablation, `512..16k` `D3_v2` `rep_4gram_rate` & `a_diff_L1` curve, `D4_v2` conversational distractors & `L0`-wipe ablation), `run_phase_d5_v2_pretrained` (384 joint Code+Chat+50% PG-19 anchored steps), atomic per-tier JSON output to `/data/imm_v1_38_stage_d_pretrained_out`, and `--require-pretrained` + `D1_v2, D2_v2, D5_v2, D6_v2` CLI flags.
+- **CPU Verification Results:**
+  - `test_stage_d_sft_fixes`: `7/7` passed.
+  - `test_stage_d_v2_pretrained`: `4/4` passed (`M_1M`, `XL_10M`, `XXL_30M` strict Stage-C loads + `M_1M` pre-SFT PPL within `<= 5%`).
+  - `verify_v1_38_stage_d_suite.py`: `PASS=True`, `failures=0`, `0` AST violations across all Stage-D production modules.
+

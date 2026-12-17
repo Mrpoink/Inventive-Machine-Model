@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import gc
 import json
 import math
 from pathlib import Path
@@ -39,6 +40,11 @@ from imm_v1_38_precursor.run_multiday_pure_lm_campaign import (
 )
 from imm_v1_38_precursor.telemetry_1_38 import mean_std_ddof1
 from imm_v1_38_stage_d import SIGNED_BY_MODEL
+from imm_v1_38_stage_d.pretrained_loader import (
+    STAGE_B_DIR,
+    atomic_write_json,
+    load_pretrained_stage_c_checkpoint,
+)
 from imm_v1_38_stage_d.session_persistence import build_stage_d_optimizer
 
 
@@ -325,6 +331,9 @@ def run_phase_d1(
     smoke: bool = False,
     tier: str = "S_250k",
     seeds: tuple[int, ...] = (101, 102, 103),
+    stageb_dir: Path | None = None,
+    *,
+    require_pretrained: bool = False,
 ) -> dict[str, Any]:
     """Execute Phase D1: Probe G1 (Trajectory Kinematics) & Probe G2 (Static vs Velocity Graft vs Native)."""
     t0 = time.perf_counter()
@@ -372,6 +381,10 @@ def run_phase_d1(
     g1_results: dict[str, Any] = {}
     for arm, cand in g1_arms:
         mod = build_v138_model(cand, tier_name=tier, device=dev)
+        if require_pretrained or stageb_dir is not None:
+            load_pretrained_stage_c_checkpoint(
+                mod, tier, arm, seeds[0], stageb_dir, dev, require_pretrained=require_pretrained
+            )
         mod.eval()
         g1_results[arm] = compute_trajectory_kinematics_g1(mod, g1_ids, g1_fmask)
 
@@ -386,9 +399,29 @@ def run_phase_d1(
             n_single_block_lt16=0 if smoke else 4,
         )
         frozen_tf = build_v138_model("causal_tf_rope_fair_lm", tier_name=tier, device=dev)
+        if require_pretrained or stageb_dir is not None:
+            load_pretrained_stage_c_checkpoint(
+                frozen_tf,
+                tier,
+                "CausalTF-RoPE-Fair-LM",
+                seed,
+                stageb_dir,
+                dev,
+                require_pretrained=require_pretrained,
+            )
         static_m = CausalTFIMMVelocityGraft(frozen_tf, tier_name=tier, use_velocity=False).to(dev)
         vel_m = CausalTFIMMVelocityGraft(frozen_tf, tier_name=tier, use_velocity=True).to(dev)
         native_m = build_v138_model("arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1", tier_name=tier, device=dev)
+        if require_pretrained or stageb_dir is not None:
+            load_pretrained_stage_c_checkpoint(
+                native_m,
+                tier,
+                "IMM-PureLM",
+                seed,
+                stageb_dir,
+                dev,
+                require_pretrained=require_pretrained,
+            )
 
         for name, mod in [
             ("StaticGraft", static_m),
@@ -420,4 +453,201 @@ def run_phase_d1(
     out_p = out_dir / "phase_d1_report.json"
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+def run_phase_d1_v2_pretrained(
+    out_dir: Path,
+    dev: torch.device,
+    *,
+    stageb_dir: Path = STAGE_B_DIR,
+    require_pretrained: bool = True,
+    tiers: tuple[str, ...] = ("M_1M", "L_4M", "XL_10M"),
+    seeds: tuple[int, ...] = (101, 102, 103),
+    verify_pg19: bool = True,
+) -> dict[str, Any]:
+    """Execute warm-started Phase D1_v2 across Stage-C checkpoints (M_1M, L_4M, XL_10M x N=3)."""
+    enforce_strict_fp32()
+    t0 = time.perf_counter()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_p = out_dir / "phase_d1_v2_pretrained_report.json"
+
+    tok = Tokenizer.from_file(str(DEFAULT_DATASET_DIR / "tokenizer_1_19.json"))
+    pg_mms = _load_pg19_memmaps(PG19_CORPUS_DIR)
+
+    g1_n = 16
+    p1_steps = 40
+    s2_steps = 64
+    s2_eval = 32
+    p1_lags = (1, 2, 4, 6, 9, 12, 15, 16, 17, 24)
+    p1_n_per_lag = 6
+    s2_ctx = 128
+
+    rng = np.random.default_rng(7711)
+    s2_eps = [_build_s2_episode(tok, pg_mms["val"], s2_ctx, rng) for _ in range(g1_n)]
+    mlen = 0
+    for ep in s2_eps:
+        if len(ep["prompt_ids"]) > mlen:
+            mlen = len(ep["prompt_ids"])
+    arr = np.full((g1_n, mlen), PAD_ID, dtype=np.int64)
+    fm = np.zeros((g1_n, mlen), dtype=bool)
+    for bi, ep in enumerate(s2_eps):
+        n = len(ep["prompt_ids"])
+        arr[bi, :n] = ep["prompt_ids"]
+        fm[bi, :n] = ep["fact_tok_mask"]
+    g1_ids = torch.from_numpy(arr).to(dev)
+    g1_fmask = torch.from_numpy(fm).to(dev)
+
+    g1_per_tier: dict[str, Any] = {}
+    g1_summary: dict[str, Any] = {}
+    g2_per_tier: dict[str, Any] = {}
+    g2_summary: dict[str, Any] = {}
+
+    for tier in tiers:
+        lr_base = float(V138_TIERS[tier]["lr_base"])
+        g1_tier_rows: list[dict[str, Any]] = []
+        for arm, cand in CAMPAIGN_ARMS:
+            for seed in seeds:
+                configure_determinism(seed)
+                mod = build_v138_model(cand, tier_name=tier, device=dev)
+                ckpt_meta = load_pretrained_stage_c_checkpoint(
+                    mod,
+                    tier,
+                    arm,
+                    seed,
+                    stageb_dir,
+                    dev,
+                    require_pretrained=require_pretrained,
+                    pg_mms=(pg_mms if verify_pg19 else None),
+                )
+                mod.eval()
+                g1_m = compute_trajectory_kinematics_g1(mod, g1_ids, g1_fmask)
+                g1_tier_rows.append(
+                    {
+                        "tier": tier,
+                        "arm": arm,
+                        "seed": int(seed),
+                        "ckpt_meta": ckpt_meta,
+                        **g1_m,
+                    }
+                )
+                del mod
+                gc.collect()
+                if dev.type == "cuda":
+                    torch.cuda.empty_cache()
+
+        g1_per_tier[tier] = g1_tier_rows
+        g1_summary[tier] = {}
+        for arm, _ in CAMPAIGN_ARMS:
+            arows = [r for r in g1_tier_rows if r["arm"] == arm]
+            g1_summary[tier][arm] = {
+                "r2_linear": mean_std_ddof1([r["r2_linear"] for r in arows]),
+                "r2_orthogonal": mean_std_ddof1([r["r2_orthogonal"] for r in arows]),
+                "turning_curvature_rad": mean_std_ddof1([r["turning_curvature_rad"] for r in arows]),
+                "entity_velocity_snr_db": mean_std_ddof1([r["entity_velocity_snr_db"] for r in arows]),
+            }
+
+        g2_by_arm: dict[str, list[dict[str, Any]]] = {
+            "StaticGraft": [],
+            "VelocityGraft": [],
+            "Native-IMM-PureLM": [],
+        }
+        for seed in seeds:
+            p1_exs = _build_p1_dataset(
+                lags_d=list(p1_lags),
+                phases=[0, 1, 7, 14, 15],
+                seed=int(seed),
+                n_per_pair=p1_n_per_lag,
+                n_single_block_lt16=4,
+            )
+            frozen_tf = build_v138_model("causal_tf_rope_fair_lm", tier_name=tier, device=dev)
+            tf_ckpt_meta = load_pretrained_stage_c_checkpoint(
+                frozen_tf,
+                tier,
+                "CausalTF-RoPE-Fair-LM",
+                seed,
+                stageb_dir,
+                dev,
+                require_pretrained=require_pretrained,
+            )
+            static_m_p1 = CausalTFIMMVelocityGraft(frozen_tf, tier_name=tier, use_velocity=False).to(dev)
+            static_m_s2 = CausalTFIMMVelocityGraft(frozen_tf, tier_name=tier, use_velocity=False).to(dev)
+            vel_m_p1 = CausalTFIMMVelocityGraft(frozen_tf, tier_name=tier, use_velocity=True).to(dev)
+            vel_m_s2 = CausalTFIMMVelocityGraft(frozen_tf, tier_name=tier, use_velocity=True).to(dev)
+
+            native_m_p1 = build_v138_model("arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1", tier_name=tier, device=dev)
+            imm_ckpt_meta = load_pretrained_stage_c_checkpoint(
+                native_m_p1,
+                tier,
+                "IMM-PureLM",
+                seed,
+                stageb_dir,
+                dev,
+                require_pretrained=require_pretrained,
+            )
+            native_m_s2 = build_v138_model("arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1", tier_name=tier, device=dev)
+            load_pretrained_stage_c_checkpoint(
+                native_m_s2,
+                tier,
+                "IMM-PureLM",
+                seed,
+                stageb_dir,
+                dev,
+                require_pretrained=require_pretrained,
+            )
+
+            for name, m_p1, m_s2, c_meta in [
+                ("StaticGraft", static_m_p1, static_m_s2, tf_ckpt_meta),
+                ("VelocityGraft", vel_m_p1, vel_m_s2, tf_ckpt_meta),
+                ("Native-IMM-PureLM", native_m_p1, native_m_s2, imm_ckpt_meta),
+            ]:
+                p1_r = _train_eval_probe_p1(m_p1, p1_exs, p1_steps, lr_base, dev, seed)
+                s23_r = _train_eval_s2_s3(m_s2, tok, pg_mms, s2_steps, s2_eval, lr_base, dev, seed, ctx_len=s2_ctx)
+                g2_by_arm[name].append({"seed": int(seed), "ckpt_meta": c_meta, **p1_r, **s23_r})
+
+            del frozen_tf, static_m_p1, static_m_s2, vel_m_p1, vel_m_s2, native_m_p1, native_m_s2
+            gc.collect()
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+
+        g2_per_tier[tier] = g2_by_arm
+        g2_summary[tier] = {}
+        for arm_n, rows in g2_by_arm.items():
+            g2_summary[tier][arm_n] = {
+                "p1_mean_acc": mean_std_ddof1([r["p1_mean_acc"] for r in rows]),
+                "s2_acc": mean_std_ddof1([r["s2_acc"] for r in rows]),
+                "s3_acc": mean_std_ddof1([r["s3_acc"] for r in rows]),
+            }
+
+        partial = {
+            "schema": "imm_v1_38_stage_d_d1_kinematics_v1",
+            "label": "PRETRAINED_CONFIRMATORY",
+            "signed_by_model": SIGNED_BY_MODEL,
+            "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "require_pretrained": bool(require_pretrained),
+            "tiers": list(tiers),
+            "tiers_completed": list(g1_summary.keys()),
+            "wall_s": float(time.perf_counter() - t0),
+            "probe_g1_summary_ddof1": g1_summary,
+            "probe_g1_per_tier": g1_per_tier,
+            "probe_g2_summary_ddof1": g2_summary,
+            "probe_g2_per_tier": g2_per_tier,
+        }
+        atomic_write_json(out_p, partial)
+
+    report = {
+        "schema": "imm_v1_38_stage_d_d1_kinematics_v1",
+        "label": "PRETRAINED_CONFIRMATORY",
+        "signed_by_model": SIGNED_BY_MODEL,
+        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "require_pretrained": bool(require_pretrained),
+        "tiers": list(tiers),
+        "tiers_completed": list(g1_summary.keys()),
+        "wall_s": float(time.perf_counter() - t0),
+        "probe_g1_summary_ddof1": g1_summary,
+        "probe_g1_per_tier": g1_per_tier,
+        "probe_g2_summary_ddof1": g2_summary,
+        "probe_g2_per_tier": g2_per_tier,
+    }
+    atomic_write_json(out_p, report)
     return report

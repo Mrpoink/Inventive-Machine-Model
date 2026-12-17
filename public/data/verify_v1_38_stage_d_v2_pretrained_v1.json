@@ -1,0 +1,73 @@
+{
+  "schema": "imm_v1_38_stage_d_v2_pretrained_gate_v1",
+  "gate": "Gate V1",
+  "round": "Round 3 (Hardening Delta Re-Check)",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-17T12:20:40Z",
+  "execution_mode": "cpu_only_zero_cuda",
+  "cuda_visible_devices": "",
+  "vram_allocated_mib": 0,
+  "safety_invariants": {
+    "imm_v138_stage_d_drain_service_untouched": true,
+    "stage_d__D0_equalizer_untouched_status": "RUNNING",
+    "stage_d__D6_general_viability_untouched_status": "QUEUED",
+    "stage_b_readonly_untouched": true,
+    "immutable_invariants_and_models_git_diff_empty": true,
+    "code_sandbox_hardened_round3": true,
+    "immutable_stage_d_invariants_sha256": "ed89ba25a528d78ba68fc9565a806d78a6440d2881aabb4cca59af8b55e06b40",
+    "models_1_38_sha256": "fe72aa65cd52df109beb51fe45dada8cedc9912ac82ba39e829191a5e3256ef5",
+    "code_sandbox_sha256": "78b43bdb8972eb3e7632e22c7e53ba4a824067f3e7beecc39e82d7ba01eee424"
+  },
+  "checks": {
+    "test_stage_d_v2_pretrained": "6/6 passed (incl. corrupt/mismatched ckpt PretrainedCheckpointRequiredError, legacy D1|D2|D5|D6 --require-pretrained, nested AST stub rejection, string.Formatter/grandchild fork block, D3_v2 exact token budget, D4_v2 + L0 wipe, real Stage-C CPU loads)",
+    "test_stage_d_sft_fixes": "7/7 passed",
+    "verify_v1_38_stage_d_suite": "PASS=True failures=0 ast_violations=0",
+    "code_sandbox_round3_probes": "blocked str.format MRO, string.Template, string.Formatter, os.fork, ctypes, sys._getframe, fd_scan_nonce (0/7 leaked); allowed safe string.ascii_lowercase",
+    "evaluate_python_syntax_adversarial": "10/10 cases passed (9 trivial/comment/pass/literal/nested-stub cases False; valid_fn True)",
+    "session_persistence_clone_same_device": "nested dict tensor mutation independence verified (True)",
+    "d3_v2_exact_token_budgets": "verified exact (512, 2048, 8192, 16384; diff=0 tokens) + chunk_size=256 parity",
+    "d4_v2_bounded_sessions": "16 sessions <= 512 tok/session (<= 8,192 total) + _advance_session_chunked",
+    "stage_c_12_arm_tier_strict_cpu_loads": "12/12 passed (M_1M, L_4M, XL_10M, XXL_30M x 3 arms; M_1M IMM & CausalTF pre-SFT PG-19 PPL <= 5%)",
+    "d6_load_frozen_checkpoint_over_existing_d2": "passed (prioritized stage_b_readonly_ckpt strict_load=True over existing M_1M d2_jobs ckpt)",
+    "cli_v2_missing_stageb_rejection": "4/4 v2 phases + legacy D1|D2|D5|D6 --require-pretrained raised PretrainedCheckpointRequiredError",
+    "linux_aide_test_gpu_queue_dashboard": "16/16 passed (exact v2 schemas for D1_v2, D2..D4_v2, D5_v2, D6_v2)",
+    "linux_aide_d1_v2_real_schema_probe": "verified in Round 2 (GOOD verdict + strict_load=True)",
+    "linux_aide_gpu_dashboard_once": "verified in Round 2 (exit_code=0 zero_cuda_verified=True torch_in_sys_modules=False)",
+    "linux_aide_xss_and_torch_scan": "verified in Round 2 (0 inline onclick= handlers, 0 torch imports)"
+  },
+  "blockers": [],
+  "resolved_blockers": [
+    {
+      "id": "BLK-D3-TOKENS-OOM",
+      "resolution": "Replaced word-count scaling with codec.encode exact token budgeting (build_d3_distractor_turn_ids, build_d3_v2_episode_turn_sequence) and _advance_session_chunked(chunk_size=256); D4_v2 bounded to <=512 tok/session."
+    },
+    {
+      "id": "BLK-DASH-D1-SCHEMA",
+      "resolution": "Added _extract_d1_metrics and _collect_ckpt_metas_from_obj in gpu_queue_dashboard.py + exact v2 schema fixtures in test_gpu_queue_dashboard.py."
+    }
+  ],
+  "round3_hardening_verified": [
+    "python/imm_v1_38_stage_d/code_sandbox.py: forked grandchild nonce isolation (_run_grandchild_exec) + ASCII-only _make_safe_string_module + Formatter/Template blocks",
+    "python/imm_v1_38_stage_d/phase_d5_code.py: recursive _has_substantive_stmt rejecting nested pass/constant stubs in evaluate_python_syntax",
+    "python/imm_v1_38_stage_d/session_persistence.py: recursive dict cloning in _clone_same_device",
+    "python/imm_v1_38_stage_d/pretrained_loader.py: corrupt/mismatched checkpoint wrapping in PretrainedCheckpointRequiredError",
+    "python/imm_v1_38_stage_d/run_stage_d_suite.py: --require-pretrained enforcement on legacy D1|D2|D5|D6"
+  ],
+  "warnings": [
+    {
+      "id": "WARN-D2-D5-VRAM-GRAPH",
+      "files": [
+        "python/imm_v1_38_stage_d/phase_d2_d3_d4_chat.py",
+        "python/imm_v1_38_stage_d/phase_d5_code.py"
+      ],
+      "summary": "SFT + PG-19 replay forward passes hold both autograd graphs before .backward() (~9.3 GiB estimated on XXL_30M; fits both-idle 12 GiB GPU)."
+    }
+  ],
+  "live_queue_status": {
+    "stage_d__D0_equalizer": "RUNNING",
+    "stage_d__D6_general_viability": "QUEUED (automatically uses stage_b_readonly_ckpt strict=True on dequeue)"
+  }
+}
