@@ -1,6 +1,6 @@
 # IMM Experimental Results Dataset
 
-Tidy, public-ready CSV tables deterministically harvested from verified JSON experiment artifacts in `docs/` and `public/data/` across campaigns `v1.02_repaired` through `v1.36:0` (`v1.34:0` Stage-0 only, strictly excluding aborted `v1.34` Stage-1 `micro_pool_*`).
+Tidy, public-ready CSV tables deterministically harvested from verified JSON experiment artifacts in `docs/` and `public/data/` across campaigns `v1.02_repaired` through `v1.38:0` (`v1.34:0` Stage-0 only, strictly excluding aborted `v1.34` Stage-1 `micro_pool_*`).
 
 All tables adhere to strict anti-leak and honesty conventions (`is_general_model = FALSE`, `public_beat_claim = FALSE`), use literal uppercase `NA` for missing values, `TRUE` / `FALSE` / `NA` for booleans, pure numeric values without unit suffixes or `±` formatting, and strictly repo-relative `source_path` provenance.
 
@@ -8,22 +8,22 @@ All tables adhere to strict anti-leak and honesty conventions (`is_general_model
 
 | File | Dimensions | Granularity |
 | --- | --- | --- |
-| `results/imm_summary_metrics.csv` | `2054 × 29` | Condition / model-variant pooled summary metrics |
+| `results/imm_summary_metrics.csv` | `2108 × 29` | Condition / model-variant pooled summary metrics |
 | `results/imm_seed_runs.csv` | `14436 × 22` | Per-seed run distributions (including repeat & smoke seeds) |
 | `results/imm_kernel_telemetry.csv` | `706 × 25` | CUDA kernel timing, scaling, memory, and parity telemetry |
-| `results/imm_training_dynamics.csv` | `220 × 55` | `v1.27:0`–`v1.36:0` epoch-by-epoch pathway RMS, Fire-Marshal occupancy/VIP, Standing-Room Bar Sink, pointer, coupling, and gradient dynamics |
-| `results/imm_failure_forensics.csv` | `172 × 59` | `v1.27:0`–`v1.36:0` Stage-0 probe verdicts, corpus-vs-trace slot health, Fire-Marshal backpressure, Standing-Room Bar Sink, and 3-bucket error taxonomy |
+| `results/imm_training_dynamics.csv` | `220 × 55` | `v1.27:0`–`v1.38:0` epoch-by-epoch pathway RMS, Fire-Marshal occupancy/VIP, Standing-Room Bar Sink, pointer, coupling, and gradient dynamics |
+| `results/imm_failure_forensics.csv` | `172 × 59` | `v1.27:0`–`v1.38:0` Stage-0 probe verdicts, corpus-vs-trace slot health, Fire-Marshal backpressure, Standing-Room Bar Sink, and 3-bucket error taxonomy |
 
 ---
 
 ## Data Dictionary
 
-### 1. `results/imm_summary_metrics.csv` (`2054 × 29`)
+### 1. `results/imm_summary_metrics.csv` (`2108 × 29`)
 
 | Column | Type / Units | Description |
 | --- | --- | --- |
 | `stage` | string | Pipeline stage identifier (e.g., `stage10a`, `v1_21_snap`, `v1_25_homotopy`) |
-| `campaign_version` | string | Campaign version tag (e.g., `v1.11:1`–`v1.36:0`, `v1.02_repaired`–`v1.08_repaired`) |
+| `campaign_version` | string | Campaign version tag (e.g., `v1.11:1`–`v1.38:0`, `v1.02_repaired`–`v1.08_repaired`) |
 | `benchmark` | string | Benchmark suite / tier (e.g., `core_4slice`, `statebench`, `babilong`, `babilong_1A_S_250k`) |
 | `split` | string | Evaluation split or horizon slice (e.g., `test_composite`, `test_1x`, `0k`, `32k`, `T_2048`) |
 | `model_variant` | string | Model arm or baseline name |
@@ -83,7 +83,7 @@ All tables adhere to strict anti-leak and honesty conventions (`is_general_model
 
 | Column | Type / Units | Description |
 | --- | --- | --- |
-| `campaign_version` | string | Campaign version tag (`v1.16_kernels` through `v1.36:0`) |
+| `campaign_version` | string | Campaign version tag (`v1.16_kernels` through `v1.38:0`) |
 | `kernel_name` | string | Kernel benchmark / parity test case identifier |
 | `model_variant` | string | Kernel / model variant name |
 | `tier` | string | Parameter scale tier (`Core_88k`, `S_250k`, `M_1M`, `L_4M`, `XL_10M`, or `NA`) |
@@ -113,7 +113,7 @@ All tables adhere to strict anti-leak and honesty conventions (`is_general_model
 
 | Column | Type / Units | Description |
 | --- | --- | --- |
-| `campaign_version` | string | Campaign version tag (`v1.27:0`, `v1.28:0`, `v1.29:0`, `v1.30:0`, `v1.31:0`, `v1.32:0`, `v1.33:0`, `v1.34:0`, `v1.35:0`, `v1.36:0`) |
+| `campaign_version` | string | Campaign version tag (`v1.27:0`, `v1.28:0`, `v1.29:0`, `v1.30:0`, `v1.31:0`, `v1.32:0`, `v1.33:0`, `v1.34:0`, `v1.35:0`, `v1.38:0`) |
 | `regime` | string | Evaluation regime (`statebench_core`, `babilong`) |
 | `benchmark` | string | Benchmark identifier |
 | `tier` | string | Parameter scale tier (`Core_88k`, `S_250k`) |
@@ -173,7 +173,7 @@ All tables adhere to strict anti-leak and honesty conventions (`is_general_model
 
 | Column | Type / Units | Description |
 | --- | --- | --- |
-| `campaign_version` | string | Campaign version tag (`v1.27:0`, `v1.28:0`, `v1.29:0`, `v1.30:0`, `v1.31:0`, `v1.32:0`, `v1.33:0`, `v1.34:0`, `v1.35:0`, `v1.36:0`) |
+| `campaign_version` | string | Campaign version tag (`v1.27:0`, `v1.28:0`, `v1.29:0`, `v1.30:0`, `v1.31:0`, `v1.32:0`, `v1.33:0`, `v1.34:0`, `v1.35:0`, `v1.38:0`) |
 | `revision` | string | Stage-0 revision identifier (`rev_0`, `rev_1`, `rev_2`) |
 | `probe_id` | string | Stage-0 probe or sub-probe identifier (`1A`..`5b`) |
 | `regime` | string | Diagnostic regime or test task |

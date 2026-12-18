@@ -1,0 +1,82 @@
+{
+  "schema": "imm_v1_38_gate_v1_audit_receipt_v1",
+  "gate": "Gate V1",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model": "Gemini 4 Flash",
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-17T23:55:35Z",
+  "cpa_worktree_checks": {
+    "status": "PASSED",
+    "atlas_file": "docs/V1_38_STAGE_C_AND_D_FINAL_ATLAS.md",
+    "atlas_home_leaks": 0,
+    "atlas_worker_placeholders": 0,
+    "atlas_numbers_verified_against_reports": true,
+    "phase_d5_v3_file": "python/imm_v1_38_stage_d/phase_d5_v3_multiepoch.py",
+    "phase_d5_v3_hyperparams_verified": {
+      "step_budgets": [384, 1536, 3072],
+      "max_gen_tokens": 320,
+      "pg19_replay_mix": 0.35,
+      "lambda_anchor": 0.001,
+      "eos_loss_weight": 4.0,
+      "unfiltered_test_eval": true,
+      "eval_code_n": 64,
+      "vocab_16k_supported": true
+    },
+    "stage_e_runners_verified": {
+      "files": [
+        "python/imm_v1_38_stage_e/run_stage_e_general_lm.py",
+        "python/imm_v1_38_stage_e/run_stage_e2_readout.py"
+      ],
+      "mup_l0_ff2_1_over_m_ff_active_step0": true,
+      "atomic_milestones_xl10m": ["ckpt_50M.pt", "ckpt_100M.pt"],
+      "readout_modes": ["imm_tonight", "imm_xl10m_200m", "full_3arm"],
+      "contamination_audit_file": "public/data/v1_38_stage_e/stage_e_preflight_contamination_audit.json",
+      "contamination_hits": 0,
+      "tokens_scanned": 212005597,
+      "test_problems_checked": 582
+    },
+    "immutable_files_unintended_diffs": 0,
+    "immutable_files_checked": [
+      "public/data/v1_38_stage_d/IMMUTABLE_STAGE_D_INVARIANTS.json",
+      "python/imm_v1_38_precursor/models_1_38.py",
+      "python/imm_v1_38_stage_d/code_sandbox.py"
+    ],
+    "queue_e1_confirm_20x_hold_after_stage_d": "9/9",
+    "tests_and_verifiers": {
+      "test_d5_v3_and_stage_e_preflight_py": "5/5 passed",
+      "verify_v1_38_stage_d_suite_py": "PASS=True, failures=0",
+      "verify_v1_38_stage_e_py_skip_smoke": "PASS=true, failures=0",
+      "ast_violations": 0
+    }
+  },
+  "dashboard_worktree_checks": {
+    "status": "PASSED",
+    "pytest_test_gpu_queue_dashboard": "18/18 passed",
+    "torch_imports_in_dashboard": 0,
+    "onclick_xss_occurrences": 0,
+    "cli_gpu_dashboard_once_exit_code": 0,
+    "real_schema_parity_verified": {
+      "d5_v3_summary_json": true,
+      "d5_v3_length_breakdown_and_summary_ddof1": true,
+      "e2_imm_tonight_and_xl10m_200m_json": true,
+      "e2_icl_0_to_16_spd8_code_sft_tokens_done": true,
+      "xl10m_50m_vs_200m_distinct_milestone_keys": true,
+      "badges_verified": [
+        "[IMM-FIRST INITIAL READOUT]",
+        "[ awaiting GDN / CausalTF baselines ]"
+      ]
+    },
+    "blockers": []
+  },
+  "summary_counts": {
+    "cpa_preflight_tests_passed": 5,
+    "cpa_preflight_tests_total": 5,
+    "stage_d_verify_failures": 0,
+    "stage_e_verify_failures": 0,
+    "dashboard_pytest_passed": 18,
+    "dashboard_pytest_total": 18,
+    "schema_parity_blockers": 0
+  }
+}
