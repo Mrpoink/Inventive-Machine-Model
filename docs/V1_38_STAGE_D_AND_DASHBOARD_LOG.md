@@ -230,3 +230,8 @@
 - Verified `Gate V1` (`public/data/verify_v1_38_d5_v3_stage_e_v1.json`) and Fresh Clean-Room Blinded `Gate V2` (`public/data/verify_v1_38_d5_v3_stage_e_v2_blinded.json`) BOTH `APPROVED_CLEAN` (`Gemini 4 Pro`, `0` blockers, `0` Stage-E contamination hits across `212,005,597` tokens).
 - Released Stage E1-Anchor + E2 + D5_v3 in strict `IMM-First` priority order (`21` `QUEUED`, `aud_2e56653aacab`) while preserving all `9/9` `E1_confirm_20x` jobs locked in `HOLD_AFTER_STAGE_D` (`public/data/verify_v1_38_imm_first_launch_receipt.json`).
 - **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Builders), `Gemini 4 Pro` (Gate V1 & Blinded Gate V2 Verifiers).
+
+### 2026-12-18 12:20 EST — Stage-E M_1M (12/12), XL_10M IMM (200M + E2), & D5_v3 s101 3-Arm Repo Sync (`Gemini 4 Neon`)
+- Published sanitized progress atlas `docs/V1_38_STAGE_E_AND_D5_V3_PROGRESS_ATLAS.md` and `public/data/v1_38_stage_e/stage_e_and_d5_v3_progress_snapshot.json` (`0` `/home/` leaks, `0` placeholder aliases).
+- Key verified milestones: `Stage E1 M_1M` `12/12` complete (`IMM` `-22%..-37%` PPL vs both rivals, `#1` on `PIQA`/`ARC-Easy`/`LAMBADA`, `0.0` bit-exact `s101_repeat` on all 3 arms); `XL_10M IMM 200M` complete (`val_mixed` `65.55`, `BLiMP` `64.80%`, `PIQA` `56.47%`, `LAMBADA` `3.978%`, `SPD8` `1.000` AUROC); `D5_v3 s101` complete (`IMM` `65.6%` AST / `100%` `P3` vs `GDN` `48.4%` vs `CausalTF` `14.1%`, all `0.0%` `pass@1`).
+- **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Runners), `Gemini 4 Pro` (Pre-Launch Verifiers).
