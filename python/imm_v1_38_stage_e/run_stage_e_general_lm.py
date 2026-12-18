@@ -165,6 +165,12 @@ def _atomic_torch_save(path: Path, obj: Any) -> None:
     os.replace(tmp, path)
 
 
+def _milestone_ckpt_filename(m_tok: int) -> str:
+    if int(m_tok) >= 1_000_000 and int(m_tok) % 1_000_000 == 0:
+        return f"ckpt_{int(m_tok) // 1_000_000}M.pt"
+    return f"ckpt_{int(m_tok)}.pt"
+
+
 def _save_rolling_ckpt(
     ckpt_dir: Path,
     ck_obj: dict[str, Any],
@@ -347,6 +353,7 @@ def run_single_job(
     skip_e2_eval: bool = False,
     smoke_e2: bool = False,
     notify_ready_file: Path | None = None,
+    milestone_tokens: tuple[int, ...] = (50_000_000, 100_000_000),
 ) -> dict[str, Any]:
     """Run (or resume) one Stage E training + zero-grad E2 evaluation job."""
     configure_determinism(int(seed))
@@ -400,11 +407,14 @@ def run_single_job(
             if dev.type == "cuda" and ck.get("torch_cuda_rng") is not None:
                 torch.cuda.set_rng_state(ck["torch_cuda_rng"], dev)
 
+    milestones_sorted = tuple(sorted(int(m) for m in milestone_tokens if int(m) > 0))
+    saved_milestones: list[str] = []
     t_wall0 = time.perf_counter()
     for step in range(start_step + 1, int(total_steps) + 1):
         model.train()
         opt.zero_grad(set_to_none=True)
         accum_loss = 0.0
+        prev_tokens_done = int(tokens_done)
         for _ in range(grad_accum):
             xb = _sample_train_batch(mm_train, micro_batch, seq_len, np_rng, dev)
             lg, _ = model.forward_lm(xb)
@@ -425,11 +435,19 @@ def run_single_job(
         sched.step()
         step_losses.append(float(accum_loss))
 
-        if (
+        need_rolling = (
             step % (int(ckpt_every) if int(ckpt_every) > 0 else 1) == 0
             or step == int(total_steps)
             or (stop_after_step is not None and step == int(stop_after_step))
-        ):
+        )
+        due_milestones: list[int] = []
+        for m_tok in milestones_sorted:
+            m_fname = _milestone_ckpt_filename(m_tok)
+            m_path = ckpt_dir / m_fname
+            if int(tokens_done) >= m_tok and (prev_tokens_done < m_tok or not m_path.exists()):
+                due_milestones.append(m_tok)
+
+        if need_rolling or due_milestones:
             ck_obj = {
                 "model": model.state_dict(),
                 "optimizer": opt.state_dict(),
@@ -442,12 +460,24 @@ def run_single_job(
                 "torch_cpu_rng": torch.get_rng_state(),
                 "torch_cuda_rng": torch.cuda.get_rng_state(dev) if dev.type == "cuda" else None,
             }
-            _save_rolling_ckpt(ckpt_dir, ck_obj)
-            if notify_ready_file is not None and step >= int(ckpt_every):
-                notify_ready_file.write_text(f"step={step}\n", encoding="utf-8")
+            if need_rolling:
+                _save_rolling_ckpt(ckpt_dir, ck_obj)
+                if notify_ready_file is not None and step >= int(ckpt_every):
+                    notify_ready_file.write_text(f"step={step}\n", encoding="utf-8")
+            for m_tok in due_milestones:
+                m_fname = _milestone_ckpt_filename(m_tok)
+                _atomic_torch_save(ckpt_dir / m_fname, ck_obj)
+                saved_milestones.append(m_fname)
 
         if stop_after_step is not None and step >= int(stop_after_step):
-            return {"job_id": job_id, "stopped_early": True, "step": int(step), "step_losses": step_losses}
+            return {
+                "job_id": job_id,
+                "stopped_early": True,
+                "step": int(step),
+                "tokens_done": int(tokens_done),
+                "milestones_saved": saved_milestones,
+                "step_losses": step_losses,
+            }
 
     opt.zero_grad(set_to_none=True)
     e2_metrics: dict[str, Any] = {}
@@ -477,6 +507,7 @@ def run_single_job(
         "non_emb_params": int(param_info["non_emb"]),
         "total_steps": int(total_steps),
         "tokens_done": int(tokens_done),
+        "milestones_saved": saved_milestones,
         "o1_state_bytes": int(o1_info["o1_state_bytes"]),
         "o1_byte_diff": int(o1_info["o1_byte_diff"]),
         "train_wall_s": float(time.perf_counter() - t_wall0),
@@ -485,6 +516,9 @@ def run_single_job(
     }
     atomic_write_json(result_path, res)
     return res
+
+
+run_single_stage_e_job = run_single_job
 
 
 def run_smoke_suite(
@@ -989,6 +1023,7 @@ def main() -> None:
     parser.add_argument("--tok-path", type=str, default=str(DEFAULT_TOKENIZER_PUBLIC_PATH))
     parser.add_argument("--run-dir", type=str, default=str(DEFAULT_STAGE_E_RUN_DIR))
     parser.add_argument("--notify-ready-file", type=str, default="")
+    parser.add_argument("--milestone-tokens", type=int, nargs="*", default=[50_000_000, 100_000_000])
     args = parser.parse_args()
 
     if args.plan_json:
@@ -1054,6 +1089,7 @@ def main() -> None:
         grad_accum_override=args.grad_accum,
         skip_e2_eval=args.skip_e2_eval,
         notify_ready_file=(Path(args.notify_ready_file) if args.notify_ready_file else None),
+        milestone_tokens=tuple(args.milestone_tokens),
     )
     print(json.dumps({"job_id": res.get("job_id"), "step_losses": res.get("step_losses")}, indent=2))
 

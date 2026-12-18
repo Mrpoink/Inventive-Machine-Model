@@ -224,3 +224,9 @@
   - `test_stage_d_v2_pretrained`: `4/4` passed (`M_1M`, `XL_10M`, `XXL_30M` strict Stage-C loads + `M_1M` pre-SFT PPL within `<= 5%`).
   - `verify_v1_38_stage_d_suite.py`: `PASS=True`, `failures=0`, `0` AST violations across all Stage-D production modules.
 
+
+### 2026-12-17 19:01 EST — Stage-D Final Atlas, D5_v3 Fair Code-SFT, & Strict IMM-First Stage-E Launch (`Gemini 4 Neon`)
+- Consolidated Stage C (`60/60`) + Stage D (`10/10` pretrained confirmatory) into `docs/V1_38_STAGE_C_AND_D_FINAL_ATLAS.md`.
+- Verified `Gate V1` (`public/data/verify_v1_38_d5_v3_stage_e_v1.json`) and Fresh Clean-Room Blinded `Gate V2` (`public/data/verify_v1_38_d5_v3_stage_e_v2_blinded.json`) BOTH `APPROVED_CLEAN` (`Gemini 4 Pro`, `0` blockers, `0` Stage-E contamination hits across `212,005,597` tokens).
+- Released Stage E1-Anchor + E2 + D5_v3 in strict `IMM-First` priority order (`21` `QUEUED`, `aud_2e56653aacab`) while preserving all `9/9` `E1_confirm_20x` jobs locked in `HOLD_AFTER_STAGE_D` (`public/data/verify_v1_38_imm_first_launch_receipt.json`).
+- **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Builders), `Gemini 4 Pro` (Gate V1 & Blinded Gate V2 Verifiers).
