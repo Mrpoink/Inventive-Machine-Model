@@ -1,0 +1,153 @@
+{
+  "schema": "imm_v1_38_stage_e_verify_v1",
+  "signed_by_model": "Gemini 4 Flash",
+  "timestamp_utc": "2026-12-15T15:28:42Z",
+  "PASS": true,
+  "failures": 0,
+  "failure_messages": [],
+  "models_1_38_sha256": "fe72aa65cd52df109beb51fe45dada8cedc9912ac82ba39e829191a5e3256ef5",
+  "tokenizer_sha256": "68b12014c5177d376d03ecee8595226028d5c04adcaf882b03a8d9d52e211b8e",
+  "tokenizer_roundtrip_passed": true,
+  "e2_benchmarks": {
+    "blimp": 67000,
+    "lambada": 5153,
+    "piqa": 1838,
+    "arc_easy": 2376
+  },
+  "e1_corpus": {
+    "train_tokens": 208001897,
+    "val_tokens": 2000644,
+    "disk_usage_gb": 0.4139002887532115,
+    "decontam_audit": {
+      "contamination_hits": 0,
+      "windows_checked": 2471,
+      "passed": true
+    }
+  },
+  "generate_vs_forward_parity_16k": {
+    "IMM-PureLM": 4.76837158203125e-07,
+    "GatedDeltaNet-Fair-LM": 1.1920928955078125e-06,
+    "CausalTF-RoPE-Fair-LM": 1.296401023864746e-06
+  },
+  "o1_state_bytes_16k": {
+    "IMM-PureLM": {
+      "o1_state_bytes": 32426,
+      "o1_bytes_len_a": 32426,
+      "o1_bytes_len_b": 32426,
+      "o1_byte_diff": 0
+    },
+    "GatedDeltaNet-Fair-LM": {
+      "o1_state_bytes": 16384,
+      "o1_bytes_len_a": 16384,
+      "o1_bytes_len_b": 16384,
+      "o1_byte_diff": 0
+    }
+  },
+  "mup_l0_ff2_lr_m1m": {
+    "actual": 0.0010610695802185164,
+    "expected": 0.0010610695802185164,
+    "diff": 0.0
+  },
+  "zero_grad_guard_checks": {
+    "tensor_backward_blocked": true,
+    "autograd_backward_blocked": true,
+    "autograd_grad_blocked": true,
+    "optimizer_step_blocked": true,
+    "base_optimizer_step_blocked": true
+  },
+  "queue_plan_summary": {
+    "E1-Anchor": {
+      "job_count": 15,
+      "est_dual_gpu_wall_h": 20.0,
+      "target_band_h": [
+        18.0,
+        22.0
+      ]
+    },
+    "E1-Confirm": {
+      "adaptive_wave": true,
+      "job_count": 9,
+      "est_dual_gpu_wall_h": 39.090909090909086,
+      "est_full_e1_dual_gpu_wall_h": 59.09090909090909,
+      "target_full_band_h": [
+        55.0,
+        62.0
+      ]
+    },
+    "E2": {
+      "est_wall_min": 25.0,
+      "zero_grad_enforced": true
+    }
+  },
+  "smoke_summary": {
+    "schema": "imm_v1_38_stage_e_smoke_v1",
+    "signed_by_model": "Gemini 4 Flash",
+    "timestamp_utc": "2026-12-15T15:28:42Z",
+    "wall_s": 40.79506820999086,
+    "arms": {
+      "IMM-PureLM": {
+        "non_emb_params": 250054,
+        "o1_byte_diff": 0,
+        "step_losses": [
+          10.095409393310547,
+          9.874356269836426,
+          9.792616844177246
+        ],
+        "zero_grad_verified": true,
+        "blimp_paradigms": 67,
+        "blimp_macro_acc": 0.5074626865671642,
+        "lambada_ppl": 4123966.6230038353,
+        "piqa_acc_norm": 0.25,
+        "arc_easy_acc_norm": 0.25
+      },
+      "GatedDeltaNet-Fair-LM": {
+        "non_emb_params": 254112,
+        "o1_byte_diff": 0,
+        "step_losses": [
+          12.32693862915039,
+          11.748298645019531,
+          11.134943962097168
+        ],
+        "zero_grad_verified": true,
+        "blimp_paradigms": 67,
+        "blimp_macro_acc": 0.5522388059701493,
+        "lambada_ppl": 32368737.679993235,
+        "piqa_acc_norm": 0.25,
+        "arc_easy_acc_norm": 0.5
+      },
+      "CausalTF-RoPE-Fair-LM": {
+        "non_emb_params": 254080,
+        "o1_byte_diff": 0,
+        "step_losses": [
+          12.308906555175781,
+          11.987183570861816,
+          11.492328643798828
+        ],
+        "zero_grad_verified": true,
+        "blimp_paradigms": 67,
+        "blimp_macro_acc": 0.4925373134328358,
+        "lambada_ppl": 48533362.81360228,
+        "piqa_acc_norm": 0.25,
+        "arc_easy_acc_norm": 0.5
+      }
+    },
+    "sigkill_resume": {
+      "killed_at_ckpt_step": 2,
+      "resumed_to_step": 4,
+      "ref_losses": [
+        10.095409393310547,
+        9.89924144744873,
+        9.831233978271484,
+        9.940622329711914
+      ],
+      "resumed_losses": [
+        10.095409393310547,
+        9.89924144744873,
+        9.831233978271484,
+        9.940622329711914
+      ],
+      "resume_loss_diff": 0.0
+    },
+    "passed": true
+  }
+}
