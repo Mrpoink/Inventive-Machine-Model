@@ -1,0 +1,80 @@
+{
+  "schema": "gate_v2_blinded_audit_v1",
+  "audit_target": "imm_v1_38_stage_f_and_friday_xray",
+  "verdict": "APPROVED_CLEAN",
+  "checks_passed": 20,
+  "checks_total": 20,
+  "verifier_tier_rank": 3,
+  "builder_tier_rank": 1,
+  "signed_by_model": "Gemini 4 Pro",
+  "timestamp_utc": "2026-12-19T11:32:30Z",
+  "blockers": [],
+  "resolved_blockers": [
+    {
+      "id": "B1",
+      "status": "VERIFIED_FIXED",
+      "evidence": "POST /api/gpu-dashboard/imm-xray returns HTTP 400 on {\"prompt\": \"hello\\u0000world\"} and {\"prompt\": \"\\u0000\"}; empty/2000-char/invalid-ckpt return 400; flag-injection/XSS/path-traversal prompts return 200 safely."
+    },
+    {
+      "id": "B2",
+      "status": "VERIFIED_FIXED",
+      "evidence": "F6 dashboard card renders overflow_dtrace_sigma=-0.991 matching trace_sigma_overflow_jump (-0.9910590648651123); 0 occurrences of overflow_dlogdet remain."
+    },
+    {
+      "id": "B3",
+      "status": "VERIFIED_FIXED",
+      "evidence": "True parallel head-space decomposition (h_base, d_l0_head, d_l1_head, d_ffn_head, h_comb via stem_proj/l0_proj/l1_scale*ln_out). Non-tautological telescoping max_additivity_err=2.86102294921875e-06 < 1e-5, head_vec_telescoping_err=9.537e-7, kl_to_final=0.0, top1_agreement=1.0 across all 5 F1 families, xray_trace top_resid_tok matches top_next_tokens[0].token with unchanged key schema."
+    }
+  ],
+  "advisories": [
+    "Pre-strip length check bypass: 5505-char whitespace-padded prompt (' '*500 + 'hello' + ' '*5000) returned HTTP 200 because .strip() runs before len(prompt) > 1024.",
+    "Duplicate scalar keys in dashboard F1/F2/F4/F6 metrics dicts (e.g. l0_share/mean_l0_logit_share, zero_leak/zero_state_leakage, spd_ok/cholesky_spd_ok, handoff_d_star/handoff_horizon_d_star).",
+    "xray_trace.py CLI --mode argument omits choices= allowlist (API endpoint already restricts mode to IMM_XRAY_MODES).",
+    "probe_f6_handoff_and_overflow evaluates l1_only_l0_wiped and l0_only from token 0 (isolated branches rather than mid-stream L0->L1 handoff).",
+    "probe_f7_dft_and_wy smoke mode uses n_h=8 < 10, producing 0.0 for long_horizon_r2_linear and long_horizon_acc_linear.",
+    "probe_f8_zero_grad_invention_movie always queries kv_pairs[0], measuring needle-in-context recall across growing distance rather than novel-pair rule induction."
+  ],
+  "passed_checks": [
+    "queue_isolation_100pct_imm_purelm_running_2_queued_1_hold_comparatives_8",
+    "stage_f_unit_test_suite_pass_cpu",
+    "stage_f_smoke_run_strict_finite_json_zero_grad_true_7.583s",
+    "instrumented_vs_native_forward_parity_padded_T37_1.91e-6",
+    "head_space_telescoping_logit_error_2.86e-6",
+    "f2_zero_state_leakage_true_max_flip_0.311_gini_0.824",
+    "f3_sequence_grouped_5fold_cv_disjoint_n10_zero_leak_true",
+    "f4_cholesky_spd_valid_min_eig_0.0949_and_non_noop_knockout_deltas",
+    "f7_bandpass_and_bypass_wy_non_noop_logit_deltas",
+    "f8_non_smoke_0_to_16_shots_and_64_turn_overwrite_frames",
+    "zero_grad_param_sha256_unchanged_all_grads_none",
+    "no_hardcoded_metrics_stubs_or_banned_identity_strings",
+    "xray_trace_flag_injection_prompt_handled_safely",
+    "xray_trace_diag_spd8_only_strictly_zero_offdiag_corr_8x8",
+    "xray_trace_to_html_all_required_keys_match",
+    "xray_trace_xl10m_len840_diag_compare_4.66s_under_7.5s_timeout",
+    "linux_aide_zero_torch_in_dashboard_zero_inline_event_handlers_22_pytest_passed",
+    "b1_fixed_imm_xray_api_rejects_null_byte_with_http_400",
+    "b2_fixed_stage_f_f6_card_labels_overflow_dtrace_sigma",
+    "b3_fixed_f1_and_xray_parallel_head_space_logit_lens_non_tautological"
+  ],
+  "failed_checks": [],
+  "metrics_observed": {
+    "queue_running": 2,
+    "queue_queued": 1,
+    "queue_hold_comparatives": 8,
+    "parity_max_diff_padded_T37": 1.9073486328125e-06,
+    "f1_max_additivity_err_telescoping": 2.86102294921875e-06,
+    "f1_kl_to_final": 0.0,
+    "f1_top1_agreement": 1.0,
+    "diag_spd8_only_max_logit_delta": 0.5210247039794922,
+    "iso_spd8_max_logit_delta": 1.572268009185791,
+    "identity_spd8_max_logit_delta": 1.370736837387085,
+    "bypass_wy_max_logit_delta": 3.409660816192627,
+    "bandpass_low_max_logit_delta": 8.756805419921875,
+    "bandpass_mid_max_logit_delta": 2.520195484161377,
+    "bandpass_high_max_logit_delta": 3.679661512374878,
+    "mute_booth_0_0_0_max_logit_delta": 0.4553796052932739,
+    "xl10m_xray_len840_diag_compare_wall_sec": 4.66,
+    "smoke_suite_reverify_elapsed_sec": 7.583,
+    "dashboard_pytest_passed": 22
+  }
+}

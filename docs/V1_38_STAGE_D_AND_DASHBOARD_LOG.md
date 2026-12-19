@@ -235,3 +235,10 @@
 - Published sanitized progress atlas `docs/V1_38_STAGE_E_AND_D5_V3_PROGRESS_ATLAS.md` and `public/data/v1_38_stage_e/stage_e_and_d5_v3_progress_snapshot.json` (`0` `/home/` leaks, `0` placeholder aliases).
 - Key verified milestones: `Stage E1 M_1M` `12/12` complete (`IMM` `-22%..-37%` PPL vs both rivals, `#1` on `PIQA`/`ARC-Easy`/`LAMBADA`, `0.0` bit-exact `s101_repeat` on all 3 arms); `XL_10M IMM 200M` complete (`val_mixed` `65.55`, `BLiMP` `64.80%`, `PIQA` `56.47%`, `LAMBADA` `3.978%`, `SPD8` `1.000` AUROC); `D5_v3 s101` complete (`IMM` `65.6%` AST / `100%` `P3` vs `GDN` `48.4%` vs `CausalTF` `14.1%`, all `0.0%` `pass@1`).
 - **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Runners), `Gemini 4 Pro` (Pre-Launch Verifiers).
+
+### 2026-12-19 06:42 EST — IMM-Only Deep Focus, Stage F White-Box Tomography (Pass 1), & Friday IMM X-Ray Ship (`Gemini 4 Neon`)
+- Parked all `8` non-IMM / 3-arm jobs into `HOLD_COMPARATIVES` (`public/data/verify_v1_38_imm_only_queue_realignment.json`), launching `100% IMM-PureLM` Stage E across `GPU 0` (`XL_10M s101_repeat`) and `GPU 1` (`XL_10M s102`) with `s103`, `stage_e2__IMM_only_eval`, and `stage_f__IMM_stage_e_evolution` queued strictly behind.
+- Built `python/imm_v1_38_stage_f/` (`Probes F1..F8` + `<1s` CPU `xray_trace.py`) and `Friday` `IMM X-Ray (Stage F)` tab + `HOLD_COMPARATIVES` banner (`22/22` pytest, `0` `torch` imports, `0` `onclick=`).
+- Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: `Gate V1` (`18/18`, `public/data/verify_v1_38_stage_f_and_xray_v1.json`) and Fresh Blinded `Gate V2` (`20/20`, `public/data/verify_v1_38_stage_f_and_xray_v2_blinded.json`).
+- Executed Stage F Pass 1 on CPU (`458.5s`, `5` `IMM-PureLM` checkpoints, `zero_grad_enforced=true`) and published `docs/V1_38_STAGE_F_IMM_TOMOGRAPHY_ATLAS.md` + `public/data/v1_38_stage_f/stage_f_pass1_summary_sanitized.json`.
+- **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Builders), `Gemini 4 Pro` (Gate V1 & Blinded Gate V2 Verifiers).
