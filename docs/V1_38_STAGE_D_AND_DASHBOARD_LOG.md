@@ -242,3 +242,9 @@
 - Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: `Gate V1` (`18/18`, `public/data/verify_v1_38_stage_f_and_xray_v1.json`) and Fresh Blinded `Gate V2` (`20/20`, `public/data/verify_v1_38_stage_f_and_xray_v2_blinded.json`).
 - Executed Stage F Pass 1 on CPU (`458.5s`, `5` `IMM-PureLM` checkpoints, `zero_grad_enforced=true`) and published `docs/V1_38_STAGE_F_IMM_TOMOGRAPHY_ATLAS.md` + `public/data/v1_38_stage_f/stage_f_pass1_summary_sanitized.json`.
 - **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Builders), `Gemini 4 Pro` (Gate V1 & Blinded Gate V2 Verifiers).
+
+### 2026-12-20 15:10 EST — IMM-Only Stage E (3-Seed XL_10M + 0.0 Repeat) & Stage F Pass 2 Closeout (`Gemini 4 Neon`)
+- Completed all `IMM-Only` Stage E runs (`DONE: 179`, `FAILED: 0`, `HOLD_COMPARATIVES: 8`): `XL_10M IMM-PureLM` 3-seed `val_mixed = 66.20 +/- 0.61`, `code = 24.62`, `math = 13.36`, `BLiMP = 64.16%`, `PIQA = 55.97%`, `ARC-Easy = 32.04%`, `LAMBADA = 3.84%`, with exact `0.000000` bit-level `s101_repeat` diff after `200,007,680` tokens.
+- Completed Stage F Pass 2 (`stage_f_pass2_stage_e_evolution.json`) documenting the `50M -> 100M` anisotropic `SPD8` phase transition, `F3` Booth Lens + grouped CV probes, `F6` lag/overflow curves, and `F7` `DFT-64` Low-band + compact-WY dominance (`Mid`/`High` rotary planes underutilized).
+- Pushed strictly to unmerged PR `#176` (`origin/main` untouched).
+- **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Runners), `Gemini 4 Pro` (Auditors).

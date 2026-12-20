@@ -1,7 +1,7 @@
 {
   "schema_version": "imm_v1_38_stage_e_d5_v3_progress_snapshot_v1",
-  "generated_at_utc": "2026-12-18T17:20:33.649762+00:00",
-  "queue_status_note": "12/12 Stage E1 M_1M complete; XL_10M IMM 200M + E2 eval complete; D5_v3 s101 3-arm complete and s102/s103 in progress; XL_10M GDN/CausalTF queued; 9/9 E1_confirm_20x locked in HOLD_AFTER_STAGE_D.",
+  "generated_at_utc": "2026-12-20T20:09:55.622705+00:00",
+  "queue_status_note": "IMM-Only Stage E (M_1M 4/4 + XL_10M 4/4 incl. 0.0 s101_repeat) & Stage F Pass 1+2 100% COMPLETE (DONE: 179, FAILED: 0, HOLD_COMPARATIVES: 8).",
   "stage_e1_m1m_3arm_complete": {
     "IMM-PureLM": {
       "n_seeds": 3,
@@ -654,5 +654,107 @@
       "actual_model_name": "Gemini 4 Pro"
     }
   ],
-  "signed_by_model": "Gemini 4 Neon"
+  "signed_by_model": "Gemini 4 Neon",
+  "stage_e_xl10m_imm_3seed_confirmatory": {
+    "n_seeds": 3,
+    "non_emb_params": 10000198,
+    "o1_state_bytes": 83624,
+    "o1_byte_diff": 0,
+    "s101_repeat_max_abs_diff": 0.0,
+    "heldout_ppl": {
+      "val_mixed": {
+        "n": 3,
+        "mean": 66.195108,
+        "std_ddof1": 0.608744
+      },
+      "test_web_edu": {
+        "n": 3,
+        "mean": 63.352453,
+        "std_ddof1": 0.483022
+      },
+      "test_code": {
+        "n": 3,
+        "mean": 24.619516,
+        "std_ddof1": 0.372479
+      },
+      "test_math": {
+        "n": 3,
+        "mean": 13.360362,
+        "std_ddof1": 0.179382
+      },
+      "test_chat": {
+        "n": 3,
+        "mean": 25.858716,
+        "std_ddof1": 0.228986
+      }
+    },
+    "blimp_macro_acc": {
+      "n": 3,
+      "mean": 0.641607,
+      "std_ddof1": 0.00744
+    },
+    "piqa_acc_norm": {
+      "n": 3,
+      "mean": 0.559666,
+      "std_ddof1": 0.006582
+    },
+    "piqa_acc_tok_norm": {
+      "n": 3,
+      "mean": 0.569278,
+      "std_ddof1": 0.005171
+    },
+    "arc_easy_acc_norm": {
+      "n": 3,
+      "mean": 0.320426,
+      "std_ddof1": 0.012657
+    },
+    "lambada_exact_match": {
+      "n": 3,
+      "mean": 0.038424,
+      "std_ddof1": 0.005465
+    },
+    "lambada_final_tok_ppl": {
+      "n": 3,
+      "mean": 93.877789,
+      "std_ddof1": 6.522669
+    },
+    "per_seed": [
+      {
+        "seed": 101,
+        "val_mixed_ppl": 65.551,
+        "test_code_ppl": 24.2085,
+        "test_math_ppl": 13.213,
+        "blimp_macro_acc": 0.648015,
+        "piqa_acc_norm": 0.564744,
+        "arc_easy_acc_norm": 0.305976,
+        "lambada_exact_match": 0.039783,
+        "lambada_final_tok_ppl": 89.9862,
+        "train_wall_h": 15.2
+      },
+      {
+        "seed": 102,
+        "val_mixed_ppl": 66.7609,
+        "test_code_ppl": 24.9348,
+        "test_math_ppl": 13.308,
+        "blimp_macro_acc": 0.643358,
+        "piqa_acc_norm": 0.562024,
+        "arc_easy_acc_norm": 0.329545,
+        "lambada_exact_match": 0.043082,
+        "lambada_final_tok_ppl": 90.2391,
+        "train_wall_h": 29.03
+      },
+      {
+        "seed": 103,
+        "val_mixed_ppl": 66.2733,
+        "test_code_ppl": 24.7152,
+        "test_math_ppl": 13.5601,
+        "blimp_macro_acc": 0.633448,
+        "piqa_acc_norm": 0.552231,
+        "arc_easy_acc_norm": 0.325758,
+        "lambada_exact_match": 0.032408,
+        "lambada_final_tok_ppl": 101.4081,
+        "train_wall_h": 15.14
+      }
+    ]
+  }
 }

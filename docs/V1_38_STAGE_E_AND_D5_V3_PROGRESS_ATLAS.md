@@ -63,6 +63,24 @@ Completed `s101` across all 3 arms (`9/9` budgets) and `IMM-PureLM` across all 3
 
 ---
 
+---
+
+## 4. `IMM-Only` Stage-E Confirmatory Closeout (`XL_10M IMM-PureLM`, `3` Seeds `s101..s103` + `0.0` `s101_repeat`)
+
+Completed `2026-12-20` (`DONE: 179`, `FAILED: 0`, `HOLD_COMPARATIVES: 8`). Exact bit-level determinism verified after `200,007,680` tokens (`s101` vs `s101_repeat` max abs diff = **`0.000000`**).
+
+| Metric (`XL_10M IMM-PureLM`, `83,624 B` O(1)) | `s101` | `s102` | `s103` | **3-Seed Mean +/- SD (`ddof=1`)** |
+| :--- | :---: | :---: | :---: | :---: |
+| **`val_mixed` PPL** | `65.55` | `66.76` | `66.27` | **`66.20 +/- 0.61`** |
+| **`test_code` PPL** | `24.21` | `24.93` | `24.72` | **`24.62 +/- 0.37`** |
+| **`test_math` PPL** | `13.21` | `13.31` | `13.56` | **`13.36 +/- 0.18`** |
+| **`BLiMP` Macro Acc** | `64.80%` | `64.34%` | `63.34%` | **`64.16% +/- 0.74%`** |
+| **`PIQA` Acc Norm** | `56.47%` | `56.20%` | `55.22%` | **`55.97% +/- 0.66%`** |
+| **`ARC-Easy` Acc Norm** | `30.60%` | `32.95%` | `32.58%` | **`32.04% +/- 1.27%`** |
+| **`LAMBADA` EM / Tok PPL** | `3.978%` / `89.99` | `4.308%` / `90.24` | `3.241%` / `101.41` | **`3.842% +/- 0.546%`** / **`93.88`** |
+
+---
+
 ## Model Signatures
 | Role | Actual Runtime Model |
 | :--- | :--- |
