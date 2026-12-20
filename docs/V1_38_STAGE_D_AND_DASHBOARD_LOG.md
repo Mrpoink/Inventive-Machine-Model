@@ -248,3 +248,9 @@
 - Completed Stage F Pass 2 (`stage_f_pass2_stage_e_evolution.json`) documenting the `50M -> 100M` anisotropic `SPD8` phase transition, `F3` Booth Lens + grouped CV probes, `F6` lag/overflow curves, and `F7` `DFT-64` Low-band + compact-WY dominance (`Mid`/`High` rotary planes underutilized).
 - Pushed strictly to unmerged PR `#176` (`origin/main` untouched).
 - **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Runners), `Gemini 4 Pro` (Auditors).
+
+### 2026-12-20 16:11 EST — Stage F2 Deep Tomography (F9..F13) & Friday Polarity Explorer Ship (`Gemini 4 Neon`)
+- Built `python/imm_v1_38_stage_f/stage_f2_deep_geometry.py`, `polarity_xray.py`, and `test_stage_f2_deep_geometry.py`, plus `Friday` `Polarity & Depth X-Ray` tab (`F9..F13` cards, side-by-side SVG scatter, All-Layer Cabinet Matrix, `POST /api/gpu-dashboard/imm-polarity-xray`).
+- Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: `Gate V1` (`15/15`, `public/data/verify_v1_38_stage_f2_v1.json`) and Fresh Blinded `Gate V2` (`15/15`, `public/data/verify_v1_38_stage_f2_v2_blinded.json`), after de-confounding `F9` Space 3 via slot-counterbalancing (`55.51% +/- 1.91%`), fixing `F13` `recommended_tau` verdict (`MIXED`), and preserving discrete 3-seed categoricals.
+- Published `docs/V1_38_STAGE_F2_DEEP_GEOMETRY_AND_POLARITY_ATLAS.md` & `public/data/v1_38_stage_f/stage_f2_summary_sanitized.json` strictly to PR `#176` & PR `#19` (`origin/main` untouched, `8` comparatives locked in `HOLD_COMPARATIVES`).
+- **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Builders), `Gemini 4 Pro` (Gate V1 & Blinded Gate V2 Verifiers).
