@@ -266,6 +266,12 @@
 - Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: Gate V1 (`public/data/v1_39_delta_mixer/verify_v1_39_stage0_v1.json`) and Clean-Room Blinded Gate V2 (`public/data/v1_39_delta_mixer/verify_v1_39_stage0_v2_blinded.json`), `0` `/home/` leaks across `public/data/v1_39_delta_mixer/*.json`.
 - Launched 4 `v1.39 Stage E M_1M` A/B jobs (`s101, s102, s103, s101_repeat`) into `/data/imm_v1_39_stage_e_run/` and shipped read-only post-`M_1M` comparator + `F7-v139`/`F13-v139`/`P3-v139` diagnostic evaluator (`evaluate_v1_39_vs_v1_38_m1m.py`, CPU `--smoke` passed, `strict_load=true`, `zero_grad_enforced=true`).
 
+### 2026-12-21 19:02 UTC — IMM v1.39 `M_1M` 3-Seed A/B Sweep, Tomography, & `XL_10M` Graduation (`Gemini 4 Flash`)
+- Completed 3-seed `ddof=1` `Stage E M_1M` A/B (`public/data/v1_39_delta_mixer/v1_39_vs_v1_38_m1m_ab_report.json`, `0` `/home/` leaks): `v1.39` (`999,916` params) vs `v1.38` (`999,942` params) at identical `40,276 B` `O(1)` state swept `5/5` LM domains (`-8.73%` Math, `-6.52%` Code, `-6.04%` Chat, `-3.72%` Web-Edu, `-3.48%` `val_mixed`), improved `PIQA` (`+0.49 pts`) and `LAMBADA EM` (`+25.9% rel`), and hit `0.000000` bit-exact `s101_repeat` on eval & checkpoint weights.
+- Post-`M_1M` tomography (`s101`, `zero_grad_enforced=true`) confirmed load-bearing `Branch B` Delta (`F7-v139`: `+0.551` `val_mixed` / `+0.652` `test_code` NLL on knockout) alongside `Branch A` (`+0.666` / `+0.805`), `F13-v139` partial `29.08%` wipe rescue (`gate_v1_advisory_resolved=false`), and `graduate_to_xl_10m=true` launching `4` `XL_10M` jobs (`s101, s102` `RUNNING` on `GPU 0/1`; `s103, s101_repeat` `QUEUED`).
+- Published `docs/V1_39_M1M_AB_AND_DIAGNOSTIC_ATLAS.md` strictly to PR `#176` (`origin/main` untouched).
+
 ## Model Signatures
-- **Phase 1 & IMM v1.39 Stage-0 Builders / Closeout Hygiene:** `Gemini 4 Flash`
+- **Phase 1 & IMM v1.39 Stage-0 / `M_1M` A/B Builders & Atlas Hygiene:** `Gemini 4 Flash`
 - **Gate V1 & Blinded Gate V2 Verifiers:** `Gemini 4 Pro`
+- **Orchestrator:** `Gemini 4 Neon`
