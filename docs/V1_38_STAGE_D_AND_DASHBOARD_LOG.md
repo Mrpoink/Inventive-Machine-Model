@@ -260,6 +260,12 @@
 - Shipped `python/imm_v1_38_stage_e/` (`run_stage_e_chat_sft.py`, `chat_session_cli.py`, `test_stage_e_chat_sft.py`), atomic `save_session` (`python/imm_v1_38_stage_d/session_persistence.py`), and `Friday` live 3-turn chat tab (`src/linux_aide/gpu_queue_dashboard.py`, `ui/web/gpu_dashboard.html`, `tests/test_gpu_queue_dashboard.py`) with live `Friday` 3-turn chat verification.
 - Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: Gate V1 (`public/data/verify_v1_38_stage_e_chat_sft_v1.json`) and Clean-Room Blinded Gate V2 (`public/data/verify_v1_38_stage_e_chat_sft_v2_blinded.json`), `0` `/home/` leaks, pushed strictly to PR `#176` & PR `#19` (`origin/main` / `origin/master` untouched).
 
+### 2026-12-21 12:33 EST — IMM v1.39 Delta-Mixer Stage-0 `5/5` Clearance, `M_1M` A/B Launch, & Post-`M_1M` Evaluator Ship (`Gemini 4 Flash`)
+- Built `python/imm_v1_39_delta_mixer/` (`models_1_39.py`, `napkin_probes_1_39.py`, `run_stage_e_v1_39.py`, `evaluate_v1_39_vs_v1_38_m1m.py`): parallel Hybrid L0 (`Branch A` Low-Freq `SO(2)+WY` || `Branch B` chunked Delta-Rule associative mixer `alpha in (0,1), beta in (0,2)`), `0` AST scaffold violations, exact `O(1)` state (`40,276` B `M_1M`, `83,624` B `XL_10M`, `103,080` B `XXL_30M`), and `<=1.0x` v1.38 non-emb params (`0.99997x` `M_1M`, `0.99989x` `XL_10M`, `0.99997x` `XXL_30M`).
+- Passed Stage-0 Napkin Suite **`5/5`** (`public/data/v1_39_delta_mixer/napkin_probes_1_39.json`): `N1` `0` AST hits & `O(1)` constant, `N2` chunked-vs-recurrent `max_diff=8.34e-7` (`T=77`) & FP64/FP32 grad `1.15e-6` & `0.0` repeat / `0.0` session diff, `N3` `12.05%` muP spread (`<15%`, `0` saturated heads), `N4` 500-step MQAR+P3 **`+32.03 pts`** overwrite (`40.63%` vs `8.59%`, `0.982x` step time), `N5` MQAR L0 ablation `+3.1587` nats & `l1_preserved=0.0`.
+- Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: Gate V1 (`public/data/v1_39_delta_mixer/verify_v1_39_stage0_v1.json`) and Clean-Room Blinded Gate V2 (`public/data/v1_39_delta_mixer/verify_v1_39_stage0_v2_blinded.json`), `0` `/home/` leaks across `public/data/v1_39_delta_mixer/*.json`.
+- Launched 4 `v1.39 Stage E M_1M` A/B jobs (`s101, s102, s103, s101_repeat`) into `/data/imm_v1_39_stage_e_run/` and shipped read-only post-`M_1M` comparator + `F7-v139`/`F13-v139`/`P3-v139` diagnostic evaluator (`evaluate_v1_39_vs_v1_38_m1m.py`, CPU `--smoke` passed, `strict_load=true`, `zero_grad_enforced=true`).
+
 ## Model Signatures
-- **Phase 1 Builders & Closeout Hygiene:** `Gemini 4 Flash`
+- **Phase 1 & IMM v1.39 Stage-0 Builders / Closeout Hygiene:** `Gemini 4 Flash`
 - **Gate V1 & Blinded Gate V2 Verifiers:** `Gemini 4 Pro`
