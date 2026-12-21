@@ -1,0 +1,94 @@
+{
+  "schema": "imm_v1_38_gate_v1_verification_cert_v1",
+  "gate": "V1",
+  "revision": "re-audit-post-remediation",
+  "phase": "Stage E XL_10M IMM-PureLM Multi-Turn Chat SFT + Persistent-Memory CLI + Friday Live Chat Tab",
+  "commits_verified": {
+    "cpa": "7fb6fa16",
+    "linux_aide": "cad88169"
+  },
+  "timestamp_utc": "2026-12-21T13:29:00Z",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "builder_model": "Gemini 4 Flash",
+  "verdict": "APPROVED_CLEAN",
+  "blockers": [],
+  "remediated_findings_verified": {
+    "BLOCKER-1_sample_transcripts": "PASS (6/6 populated with label, user, assistant, eos_stopped; legacy turn schema back-compat verified)",
+    "BLOCKER-2_f13_nll": "PASS (cold_zero_l0=23.9689, stationary_mean_l0=9.0845, stationary_mean_srot=8.4408, intact=8.9126, recovery_nats=14.8844)",
+    "BLOCKER-3_gates_passed": "PASS (gates_passed=false and gates dict 8/10 ingested; Node v24 renders 'GATES MIXED' + 'HOLD' + '8/10 gates passed')",
+    "BLOCKER-4_session_persistence_anti_spoof": "PASS (session_persistence_exact_diff=0.0 ingested; null anti-spoof verified for 0.0, 83624, model_stage, model_label)",
+    "BLOCKER-5_cpu_timeout_budget": "PASS (IMM_CHAT_TIMEOUT_S=35.0s; live default 96-tok CPU turn completed HTTP 200 in 8810.0ms elapsed)",
+    "V2_nan_inf_rejection": "PASS (HTTP 5/5 NaN/Infinity/-Infinity returned 400; CLI 7/7 NaN/Inf/device returned rc=2)",
+    "V2_special_token_neutralization": "PASS (SPECIAL_TOKENS_E 0..10 sanitized to [PAD]..[CODE]; encoded bad_ids=[])",
+    "V2_f13_wipe_recovery_injection": "PASS (live Turn 2 wipe_l0_recover=true returned f13_recovery_applied=true, l0_wipe_recovery_used=true, l0_norm_before=22.2829, l0_norm_after=31.0680)",
+    "V2_bos_preservation_seq_cap_512": "PASS (train 800/800, val 120/120, test 120/120 -> 0 BOS-dropped rows)"
+  },
+  "checks": {
+    "tokenizer_and_training_hygiene": {
+      "status": "PASS",
+      "vocab_size": 16384,
+      "pad_id": 0,
+      "bos_id": 1,
+      "eos_id": 2,
+      "unk_id": 3,
+      "eos_ne_pad": true,
+      "assistant_loss_mask_includes_eos": true,
+      "bos_dropped_rows_at_512": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "mup_l0_ff2_lr_scaling": "PASS (3.07961057e-05)",
+      "replay_mix": 0.3,
+      "l2_anchor_present": true,
+      "strict_load_true": true,
+      "zero_grad_enforced": true,
+      "stationary_mean_l0_saved_shape": [384],
+      "stationary_mean_srot_saved_shape": [3, 64, 64],
+      "banned_ast_ops_hits": 0,
+      "xl10m_o1_state_bytes": 83624,
+      "generate_vs_session_max_diff": 0.0,
+      "generate_vs_forward_lm_max_diff": 1.5497207641601562e-06,
+      "test_stage_e_chat_sft_cpu": "PASS (3/3)"
+    },
+    "cross_repo_schema_and_node_dom": {
+      "status": "PASS",
+      "node_version": "v24.21.0",
+      "node_dom_assertions": "16/16 PASS",
+      "model_label": "XL_10M IMM-PureLM",
+      "pill": "GATES MIXED (pill mixed)",
+      "f13_rendered": "23.97 -> 9.08 (intact 8.91)",
+      "gates_rendered": "HOLD (8/10 gates passed)",
+      "transcripts_populated": 6,
+      "live_http_turn1_96tok_ms": 8810.0,
+      "live_http_turn2_wipe_ms": 2263.8,
+      "configured_timeout_s": 35.0,
+      "contains_undefined": false,
+      "contains_object_object": false,
+      "contains_empty_f13_dash": false,
+      "contains_spoofed_null_values": false
+    },
+    "security_zero_cuda_and_pytest": {
+      "status": "PASS",
+      "dashboard_torch_cuda_imports": 0,
+      "inline_onclick_handlers": 0,
+      "xss_escaped_in_node_dom": true,
+      "special_token_control_ids_leaked": [],
+      "http_nan_inf_rejection": "5/5 -> 400",
+      "cli_nan_inf_device_rejection": "7/7 -> rc=2",
+      "bounded_semaphore": true,
+      "shell_false": true,
+      "equals_syntax_cli_flags": true,
+      "cuda_visible_devices_empty_env": true,
+      "pytest_test_gpu_queue_dashboard": "30 passed, 2 warnings in 17.27s"
+    }
+  },
+  "sanitization": {
+    "chat_sft_report_home_paths": 0,
+    "cert_home_paths": 0,
+    "zero_forbidden_label_strings": true,
+    "cpu_only_verified": true
+  }
+}

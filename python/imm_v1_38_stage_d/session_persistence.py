@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Any
+import uuid
 
 import torch
 from torch import nn
@@ -347,12 +348,17 @@ def save_session(model: nn.Module, state_bundle: dict[str, Any], path: Path | st
     payload["signed_by_model"] = SIGNED_BY_MODEL
     payload["expected_arm"] = _arm_kind(model)
     payload["expected_tier"] = str(getattr(model, "tier_name", "unknown"))
-    tmp = out_p.with_suffix(out_p.suffix + ".tmp")
-    with tmp.open("wb") as fh:
-        torch.save(payload, fh)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, out_p)
+    tmp = out_p.with_name(f".{out_p.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with tmp.open("wb") as fh:
+            torch.save(payload, fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, out_p)
+    except Exception:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
+        raise
     return int(out_p.stat().st_size)
 
 

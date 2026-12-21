@@ -254,3 +254,12 @@
 - Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: `Gate V1` (`15/15`, `public/data/verify_v1_38_stage_f2_v1.json`) and Fresh Blinded `Gate V2` (`15/15`, `public/data/verify_v1_38_stage_f2_v2_blinded.json`), after de-confounding `F9` Space 3 via slot-counterbalancing (`55.51% +/- 1.91%`), fixing `F13` `recommended_tau` verdict (`MIXED`), and preserving discrete 3-seed categoricals.
 - Published `docs/V1_38_STAGE_F2_DEEP_GEOMETRY_AND_POLARITY_ATLAS.md` & `public/data/v1_38_stage_f/stage_f2_summary_sanitized.json` strictly to PR `#176` & PR `#19` (`origin/main` untouched, `8` comparatives locked in `HOLD_COMPARATIVES`).
 - **Signed:** `Gemini 4 Neon` (Orchestrator), `Gemini 4 Flash` (Builders), `Gemini 4 Pro` (Gate V1 & Blinded Gate V2 Verifiers).
+
+### 2026-12-21 09:08 EST — Phase 1 Closeout: Stage E XL_10M IMM-PureLM Chat SFT & Friday Live Chat Ship (`Gemini 4 Flash`)
+- Completed `Stage E XL_10M` (`IMM-PureLM`, `1,536` steps, `replay_mix=0.3`, `lambda_anchor=0.001`, `eos_loss_weight=4.0`) Chat SFT (`public/data/v1_38_stage_e_chat_sft_report.json`): `7/10` gates passed (`test_chat 49.23 -> 19.77` [`-59.83%`], `BLiMP +0.90 pts`, `PIQA -1.80 pts`, `eos_rate 78.1%` [`25/32`], `F13 25.69 -> 10.11` [`15.59` nats recovery, `intact 11.96`], `session_persistence_exact_diff=0.0`, `o1_state_bytes=83,624`).
+- Shipped `python/imm_v1_38_stage_e/` (`run_stage_e_chat_sft.py`, `chat_session_cli.py`, `test_stage_e_chat_sft.py`), atomic `save_session` (`python/imm_v1_38_stage_d/session_persistence.py`), and `Friday` live 3-turn chat tab (`src/linux_aide/gpu_queue_dashboard.py`, `ui/web/gpu_dashboard.html`, `tests/test_gpu_queue_dashboard.py`) with live `Friday` 3-turn chat verification.
+- Both max-tier verifiers (`Gemini 4 Pro`) returned **`APPROVED_CLEAN`**: Gate V1 (`public/data/verify_v1_38_stage_e_chat_sft_v1.json`) and Clean-Room Blinded Gate V2 (`public/data/verify_v1_38_stage_e_chat_sft_v2_blinded.json`), `0` `/home/` leaks, pushed strictly to PR `#176` & PR `#19` (`origin/main` / `origin/master` untouched).
+
+## Model Signatures
+- **Phase 1 Builders & Closeout Hygiene:** `Gemini 4 Flash`
+- **Gate V1 & Blinded Gate V2 Verifiers:** `Gemini 4 Pro`
