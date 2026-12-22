@@ -1,0 +1,80 @@
+{
+  "schema": "imm_v1_40_gate_v1_verification_v3",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-22T14:51:00Z",
+  "execution_mode": "CPU_ONLY_ISOLATED_TEMPDIR",
+  "prior_blockers_status": {
+    "B1_K3_TRITON_NON_POW2_CRASH": "RESOLVED",
+    "B2_K2_TRITON_KERNEL_IS_STUB": "RESOLVED",
+    "B3_K1_TRITON_LOGSIGMOID_NAN_AND_BF16_MISMATCH": "RESOLVED",
+    "B4_K3_LSE_INIT_NEG1E30_NAN": "RESOLVED",
+    "B5_CROSS_REPO_MINT_ROUTING_CRASH": "RESOLVED",
+    "B6_CROSS_REPO_CKPT_PATH_MISMATCH": "RESOLVED",
+    "B7_GBIRTH_TRAIN_EVAL_MISMATCH_AND_P3_DROPPED_EB": "RESOLVED",
+    "B8_DASHBOARD_NULL_SPOOF_SCHEMA_DRIFT_AND_HOME_LEAK": "RESOLVED",
+    "B9_CLI_MINT_TERM_NO_SPECIAL_TOKEN_SANITIZATION": "RESOLVED",
+    "B10_K2_TRITON_LOOP_CARRIED_SHAPE_MISMATCH": "RESOLVED"
+  },
+  "blockers": [],
+  "notes": [
+    {
+      "id": "N1_CUDA_GATES_PENDING_IDLE_GPU",
+      "summary": "CPU-only Gate V1 approved; Triton runtime compilation, N6 CUDA speedup (>=2.5x), and H_150M CUDA VRAM (<9.5 GiB) remain honestly PENDING_IDLE_GPU."
+    },
+    {
+      "id": "N2_K2_GIVENS_BWD_EXTREME_SPIKE_CANCELLATION",
+      "location": "python/imm_v1_40_zero_crutch/triton_kernels_1_40.py:857-858",
+      "summary": "r*r - x_k*x_k cancels in FP32 for unnormalized spikes (x=5000); safe for L2-normalized v_obs in SPD8CabinetL1BlockV140."
+    },
+    {
+      "id": "N3_PARAMS_M_DISPLAY_BASIS",
+      "location": "linux-aide:ui/web/gpu_dashboard.html:2802",
+      "summary": "n0 reports non-emb params_m=149.98 while cert reports total params_m=162.56; UI header pill shows 162.6M."
+    }
+  ],
+  "checks": {
+    "b10_k2_ssa_shapes": {
+      "passed": true,
+      "lines_verified": [
+        1015,
+        1154,
+        1187,
+        1188,
+        1189,
+        1190,
+        1191,
+        1192,
+        1193,
+        1194
+      ],
+      "broadcast_to_tuple_supported_in_triton_3_9_0": true,
+      "static_shape": "[N_BOOTHS, 8]"
+    },
+    "k3_inf_guards": {
+      "passed": true,
+      "fwd_lines_verified": "1342-1360",
+      "bwd_dh_lines_verified": "1413-1427",
+      "bwd_de_lines_verified": "1491-1505"
+    },
+    "napkin_v1_40_cpu": {
+      "all_passed": true,
+      "newer_than_triton_kernels": true
+    },
+    "cross_repo_dashboard_and_security": {
+      "strip_home_paths_keys_and_values_clean": true,
+      "snapshot_v140_user_dir_leaks": 0,
+      "snapshot_chat_models_user_dir_leaks": 0,
+      "swd_ab_control_false_label_verified": true,
+      "zero_torch_in_gpu_queue_dashboard": true,
+      "html_onclick_count": 0
+    },
+    "test_suites": {
+      "pytest_test_gpu_queue_dashboard": "37/37 PASS",
+      "test_v_1_40_zero_crutch_isolated": "4/4 PASS",
+      "test_stage_e_chat_sft_isolated_r2": "4/4 PASS"
+    }
+  }
+}

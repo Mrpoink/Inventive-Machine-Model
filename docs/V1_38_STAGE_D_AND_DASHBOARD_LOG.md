@@ -276,7 +276,13 @@
 - Full CPU run (`public/data/v1_39_delta_mixer/token_birth_v_plus_1_report.json`, `zero_grad_enforced=true`, `b_ext=0.0`, `strict_load=true`, `0` `/home/` leaks): `V1` `imm_booth_minted` hits `23.96% ± 17.21%` Top-1 / `71.88% ± 14.32%` Top-5 / rank `11.95 ± 9.83` on `v1.39 M_1M` (`100.0%` Top-1, rank `1.00` on `v1.38 XL_10M` Base & Chat-SFT; zero-oracle trigger `P=1.0, R=1.0 / 0.9375`); `V2` `82.61%` step savings, `1.048x` CPU speedup, `50.0%` vs `50.0%` overwrite parity; `V3` `k=1..1024` crowding (`M_1M` safe ceiling `k=4`, `516 B/tok`; `XL_10M` static `b_ext=0` `fp` `1.40%->8.90%` / `1.90%->11.80%` motivating Phase 3B booth-gated `b_ext(t)`); `V4` `0.0` reload & `F13` diff (`40,276 B` / `83,624 B`).
 - Published `docs/V1_39_V_PLUS_1_TOKEN_BIRTH_ATLAS.md` strictly to PR `#176` & `linux-aide` PR `#19` (`origin/main` / `origin/master` untouched).
 
+### 2026-12-22 14:58 UTC — IMM v1.40 Zero-Crutch, Fast-Kernel `150M` Atlas, & PR `#176` / PR `#19` Closeout (`Gemini 4 Flash`)
+- Recorded completed overnight `v1.39 XL_10M s101` (`200M` tok, read-only) 9-for-9 sweep (`val_mixed 64.53`, `BLiMP 65.52%`, `PIQA 58.38%`, `ARC-Easy 32.83%`, `LAMBADA 4.74% EM / 81.57 PPL`).
+- Built `python/imm_v1_40_zero_crutch/` (`0` heuristics/clamps; learned `g_birth(t)` + MDL penalty, `BirthHead < 0.15%`, `p_l0_reset = 0.10`, exact marginal loss `exp(-L_span) <= 1.0`, `50%` birth-dropout; `H_150M` `149,978,845` non-emb params, `19,200 B/head` SRAM, `2.40 MiB` `O(1)` state, `94.81x` AI, `1.95 GiB` `12 GB` VRAM budget; `9/9` Triton kernels verified `<= 6.82e-13` vs FP64, `0.0` seam leak, `SPD8 min_eig = 0.0885 > 0`, `N3` `13.14%` spread).
+- Both `Gemini 4 Pro` verifiers returned **`APPROVED_CLEAN`** (`verify_v1_40_v1.json`, `verify_v1_40_v2_blinded.json`, `0` blockers, `0` `/home/` leaks across `public/data/v1_40_zero_crutch/*.json`); `6` GPU jobs queued behind active `v1.39 XL_10M` (`0` preempted jobs).
+- Published `docs/V1_40_ZERO_CRUTCH_AND_FAST_KERNEL_150M_ATLAS.md` strictly to PR `#176` & `linux-aide` PR `#19` (`origin/main` / `origin/master` untouched).
+
 ## Model Signatures
-- **Phase 1, IMM v1.39 Stage-0 / `M_1M` A/B, & Phase 3A Builders & Atlas Hygiene:** `Gemini 4 Flash`
+- **Phase 1, IMM v1.39 Stage-0 / `M_1M` A/B, Phase 3A, & IMM v1.40 Builders & Atlas Closeout:** `Gemini 4 Flash`
 - **Gate V1 & Blinded Gate V2 Verifiers:** `Gemini 4 Pro`
 - **Orchestrator:** `Gemini 4 Neon`

@@ -11,8 +11,10 @@ import re
 import sys
 import time
 from typing import Any
+import uuid
 
 import torch
+import torch.nn.functional as F
 from tokenizers import Tokenizer
 
 from imm_v1_36_scaling.models_1_36 import unpack_spd8_upper
@@ -47,6 +49,8 @@ DEFAULT_FALLBACK_BASE_CKPT = Path(
 DEFAULT_SESSIONS_DIR = DEFAULT_CHAT_SFT_DIR / "sessions"
 DEFAULT_TOK_PATH = REPO_ROOT / "public" / "data" / "v1_38_stage_e" / "tokenizer_1_38_bpe16k.json"
 _SPECIAL_LIT_RE = re.compile("|".join(re.escape(s) for s in SPECIAL_TOKENS_E))
+_SPECIAL_LIT_CI_RE = re.compile("|".join(re.escape(s) for s in SPECIAL_TOKENS_E), re.IGNORECASE)
+_ROLE_INJECT_RE = re.compile(r"(?:^|\n|\s)(?:user|assistant|system|human)\s*:", re.IGNORECASE)
 
 
 def resolve_tok_path(tok_path: Path | str) -> Path:
@@ -214,11 +218,20 @@ def validate_cli_inputs(
     top_p: float,
     reset: bool,
     device_str: str = "cpu",
+    mint_term: str = "",
 ) -> None:
     if not SESSION_ID_RE.fullmatch(session_id):
         _fail_validation(f"session_id {session_id!r} must match ^[A-Za-z0-9_-]{{1,64}}$")
-    if "\x00" in raw_message:
-        _fail_validation("message contains forbidden NUL byte")
+    if "\x00" in raw_message or "\x00" in mint_term:
+        _fail_validation("message/mint-term contains forbidden NUL byte")
+    if mint_term:
+        clean_mt = mint_term.strip()
+        if not clean_mt or len(clean_mt) > 64 or "\n" in mint_term or "\r" in mint_term:
+            _fail_validation("mint_term must be 1..64 chars without newlines")
+        if _SPECIAL_LIT_CI_RE.search(mint_term):
+            _fail_validation("raw special-token literals are forbidden in mint_term")
+        if _ROLE_INJECT_RE.search(mint_term):
+            _fail_validation("role-injection prefixes are forbidden in mint_term")
     if len(raw_message) > 512:
         _fail_validation(f"message length {len(raw_message)} exceeds 512 chars")
     if (not reset) and (not raw_message.strip()):
@@ -264,15 +277,32 @@ def load_chat_checkpoint(
     if not isinstance(sd, dict):
         raise RuntimeError(f"Missing state_dict in {use_path}")
 
-    tier_map = {64: "S_250k", 128: "M_1M", 384: "XL_10M", 512: "XXL_30M"}
+    tier_map = {64: "S_250k", 128: "M_1M", 384: "XL_10M", 512: "XXL_30M", 768: "H_150M"}
     emb_w = sd.get("emb.weight")
     inferred_d = int(emb_w.shape[1]) if isinstance(emb_w, torch.Tensor) and emb_w.dim() == 2 else 384
     tier = str(raw.get("tier") or tier_map.get(inferred_d, "XL_10M"))
     vocab_size = int(raw.get("vocab_size") or (int(emb_w.shape[0]) if isinstance(emb_w, torch.Tensor) else VOCAB_SIZE_E))
-    if "l0.delta_wq.weight" in sd:
+    is_v140 = (
+        ("birth_head.w_down.weight" in sd)
+        or ("birth_gate_proj.weight" in sd)
+        or (raw.get("arm") == "IMM-PureLM-v1.40")
+        or str(raw.get("schema", "")).startswith("imm_v1_40_")
+    )
+    if is_v140:
+        from imm_v1_40_zero_crutch.models_1_40 import build_v140_model
+
+        model = build_v140_model(
+            tier_name=tier,
+            device=device,
+            vocab_size=vocab_size,
+            p_l0_reset=0.0,
+        )
+        if model_stage == "chat_sft" and "model_stage" not in raw:
+            model_stage = "v1_40_zero_crutch_sft"
+    elif "l0.delta_wq.weight" in sd:
         from imm_v1_39_delta_mixer.models_1_39 import build_v139_model
 
-        model: torch.nn.Module = build_v139_model(
+        model = build_v139_model(
             tier_name=tier,
             device=device,
             vocab_size=vocab_size,
@@ -293,12 +323,16 @@ def load_chat_checkpoint(
     for p in model.parameters():
         p.requires_grad_(False)
 
-    stat_l0 = raw.get("stationary_mean_l0")
-    if stat_l0 is None and hasattr(model, "stationary_mean_l0"):
-        stat_l0 = getattr(model, "stationary_mean_l0")
-    stat_srot = raw.get("stationary_mean_srot")
-    if stat_srot is None and hasattr(model, "stationary_mean_srot"):
-        stat_srot = getattr(model, "stationary_mean_srot")
+    if is_v140:
+        stat_l0 = None
+        stat_srot = None
+    else:
+        stat_l0 = raw.get("stationary_mean_l0")
+        if stat_l0 is None and hasattr(model, "stationary_mean_l0"):
+            stat_l0 = getattr(model, "stationary_mean_l0")
+        stat_srot = raw.get("stationary_mean_srot")
+        if stat_srot is None and hasattr(model, "stationary_mean_srot"):
+            stat_srot = getattr(model, "stationary_mean_srot")
     return {
         "model": model,
         "tier": tier,
@@ -336,6 +370,335 @@ def _apply_l0_wipe_recovery(
     return recovered
 
 
+def _is_v140_model(model: torch.nn.Module) -> bool:
+    return type(model).__name__ == "IMMPureLM_v1_40"
+
+
+def _v140_clone_cpu(obj: Any) -> Any:
+    if isinstance(obj, torch.Tensor):
+        return obj.clone().cpu().contiguous()
+    if isinstance(obj, tuple):
+        return tuple(_v140_clone_cpu(x) for x in obj)
+    if isinstance(obj, list):
+        return [_v140_clone_cpu(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _v140_clone_cpu(v) for k, v in obj.items()}
+    return obj
+
+
+def _v140_move_dev(obj: Any, dev: torch.device) -> Any:
+    if isinstance(obj, torch.Tensor):
+        return obj.to(device=dev).contiguous()
+    if isinstance(obj, tuple):
+        return tuple(_v140_move_dev(x, dev) for x in obj)
+    if isinstance(obj, list):
+        return [_v140_move_dev(x, dev) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _v140_move_dev(v, dev) for k, v in obj.items()}
+    return obj
+
+
+def _v140_l0_norm(model: Any, bundle: dict[str, Any]) -> float:
+    sq = float(bundle["conv_ring"].pow(2).sum().item())
+    for li, ls in enumerate(bundle["layer_states"]):
+        if li not in model.l1_indices:
+            for t in ls:
+                sq += float(t.pow(2).sum().item())
+    return math.sqrt(sq)
+
+
+def _v140_mean_trace_sigma(model: Any, bundle: dict[str, Any]) -> float:
+    from imm_v1_40_zero_crutch.triton_kernels_1_40 import unpack_tril8
+
+    vals: list[float] = []
+    for li in sorted(model.l1_indices):
+        _, l_packed = bundle["layer_states"][li]
+        l_mat = unpack_tril8(l_packed, apply_softplus_diag=False).to(dtype=torch.float64)
+        sigma = torch.cholesky_inverse(l_mat)
+        vals.append(float(torch.diagonal(sigma, dim1=-2, dim2=-1).sum(dim=-1).mean().item()))
+    return float(sum(vals) / len(vals)) if vals else 0.0
+
+
+def _v140_encode_with_ext(codec: StageEPlainChatCodec, text: str, ext_vocab: dict[str, Any] | None) -> list[int]:
+    if not ext_vocab or not ext_vocab.get("piece_map"):
+        return codec.encode(text)
+    piece_to_id = {str(e["piece"]): int(e["token_id"]) for e in ext_vocab["piece_map"]}
+    ordered = sorted(piece_to_id.keys(), key=len, reverse=True)
+    pat = re.compile("|".join(re.escape(p) for p in ordered))
+    out: list[int] = []
+    pos = 0
+    for m in pat.finditer(text):
+        if m.start() > pos:
+            out.extend(codec.encode(text[pos : m.start()]))
+        out.append(piece_to_id[m.group(0)])
+        pos = m.end()
+    if pos < len(text):
+        out.extend(codec.encode(text[pos:]))
+    return out
+
+
+def _v140_decode_until_eos(
+    codec: StageEPlainChatCodec, ids: list[int], ext_vocab: dict[str, Any] | None
+) -> str:
+    id_to_piece = (
+        {int(e["token_id"]): str(e["piece"]) for e in ext_vocab["piece_map"]}
+        if ext_vocab and ext_vocab.get("piece_map")
+        else {}
+    )
+    trimmed: list[int] = []
+    for raw_id in ids:
+        tid = int(raw_id)
+        if tid == codec.eos_id:
+            break
+        trimmed.append(tid)
+    if not id_to_piece:
+        return codec.decode(trimmed, skip_special_tokens=True)
+    parts: list[str] = []
+    buf: list[int] = []
+    for tid in trimmed:
+        if tid in id_to_piece:
+            if buf:
+                parts.append(codec.decode(buf, skip_special_tokens=True))
+                buf.clear()
+            parts.append(id_to_piece[tid])
+        else:
+            buf.append(tid)
+    if buf:
+        parts.append(codec.decode(buf, skip_special_tokens=True))
+    return "".join(parts)
+
+
+@torch.no_grad()
+def mint_v140_token_with_birth_head(
+    model: Any,
+    state_bundle: dict[str, Any],
+    term: str,
+    ext_vocab: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Zero-crutch g_birth(t) * BirthHead minting from [booth_readout_last; h_last]."""
+    clean_term = str(term).strip()
+    if not clean_term or len(clean_term) > 64 or "\n" in term or "\r" in term or "\x00" in term:
+        raise ValueError("mint term must be 1..64 chars without newlines or NUL bytes")
+    if _SPECIAL_LIT_CI_RE.search(term):
+        raise ValueError("raw special-token literals are forbidden in mint term")
+    if _ROLE_INJECT_RE.search(term):
+        raise ValueError("role-injection prefixes are forbidden in mint term")
+    booth_ro = state_bundle.get("booth_readout_last")
+    h_last = state_bundle.get("h_last")
+    if booth_ro is None or h_last is None:
+        raise RuntimeError("v1.40 state_bundle missing booth_readout_last/h_last for BirthHead minting")
+
+    # Compute learned scalar birth gate g_birth(t) cleanly from last L1 telemetry + h_last
+    g_score = 1.0
+    l1_layers = [ly for ly in getattr(model, "layers", []) if hasattr(ly, "_last_delta_logdet")]
+    if l1_layers and hasattr(model, "birth_gate_proj"):
+        last_l1 = l1_layers[-1]
+        dl = getattr(last_l1, "_last_delta_logdet", None)
+        mh = getattr(last_l1, "_last_mahal_innov", None)
+        if dl is not None and mh is not None:
+            gate_in = torch.cat([dl[:, -1, :], mh[:, -1, :], h_last], dim=-1)
+            g_t = torch.sigmoid(model.birth_gate_proj(gate_in)).squeeze(-1)
+            g_score = float(g_t[0].item())
+            vec = (g_t.unsqueeze(-1) * model.birth_head(booth_ro, h_last)).reshape(1, -1).contiguous()
+        else:
+            vec = model.birth_head(booth_ro, h_last).reshape(1, -1).contiguous()
+    else:
+        vec = model.birth_head(booth_ro, h_last).reshape(1, -1).contiguous()
+
+    if ext_vocab is None or not ext_vocab.get("piece_map"):
+        next_id = int(model.vocab_size)
+        return {
+            "piece_map": [{"token_id": next_id, "piece": clean_term, "g_birth_score": g_score}],
+            "ext_emb": vec,
+        }
+    for entry in ext_vocab["piece_map"]:
+        if str(entry["piece"]) == clean_term:
+            return ext_vocab
+    next_id = int(model.vocab_size) + len(ext_vocab["piece_map"])
+    new_map = list(ext_vocab["piece_map"]) + [{"token_id": next_id, "piece": clean_term, "g_birth_score": g_score}]
+    old_emb = ext_vocab["ext_emb"].to(device=vec.device, dtype=vec.dtype)
+    new_emb = torch.cat([old_emb, vec], dim=0).contiguous()
+    return {"piece_map": new_map, "ext_emb": new_emb}
+
+
+def _save_v140_session(
+    model: Any,
+    bundle: dict[str, Any],
+    sess_file: Path,
+    ext_vocab: dict[str, Any] | None,
+) -> int:
+    payload = _v140_clone_cpu(bundle)
+    if ext_vocab is not None:
+        payload["ext_vocab"] = _v140_clone_cpu(ext_vocab)
+    payload["schema"] = "imm_v1_40_session_v1"
+    payload["signed_by_model"] = SIGNED_BY_MODEL
+    payload["expected_tier"] = str(model.tier_name)
+    tmp = sess_file.with_name(f".{sess_file.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with tmp.open("wb") as fh:
+            torch.save(payload, fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, sess_file)
+    except Exception:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
+        raise
+    return int(sess_file.stat().st_size)
+
+
+def _load_v140_session(model: Any, sess_file: Path, dev: torch.device) -> dict[str, Any]:
+    payload = torch.load(sess_file, map_location="cpu", weights_only=True)
+    if str(payload.get("expected_tier")) != str(model.tier_name):
+        raise ValueError(f"Session tier mismatch: file={payload.get('expected_tier')} model={model.tier_name}")
+    return _v140_move_dev(payload, dev)
+
+
+def _sample_v140_token(
+    logits: torch.Tensor, temperature: float, top_p: float, generator: torch.Generator
+) -> torch.Tensor:
+    if float(temperature) <= 0.0:
+        _, next_tok = torch.topk(logits, k=1, dim=-1)
+        return next_tok
+    scaled = logits / float(temperature)
+    if float(top_p) < 1.0:
+        sorted_logits, sorted_idx = torch.sort(scaled, descending=True, dim=-1)
+        sorted_probs = torch.softmax(sorted_logits, dim=-1)
+        cumprobs = torch.cumsum(sorted_probs, dim=-1)
+        remove = (cumprobs - sorted_probs) > float(top_p)
+        keep_first = torch.zeros_like(remove)
+        keep_first[..., 0] = True
+        remove = remove & (~keep_first)
+        filtered = torch.where(remove, sorted_logits.new_full((), -1e9), sorted_logits)
+        choice = torch.multinomial(torch.softmax(filtered, dim=-1), num_samples=1, generator=generator)
+        return sorted_idx.gather(-1, choice)
+    return torch.multinomial(torch.softmax(scaled, dim=-1), num_samples=1, generator=generator)
+
+
+def _run_v140_chat_turn(
+    *,
+    t0: float,
+    session_id: str,
+    clean_user_msg: str,
+    model: Any,
+    model_stage: str,
+    codec: StageEPlainChatCodec,
+    sess_file: Path,
+    dev: torch.device,
+    max_new_tokens: int,
+    temperature: float,
+    top_p: float,
+    seed: int,
+    reset: bool,
+    wipe_l0_recover: bool,
+    mint_term: str,
+) -> dict[str, Any]:
+    has_existing = sess_file.exists() and (not reset)
+    ext_vocab: dict[str, Any] | None = None
+    if has_existing:
+        cur_bundle = _load_v140_session(model, sess_file, dev)
+        history: list[dict[str, Any]] = list(cur_bundle.get("history", []))
+        turn_index = int(cur_bundle.get("turn_index", len(history))) + 1
+        is_first_turn = False
+        l0_norm_before = _v140_l0_norm(model, cur_bundle)
+        raw_ext = cur_bundle.get("ext_vocab")
+        if isinstance(raw_ext, dict) and raw_ext.get("piece_map"):
+            ext_vocab = raw_ext
+    else:
+        cur_bundle = None
+        history = []
+        turn_index = 1
+        is_first_turn = True
+        l0_norm_before = 0.0
+
+    ext_emb = ext_vocab["ext_emb"].to(device=dev) if (ext_vocab and ext_vocab.get("ext_emb") is not None) else None
+
+    l0_wipe_used = False
+    if wipe_l0_recover:
+        l0_wipe_used = True
+        if cur_bundle is None:
+            bos_t = torch.tensor([[codec.bos_id]], dtype=torch.long, device=dev)
+            cur_bundle = model.encode_prefix(bos_t, ext_emb=ext_emb)
+            is_first_turn = True
+        cur_bundle = model.reset_l0_cold(cur_bundle)
+    l0_norm_after_recovery = _v140_l0_norm(model, cur_bundle) if cur_bundle is not None else 0.0
+
+    if cur_bundle is None:
+        pfx = [codec.bos_id] + _v140_encode_with_ext(codec, f"User: {clean_user_msg}\nAssistant:", ext_vocab)
+        cur_bundle = model.encode_prefix(torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb)
+    else:
+        if is_first_turn:
+            pfx = _v140_encode_with_ext(codec, f"User: {clean_user_msg}\nAssistant:", ext_vocab)
+        else:
+            pfx = _v140_encode_with_ext(codec, f"\nUser: {clean_user_msg}\nAssistant:", ext_vocab)
+        _, cur_bundle = model.advance_session(cur_bundle, torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb)
+
+    if mint_term.strip():
+        ext_vocab = mint_v140_token_with_birth_head(model, cur_bundle, mint_term, ext_vocab=ext_vocab)
+        ext_emb = ext_vocab["ext_emb"].to(device=dev)
+
+    gen = torch.Generator(device=dev)
+    gen.manual_seed(int(seed) + int(turn_index) * 7919)
+    gen_list: list[int] = []
+    eos_stopped = False
+    with torch.no_grad():
+        for _ in range(int(max_new_tokens)):
+            logits = model.next_token_logits_from_session(cur_bundle, ext_emb=ext_emb)
+            next_tok = _sample_v140_token(logits, temperature, top_p, gen)
+            tid = int(next_tok[0, 0].item())
+            gen_list.append(tid)
+            if tid == codec.eos_id:
+                eos_stopped = True
+                _, cur_bundle = model.advance_session(cur_bundle, next_tok, ext_emb=ext_emb)
+                break
+            _, cur_bundle = model.advance_session(cur_bundle, next_tok, ext_emb=ext_emb)
+        if not eos_stopped:
+            _, cur_bundle = model.advance_session(
+                cur_bundle, torch.tensor([[codec.eos_id]], dtype=torch.long, device=dev), ext_emb=ext_emb
+            )
+
+    l0_norm_after = l0_norm_after_recovery if wipe_l0_recover else _v140_l0_norm(model, cur_bundle)
+    reply_text = _v140_decode_until_eos(codec, gen_list, ext_vocab).strip()
+    mean_trace_sigma = _v140_mean_trace_sigma(model, cur_bundle)
+    o1_bytes = int(model.o1_state_bytes(batch_size=1))
+
+    history.append({"turn": int(turn_index), "user": clean_user_msg, "assistant": reply_text})
+    cur_bundle["history"] = history
+    cur_bundle["turn_index"] = int(turn_index)
+    cur_bundle["model_stage"] = model_stage
+    cur_bundle["o1_state_bytes"] = o1_bytes
+    _save_v140_session(model, cur_bundle, sess_file, ext_vocab=ext_vocab)
+
+    minted_tokens = (
+        [{"token_id": int(e["token_id"]), "piece": str(e["piece"])} for e in ext_vocab["piece_map"]]
+        if ext_vocab is not None
+        else []
+    )
+    elapsed_ms = float((time.perf_counter() - t0) * 1000.0)
+    return {
+        "schema": "imm_v1_38_chat_reply_v1",
+        "session_id": session_id,
+        "turn_index": int(turn_index),
+        "user_message": clean_user_msg,
+        "reply": reply_text,
+        "tokens_generated": int(len(gen_list)),
+        "eos_stopped": bool(eos_stopped),
+        "o1_state_bytes": o1_bytes,
+        "mean_write_gate": 0.0,
+        "mean_trace_sigma": mean_trace_sigma,
+        "l0_wipe_recovery_used": bool(l0_wipe_used),
+        "f13_recovery_applied": False,
+        "l0_norm_before": l0_norm_before,
+        "l0_norm_after": l0_norm_after,
+        "elapsed_ms": elapsed_ms,
+        "history": history,
+        "model_stage": model_stage,
+        "minted_tokens": minted_tokens,
+        "total_minted_tokens": int(len(minted_tokens)),
+        "signed_by_model": SIGNED_BY_MODEL,
+    }
+
+
 def run_chat_cli_turn(
     *,
     session_id: str,
@@ -351,6 +714,7 @@ def run_chat_cli_turn(
     reset: bool = False,
     wipe_l0_recover: bool = False,
     device_str: str = "cpu",
+    mint_term: str = "",
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
     validate_cli_inputs(
@@ -361,6 +725,7 @@ def run_chat_cli_turn(
         top_p=top_p,
         reset=reset,
         device_str=device_str,
+        mint_term=mint_term,
     )
     enforce_strict_fp32()
     dev = torch.device(device_str)
@@ -402,6 +767,25 @@ def run_chat_cli_turn(
                 "total_minted_tokens": 0,
                 "signed_by_model": SIGNED_BY_MODEL,
             }
+
+        if _is_v140_model(model):
+            return _run_v140_chat_turn(
+                t0=t0,
+                session_id=session_id,
+                clean_user_msg=message.strip(),
+                model=model,
+                model_stage=model_stage,
+                codec=codec,
+                sess_file=sess_file,
+                dev=dev,
+                max_new_tokens=max_new_tokens,
+                temperature=temperature,
+                top_p=top_p,
+                seed=seed,
+                reset=reset,
+                wipe_l0_recover=wipe_l0_recover,
+                mint_term=mint_term,
+            )
 
         ext_vocab: dict[str, Any] | None = None
         active_model: Any = model
@@ -582,7 +966,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Stage E XL_10M IMM-PureLM Stateful Chat CLI")
     p.add_argument("--session-id", required=True, help="Session ID matching ^[A-Za-z0-9_-]{1,64}$")
     p.add_argument("--message", default="", help="User message (max 512 chars, non-empty unless --reset)")
-    p.add_argument("--ckpt-path", type=Path, default=DEFAULT_CKPT_PATH)
+    p.add_argument("--ckpt-path", "--checkpoint", dest="ckpt_path", type=Path, default=DEFAULT_CKPT_PATH)
     p.add_argument("--fallback-base-ckpt", type=Path, default=DEFAULT_FALLBACK_BASE_CKPT)
     p.add_argument("--tok-path", type=Path, default=DEFAULT_TOK_PATH)
     p.add_argument("--sessions-dir", type=Path, default=DEFAULT_SESSIONS_DIR)
@@ -593,6 +977,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--device", default="cpu")
     p.add_argument("--reset", action="store_true")
     p.add_argument("--wipe-l0-recover", action="store_true")
+    p.add_argument("--mint-term", default="", help="Optional novel term to mint via BirthHead (v1.40)")
     return p
 
 
@@ -613,6 +998,7 @@ def main(argv: list[str] | None = None) -> None:
             reset=bool(args.reset),
             wipe_l0_recover=bool(args.wipe_l0_recover),
             device_str=str(args.device),
+            mint_term=str(args.mint_term),
         )
     except FileNotFoundError as exc:
         print(f"Checkpoint/file error: {exc}", file=sys.stderr)
