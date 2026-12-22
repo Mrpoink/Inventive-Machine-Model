@@ -18,11 +18,13 @@ from tokenizers import Tokenizer
 from imm_v1_36_scaling.models_1_36 import unpack_spd8_upper
 from imm_v1_38_precursor.models_1_38 import build_v138_model, enforce_strict_fp32
 from imm_v1_38_stage_d.session_persistence import (
+    SESSION_ID_RE,
     advance_session_prefix,
     generate_from_session,
     init_session_state,
     load_session,
     save_session,
+    session_file_lock,
     wipe_l0_state,
 )
 from imm_v1_38_stage_e import (
@@ -44,7 +46,6 @@ DEFAULT_FALLBACK_BASE_CKPT = Path(
 )
 DEFAULT_SESSIONS_DIR = DEFAULT_CHAT_SFT_DIR / "sessions"
 DEFAULT_TOK_PATH = REPO_ROOT / "public" / "data" / "v1_38_stage_e" / "tokenizer_1_38_bpe16k.json"
-SESSION_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,32}$")
 _SPECIAL_LIT_RE = re.compile("|".join(re.escape(s) for s in SPECIAL_TOKENS_E))
 
 
@@ -215,7 +216,7 @@ def validate_cli_inputs(
     device_str: str = "cpu",
 ) -> None:
     if not SESSION_ID_RE.fullmatch(session_id):
-        _fail_validation(f"session_id {session_id!r} must match ^[a-zA-Z0-9_-]{{1,32}}$")
+        _fail_validation(f"session_id {session_id!r} must match ^[A-Za-z0-9_-]{{1,64}}$")
     if "\x00" in raw_message:
         _fail_validation("message contains forbidden NUL byte")
     if len(raw_message) > 512:
@@ -263,22 +264,41 @@ def load_chat_checkpoint(
     if not isinstance(sd, dict):
         raise RuntimeError(f"Missing state_dict in {use_path}")
 
-    tier = str(raw.get("tier", "XL_10M"))
-    vocab_size = int(raw.get("vocab_size", VOCAB_SIZE_E))
-    model = build_v138_model(
-        IMM_PURELM_CANDIDATE,
-        tier_name=tier,
-        device=device,
-        vocab_size=vocab_size,
-        enforce_band=False,
-    )
+    tier_map = {64: "S_250k", 128: "M_1M", 384: "XL_10M", 512: "XXL_30M"}
+    emb_w = sd.get("emb.weight")
+    inferred_d = int(emb_w.shape[1]) if isinstance(emb_w, torch.Tensor) and emb_w.dim() == 2 else 384
+    tier = str(raw.get("tier") or tier_map.get(inferred_d, "XL_10M"))
+    vocab_size = int(raw.get("vocab_size") or (int(emb_w.shape[0]) if isinstance(emb_w, torch.Tensor) else VOCAB_SIZE_E))
+    if "l0.delta_wq.weight" in sd:
+        from imm_v1_39_delta_mixer.models_1_39 import build_v139_model
+
+        model: torch.nn.Module = build_v139_model(
+            tier_name=tier,
+            device=device,
+            vocab_size=vocab_size,
+            enforce_band=False,
+        )
+        if model_stage == "chat_sft" and "model_stage" not in raw:
+            model_stage = "v1_39_base"
+    else:
+        model = build_v138_model(
+            IMM_PURELM_CANDIDATE,
+            tier_name=tier,
+            device=device,
+            vocab_size=vocab_size,
+            enforce_band=False,
+        )
     model.load_state_dict(sd, strict=True)
     model.eval()
     for p in model.parameters():
         p.requires_grad_(False)
 
     stat_l0 = raw.get("stationary_mean_l0")
+    if stat_l0 is None and hasattr(model, "stationary_mean_l0"):
+        stat_l0 = getattr(model, "stationary_mean_l0")
     stat_srot = raw.get("stationary_mean_srot")
+    if stat_srot is None and hasattr(model, "stationary_mean_srot"):
+        stat_srot = getattr(model, "stationary_mean_srot")
     return {
         "model": model,
         "tier": tier,
@@ -347,9 +367,6 @@ def run_chat_cli_turn(
     sessions_dir.mkdir(parents=True, exist_ok=True)
     sess_file = sessions_dir / f"{session_id}.pt"
 
-    if reset and sess_file.exists():
-        sess_file.unlink()
-
     codec = StageEPlainChatCodec(tok_path)
     loaded = load_chat_checkpoint(ckpt_path, fallback_base_ckpt, dev)
     model = loaded["model"]
@@ -357,148 +374,185 @@ def run_chat_cli_turn(
     stat_l0: torch.Tensor | None = loaded["stationary_mean_l0"]
     stat_srot: torch.Tensor | None = loaded["stationary_mean_srot"]
 
-    if reset and not message.strip():
-        elapsed_ms = float((time.perf_counter() - t0) * 1000.0)
-        return {
-            "schema": "imm_v1_38_chat_reply_v1",
-            "session_id": session_id,
-            "turn_index": 0,
-            "user_message": "",
-            "reply": "",
-            "tokens_generated": 0,
-            "eos_stopped": False,
-            "o1_state_bytes": 0,
-            "mean_write_gate": 0.0,
-            "mean_trace_sigma": 0.0,
-            "l0_wipe_recovery_used": False,
-            "f13_recovery_applied": False,
-            "l0_norm_before": 0.0,
-            "l0_norm_after": 0.0,
-            "elapsed_ms": elapsed_ms,
-            "history": [],
-            "model_stage": model_stage,
-            "signed_by_model": SIGNED_BY_MODEL,
-        }
+    with session_file_lock(sessions_dir, session_id):
+        if reset and sess_file.exists():
+            sess_file.unlink()
 
-    has_existing = sess_file.exists() and (not reset)
-    if has_existing:
-        cur_bundle = load_session(model, sess_file, dev)
-        history: list[dict[str, Any]] = list(cur_bundle.get("history", []))
-        turn_index = int(cur_bundle.get("turn_index", len(history))) + 1
-        is_first_turn = False
-        l0_norm_before = float(torch.linalg.vector_norm(cur_bundle["h_l0_last"].reshape(-1)).item())
-    else:
-        cur_bundle = None
-        history = []
-        turn_index = 1
-        is_first_turn = True
-        l0_norm_before = 0.0
+        if reset and not message.strip():
+            elapsed_ms = float((time.perf_counter() - t0) * 1000.0)
+            return {
+                "schema": "imm_v1_38_chat_reply_v1",
+                "session_id": session_id,
+                "turn_index": 0,
+                "user_message": "",
+                "reply": "",
+                "tokens_generated": 0,
+                "eos_stopped": False,
+                "o1_state_bytes": 0,
+                "mean_write_gate": 0.0,
+                "mean_trace_sigma": 0.0,
+                "l0_wipe_recovery_used": False,
+                "f13_recovery_applied": False,
+                "l0_norm_before": 0.0,
+                "l0_norm_after": 0.0,
+                "elapsed_ms": elapsed_ms,
+                "history": [],
+                "model_stage": model_stage,
+                "minted_tokens": [],
+                "total_minted_tokens": 0,
+                "signed_by_model": SIGNED_BY_MODEL,
+            }
 
-    l0_wipe_used = False
-    f13_recovery_applied = False
-    if wipe_l0_recover:
-        l0_wipe_used = True
-        if cur_bundle is None:
-            bos_t = torch.tensor([[codec.bos_id]], dtype=torch.long, device=dev)
-            cur_bundle = init_session_state(model, bos_t)
-            is_first_turn = True
-        cur_bundle = _apply_l0_wipe_recovery(
-            cur_bundle,
-            stat_l0,
-            stat_srot,
-            dev,
-        )
-        f13_recovery_applied = bool(stat_l0 is not None or stat_srot is not None)
+        ext_vocab: dict[str, Any] | None = None
+        active_model: Any = model
+        has_existing = sess_file.exists() and (not reset)
+        if has_existing:
+            cur_bundle = load_session(model, sess_file, dev)
+            history: list[dict[str, Any]] = list(cur_bundle.get("history", []))
+            turn_index = int(cur_bundle.get("turn_index", len(history))) + 1
+            is_first_turn = False
+            l0_norm_before = float(torch.linalg.vector_norm(cur_bundle["h_l0_last"].reshape(-1)).item())
+            raw_ext = cur_bundle.get("ext_vocab")
+            if raw_ext and raw_ext.get("piece_map"):
+                from imm_v1_39_delta_mixer.token_birth_v_plus_1 import DynamicVocabWrapper
 
-    clean_user_msg = message.strip()
-    if cur_bundle is None:
-        prompt_ids = codec.encode_user_turn_prompt(clean_user_msg, is_first_turn=True)
-        prompt_t = torch.tensor([prompt_ids], dtype=torch.long, device=dev)
-        cur_bundle = init_session_state(model, prompt_t)
-    else:
-        if is_first_turn:
-            # BOS was already seeded into cur_bundle during wipe_l0_recover on fresh session
-            prompt_ids = codec.encode(f"User: {clean_user_msg}\nAssistant:")
+                wrapper = DynamicVocabWrapper(model, codec)
+                wrapper.import_ext_vocab(raw_ext)
+                active_model = wrapper
+                ext_vocab = wrapper.export_ext_vocab()
         else:
-            prompt_ids = codec.encode_user_turn_prompt(clean_user_msg, is_first_turn=False)
-        prompt_t = torch.tensor([prompt_ids], dtype=torch.long, device=dev)
-        _, cur_bundle = advance_session_prefix(model, cur_bundle, prompt_t)
+            cur_bundle = None
+            history = []
+            turn_index = 1
+            is_first_turn = True
+            l0_norm_before = 0.0
 
-    # Apply F13 stationary_mean_l0 carrier recovery directly to h_l0_last so it affects generation logits
-    if wipe_l0_recover and stat_l0 is not None:
-        cur_bundle["h_l0_last"] = (
-            0.5 * cur_bundle["h_l0_last"] + 0.5 * stat_l0.view(1, -1).to(device=dev, dtype=cur_bundle["h_l0_last"].dtype)
-        ).contiguous()
-    l0_norm_after_recovery = float(torch.linalg.vector_norm(cur_bundle["h_l0_last"].reshape(-1)).item())
+        l0_wipe_used = False
+        f13_recovery_applied = False
+        if wipe_l0_recover:
+            l0_wipe_used = True
+            if cur_bundle is None:
+                bos_t = torch.tensor([[codec.bos_id]], dtype=torch.long, device=dev)
+                cur_bundle = init_session_state(active_model, bos_t)
+                is_first_turn = True
+            cur_bundle = _apply_l0_wipe_recovery(
+                cur_bundle,
+                stat_l0,
+                stat_srot,
+                dev,
+            )
+            f13_recovery_applied = bool(stat_l0 is not None or stat_srot is not None)
 
-    l1_layer = model.layers[0]
-    prompt_gate_mean = (
-        float(l1_layer._last_a_mean.item())
-        if getattr(l1_layer, "_last_a_mean", None) is not None
-        else 0.0
-    )
-    prompt_tok_cnt = int(len(prompt_ids))
+        clean_user_msg = message.strip()
+        if cur_bundle is None:
+            prompt_ids = (
+                active_model.encode_user_turn_prompt_with_ext(clean_user_msg, is_first_turn=True)
+                if ext_vocab is not None
+                else codec.encode_user_turn_prompt(clean_user_msg, is_first_turn=True)
+            )
+            prompt_t = torch.tensor([prompt_ids], dtype=torch.long, device=dev)
+            cur_bundle = init_session_state(active_model, prompt_t)
+        else:
+            if is_first_turn:
+                # BOS was already seeded into cur_bundle during wipe_l0_recover on fresh session
+                prompt_ids = (
+                    active_model.encode_with_ext(f"User: {clean_user_msg}\nAssistant:")
+                    if ext_vocab is not None
+                    else codec.encode(f"User: {clean_user_msg}\nAssistant:")
+                )
+            else:
+                prompt_ids = (
+                    active_model.encode_user_turn_prompt_with_ext(clean_user_msg, is_first_turn=False)
+                    if ext_vocab is not None
+                    else codec.encode_user_turn_prompt(clean_user_msg, is_first_turn=False)
+                )
+            prompt_t = torch.tensor([prompt_ids], dtype=torch.long, device=dev)
+            _, cur_bundle = advance_session_prefix(active_model, cur_bundle, prompt_t)
 
-    gen = torch.Generator(device=dev)
-    gen.manual_seed(int(seed) + int(turn_index) * 7919)
+        # Apply F13 stationary_mean_l0 carrier recovery directly to h_l0_last so it affects generation logits
+        if wipe_l0_recover and stat_l0 is not None:
+            cur_bundle["h_l0_last"] = (
+                0.5 * cur_bundle["h_l0_last"] + 0.5 * stat_l0.view(1, -1).to(device=dev, dtype=cur_bundle["h_l0_last"].dtype)
+            ).contiguous()
+        l0_norm_after_recovery = float(torch.linalg.vector_norm(cur_bundle["h_l0_last"].reshape(-1)).item())
 
-    with torch.no_grad():
-        gen_ids, cur_bundle = generate_from_session(
-            model,
-            cur_bundle,
-            prompt_ids=None,
-            max_new_tokens=int(max_new_tokens),
-            eos_token_id=codec.eos_id,
-            temperature=float(temperature),
-            top_p=float(top_p),
-            generator=gen,
+        l1_layer = model.layers[0]
+        prompt_gate_mean = (
+            float(l1_layer._last_a_mean.item())
+            if getattr(l1_layer, "_last_a_mean", None) is not None
+            else 0.0
         )
-        gen_list = [int(t) for t in gen_ids[0].tolist()]
-        eos_stopped = codec.eos_id in gen_list
+        prompt_tok_cnt = int(len(prompt_ids))
 
-        # Ensure cur_bundle state advances cleanly through the final token and <EOS>
-        # so the next turn sees "...<EOS>\nUser: ...".
-        tail_advance: list[int] = []
-        if not eos_stopped and gen_list:
-            tail_advance.append(gen_list[-1])
-        tail_advance.append(codec.eos_id)
-        tail_t = torch.tensor([tail_advance], dtype=torch.long, device=dev)
-        _, cur_bundle = advance_session_prefix(model, cur_bundle, tail_t)
+        gen = torch.Generator(device=dev)
+        gen.manual_seed(int(seed) + int(turn_index) * 7919)
 
-    tail_gate_mean = (
-        float(l1_layer._last_a_mean.item())
-        if getattr(l1_layer, "_last_a_mean", None) is not None
-        else prompt_gate_mean
+        with torch.no_grad():
+            gen_ids, cur_bundle = generate_from_session(
+                active_model,
+                cur_bundle,
+                prompt_ids=None,
+                max_new_tokens=int(max_new_tokens),
+                eos_token_id=codec.eos_id,
+                temperature=float(temperature),
+                top_p=float(top_p),
+                generator=gen,
+            )
+            gen_list = [int(t) for t in gen_ids[0].tolist()]
+            eos_stopped = codec.eos_id in gen_list
+
+            # Ensure cur_bundle state advances cleanly through the final token and <EOS>
+            # so the next turn sees "...<EOS>\nUser: ...".
+            tail_advance: list[int] = []
+            if not eos_stopped and gen_list:
+                tail_advance.append(gen_list[-1])
+            tail_advance.append(codec.eos_id)
+            tail_t = torch.tensor([tail_advance], dtype=torch.long, device=dev)
+            _, cur_bundle = advance_session_prefix(active_model, cur_bundle, tail_t)
+
+        tail_gate_mean = (
+            float(l1_layer._last_a_mean.item())
+            if getattr(l1_layer, "_last_a_mean", None) is not None
+            else prompt_gate_mean
+        )
+        tail_cnt = int(len(tail_advance))
+        tot_gate_cnt = prompt_tok_cnt + tail_cnt
+        mean_write_gate = (
+            float((prompt_gate_mean * prompt_tok_cnt + tail_gate_mean * tail_cnt) / float(tot_gate_cnt))
+            if tot_gate_cnt > 0
+            else 0.0
+        )
+        l0_norm_after = (
+            l0_norm_after_recovery
+            if wipe_l0_recover
+            else float(torch.linalg.vector_norm(cur_bundle["h_l0_last"].reshape(-1)).item())
+        )
+
+        reply_text = (
+            active_model.decode_until_eos_with_ext(gen_list).strip()
+            if ext_vocab is not None
+            else codec.decode_until_eos(gen_list).strip()
+        )
+        mean_trace_sigma = _compute_mean_trace_sigma(cur_bundle)
+        o1_bytes = int(cur_bundle["o1_state_bytes"])
+
+        history.append(
+            {
+                "turn": int(turn_index),
+                "user": clean_user_msg,
+                "assistant": reply_text,
+            }
+        )
+        cur_bundle["history"] = history
+        cur_bundle["turn_index"] = int(turn_index)
+        cur_bundle["model_stage"] = model_stage
+        save_session(active_model, cur_bundle, sess_file, ext_vocab=ext_vocab)
+
+    minted_tokens = (
+        [{"token_id": int(e["token_id"]), "piece": str(e["piece"])} for e in ext_vocab["piece_map"]]
+        if ext_vocab is not None
+        else []
     )
-    tail_cnt = int(len(tail_advance))
-    tot_gate_cnt = prompt_tok_cnt + tail_cnt
-    mean_write_gate = (
-        float((prompt_gate_mean * prompt_tok_cnt + tail_gate_mean * tail_cnt) / float(tot_gate_cnt))
-        if tot_gate_cnt > 0
-        else 0.0
-    )
-    l0_norm_after = (
-        l0_norm_after_recovery
-        if wipe_l0_recover
-        else float(torch.linalg.vector_norm(cur_bundle["h_l0_last"].reshape(-1)).item())
-    )
-
-    reply_text = codec.decode_until_eos(gen_list).strip()
-    mean_trace_sigma = _compute_mean_trace_sigma(cur_bundle)
-    o1_bytes = int(cur_bundle["o1_state_bytes"])
-
-    history.append(
-        {
-            "turn": int(turn_index),
-            "user": clean_user_msg,
-            "assistant": reply_text,
-        }
-    )
-    cur_bundle["history"] = history
-    cur_bundle["turn_index"] = int(turn_index)
-    cur_bundle["model_stage"] = model_stage
-    save_session(model, cur_bundle, sess_file)
-
     elapsed_ms = float((time.perf_counter() - t0) * 1000.0)
     return {
         "schema": "imm_v1_38_chat_reply_v1",
@@ -518,13 +572,15 @@ def run_chat_cli_turn(
         "elapsed_ms": elapsed_ms,
         "history": history,
         "model_stage": model_stage,
+        "minted_tokens": minted_tokens,
+        "total_minted_tokens": int(len(minted_tokens)),
         "signed_by_model": SIGNED_BY_MODEL,
     }
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Stage E XL_10M IMM-PureLM Stateful Chat CLI")
-    p.add_argument("--session-id", required=True, help="Session ID matching ^[a-zA-Z0-9_-]{1,32}$")
+    p.add_argument("--session-id", required=True, help="Session ID matching ^[A-Za-z0-9_-]{1,64}$")
     p.add_argument("--message", default="", help="User message (max 512 chars, non-empty unless --reset)")
     p.add_argument("--ckpt-path", type=Path, default=DEFAULT_CKPT_PATH)
     p.add_argument("--fallback-base-ckpt", type=Path, default=DEFAULT_FALLBACK_BASE_CKPT)

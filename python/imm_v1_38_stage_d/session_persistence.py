@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import fcntl
 import os
 from pathlib import Path
-from typing import Any
+import re
+from typing import Any, Iterator
 import uuid
 
 import torch
@@ -26,6 +29,26 @@ from imm_v1_38_precursor.models_1_38 import (
 from imm_v1_38_stage_d import SIGNED_BY_MODEL
 
 BASE_S250K_FF_ROT = float(V138_TIERS["S_250k"]["ff_rot_w6"])
+SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+@contextmanager
+def session_file_lock(sessions_dir: Path | str, session_id: str) -> Iterator[None]:
+    """Acquire an exclusive cross-process advisory lock for a session_id via fcntl.flock."""
+    if not SESSION_ID_RE.fullmatch(session_id):
+        raise ValueError(f"Unsafe session_id for lockfile: {session_id!r}")
+    sdir = Path(sessions_dir)
+    sdir.mkdir(parents=True, exist_ok=True)
+    lock_path = sdir / f".{session_id}.lock"
+    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
 
 
 def _clone_cpu_obj(obj: Any) -> Any:
@@ -52,17 +75,37 @@ def _move_to_device(obj: Any, device: torch.device | str) -> Any:
     return obj
 
 
+def _unwrap_base_model(model: nn.Module) -> nn.Module:
+    return getattr(model, "base_model", model)
+
+
+def _is_dynamic_wrapper(model: nn.Module) -> bool:
+    return (
+        hasattr(model, "base_model")
+        and hasattr(model, "export_ext_vocab")
+        and hasattr(model, "next_token_logits_from_session")
+    )
+
+
+def _is_v139_model(model: nn.Module) -> bool:
+    base = _unwrap_base_model(model)
+    return type(base).__name__ == "IMMPureLM_v1_39"
+
+
 def compute_bundle_o1_bytes(model: nn.Module, state_bundle: dict[str, Any]) -> int:
     """Return exact serialized recurrent O(1) tensor footprint in bytes (IMM / GDN; KV bytes for TF)."""
-    if isinstance(model, _Wave5ParallelIMMDualBaseLM):
+    base = _unwrap_base_model(model)
+    if isinstance(base, _Wave5ParallelIMMDualBaseLM) or _is_v139_model(base):
         tensors: list[torch.Tensor] = [state_bundle["conv_ring"], state_bundle["s_rot"]]
+        if "s_delta" in state_bundle and isinstance(state_bundle["s_delta"], torch.Tensor):
+            tensors.append(state_bundle["s_delta"])
         for l_state in state_bundle["layer_states"]:
             for t in l_state:
                 tensors.append(t)
         return int(sum(int(t.numel()) * int(t.element_size()) for t in tensors))
-    if isinstance(model, GatedDeltaNetFairLM):
+    if isinstance(base, GatedDeltaNetFairLM):
         return int(sum(int(t.numel()) * int(t.element_size()) for t in state_bundle["states"]))
-    if isinstance(model, CausalTFRoPEFairLM):
+    if isinstance(base, CausalTFRoPEFairLM):
         total = 0
         for kv in state_bundle["kv_caches"]:
             for t in kv:
@@ -72,11 +115,14 @@ def compute_bundle_o1_bytes(model: nn.Module, state_bundle: dict[str, Any]) -> i
 
 
 def _arm_kind(model: nn.Module) -> str:
-    if isinstance(model, _Wave5ParallelIMMDualBaseLM):
+    base = _unwrap_base_model(model)
+    if _is_v139_model(base):
+        return "IMM-PureLM-v1.39"
+    if isinstance(base, _Wave5ParallelIMMDualBaseLM):
         return "IMM-PureLM"
-    if isinstance(model, GatedDeltaNetFairLM):
+    if isinstance(base, GatedDeltaNetFairLM):
         return "GatedDeltaNet-Fair-LM"
-    if isinstance(model, CausalTFRoPEFairLM):
+    if isinstance(base, CausalTFRoPEFairLM):
         return "CausalTF-RoPE-Fair-LM"
     raise TypeError(f"Unsupported model class for session persistence: {type(model).__name__}")
 
@@ -87,11 +133,34 @@ def init_session_state(model: nn.Module, prefix_ids: torch.Tensor) -> dict[str, 
     enforce_strict_fp32()
     was_training = model.training
     model.eval()
+    if _is_dynamic_wrapper(model):
+        bundle = model.encode_prefix(prefix_ids)
+        if was_training:
+            model.train()
+        return bundle
+
     b, l_p = prefix_ids.shape
     arm = _arm_kind(model)
     step_count = int(l_p)
 
-    if isinstance(model, _Wave5ParallelIMMDualBaseLM):
+    if _is_v139_model(model):
+        st = model.encode_prefix(prefix_ids)
+        bundle = {
+            "arm": arm,
+            "model_class": type(model).__name__,
+            "tier_name": str(model.tier_name),
+            "batch_size": int(b),
+            "step_count": step_count,
+            "phase_mod_64": step_count % 64,
+            "conv_ring": st["conv_ring"].clone(),
+            "s_rot": st["s_rot"].clone(),
+            "s_delta": st["s_delta"].clone(),
+            "layer_states": _clone_same_device(st["layer_states"]),
+            "h_l1_last": st["h_l1_last"].clone(),
+            "h_l0_last": st["h_l0_last"].clone(),
+            "h_stem_last": st["h_stem_last"].clone(),
+        }
+    elif isinstance(model, _Wave5ParallelIMMDualBaseLM):
         st = model.encode_prefix(prefix_ids)
         bundle: dict[str, Any] = {
             "arm": arm,
@@ -173,6 +242,12 @@ def advance_session_prefix(
     enforce_strict_fp32()
     was_training = model.training
     model.eval()
+    if _is_dynamic_wrapper(model):
+        logits, next_bundle = model.advance_session(state_bundle, turn_ids)
+        if was_training:
+            model.train()
+        return logits, next_bundle
+
     arm = _arm_kind(model)
     if state_bundle["arm"] != arm:
         raise ValueError(f"Bundle arm {state_bundle['arm']} != model arm {arm}")
@@ -181,7 +256,11 @@ def advance_session_prefix(
     prev_steps = int(state_bundle["step_count"])
     new_steps = prev_steps + int(t_len)
 
-    if isinstance(model, _Wave5ParallelIMMDualBaseLM):
+    if _is_v139_model(model):
+        logits, next_bundle = model.advance_session(state_bundle, turn_ids)
+        next_bundle["model_class"] = type(model).__name__
+        next_bundle["phase_mod_64"] = int(next_bundle["step_count"]) % 64
+    elif isinstance(model, _Wave5ParallelIMMDualBaseLM):
         valid_tok = turn_ids != PAD_ID
         emb_seq = model.emb(turn_ids) * valid_tok.unsqueeze(-1).to(dtype=model.emb.weight.dtype)
         v_f = valid_tok.unsqueeze(-1).to(dtype=emb_seq.dtype)
@@ -268,6 +347,10 @@ def advance_session_prefix(
 def next_token_logits_from_session(model: nn.Module, state_bundle: dict[str, Any]) -> torch.Tensor:
     """Compute exact next-token logits [B, V] directly from loaded state_bundle without re-prefill."""
     enforce_strict_fp32()
+    if _is_dynamic_wrapper(model):
+        return model.next_token_logits_from_session(state_bundle)
+    if _is_v139_model(model):
+        return model.next_token_logits_from_session(state_bundle)
     if isinstance(model, _Wave5ParallelIMMDualBaseLM):
         return model._compute_logits(
             state_bundle["h_l1_last"],
@@ -302,9 +385,10 @@ def generate_from_session(
         _, cur_bundle = advance_session_prefix(model, cur_bundle, prompt_ids)
 
     b = int(cur_bundle["batch_size"])
+    base = _unwrap_base_model(model)
     dev = (
         cur_bundle["s_rot"].device
-        if isinstance(model, _Wave5ParallelIMMDualBaseLM)
+        if (isinstance(base, _Wave5ParallelIMMDualBaseLM) or _is_v139_model(base))
         else cur_bundle["cur_h"].device
     )
 
@@ -339,15 +423,48 @@ def generate_from_session(
     return gen_ids, cur_bundle
 
 
-def save_session(model: nn.Module, state_bundle: dict[str, Any], path: Path | str) -> int:
+def _normalize_ext_vocab(ext_vocab: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not ext_vocab:
+        return None
+    piece_map = ext_vocab.get("piece_map")
+    e_ext = ext_vocab.get("E_ext")
+    b_ext = ext_vocab.get("b_ext")
+    if e_ext is None or not piece_map or int(e_ext.shape[0]) == 0:
+        return None
+    k = int(e_ext.shape[0])
+    e_cpu = e_ext.to(device="cpu", dtype=torch.float32).clone().contiguous()
+    if b_ext is None:
+        b_cpu = torch.zeros(k, dtype=torch.float32)
+    else:
+        b_cpu = b_ext.to(device="cpu", dtype=torch.float32).clone().contiguous()
+    return {
+        "E_ext": e_cpu,
+        "b_ext": b_cpu,
+        "piece_map": [dict(entry) for entry in piece_map],
+    }
+
+
+def save_session(
+    model: nn.Module,
+    state_bundle: dict[str, Any],
+    path: Path | str,
+    ext_vocab: dict[str, Any] | None = None,
+) -> int:
     """Atomically serialize a bit-exact session state_bundle to disk; return serialized file bytes."""
     out_p = Path(path)
     out_p.parent.mkdir(parents=True, exist_ok=True)
+    base = _unwrap_base_model(model)
     payload = _clone_cpu_obj(state_bundle)
     payload["schema"] = "imm_v1_38_stage_d_session_v1"
     payload["signed_by_model"] = SIGNED_BY_MODEL
-    payload["expected_arm"] = _arm_kind(model)
-    payload["expected_tier"] = str(getattr(model, "tier_name", "unknown"))
+    payload["expected_arm"] = _arm_kind(base)
+    payload["expected_tier"] = str(getattr(base, "tier_name", "unknown"))
+    raw_ext = ext_vocab if ext_vocab is not None else payload.get("ext_vocab")
+    norm_ext = _normalize_ext_vocab(raw_ext)
+    if norm_ext is not None:
+        payload["ext_vocab"] = norm_ext
+    else:
+        payload.pop("ext_vocab", None)
     tmp = out_p.with_name(f".{out_p.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     try:
         with tmp.open("wb") as fh:
@@ -366,12 +483,13 @@ def load_session(model: nn.Module, path: Path | str, device: torch.device | str 
     """Load a persisted session state_bundle onto target device and verify arm/tier parity."""
     in_p = Path(path)
     payload = torch.load(in_p, map_location="cpu", weights_only=True)
-    arm = _arm_kind(model)
+    base = _unwrap_base_model(model)
+    arm = _arm_kind(base)
     if payload.get("arm") != arm:
         raise ValueError(f"Session arm mismatch: file={payload.get('arm')} model={arm}")
-    if str(payload.get("tier_name")) != str(getattr(model, "tier_name", "unknown")):
+    if str(payload.get("tier_name")) != str(getattr(base, "tier_name", "unknown")):
         raise ValueError(
-            f"Session tier mismatch: file={payload.get('tier_name')} model={getattr(model, 'tier_name', 'unknown')}"
+            f"Session tier mismatch: file={payload.get('tier_name')} model={getattr(base, 'tier_name', 'unknown')}"
         )
     return _move_to_device(payload, device)
 
@@ -379,8 +497,10 @@ def load_session(model: nn.Module, path: Path | str, device: torch.device | str 
 def wipe_l0_state(state_bundle: dict[str, Any]) -> dict[str, Any]:
     """Return a copy of IMM state_bundle with L0 rotary/stem wiped, preserving L1 cabinet state."""
     wiped = _clone_same_device(state_bundle)
-    if wiped.get("arm") == "IMM-PureLM":
+    if wiped.get("arm") in ("IMM-PureLM", "IMM-PureLM-v1.39"):
         wiped["s_rot"] = torch.zeros_like(wiped["s_rot"])
+        if "s_delta" in wiped and isinstance(wiped["s_delta"], torch.Tensor):
+            wiped["s_delta"] = torch.zeros_like(wiped["s_delta"])
         wiped["conv_ring"] = torch.zeros_like(wiped["conv_ring"])
         wiped["h_l0_last"] = torch.zeros_like(wiped["h_l0_last"])
         wiped["h_stem_last"] = torch.zeros_like(wiped["h_stem_last"])

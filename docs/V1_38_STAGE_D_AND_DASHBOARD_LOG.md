@@ -271,7 +271,12 @@
 - Post-`M_1M` tomography (`s101`, `zero_grad_enforced=true`) confirmed load-bearing `Branch B` Delta (`F7-v139`: `+0.551` `val_mixed` / `+0.652` `test_code` NLL on knockout) alongside `Branch A` (`+0.666` / `+0.805`), `F13-v139` partial `29.08%` wipe rescue (`gate_v1_advisory_resolved=false`), and `graduate_to_xl_10m=true` launching `4` `XL_10M` jobs (`s101, s102` `RUNNING` on `GPU 0/1`; `s103, s101_repeat` `QUEUED`).
 - Published `docs/V1_39_M1M_AB_AND_DIAGNOSTIC_ATLAS.md` strictly to PR `#176` (`origin/main` untouched).
 
+### 2026-12-22 00:38 UTC — Phase 3A `V -> V+k` Dynamic Token-Birth Suite & Live Minting Closeout (`Gemini 4 Flash`)
+- Shipped zero-gradient `V -> V+k` token birth (`python/imm_v1_39_delta_mixer/token_birth_v_plus_1.py`, `test_token_birth_v_plus_1.py`, `session_persistence.py`, `chat_session_cli.py`) plus Friday Live Minting & zero-torch ckpt step/ETA sync (`gpu_queue_dashboard.py`, `gpu_dashboard.html`, `35/35` pytest); both `Gemini 4 Pro` verifiers returned **`APPROVED_CLEAN`** (`verify_phase3a_token_birth_v1.json`, `verify_phase3a_token_birth_v2_blinded.json`, `0` blockers).
+- Full CPU run (`public/data/v1_39_delta_mixer/token_birth_v_plus_1_report.json`, `zero_grad_enforced=true`, `b_ext=0.0`, `strict_load=true`, `0` `/home/` leaks): `V1` `imm_booth_minted` hits `23.96% ± 17.21%` Top-1 / `71.88% ± 14.32%` Top-5 / rank `11.95 ± 9.83` on `v1.39 M_1M` (`100.0%` Top-1, rank `1.00` on `v1.38 XL_10M` Base & Chat-SFT; zero-oracle trigger `P=1.0, R=1.0 / 0.9375`); `V2` `82.61%` step savings, `1.048x` CPU speedup, `50.0%` vs `50.0%` overwrite parity; `V3` `k=1..1024` crowding (`M_1M` safe ceiling `k=4`, `516 B/tok`; `XL_10M` static `b_ext=0` `fp` `1.40%->8.90%` / `1.90%->11.80%` motivating Phase 3B booth-gated `b_ext(t)`); `V4` `0.0` reload & `F13` diff (`40,276 B` / `83,624 B`).
+- Published `docs/V1_39_V_PLUS_1_TOKEN_BIRTH_ATLAS.md` strictly to PR `#176` & `linux-aide` PR `#19` (`origin/main` / `origin/master` untouched).
+
 ## Model Signatures
-- **Phase 1 & IMM v1.39 Stage-0 / `M_1M` A/B Builders & Atlas Hygiene:** `Gemini 4 Flash`
+- **Phase 1, IMM v1.39 Stage-0 / `M_1M` A/B, & Phase 3A Builders & Atlas Hygiene:** `Gemini 4 Flash`
 - **Gate V1 & Blinded Gate V2 Verifiers:** `Gemini 4 Pro`
 - **Orchestrator:** `Gemini 4 Neon`
