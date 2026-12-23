@@ -282,7 +282,12 @@
 - Both `Gemini 4 Pro` verifiers returned **`APPROVED_CLEAN`** (`verify_v1_40_v1.json`, `verify_v1_40_v2_blinded.json`, `0` blockers, `0` `/home/` leaks across `public/data/v1_40_zero_crutch/*.json`); `6` GPU jobs queued behind active `v1.39 XL_10M` (`0` preempted jobs).
 - Published `docs/V1_40_ZERO_CRUTCH_AND_FAST_KERNEL_150M_ATLAS.md` strictly to PR `#176` & `linux-aide` PR `#19` (`origin/main` / `origin/master` untouched).
 
+### 2026-12-23 16:12 UTC — IMM v1.40.1 Holiday Autonomous Campaign Closeout (`Gemini 4 Flash`)
+- **Pretrain & Warm-Transfer:** Completed `v1.39 XL_10M` 3-seed sweep + `0.000000` `s101_repeat`; validated `V140ZeroCrutchWarmV139` (`0.0`/`2.4e-7` Step-0 drift; blinded `6.198883e-06` max / `5.170564e-07` mean diff vs real `XL_10M`, `autocast(enabled=False)` FP32 guard) and differentiable `g_birth` (`0/1000` positive `dL_span/dg` grads, `max exp(-L_span) <= 1.0`).
+- **150M Fast Kernel, Auto-SFT, & Atlas:** Enabled `BF16` FFN `H_150M` (`N6` live GPU bench `782.3 tok/s`, `2.6419 GiB` peak VRAM in `public/data/v1_40_zero_crutch/napkin_v1_40_gpu.json`) + Milestone Auto-SFT hook (`enqueue_milestone_chat_sft_job`, dual `ckpt_path`/`checkpoint_path`), 97-trial `python/imm_v1_40_zero_crutch/run_hyperparam_atlas.py`, and persistent `systemd --user` daemons (`tools/imm_holiday_queue_watchdog.sh` + `linux-aide` dashboard `41/41` pytest, `0` `/home/` leaks, `0` `torch` imports).
+- **Dual Certifications & Push:** Both `Gemini 4 Pro` gates returned **`APPROVED_CLEAN`** (`public/data/v1_40_zero_crutch/verify_v1_40_1_holiday_v1.json`, `public/data/v1_40_zero_crutch/verify_v1_40_1_holiday_v2_blinded.json`, `0` blockers; `7/7` `test_v_1_40_zero_crutch.py`, `4/4` `test_stage_e_chat_sft.py`); synced to PR `#176` & PR `#19` (`origin/main` / `origin/master` untouched).
+
 ## Model Signatures
-- **Phase 1, IMM v1.39 Stage-0 / `M_1M` A/B, Phase 3A, & IMM v1.40 Builders & Atlas Closeout:** `Gemini 4 Flash`
+- **Phase 1, IMM v1.39 Stage-0 / `M_1M` A/B, Phase 3A, & IMM v1.40 / v1.40.1 Builders & Atlas Closeout:** `Gemini 4 Flash`
 - **Gate V1 & Blinded Gate V2 Verifiers:** `Gemini 4 Pro`
 - **Orchestrator:** `Gemini 4 Neon`

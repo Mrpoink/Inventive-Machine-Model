@@ -19,6 +19,7 @@ os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 import json
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 
@@ -26,10 +27,24 @@ import torch
 import torch.nn.functional as F
 
 from imm_v1_38_stage_e.chat_session_cli import run_chat_cli_turn
+from imm_v1_39_delta_mixer.models_1_39 import build_v139_model
 from imm_v1_40_zero_crutch import BOS_ID, SIGNED_BY_MODEL
-from imm_v1_40_zero_crutch.models_1_40 import build_v140_model, enforce_strict_fp32_v140
+from imm_v1_40_zero_crutch.models_1_40 import (
+    active_non_emb_params_v140,
+    build_v140_model,
+    build_v140_warm_v139_model,
+    enforce_strict_fp32_v140,
+)
 from imm_v1_40_zero_crutch.napkin_150m_and_kernels import _ast_check_file
-from imm_v1_40_zero_crutch.run_stage_e_v1_40_fast import build_v140_queue_plan
+from imm_v1_40_zero_crutch.run_stage_e_v1_40_fast import (
+    H150M_MILESTONE_TOKENS,
+    build_v140_queue_plan,
+    enqueue_milestone_chat_sft_job,
+)
+from imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft import (
+    _scheduled_lambda_mdl,
+    run_zero_crutch_sft,
+)
 from imm_v1_40_zero_crutch.triton_kernels_1_40 import fused_linear_marginal_ce
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -156,7 +171,8 @@ def test_3_sft_smoke_warm_transfer_and_cli_autodetect() -> None:
     assert rep["signed_by_model"] == SIGNED_BY_MODEL
     assert rep["zero_grad_enforced"] is True
     assert rep["f13_stationary_mean_nll"] is None
-    assert rep["o1_state_bytes"] == 140288
+    expected_o1_bytes = 41812 if v139_m1m_ckpt.exists() else 140288
+    assert rep["o1_state_bytes"] == expected_o1_bytes
     assert isinstance(rep["v3_ungated_fp_rate_pct"], float)
     assert isinstance(rep["support_without_dependency_k0_ppl"], float)
     assert isinstance(rep["support_without_dependency_k_gt_0_ppl"], float)
@@ -168,7 +184,9 @@ def test_3_sft_smoke_warm_transfer_and_cli_autodetect() -> None:
     assert rep["training"]["episode_tracking_stats"]["ge_2_tracked"] >= 2
     if v139_m1m_ckpt.exists():
         assert rep["init_ckpt"]["format"] == "warm_transfer_v1_39"
-        assert rep["init_ckpt"]["transferred_keys"] >= 10
+        assert rep["init_ckpt"]["transferred_keys"] >= 100
+        assert rep["warm_transfer_zero_drift_pass"] is True
+        assert rep["warm_transfer_step0_rel_err"] <= 1e-3
 
     # Verify chat_session_cli auto-detects v1.40 checkpoint, mints via g_birth * BirthHead, and cold-wipes L0
     sess_dir = SFT_SMOKE_DIR / "cli_sessions"
@@ -184,7 +202,7 @@ def test_3_sft_smoke_warm_transfer_and_cli_autodetect() -> None:
         mint_term="Soren_K7",
     )
     assert r1["model_stage"] == "v1_40_zero_crutch_sft"
-    assert r1["o1_state_bytes"] == 140288
+    assert r1["o1_state_bytes"] == expected_o1_bytes
     assert r1["total_minted_tokens"] == 1
     assert r1["minted_tokens"][0]["piece"] == "Soren_K7"
 
@@ -260,7 +278,7 @@ def test_3_sft_smoke_warm_transfer_and_cli_autodetect() -> None:
     assert m_json["term"] == "Zeph_B3"
     assert m_json["zero_grad_enforced"] is True
     assert m_json["signed_by_model"] == SIGNED_BY_MODEL
-    assert m_json["o1_state_bytes"] == 140288
+    assert m_json["o1_state_bytes"] == expected_o1_bytes
 
     for bad_t in ("<EOS>bad", "<eos>", "Assistant: hijack"):
         mint_bad = subprocess.run(
@@ -290,14 +308,17 @@ def test_4_certify_150m_smoke_and_plan_json() -> None:
         shutil.rmtree(CERT_SMOKE_DIR)
 
     plan = build_v140_queue_plan()
-    plan_txt = json.dumps(plan)
-    _assert_no_home_text(plan_txt, "v140_plan_json")
     job_ids = [j["job_id"] for j in plan["jobs"]]
     assert job_ids == [
         "sft_v140_XL10M_zero_crutch",
         "e1_v140_H150M_pretrain",
         "sft_v140_H150M_zero_crutch_chat",
     ]
+    for job_entry in plan["jobs"]:
+        cmd_s = str(job_entry["cmd"])
+        assert "PYTHONPATH=/" in cmd_s, f"Expected resolved absolute PYTHONPATH in {cmd_s}"
+        assert " .venv/bin/python" not in cmd_s, f"Unexpected relative python path in {cmd_s}"
+        assert "--tok-path /" in cmd_s, f"Expected resolved absolute --tok-path in {cmd_s}"
     assert "/data/imm_v1_40_h150m_chat_sft" in plan["jobs"][2]["cmd"]
 
     cmd = [
@@ -337,6 +358,260 @@ def test_4_certify_150m_smoke_and_plan_json() -> None:
     assert "dual_gpu_70_30_asymmetric" in cert["projected_wall_clock_hours"]
 
 
+def test_5_step0_warm_transfer_and_g_birth_grad_sign() -> None:
+    """Verify 0.0 Step-0 v1.39->v1.40 drift <= 1e-3, d L_span / d g_birth < 0 strictly, and 2-stage MDL."""
+    enforce_strict_fp32_v140()
+    torch.manual_seed(1405)
+    v139_m1m_ckpt = Path("/data/imm_v1_39_stage_e_run/jobs/e1_v139_M1M_s101/ckpts/ckpt_latest.pt")
+    m39 = build_v139_model("M_1M", device="cpu", vocab_size=16384, enforce_band=False)
+    if v139_m1m_ckpt.exists():
+        ck = torch.load(v139_m1m_ckpt, map_location="cpu", weights_only=False)
+        sd = ck["model"]
+        m39.load_state_dict(sd, strict=True)
+    else:
+        sd = m39.state_dict()
+    m39.eval()
+
+    m40 = build_v140_warm_v139_model("M_1M", device="cpu", vocab_size=16384, p_l0_reset=0.10)
+    wt_info = m40.load_v139_state_dict(sd)
+    m40.eval()
+    assert wt_info["transferred_keys"] >= 100
+    assert not any(k.startswith("stationary_mean_") for k in m40.state_dict())
+
+    xb = torch.randint(12, 16000, (2, 33), dtype=torch.long)
+    with torch.no_grad():
+        lg39, _ = m39.forward_lm(xb[:, :-1])
+        lg40, info40 = m40.forward_lm(xb[:, :-1])
+        ppl39 = float(torch.exp(F.cross_entropy(lg39.reshape(-1, 16384), xb[:, 1:].reshape(-1))).item())
+        ppl40 = float(torch.exp(F.cross_entropy(lg40.reshape(-1, 16384), xb[:, 1:].reshape(-1))).item())
+        rel_err = abs(ppl40 - ppl39) / (abs(ppl39) + 1e-12)
+    assert rel_err <= 1e-3, f"Step-0 warm-transfer drift {rel_err} > 1e-3"
+    assert info40["g_birth"].shape == (2, 32)
+    assert info40["booth_readout"].shape == (2, 32, 4, 16)
+
+    # Verify reset_l0_cold retains L1 SPD8 state while zeroing L0 state
+    st = m40.encode_prefix(xb[:, :8])
+    st_cold = m40.reset_l0_cold(st)
+    assert float(st_cold["s_rot"].abs().sum().item()) == 0.0
+    assert float(st_cold["s_delta"].abs().sum().item()) == 0.0
+    assert float(st_cold["conv_ring"].abs().sum().item()) == 0.0
+    assert torch.equal(st_cold["layer_states"][0][6], st["layer_states"][0][6])
+
+    # Verify d L_span / d g_birth < 0 strictly via K3 log(P(mint)) coupling
+    h_span = torch.randn(4, 32) * 0.5
+    eb = torch.randn(128, 32) * 0.2
+    ee = torch.randn(2, 32) * 0.2
+    g_mint = torch.tensor([0.25, 0.40], dtype=torch.float32, requires_grad=True)
+    ce_off = torch.zeros(4, dtype=torch.bool)
+    loss_span = fused_linear_marginal_ce(
+        h_span,
+        eb,
+        torch.zeros(4, dtype=torch.long),
+        ce_off,
+        emb_ext=ee,
+        g_birth_ext=g_mint,
+        span_start_pos=torch.tensor([1], dtype=torch.long),
+        span_ext_ids=torch.tensor([128], dtype=torch.long),
+        span_sub_ids=torch.tensor([[10, 20]], dtype=torch.long),
+        span_sub_lens=torch.tensor([2], dtype=torch.long),
+        lm_scale=1.0,
+        v_tile=64,
+        debug_fp32=True,
+    )
+    loss_span.backward()
+    assert g_mint.grad is not None
+    assert float(g_mint.grad[0].item()) < 0.0, f"Expected d L_span / d g_birth < 0, got {g_mint.grad[0].item()}"
+
+    # 1000-trial len=3, scale=2.5 stress test: 0/1000 positive g gradients AND exp(-L_span) <= 1.0
+    pos_grad_count = 0
+    ce_off_3 = torch.zeros(4, dtype=torch.bool)
+    eb_3 = torch.randn(128, 32) * 2.5
+    ee_3 = torch.randn(2, 32) * 2.5
+    sp_p3 = torch.tensor([0], dtype=torch.long)
+    sp_e3 = torch.tensor([128], dtype=torch.long)
+    sp_s3 = torch.tensor([[10, 20, 30]], dtype=torch.long)
+    sp_l3 = torch.tensor([3], dtype=torch.long)
+    for trial in range(1000):
+        h_tr = torch.randn(4, 32) * 2.5
+        g_tr = torch.rand(2, dtype=torch.float32) * 0.98 + 0.01
+        g_tr = g_tr.clone().requires_grad_(True)
+        l_tr = fused_linear_marginal_ce(
+            h_tr,
+            eb_3,
+            torch.zeros(4, dtype=torch.long),
+            ce_off_3,
+            emb_ext=ee_3,
+            g_birth_ext=g_tr,
+            span_start_pos=sp_p3,
+            span_ext_ids=sp_e3,
+            span_sub_ids=sp_s3,
+            span_sub_lens=sp_l3,
+            lm_scale=1.0,
+            v_tile=64,
+            debug_fp32=True,
+        )
+        assert float(torch.exp(-l_tr).item()) <= 1.0 + 1e-5, f"Trial {trial}: exp(-L_span) > 1.0"
+        l_tr.backward()
+        assert g_tr.grad is not None
+        if float(g_tr.grad[0].item()) > 0.0:
+            pos_grad_count += 1
+    assert pos_grad_count == 0, f"Expected 0/1000 positive g gradients, got {pos_grad_count}/1000"
+
+    # Verify 2-stage lambda_mdl schedule
+    assert _scheduled_lambda_mdl(0, 1e-3) == 0.0
+    assert _scheduled_lambda_mdl(512, 1e-3) == 0.0
+    mid_val = _scheduled_lambda_mdl(1024, 1e-3)
+    assert 4.5e-4 < mid_val < 5.5e-4
+    assert abs(_scheduled_lambda_mdl(1536, 1e-3) - 1e-3) < 1e-9
+
+
+def test_6_bf16_autocast_fp32_guard_and_hierarchical_overrides() -> None:
+    """Verify BF16 autocast keeps K1/K2/K3 FP32, XS_250k band, and non-no-op C_enc/C_dec/wheel_size."""
+    enforce_strict_fp32_v140()
+    torch.manual_seed(1406)
+
+    xs = build_v140_model("XS_250k", device="cpu")
+    xs_p = active_non_emb_params_v140(xs)
+    assert 242_500 <= xs_p["non_emb"] <= 257_500, f"XS_250k non_emb={xs_p['non_emb']} out of band"
+
+    # Explicit autocast guard test on CPU under torch.amp.autocast("cpu", dtype=torch.bfloat16)
+    m_guard = build_v140_model("XS_250k", device="cpu", p_l0_reset=0.0)
+    m_guard.train()
+    inp = torch.randint(12, 1000, (1, 16), dtype=torch.long)
+    tgt = torch.randint(12, 1000, (1, 16), dtype=torch.long)
+    with torch.amp.autocast("cpu", dtype=torch.bfloat16):
+        lg_bf, info_bf = m_guard.forward_lm(
+            inp, targets=tgt, bf16_ffn=True, debug_fp32=True, return_logits=True
+        )
+    assert lg_bf is not None and lg_bf.dtype == torch.float32
+    assert info_bf["ce_loss"].dtype == torch.float32
+    assert info_bf["mdl_loss"].dtype == torch.float32
+    assert info_bf["g_birth"].dtype == torch.float32
+    assert info_bf["booth_readout"].dtype == torch.float32
+    for ls in info_bf["layer_states"]:
+        for t in ls:
+            assert t.dtype == torch.float32, f"Expected FP32 recurrent state, got {t.dtype}"
+
+    # Verify V140ZeroCrutchWarmV139 autocast guard also keeps states FP32
+    m_warm_guard = build_v140_warm_v139_model("M_1M", device="cpu", vocab_size=16384, p_l0_reset=0.0)
+    m_warm_guard.train()
+    with torch.amp.autocast("cpu", dtype=torch.bfloat16):
+        lg_wg, info_wg = m_warm_guard.forward_lm(
+            inp, targets=tgt, bf16_ffn=True, debug_fp32=True, return_logits=True
+        )
+    assert lg_wg is not None and lg_wg.dtype == torch.float32
+    assert info_wg["ce_loss"].dtype == torch.float32
+    assert info_wg["s_rot"].dtype == torch.float32
+    assert info_wg["s_delta"].dtype == torch.float32
+    assert info_wg["booth_readout"].dtype == torch.float32
+
+    # Verify wheel_size=16 (d_rot_wheel=16) forward+backward works cleanly
+    m_w16 = build_v140_model("XS_250k", device="cpu", d_rot_wheel=16)
+    lg_w16, info_w16 = m_w16.forward_lm(inp, targets=tgt, debug_fp32=True)
+    assert lg_w16 is not None and m_w16.d_head == 16
+    (info_w16["ce_loss"] + info_w16["mdl_loss"]).backward()
+
+    # Verify non-no-op hierarchical overrides (C_enc, C_dec, d_rot_wheel, rot_delta_ratio, b_alpha_max, n_booths, spd_dim)
+    x_probe = torch.randint(12, 1000, (1, 32), dtype=torch.long)
+    torch.manual_seed(777)
+    m_base = build_v140_model("M_1M", device="cpu", p_l0_reset=0.0, seq_len_enc_to_mid=64, seq_len_mid_to_dec=64)
+    torch.manual_seed(777)
+    m_cenc16 = build_v140_model("M_1M", device="cpu", p_l0_reset=0.0, seq_len_enc_to_mid=16, seq_len_mid_to_dec=64)
+    torch.manual_seed(777)
+    m_cdec16 = build_v140_model("M_1M", device="cpu", p_l0_reset=0.0, seq_len_enc_to_mid=64, seq_len_mid_to_dec=16)
+
+    m_base.eval()
+    m_cenc16.eval()
+    m_cdec16.eval()
+    with torch.no_grad():
+        lg_base, _ = m_base.forward_lm(x_probe, debug_fp32=True)
+        lg_cenc, _ = m_cenc16.forward_lm(x_probe, debug_fp32=True)
+        lg_cdec, _ = m_cdec16.forward_lm(x_probe, debug_fp32=True)
+    diff_cenc = float((lg_base - lg_cenc).abs().sum().item())
+    diff_cdec = float((lg_base - lg_cdec).abs().sum().item())
+    assert diff_cenc > 1e-3, f"seq_len_enc_to_mid appeared to be a no-op! diff={diff_cenc}"
+    assert diff_cdec > 1e-3, f"seq_len_mid_to_dec appeared to be a no-op! diff={diff_cdec}"
+
+    m_custom = build_v140_model(
+        "M_1M",
+        device="cpu",
+        d_rot_wheel=32,
+        rot_delta_ratio=0.75,
+        b_alpha_max=8.0,
+        seq_len_enc_to_mid=32,
+        seq_len_mid_to_dec=128,
+        n_booths=4,
+        spd_dim=4,
+    )
+    assert m_custom.d_head == 32
+    assert m_custom.h_rot == 3 and m_custom.h_delta == 1
+    assert m_custom.n_booths == 4
+    assert m_custom.spd_dim == 4
+    lg_c, info_c = m_custom.forward_lm(x_probe[:, :16], targets=x_probe[:, :16], debug_fp32=True)
+    assert lg_c is not None and info_c["booth_readout"].shape[-1] == 8
+    (info_c["ce_loss"] + info_c["mdl_loss"]).backward()
+
+
+def test_7_milestone_hook_dry_run_and_active_milestone_json() -> None:
+    """Dry-run H_150M milestone auto-chat-SFT queue hook & atomic active_milestone.json update."""
+    tmp_root = Path("/tmp/v140_milestone_dryrun")
+    if tmp_root.exists():
+        shutil.rmtree(tmp_root)
+    tmp_root.mkdir(parents=True, exist_ok=True)
+    assert list(H150M_MILESTONE_TOKENS) == [
+        150_000_000, 375_000_000, 750_000_000, 1_500_000_000, 2_250_000_000, 3_000_000_000
+    ]
+
+    tmp_db = tmp_root / "queue.db"
+    fake_ckpt = tmp_root / "ckpt_375M.pt"
+    fake_ckpt.write_bytes(b"placeholder")
+    enq = enqueue_milestone_chat_sft_job(
+        m_tok=375_000_000,
+        milestone_tag="375M",
+        ckpt_path=fake_ckpt,
+        pretrain_device=torch.device("cuda", 0),
+        queue_db_path=tmp_db,
+        sft_out_dir=tmp_root / "chat_sft_out",
+    )
+    assert enq["job_id"] == "sft_v140_H150M_milestone_chat_375M"
+    assert enq["priority"] == 92
+    assert enq["target_gpu"] == "cuda:1"
+
+    with sqlite3.connect(str(tmp_db)) as conn:
+        row = conn.execute(
+            "SELECT job_id, priority, gpu_pref, status, cmd FROM jobs WHERE job_id = ?",
+            ("sft_v140_H150M_milestone_chat_375M",),
+        ).fetchone()
+    assert row is not None
+    assert row[1] == 92 and row[2] == "cuda:1" and row[3] == "QUEUED"
+    assert "--milestone-tag 375M" in row[4]
+    assert "--tokens-pretrained 375000000" in row[4]
+    assert "PYTHONPATH=/" in row[4]
+    assert "--init-ckpt /" in row[4]
+    assert "--tok-path /" in row[4]
+
+    # Dry-run active_milestone.json creation via run_zero_crutch_sft smoke
+    ms_sft_dir = tmp_root / "ms_sft"
+    run_zero_crutch_sft(
+        tier="M_1M",
+        steps=2,
+        device_str="cpu",
+        smoke=True,
+        milestone_tag="375M",
+        tokens_pretrained=375_000_000,
+        out_dir=ms_sft_dir,
+    )
+    active_ms_path = ms_sft_dir / "active_milestone.json"
+    assert active_ms_path.exists()
+    active_ms = json.loads(active_ms_path.read_text(encoding="utf-8"))
+    assert active_ms["milestone_tag"] == "375M"
+    assert active_ms["tokens_pretrained"] == 375_000_000
+    assert active_ms["signed_by_model"] == SIGNED_BY_MODEL
+    assert "ckpt_path" in active_ms and "checkpoint_path" in active_ms
+    assert active_ms["ckpt_path"] == active_ms["checkpoint_path"]
+    assert str(active_ms["checkpoint_path"]).startswith("/")
+
+
 def main() -> None:
     test_1_ast_zero_crutch_all_v140_files()
     print("[PASS] test_1_ast_zero_crutch_all_v140_files")
@@ -346,7 +621,13 @@ def main() -> None:
     print("[PASS] test_3_sft_smoke_warm_transfer_and_cli_autodetect")
     test_4_certify_150m_smoke_and_plan_json()
     print("[PASS] test_4_certify_150m_smoke_and_plan_json")
-    print(f"ALL IMM v1.40 TRACK 2 & 3 TESTS PASSED (4/4) | Signed by: {SIGNED_BY_MODEL}")
+    test_5_step0_warm_transfer_and_g_birth_grad_sign()
+    print("[PASS] test_5_step0_warm_transfer_and_g_birth_grad_sign")
+    test_6_bf16_autocast_fp32_guard_and_hierarchical_overrides()
+    print("[PASS] test_6_bf16_autocast_fp32_guard_and_hierarchical_overrides")
+    test_7_milestone_hook_dry_run_and_active_milestone_json()
+    print("[PASS] test_7_milestone_hook_dry_run_and_active_milestone_json")
+    print(f"ALL IMM v1.40 TRACK 2 & 3 TESTS PASSED (7/7) | Signed by: {SIGNED_BY_MODEL}")
 
 
 if __name__ == "__main__":

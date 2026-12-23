@@ -1691,7 +1691,16 @@ class _FusedChunkL0WYDeltaFn(torch.autograd.Function):
         s_rot_ckpts = torch.empty((b, n_c, h_rot, d_head, d_head), device=dev, dtype=dtype)
         s_delta_ckpts = torch.empty((b, n_c, h_delta, d_head, d_head), device=dev, dtype=dtype)
 
-        use_triton_cuda = (dev.type == "cuda") and (not debug_fp32)
+        use_triton_cuda = (
+            (dev.type == "cuda")
+            and (not debug_fp32)
+            and (c_sz >= 16)
+            and (c_sz <= 64)
+            and ((c_sz & (c_sz - 1)) == 0)
+            and (d_head >= 32)
+            and (d_head <= 128)
+            and ((d_head & (d_head - 1)) == 0)
+        )
         if use_triton_cuda:
             # Branch A: SO(2)+WY Triton kernel
             y_r_out = torch.empty((b, t_pad, h_rot, d_head), device=dev, dtype=dtype)
@@ -1839,7 +1848,16 @@ class _FusedChunkL0WYDeltaFn(torch.autograd.Function):
             else None
         )
 
-        if (dev.type == "cuda") and (not ctx.debug_fp32):
+        if (
+            (dev.type == "cuda")
+            and (not ctx.debug_fp32)
+            and (c_sz >= 16)
+            and (c_sz <= 64)
+            and ((c_sz & (c_sz - 1)) == 0)
+            and (d_head >= 32)
+            and (d_head <= 128)
+            and ((d_head & (d_head - 1)) == 0)
+        ):
             r_in = reset_p if reset_p is not None else valid_p
             # Ensure contiguous BEFORE stride extraction
             qr_c = _pad_chunk_seq(q_rot, pad_r, 0.0).contiguous()
@@ -2048,44 +2066,71 @@ def fused_chunk_l0_wy_delta(
 # ==============================================================================
 
 
-def unpack_tril8(L_vec: torch.Tensor, apply_softplus_diag: bool = False) -> torch.Tensor:
-    """Unpack 36-vector [..., 36] into [..., 8, 8] lower-triangular Cholesky factor L."""
+def _tril_indices_for_dim(d_dim: int) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    if d_dim == _SPD8_D:
+        return _TRIL_I, _TRIL_J
+    tril_i = tuple(i for i in range(d_dim) for j in range(i))
+    tril_j = tuple(j for i in range(d_dim) for j in range(i))
+    return tril_i, tril_j
+
+
+def unpack_tril_d(L_vec: torch.Tensor, d_dim: int, apply_softplus_diag: bool = False) -> torch.Tensor:
+    """Unpack d*(d+1)/2 vector into [..., d, d] lower-triangular Cholesky factor L."""
     batch_shape = L_vec.shape[:-1]
-    L = L_vec.new_zeros((*batch_shape, _SPD8_D, _SPD8_D))
-    raw_diag = L_vec[..., :_SPD8_D]
+    L = L_vec.new_zeros((*batch_shape, d_dim, d_dim))
+    raw_diag = L_vec[..., :d_dim]
     if apply_softplus_diag:
         diag = F.softplus(raw_diag) + 1e-5
     else:
         diag = torch.where(raw_diag > 1e-5, raw_diag, raw_diag.new_full((), 1e-5))
-    idx = torch.arange(_SPD8_D, device=L_vec.device)
+    idx = torch.arange(d_dim, device=L_vec.device)
     L[..., idx, idx] = diag
-    L[..., _TRIL_I, _TRIL_J] = L_vec[..., _SPD8_D:]
+    tril_i, tril_j = _tril_indices_for_dim(d_dim)
+    L[..., tril_i, tril_j] = L_vec[..., d_dim:]
     return L
+
+
+def unpack_tril_grad_d(dL_vec: torch.Tensor, d_dim: int) -> torch.Tensor:
+    """Unpack gradient vector directly into [..., d, d] without flooring."""
+    batch_shape = dL_vec.shape[:-1]
+    dL = dL_vec.new_zeros((*batch_shape, d_dim, d_dim))
+    idx = torch.arange(d_dim, device=dL_vec.device)
+    dL[..., idx, idx] = dL_vec[..., :d_dim]
+    tril_i, tril_j = _tril_indices_for_dim(d_dim)
+    dL[..., tril_i, tril_j] = dL_vec[..., d_dim:]
+    return dL
+
+
+def pack_tril_d(L_mat: torch.Tensor, d_dim: int) -> torch.Tensor:
+    """Pack [..., d, d] lower-triangular L into [diag(d), off_tril(d*(d-1)/2)]."""
+    idx = torch.arange(d_dim, device=L_mat.device)
+    diag = L_mat[..., idx, idx]
+    tril_i, tril_j = _tril_indices_for_dim(d_dim)
+    off = L_mat[..., tril_i, tril_j]
+    return torch.cat([diag, off], dim=-1)
+
+
+def unpack_tril8(L_vec: torch.Tensor, apply_softplus_diag: bool = False) -> torch.Tensor:
+    """Unpack 36-vector [..., 36] into [..., 8, 8] lower-triangular Cholesky factor L."""
+    return unpack_tril_d(L_vec, _SPD8_D, apply_softplus_diag=apply_softplus_diag)
 
 
 def unpack_tril8_grad(dL_vec: torch.Tensor) -> torch.Tensor:
     """Unpack gradient vector [..., 36] directly into [..., 8, 8] without flooring."""
-    batch_shape = dL_vec.shape[:-1]
-    dL = dL_vec.new_zeros((*batch_shape, _SPD8_D, _SPD8_D))
-    idx = torch.arange(_SPD8_D, device=dL_vec.device)
-    dL[..., idx, idx] = dL_vec[..., :_SPD8_D]
-    dL[..., _TRIL_I, _TRIL_J] = dL_vec[..., _SPD8_D:]
-    return dL
+    return unpack_tril_grad_d(dL_vec, _SPD8_D)
 
 
 def pack_tril8(L_mat: torch.Tensor) -> torch.Tensor:
     """Pack [..., 8, 8] lower-triangular L into 36-vector [diag(8), off_tril(28)]."""
-    idx = torch.arange(_SPD8_D, device=L_mat.device)
-    diag = L_mat[..., idx, idx]
-    off = L_mat[..., _TRIL_I, _TRIL_J]
-    return torch.cat([diag, off], dim=-1)
+    return pack_tril_d(L_mat, _SPD8_D)
 
 
 def _cholupdate_rank1(L_mat: torch.Tensor, x_vec: torch.Tensor) -> torch.Tensor:
     """Exact rank-1 Cholesky update L_new L_new^T = L L^T + x x^T in FP32 without squaring L."""
-    cols: list[torch.Tensor] = [L_mat[..., k].clone() for k in range(_SPD8_D)]
-    x_rows: list[torch.Tensor] = [x_vec[..., i] for i in range(_SPD8_D)]
-    for k in range(_SPD8_D):
+    d_dim = int(L_mat.shape[-1])
+    cols: list[torch.Tensor] = [L_mat[..., k].clone() for k in range(d_dim)]
+    x_rows: list[torch.Tensor] = [x_vec[..., i] for i in range(d_dim)]
+    for k in range(d_dim):
         l_kk = cols[k][..., k]
         x_k = x_rows[k]
         r = torch.sqrt(l_kk * l_kk + x_k * x_k)
@@ -2093,7 +2138,7 @@ def _cholupdate_rank1(L_mat: torch.Tensor, x_vec: torch.Tensor) -> torch.Tensor:
         s = x_k / l_kk
         new_col = cols[k].clone()
         new_col[..., k] = r
-        for i in range(k + 1, _SPD8_D):
+        for i in range(k + 1, d_dim):
             l_ik = cols[k][..., i]
             x_i = x_rows[i]
             l_new_ik = (l_ik + s * x_i) / c
@@ -2104,13 +2149,14 @@ def _cholupdate_rank1(L_mat: torch.Tensor, x_vec: torch.Tensor) -> torch.Tensor:
 
 
 def _cholupdate_diag_floor(L_mat: torch.Tensor, p_scalar: torch.Tensor) -> torch.Tensor:
-    """Apply L_new L_new^T = L L^T + p^2 * I_8 directly in square-root space (guarantees min_eig >= p^2)."""
-    cols: list[torch.Tensor] = [L_mat[..., k].clone() for k in range(_SPD8_D)]
-    for j in range(_SPD8_D):
+    """Apply L_new L_new^T = L L^T + p^2 * I_d directly in square-root space (guarantees min_eig >= p^2)."""
+    d_dim = int(L_mat.shape[-1])
+    cols: list[torch.Tensor] = [L_mat[..., k].clone() for k in range(d_dim)]
+    for j in range(d_dim):
         x_rows: dict[int, torch.Tensor] = {j: p_scalar}
-        for i in range(j + 1, _SPD8_D):
+        for i in range(j + 1, d_dim):
             x_rows[i] = p_scalar.new_zeros(p_scalar.shape)
-        for k in range(j, _SPD8_D):
+        for k in range(j, d_dim):
             l_kk = cols[k][..., k]
             x_k = x_rows[k]
             r = torch.sqrt(l_kk * l_kk + x_k * x_k)
@@ -2118,7 +2164,7 @@ def _cholupdate_diag_floor(L_mat: torch.Tensor, p_scalar: torch.Tensor) -> torch
             s = x_k / l_kk
             new_col = cols[k].clone()
             new_col[..., k] = r
-            for i in range(k + 1, _SPD8_D):
+            for i in range(k + 1, d_dim):
                 l_ik = cols[k][..., i]
                 x_i = x_rows[i]
                 l_new_ik = (l_ik + s * x_i) / c
@@ -2138,13 +2184,14 @@ def _k2_chunk_forward(
     L_cur: torch.Tensor,
     prior_scale: float,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Run one segment of Direct FP32 Square-Root Cholesky SPD8 updates."""
+    """Run one segment of Direct FP32 Square-Root Cholesky SPDd updates."""
     b, c_len, h_l1, _ = r_write_c.shape
+    d_dim = int(v_obs_c.shape[-1])
     readout_list: list[torch.Tensor] = []
     dlogdet_list: list[torch.Tensor] = []
     mahal_list: list[torch.Tensor] = []
-    idx8 = torch.arange(_SPD8_D, device=v_obs_c.device)
-    zero_ro = v_obs_c.new_zeros((b, h_l1, 2 * _SPD8_D))
+    idx_d = torch.arange(d_dim, device=v_obs_c.device)
+    zero_ro = v_obs_c.new_zeros((b, h_l1, 2 * d_dim))
     zero_sc = v_obs_c.new_zeros((b, h_l1))
 
     for t in range(c_len):
@@ -2154,7 +2201,7 @@ def _k2_chunk_forward(
         pb = p_bias_c[:, t]
         rho_t = rho_c[:, t].unsqueeze(-1)
 
-        diag_before = L_cur[..., idx8, idx8]
+        diag_before = L_cur[..., idx_d, idx_d]
         err = vt - mu_cur
         whitened = torch.einsum("bhndc,bhnd->bhnc", L_cur, err)
         mahal_b = (whitened * whitened).sum(dim=-1)
@@ -2173,7 +2220,7 @@ def _k2_chunk_forward(
         L_next = torch.where(vm_b.unsqueeze(-1), L_cand, L_cur)
         mu_next = torch.where(vm_b, mu_cand, mu_cur)
 
-        diag_after = L_next[..., idx8, idx8]
+        diag_after = L_next[..., idx_d, idx_d]
         dlogdet_b = 2.0 * (torch.log(diag_after) - torch.log(diag_before)).sum(dim=-1)
         rw_norm = rw / (rw.sum(dim=-1, keepdim=True) + 1e-8)
         dlogdet_t = (rw_norm * dlogdet_b).sum(dim=-1)
@@ -2216,14 +2263,15 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
         debug_fp32: bool,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         b, t_len, h_l1, n_booths = r_write.shape
+        d_dim = int(v_obs.shape[-1])
         stride = int(ckpt_stride)
         n_c = (t_len + stride - 1) // stride
         dev = v_obs.device
 
-        mu_ckpts = torch.empty((b, n_c, h_l1, n_booths, _SPD8_D), device=dev, dtype=v_obs.dtype)
-        L_ckpts = torch.empty((b, n_c, h_l1, n_booths, _SPD8_D, _SPD8_D), device=dev, dtype=v_obs.dtype)
+        mu_ckpts = torch.empty((b, n_c, h_l1, n_booths, d_dim), device=dev, dtype=v_obs.dtype)
+        L_ckpts = torch.empty((b, n_c, h_l1, n_booths, d_dim, d_dim), device=dev, dtype=v_obs.dtype)
 
-        use_triton_cuda = (dev.type == "cuda") and (not debug_fp32) and (n_booths in (8, 16))
+        use_triton_cuda = (dev.type == "cuda") and (not debug_fp32) and (d_dim == 8) and (n_booths in (8, 16))
         if use_triton_cuda:
             v_c = v_obs.contiguous()
             r_c = r_write.contiguous()
@@ -2233,7 +2281,7 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
             mu0_c = mu_init.contiguous()
             L0_c = L_init.contiguous()
 
-            ro_all = torch.empty((b, t_len, h_l1, 2 * _SPD8_D), device=dev, dtype=v_obs.dtype)
+            ro_all = torch.empty((b, t_len, h_l1, 2 * d_dim), device=dev, dtype=v_obs.dtype)
             dl_all = torch.empty((b, t_len, h_l1), device=dev, dtype=v_obs.dtype)
             mh_all = torch.empty((b, t_len, h_l1), device=dev, dtype=v_obs.dtype)
             mu_cur = torch.empty_like(mu0_c)
@@ -2256,7 +2304,7 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
                 t_len, bool(apply_softplus_init), n_booths, stride, float(prior_scale),
             )
         else:
-            L_mat_cur = unpack_tril8(L_init, apply_softplus_diag=bool(apply_softplus_init))
+            L_mat_cur = unpack_tril_d(L_init, d_dim, apply_softplus_diag=bool(apply_softplus_init))
             mu_cur = mu_init
             ro_chunks: list[torch.Tensor] = []
             dl_chunks: list[torch.Tensor] = []
@@ -2286,9 +2334,10 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
             ro_all = torch.cat(ro_chunks, dim=1)
             dl_all = torch.cat(dl_chunks, dim=1)
             mh_all = torch.cat(mh_chunks, dim=1)
-            L_final = pack_tril8(L_mat_cur)
+            L_final = pack_tril_d(L_mat_cur, d_dim)
 
         ctx.stride = stride
+        ctx.d_dim = d_dim
         ctx.prior_scale = float(prior_scale)
         ctx.apply_softplus_init = bool(apply_softplus_init)
         ctx.debug_fp32 = bool(debug_fp32)
@@ -2308,11 +2357,12 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
     ) -> tuple[torch.Tensor | None, ...]:
         v_obs, r_write, p_read_bias, rho_decay, valid_tok, mu_ckpts, L_ckpts, L_init = ctx.saved_tensors
         b, t_len, h_l1, n_booths = r_write.shape
+        d_dim = int(ctx.d_dim)
         stride = int(ctx.stride)
         n_c = (t_len + stride - 1) // stride
         dev = v_obs.device
 
-        if (dev.type == "cuda") and (not ctx.debug_fp32) and (n_booths in (8, 16)):
+        if (dev.type == "cuda") and (not ctx.debug_fp32) and (d_dim == 8) and (n_booths in (8, 16)):
             v_c = v_obs.contiguous()
             r_c = r_write.contiguous()
             p_c = p_read_bias.contiguous()
@@ -2324,7 +2374,7 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
             ddl_c = d_dl.contiguous()
             dmh_c = d_mh.contiguous()
             dmu_fin_c = d_mu_final.contiguous()
-            dLmat_fin_c = unpack_tril8_grad(d_L_final).contiguous()
+            dLmat_fin_c = unpack_tril_grad_d(d_L_final, d_dim).contiguous()
 
             dv_obs = torch.empty_like(v_c)
             dr_write = torch.empty_like(r_c)
@@ -2358,7 +2408,7 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
             drho = torch.zeros_like(rho_decay)
 
             d_mu_cur = d_mu_final
-            d_Lmat_cur = unpack_tril8_grad(d_L_final)
+            d_Lmat_cur = unpack_tril_grad_d(d_L_final, d_dim)
 
             for ci in range(n_c - 1, -1, -1):
                 t0 = ci * stride
@@ -2391,12 +2441,12 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
         if ctx.apply_softplus_init:
             with torch.enable_grad():
                 L_in_req = L_init.clone().requires_grad_(True)
-                L_unp = unpack_tril8(L_in_req, apply_softplus_diag=True)
+                L_unp = unpack_tril_d(L_in_req, d_dim, apply_softplus_diag=True)
                 d_L_init = torch.autograd.grad(outputs=L_unp, inputs=L_in_req, grad_outputs=d_Lmat_cur)[0]
         else:
             with torch.enable_grad():
                 L_in_req = L_init.clone().requires_grad_(True)
-                L_unp = unpack_tril8(L_in_req, apply_softplus_diag=False)
+                L_unp = unpack_tril_d(L_in_req, d_dim, apply_softplus_diag=False)
                 d_L_init = torch.autograd.grad(outputs=L_unp, inputs=L_in_req, grad_outputs=d_Lmat_cur)[0]
 
         return dv_obs, dr_write, dp_bias, drho, None, d_mu_cur, d_L_init, None, None, None, None
@@ -2498,6 +2548,7 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
         h_flat: torch.Tensor,
         emb_base: torch.Tensor,
         emb_ext: torch.Tensor | None,
+        ext_log_offset: torch.Tensor | None,
         targets_flat: torch.Tensor,
         ce_mask_flat: torch.Tensor,
         span_start_pos: torch.Tensor | None,
@@ -2508,7 +2559,9 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
         v_tile: int,
         debug_fp32: bool,
     ) -> torch.Tensor:
+        v_base = int(emb_base.shape[0])
         has_ext = emb_ext is not None and int(emb_ext.shape[0]) > 0
+        has_ext_offset = bool(has_ext and (ext_log_offset is not None))
         e_total = torch.cat([emb_base, emb_ext], dim=0) if has_ext else emb_base
         n_rows = int(h_flat.shape[0])
 
@@ -2527,12 +2580,25 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
             in_bounds = sub_valid & (sub_pos < n_rows)
             ce_mask_eff[sub_pos[in_bounds]] = False
 
-        log_z = _compute_tiled_log_z(h_flat, e_total, float(lm_scale), int(v_tile), bool(debug_fp32))
+        if has_ext_offset:
+            assert emb_ext is not None and ext_log_offset is not None
+            log_z_base = _compute_tiled_log_z(h_flat, emb_base, float(lm_scale), int(v_tile), bool(debug_fp32))
+            logits_ext_all = (h_flat @ emb_ext.t()) * float(lm_scale) + ext_log_offset.unsqueeze(0)
+            log_z = torch.logaddexp(log_z_base, torch.logsumexp(logits_ext_all, dim=-1))
+        else:
+            log_z = _compute_tiled_log_z(h_flat, e_total, float(lm_scale), int(v_tile), bool(debug_fp32))
 
         ce_f = ce_mask_eff.to(dtype=torch.float32)
         safe_targets = torch.where(ce_mask_eff, targets_flat, targets_flat.new_zeros(()))
         tgt_emb = e_total[safe_targets]
         tgt_logits = (h_flat * tgt_emb).sum(dim=-1) * float(lm_scale)
+        if has_ext_offset:
+            assert ext_log_offset is not None
+            is_ext_tgt = ce_mask_eff & (safe_targets >= v_base)
+            safe_ext_idx = torch.where(is_ext_tgt, safe_targets - v_base, safe_targets.new_zeros(()))
+            tgt_logits = tgt_logits + torch.where(
+                is_ext_tgt, ext_log_offset[safe_ext_idx], tgt_logits.new_zeros(())
+            )
         ce_loss_sum = (-(tgt_logits - log_z) * ce_f).sum()
 
         span_loss_sum = h_flat.new_zeros(())
@@ -2543,6 +2609,9 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
             m_max = int(span_sub_ids.shape[1])
             ext_emb = e_total[span_ext_ids]
             ext_logits = (h_flat[span_start_pos] * ext_emb).sum(dim=-1) * float(lm_scale)
+            if has_ext_offset:
+                assert ext_log_offset is not None
+                ext_logits = ext_logits + ext_log_offset[span_ext_ids - v_base]
             log_p_ext = ext_logits - log_z[span_start_pos]
 
             offs_m = torch.arange(m_max, device=h_flat.device)
@@ -2565,12 +2634,14 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
 
         ctx.lm_scale = float(lm_scale)
         ctx.v_tile = int(v_tile)
-        ctx.v_base = int(emb_base.shape[0])
+        ctx.v_base = v_base
         ctx.has_ext = bool(has_ext)
+        ctx.has_ext_offset = bool(has_ext_offset)
         ctx.has_spans = bool(has_spans)
         ctx.debug_fp32 = bool(debug_fp32)
         ctx.save_for_backward(
             h_flat, e_total, log_z, safe_targets, ce_mask_eff, denom_safe,
+            ext_log_offset if has_ext_offset else h_flat.new_empty((0,), dtype=torch.float32),
             span_start_pos if has_spans else h_flat.new_empty((0,), dtype=torch.long),
             span_ext_ids if has_spans else h_flat.new_empty((0,), dtype=torch.long),
             span_sub_ids if has_spans else h_flat.new_empty((0, 1), dtype=torch.long),
@@ -2582,9 +2653,10 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
     def backward(ctx: Any, grad_out: torch.Tensor) -> tuple[torch.Tensor | None, ...]:
         (
             h_flat, e_total, log_z, safe_targets, ce_mask_eff, denom_safe,
-            span_start_pos, span_ext_ids, span_sub_ids, span_sub_lens,
+            ext_log_offset, span_start_pos, span_ext_ids, span_sub_ids, span_sub_lens,
         ) = ctx.saved_tensors
         n_rows, d_dim = h_flat.shape
+        v_base = int(ctx.v_base)
         v_tot = int(e_total.shape[0])
         lm_scale = float(ctx.lm_scale)
         inv_denom = grad_out / denom_safe
@@ -2594,11 +2666,14 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
         ce_w = inv_denom.expand(int(ce_rows.numel()))
 
         row_d = ce_mask_eff.to(dtype=torch.float32) * inv_denom
+        row_d_g = row_d.clone()
 
         if ctx.has_spans:
             m_max = int(span_sub_ids.shape[1])
             ext_emb = e_total[span_ext_ids]
             ext_logits = (h_flat[span_start_pos] * ext_emb).sum(dim=-1) * lm_scale
+            if ctx.has_ext_offset:
+                ext_logits = ext_logits + ext_log_offset[span_ext_ids - v_base]
             log_p_ext = ext_logits - log_z[span_start_pos]
 
             offs_m = torch.arange(m_max, device=h_flat.device)
@@ -2625,8 +2700,89 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
 
             row_d.index_add_(0, span_start_pos, p_ext_resp)
             row_d.index_add_(0, sub_rows_valid, sub_w_valid)
+
+            # For g_birth gradient: keep full Z(h_t, g) at t_1 (span_start_pos) and non-target steps,
+            # while stopping g gradient through interior continuation denominators t_2..t_m.
+            p_sub_resp_t0 = torch.where(sub_valid[:, 0], p_sub_resp, p_sub_resp.new_zeros(()))
+            row_d_g.index_add_(0, span_start_pos, p_ext_resp + p_sub_resp_t0)
         else:
             ev_rows, ev_vocab, ev_w = ce_rows, ce_vocab, ce_w
+
+        d_ext_log_offset: torch.Tensor | None = None
+        if ctx.has_ext_offset:
+            emb_base = e_total[:v_base]
+            emb_ext = e_total[v_base:]
+            if h_flat.is_cuda and (not ctx.debug_fp32):
+                dh = torch.empty_like(h_flat)
+                de_base = torch.empty_like(emb_base)
+                h_c = h_flat.contiguous()
+                eb_c = emb_base.contiguous()
+                lz_c = log_z.contiguous()
+                rd_c = row_d.contiguous()
+                block_n = 32
+                block_v = 64
+                block_d = 64
+                _k3_bwd_dh_kernel[((n_rows + block_n - 1) // block_n,)](
+                    h_c, eb_c, lz_c, rd_c, dh,
+                    n_rows, v_base, d_dim, lm_scale, block_n, block_v, block_d,
+                )
+                _k3_bwd_de_kernel[((v_base + block_v - 1) // block_v,)](
+                    h_c, eb_c, lz_c, rd_c, de_base,
+                    n_rows, v_base, d_dim, lm_scale, block_n, block_v, block_d,
+                )
+                base_mask = ev_vocab < v_base
+                if bool(base_mask.any()):
+                    br = ev_rows[base_mask]
+                    bv = ev_vocab[base_mask]
+                    bw = ev_w[base_mask]
+                    dh.index_add_(0, br, -lm_scale * bw.unsqueeze(-1) * eb_c[bv])
+                    de_base.index_add_(0, bv, -lm_scale * bw.unsqueeze(-1) * h_c[br])
+            else:
+                dh = torch.zeros_like(h_flat)
+                de_base = torch.zeros_like(emb_base)
+                tile_sz = int(ctx.v_tile)
+                for v0 in range(0, v_base, tile_sz):
+                    v1 = v0 + tile_sz
+                    if v1 > v_base:
+                        v1 = v_base
+                    e_tile = emb_base[v0:v1]
+                    logits_t = (h_flat @ e_tile.t()) * lm_scale
+                    valid_prob = torch.isfinite(log_z).unsqueeze(-1) & torch.isfinite(logits_t)
+                    p_tile = torch.where(
+                        valid_prob,
+                        torch.exp(torch.where(valid_prob, logits_t - log_z.unsqueeze(-1), logits_t.new_zeros(()))),
+                        logits_t.new_zeros(()),
+                    )
+                    grad_logits = row_d.unsqueeze(-1) * p_tile
+                    in_tile = (ev_vocab >= v0) & (ev_vocab < v1)
+                    if bool(in_tile.any()):
+                        r_idx = ev_rows[in_tile]
+                        v_idx = ev_vocab[in_tile] - v0
+                        w_val = ev_w[in_tile]
+                        grad_logits.index_put_((r_idx, v_idx), -w_val, accumulate=True)
+                    dh = dh + (grad_logits @ e_tile) * lm_scale
+                    de_base[v0:v1] = (grad_logits.t() @ h_flat) * lm_scale
+
+            logits_ext = (h_flat @ emb_ext.t()) * lm_scale + ext_log_offset.unsqueeze(0)
+            valid_ext = torch.isfinite(log_z).unsqueeze(-1) & torch.isfinite(logits_ext)
+            p_ext_all = torch.where(
+                valid_ext,
+                torch.exp(torch.where(valid_ext, logits_ext - log_z.unsqueeze(-1), logits_ext.new_zeros(()))),
+                logits_ext.new_zeros(()),
+            )
+            grad_ext = row_d.unsqueeze(-1) * p_ext_all
+            grad_ext_g = row_d_g.unsqueeze(-1) * p_ext_all
+            in_ext = ev_vocab >= v_base
+            if bool(in_ext.any()):
+                ext_r = ev_rows[in_ext]
+                ext_c = ev_vocab[in_ext] - v_base
+                ext_w = -ev_w[in_ext]
+                grad_ext.index_put_((ext_r, ext_c), ext_w, accumulate=True)
+                grad_ext_g.index_put_((ext_r, ext_c), ext_w, accumulate=True)
+            dh = dh + (grad_ext @ emb_ext) * lm_scale
+            de_ext = (grad_ext.t() @ h_flat) * lm_scale
+            d_ext_log_offset = grad_ext_g.sum(dim=0)
+            return dh, de_base, de_ext, d_ext_log_offset, None, None, None, None, None, None, None, None, None
 
         if h_flat.is_cuda and (not ctx.debug_fp32):
             dh = torch.empty_like(h_flat)
@@ -2677,9 +2833,9 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
                 dh = dh + (grad_logits @ e_tile) * lm_scale
                 de_total[v0:v1] = (grad_logits.t() @ h_flat) * lm_scale
 
-        de_base = de_total[: ctx.v_base]
-        de_ext = de_total[ctx.v_base :] if ctx.has_ext else None
-        return dh, de_base, de_ext, None, None, None, None, None, None, None, None, None
+        de_base = de_total[:v_base]
+        de_ext = de_total[v_base:] if ctx.has_ext else None
+        return dh, de_base, de_ext, None, None, None, None, None, None, None, None, None, None
 
 
 def fused_linear_marginal_ce(
@@ -2688,6 +2844,7 @@ def fused_linear_marginal_ce(
     targets: torch.Tensor,
     ce_mask: torch.Tensor,
     emb_ext: torch.Tensor | None = None,
+    g_birth_ext: torch.Tensor | None = None,
     span_start_pos: torch.Tensor | None = None,
     span_ext_ids: torch.Tensor | None = None,
     span_sub_ids: torch.Tensor | None = None,
@@ -2696,15 +2853,24 @@ def fused_linear_marginal_ce(
     v_tile: int = 1024,
     debug_fp32: bool = False,
 ) -> torch.Tensor:
-    """K3: Tiled online log-sum-exp CE + exact Marginal Surface Span Loss (zero [N, V] materialization)."""
+    """K3: Tiled online log-sum-exp CE + exact Marginal Surface Span Loss with differentiable log P(mint)."""
     orig_shape = h.shape
     h_flat = h.reshape(-1, int(orig_shape[-1]))
     t_flat = targets.reshape(-1)
     m_flat = ce_mask.reshape(-1)
+    ext_log_offset: torch.Tensor | None = None
+    if emb_ext is not None and int(emb_ext.shape[0]) > 0 and g_birth_ext is not None:
+        g_f = g_birth_ext.to(dtype=torch.float32)
+        g_safe = torch.minimum(
+            torch.maximum(g_f, g_f.new_full((), 1e-6)),
+            g_f.new_ones(()),
+        )
+        ext_log_offset = torch.log(g_safe)
     return _FusedLinearMarginalCEFn.apply(
         h_flat,
         emb_base,
         emb_ext,
+        ext_log_offset,
         t_flat,
         m_flat,
         span_start_pos,
@@ -2722,6 +2888,9 @@ __all__ = [
     "fused_linear_marginal_ce",
     "fused_sqrt_spd8_cholesky_l1",
     "pack_tril8",
+    "pack_tril_d",
     "unpack_tril8",
     "unpack_tril8_grad",
+    "unpack_tril_d",
+    "unpack_tril_grad_d",
 ]

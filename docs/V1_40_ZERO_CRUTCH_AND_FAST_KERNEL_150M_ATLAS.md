@@ -103,10 +103,18 @@ Queued cleanly behind `e1_v139_XL10M_s102` (`RUNNING` GPU 1), `e1_v139_XL10M_s10
 
 ---
 
+## 6. `v1.40.1` Holiday Autonomous Campaign Addendum
+
+- **`v1.39 XL_10M` & Step-0 Warm-Transfer:** Completed `v1.39 XL_10M` 3-seed sweep + `0.000000` `s101_repeat`; `V140ZeroCrutchWarmV139` achieves `0.0`/`2.4e-7` Step-0 drift (`6.198883e-06` max / `5.170564e-07` mean vs real `XL_10M`, `autocast(enabled=False)` FP32 guard) and differentiable `g_birth` passes `0/1000` positive `dL_span/dg` grads (`max exp(-L_span) <= 1.0`).
+- **`BF16` FFN `H_150M`, Milestone Auto-SFT, & 97-Trial Atlas:** Live GPU `N6` executed (`782.3 tok/s`, `2.6419 GiB` peak VRAM, [`napkin_v1_40_gpu.json`](../public/data/v1_40_zero_crutch/napkin_v1_40_gpu.json)) alongside `BF16` FFN `H_150M`, Milestone Auto-SFT (`enqueue_milestone_chat_sft_job`, dual `ckpt_path`/`checkpoint_path`), 97-trial `run_hyperparam_atlas.py`, and persistent `systemd --user` daemons (`tools/imm_holiday_queue_watchdog.sh` + `linux-aide` dashboard).
+- **Dual `Gemini 4 Pro` `APPROVED_CLEAN`:** [`verify_v1_40_1_holiday_v1.json`](../public/data/v1_40_zero_crutch/verify_v1_40_1_holiday_v1.json) and [`verify_v1_40_1_holiday_v2_blinded.json`](../public/data/v1_40_zero_crutch/verify_v1_40_1_holiday_v2_blinded.json) (`0` blockers, `0` `/home/` leaks across `public/data/v1_40_zero_crutch/*.json`, `7/7` `test_v_1_40_zero_crutch.py`, `4/4` `test_stage_e_chat_sft.py`, `41/41` `test_gpu_queue_dashboard.py`).
+
+---
+
 ## Model Signatures
 
 | Role | Actual Runtime Model |
 | :--- | :--- |
 | Orchestrator & `v1.40` Zero-Crutch / Fast-Kernel Architect | `Gemini 4 Neon` |
 | Gate V1 & Clean-Room Blinded Gate V2 Verifiers (`APPROVED_CLEAN`) | `Gemini 4 Pro` |
-| `v1.40` CPU Builders, `N0..N3` Suite, Dashboard Sync, & Atlas Closeout | `Gemini 4 Flash` |
+| `v1.40` / `v1.40.1` Builders, `N0..N6` Suite, Dashboard Sync, & PR `#176` / `#19` Closeout | `Gemini 4 Flash` |

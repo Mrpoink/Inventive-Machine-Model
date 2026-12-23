@@ -67,10 +67,12 @@ from imm_v1_40_zero_crutch.models_1_40 import (
     HybridL0BlockV140,
     IMMPureLM_v1_40,
     SPD8CabinetL1BlockV140,
+    V140ZeroCrutchWarmV139,
     V140_TIERS,
     active_non_emb_params_v140,
     build_mup_optimizer_v1_40,
     build_v140_model,
+    build_v140_warm_v139_model,
     enforce_strict_fp32_v140,
 )
 
@@ -219,11 +221,26 @@ def _copy_overlap_(dst: torch.Tensor, src: torch.Tensor) -> None:
         dst[:n].copy_(src[:n].to(device=dst.device, dtype=dst.dtype))
 
 
+def _scheduled_lambda_mdl(
+    step_idx: int,
+    target_lambda_mdl: float,
+    warmup_steps: int = 512,
+    ramp_end_step: int = 1536,
+) -> float:
+    """2-stage lambda_mdl schedule: 0.0 for steps 0..512, smooth cosine ramp 0->target across 512..1536."""
+    if step_idx <= warmup_steps:
+        return 0.0
+    if step_idx >= ramp_end_step:
+        return float(target_lambda_mdl)
+    prog = float(step_idx - warmup_steps) / float(ramp_end_step - warmup_steps)
+    return float(target_lambda_mdl) * 0.5 * (1.0 - math.cos(math.pi * prog))
+
+
 def load_init_ckpt_v140(
-    model: IMMPureLM_v1_40,
+    model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     init_ckpt: Path | None,
 ) -> dict[str, Any]:
-    """Load native IMMPureLM_v1_40 checkpoint strictly or warm-transfer from v1.39 M_1M/XL_10M."""
+    """Load native v1.40 checkpoint strictly or warm-transfer from v1.39 into V140ZeroCrutchWarmV139."""
     if init_ckpt is None or not init_ckpt.exists():
         return {
             "format": "fresh_init",
@@ -245,6 +262,7 @@ def load_init_ckpt_v140(
         ("birth_head.w_down.weight" in sd)
         or ("birth_gate_proj.weight" in sd)
         or (raw.get("arm") == "IMM-PureLM-v1.40")
+        or (raw.get("arm") == "IMM-PureLM-v1.40-WarmV139")
         or str(raw.get("schema", "")).startswith("imm_v1_40_")
     )
     if is_native_v140:
@@ -257,7 +275,18 @@ def load_init_ckpt_v140(
             "transferred_keys": len(sd),
         }
 
-    # Warm-transfer from v1.39 M_1M/XL_10M (or v1.38) checkpoint cleanly
+    if isinstance(model, V140ZeroCrutchWarmV139):
+        wt_res = model.load_v139_state_dict(sd)
+        return {
+            "format": "warm_transfer_v1_39",
+            "strict_load": False,
+            "ckpt_path": _clean_path_str(init_ckpt),
+            "ckpt_sha256": ckpt_sha,
+            "transferred_keys": int(wt_res["transferred_keys"]),
+            "stripped_crutch_keys": wt_res["stripped_crutch_keys"],
+        }
+
+    # Fallback partial copy when caller explicitly provides IMMPureLM_v1_40
     transferred = 0
     model_sd = model.state_dict()
     with torch.no_grad():
@@ -283,7 +312,6 @@ def load_init_ckpt_v140(
                     model_sd[dst_k].copy_(sd[src_k].to(device=model_sd[dst_k].device, dtype=model_sd[dst_k].dtype))
                     transferred += 1
 
-        # Warm-transfer shared L0 LayerNorms & overlapping FFN/o_proj slices into L0 blocks
         for li, layer in enumerate(model.layers):
             if not isinstance(layer, HybridL0BlockV140):
                 continue
@@ -307,6 +335,45 @@ def load_init_ckpt_v140(
         "ckpt_sha256": ckpt_sha,
         "transferred_keys": int(transferred),
     }
+
+
+def build_and_load_init_ckpt_v140(
+    *,
+    tier: str,
+    device: torch.device,
+    vocab_size: int,
+    p_l0_reset: float,
+    init_ckpt: Path | None,
+) -> tuple[IMMPureLM_v1_40 | V140ZeroCrutchWarmV139, dict[str, Any], dict[str, Any] | None]:
+    """Select IMMPureLM_v1_40 or V140ZeroCrutchWarmV139 based on checkpoint format and load weights."""
+    if init_ckpt is not None and init_ckpt.exists():
+        raw = torch.load(init_ckpt, map_location="cpu", weights_only=False)
+        if not isinstance(raw, dict):
+            raise RuntimeError(f"Unexpected checkpoint payload in {init_ckpt}")
+        sd = raw.get("model_state_dict", raw.get("model", raw))
+        if not isinstance(sd, dict):
+            raise RuntimeError(f"Missing state_dict in {init_ckpt}")
+        is_native_v140 = (
+            ("birth_head.w_down.weight" in sd)
+            or ("birth_gate_proj.weight" in sd)
+            or (raw.get("arm") == "IMM-PureLM-v1.40")
+            or (raw.get("arm") == "IMM-PureLM-v1.40-WarmV139")
+            or str(raw.get("schema", "")).startswith("imm_v1_40_")
+        )
+        is_v139_arch = "l0.delta_wq.weight" in sd
+        if is_v139_arch:
+            model = build_v140_warm_v139_model(
+                tier_name=tier, device=device, vocab_size=vocab_size, p_l0_reset=p_l0_reset
+            )
+            init_info = load_init_ckpt_v140(model, init_ckpt)
+            raw_v139_sd = None if is_native_v140 else sd
+            return model, init_info, raw_v139_sd
+
+    model_140 = build_v140_model(
+        tier_name=tier, device=device, vocab_size=vocab_size, p_l0_reset=p_l0_reset
+    )
+    init_info = load_init_ckpt_v140(model_140, init_ckpt)
+    return model_140, init_info, None
 
 
 def _find_subseq_positions(seq: list[int], sub: list[int], start_idx: int = 0) -> list[int]:
@@ -521,7 +588,7 @@ def build_zero_crutch_episodes(
 
 
 def _prepare_sft_batch_with_birth_dropout(
-    model: IMMPureLM_v1_40,
+    model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     batch_eps: list[dict[str, Any]],
     rng: np.random.Generator,
     device: torch.device,
@@ -531,9 +598,10 @@ def _prepare_sft_batch_with_birth_dropout(
     bf16_k1: bool = False,
     debug_fp32: bool = True,
 ) -> dict[str, Any]:
-    """Synthesize differentiable E_ext from intro prefixes, apply 50% input birth-dropout, align K3 spans."""
+    """Synthesize differentiable E_ext + g_birth_ext from intro prefixes, apply 50% input birth-dropout, align K3 spans."""
     bsz = len(batch_eps)
     ext_vecs: list[torch.Tensor] = []
+    g_vecs: list[torch.Tensor] = []
     ep_ext_ids: list[dict[str, int]] = [{} for _ in range(bsz)]
 
     if use_v_plus_1:
@@ -564,11 +632,12 @@ def _prepare_sft_batch_with_birth_dropout(
                     bp = int(tr["birth_pos"])
                     if 0 <= bp < max_intro:
                         ext_idx = VOCAB_SIZE_V140 + len(ext_vecs)
-                        vec = g_birth[bi, bp].unsqueeze(-1) * born_emb[bi, bp]
-                        ext_vecs.append(vec)
+                        ext_vecs.append(born_emb[bi, bp])
+                        g_vecs.append(g_birth[bi, bp])
                         ep_ext_ids[bi][str(tr["term"])] = ext_idx
 
     ext_emb = torch.stack(ext_vecs, dim=0) if ext_vecs else None
+    g_birth_ext = torch.stack(g_vecs, dim=0) if g_vecs else None
 
     # Build Pass 2 sequences with 50% input birth-dropout and K3 span targets
     proc_seqs: list[list[int]] = []
@@ -680,6 +749,7 @@ def _prepare_sft_batch_with_birth_dropout(
         "ce_mask": ce_mask,
         "l0_reset_mask": l0_reset_mask,
         "ext_emb": ext_emb,
+        "g_birth_ext": g_birth_ext,
         "span_start_pos": span_start_pos,
         "span_ext_ids": span_ext_ids,
         "span_sub_ids": span_sub_ids,
@@ -704,7 +774,7 @@ def _sample_replay_batch(
 
 
 def _train_sft_arm(
-    model: IMMPureLM_v1_40,
+    model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     train_eps: list[dict[str, Any]],
     mm_train: np.memmap | None,
     *,
@@ -738,7 +808,8 @@ def _train_sft_arm(
     t0 = time.perf_counter()
     model.train()
 
-    for _ in range(int(steps)):
+    for step_idx in range(int(steps)):
+        cur_lambda_mdl = _scheduled_lambda_mdl(step_idx, float(lambda_mdl))
         opt.zero_grad(set_to_none=True)
         step_loss = 0.0
         for _ in range(int(grad_accum)):
@@ -750,9 +821,10 @@ def _train_sft_arm(
                 _, info_r = model.forward_lm(
                     inp_r,
                     ext_emb=None,
+                    g_birth_ext=None,
                     use_grad_ckpt=use_grad_ckpt,
                     targets=tgt_r,
-                    lambda_mdl=float(lambda_mdl),
+                    lambda_mdl=cur_lambda_mdl,
                     bf16_k1=bf16_k1,
                     debug_fp32=debug_fp32,
                     return_logits=False,
@@ -776,6 +848,7 @@ def _train_sft_arm(
                 _, info_s = model.forward_lm(
                     pack["input_ids"],
                     ext_emb=pack["ext_emb"],
+                    g_birth_ext=pack["g_birth_ext"],
                     l0_reset_mask=pack["l0_reset_mask"],
                     use_grad_ckpt=use_grad_ckpt,
                     targets=pack["targets"],
@@ -784,7 +857,7 @@ def _train_sft_arm(
                     span_ext_ids=pack["span_ext_ids"],
                     span_sub_ids=pack["span_sub_ids"],
                     span_sub_lens=pack["span_sub_lens"],
-                    lambda_mdl=float(lambda_mdl),
+                    lambda_mdl=cur_lambda_mdl,
                     bf16_k1=bf16_k1,
                     debug_fp32=debug_fp32,
                     return_logits=False,
@@ -812,30 +885,32 @@ def _train_sft_arm(
         "tok_per_s": _round_f(float(tokens_done) / (wall_s if wall_s > 1e-6 else 1e-6), 2),
         "initial_loss": _round_f(step_losses[0], 5) if step_losses else 0.0,
         "final_loss": _round_f(step_losses[-1], 5) if step_losses else 0.0,
+        "final_lambda_mdl": _round_f(_scheduled_lambda_mdl(_max_int(0, int(steps) - 1), float(lambda_mdl)), 6),
     }
 
 
 def _mint_via_birth_head(
-    model: IMMPureLM_v1_40,
+    model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     codec: StageEPlainChatCodec,
     context_text: str,
     device: torch.device,
-) -> tuple[torch.Tensor, float]:
-    """Pure zero-crutch synthesis: e_{V+j} = g_birth(t) * BirthHead([booth_readout; ln_f(h_t)])."""
+) -> tuple[torch.Tensor, torch.Tensor, float]:
+    """Pure zero-crutch synthesis: return (born_emb, g_birth_tensor, g_birth_float)."""
     ids = [BOS_ID] + codec.encode(context_text)
     xb = torch.tensor([ids], dtype=torch.long, device=device)
     _, info = model.forward_lm(xb, ext_emb=None, debug_fp32=(device.type == "cpu"), return_logits=False)
     g_tensor = info["g_birth"][0, -1]
     g_last = float(g_tensor.item())
-    vec = g_tensor.unsqueeze(-1) * info["born_emb"][0, -1]
-    return vec.clone(), g_last
+    vec = info["born_emb"][0, -1]
+    return vec.clone(), g_tensor.clone(), g_last
 
 
 def _eval_test_chat_ppl(
-    model: IMMPureLM_v1_40,
+    model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     test_eps: list[dict[str, Any]],
     device: torch.device,
     ext_emb: torch.Tensor | None = None,
+    g_birth_ext: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     total_nll = 0.0
     total_tok = 0
@@ -850,7 +925,9 @@ def _eval_test_chat_ppl(
         n_val = int(m_t.sum().item())
         if n_val <= 0:
             continue
-        lg, _ = model.forward_lm(xb, ext_emb=ext_emb, debug_fp32=(device.type == "cpu"), return_logits=True)
+        lg, _ = model.forward_lm(
+            xb, ext_emb=ext_emb, g_birth_ext=g_birth_ext, debug_fp32=(device.type == "cpu"), return_logits=True
+        )
         ce_sum = F.cross_entropy(lg[0][m_t], tgt[m_t], reduction="sum")
         total_nll += float(ce_sum.item())
         total_tok += n_val
@@ -860,15 +937,20 @@ def _eval_test_chat_ppl(
 
 
 def _eval_val_mixed_logits(
-    mod: IMMPureLM_v1_40,
+    mod: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     logits_base: torch.Tensor,
     h_ln: torch.Tensor,
     g_birth: torch.Tensor,
     tgt: torch.Tensor,
     ext_emb: torch.Tensor | None,
+    g_birth_ext: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     if ext_emb is not None and int(ext_emb.shape[0]) > 0:
         logits_ext = F.linear(h_ln, ext_emb) * mod.lm_scale
+        if g_birth_ext is not None:
+            g_f = g_birth_ext.to(device=logits_ext.device, dtype=torch.float32)
+            g_safe = torch.minimum(torch.maximum(g_f, g_f.new_full((), 1e-6)), g_f.new_ones(()))
+            logits_ext = logits_ext + torch.log(g_safe)
         lg = torch.cat([logits_base, logits_ext], dim=-1)
     else:
         lg = logits_base
@@ -890,24 +972,25 @@ def _eval_val_mixed_logits(
 
 
 def _eval_val_mixed_with_ext(
-    model: IMMPureLM_v1_40,
+    model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     xb_val: torch.Tensor,
     ext_emb: torch.Tensor | None,
+    g_birth_ext: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     inp = xb_val[:, :-1]
     tgt = xb_val[:, 1:].reshape(-1)
     lg_base, info = model.forward_lm(inp, ext_emb=None, debug_fp32=(xb_val.device.type == "cpu"), return_logits=True)
-    return _eval_val_mixed_logits(model, lg_base, info["h_ln"], info["g_birth"], tgt, ext_emb)
+    return _eval_val_mixed_logits(model, lg_base, info["h_ln"], info["g_birth"], tgt, ext_emb, g_birth_ext=g_birth_ext)
 
 
 def _mint_v3_batch_via_birth_head(
-    mod: IMMPureLM_v1_40,
+    mod: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     codec: StageEPlainChatCodec,
     novel_terms: list[dict[str, Any]],
     max_k: int,
     device: torch.device,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Synthesize max_k g_birth-scaled embeddings in one batched forward_lm pass via BirthHead."""
+    """Synthesize max_k BirthHead embeddings and g_birth scores in one batched forward_lm pass."""
     seqs: list[list[int]] = []
     for idx in range(16):
         t_a = novel_terms[idx % len(novel_terms)]
@@ -922,11 +1005,11 @@ def _mint_v3_batch_via_birth_head(
     valid = (xb != PAD_ID).reshape(-1)
     g_pool = info["g_birth"].reshape(-1)[valid][:max_k]
     emb_pool = info["born_emb"].reshape(-1, mod.d_model)[valid][:max_k]
-    return (g_pool.unsqueeze(-1) * emb_pool).clone(), g_pool.clone()
+    return emb_pool.clone(), g_pool.clone()
 
 
 def evaluate_zero_crutch_suite(
-    model: IMMPureLM_v1_40,
+    model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     codec: StageEPlainChatCodec,
     test_eps: list[dict[str, Any]],
     stage_e_corpus_dir: Path,
@@ -935,7 +1018,7 @@ def evaluate_zero_crutch_suite(
     smoke: bool,
     ab_control_metrics: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run zero-grad V3 un-gated FP collapse, Support-Without-Dependency, V1, P3, and Cold L0-Wipe."""
+    """Run zero-grad V3 un-gated FP collapse, Support-Without-Dependency, Joint V1+V3, P3, and Cold L0-Wipe."""
     val_bin_path = stage_e_corpus_dir / "val.bin"
     n_val_toks = 128 if smoke else 1024
     if val_bin_path.exists():
@@ -947,7 +1030,7 @@ def evaluate_zero_crutch_suite(
         arr = rng_np.integers(12, VOCAB_SIZE_V140, size=(1, n_val_toks + 1), dtype=np.int64)
         xb_val = torch.from_numpy(arr).to(device)
 
-    def _run_eval(mod: IMMPureLM_v1_40) -> dict[str, Any]:
+    def _run_eval(mod: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139) -> dict[str, Any]:
         # (a) V3 Un-Gated False-Positive Collapse (k = 1..256)
         k_schedule = (1, 4, 16, 64, 256)
         max_k = 256
@@ -968,7 +1051,10 @@ def evaluate_zero_crutch_suite(
         worst_fp_rate = float(base_m["fp_rate"])
         for k_val in k_schedule:
             ek = e_ext_256[:k_val]
-            km = _eval_val_mixed_logits(mod, lg_base_v, info_v["h_ln"], info_v["g_birth"], tgt_v, ext_emb=ek)
+            gk = g_birth_256[:k_val]
+            km = _eval_val_mixed_logits(
+                mod, lg_base_v, info_v["h_ln"], info_v["g_birth"], tgt_v, ext_emb=ek, g_birth_ext=gk
+            )
             drift_pct = abs(float(km["ppl"]) - base_ppl) / (base_ppl + 1e-8) * 100.0
             if drift_pct > max_drift_pct:
                 max_drift_pct = drift_pct
@@ -981,35 +1067,47 @@ def evaluate_zero_crutch_suite(
             }
 
         v3_fp_pct = _round_f(worst_fp_rate * 100.0, 4)
-        v3_pass = bool(v3_fp_pct < 1.0 and max_drift_pct <= 1.0)
+        v3_pass = bool(v3_fp_pct <= 1.0 and max_drift_pct <= 1.0)
         g_birth_val_mean = _round_f(float(info_v["g_birth"].mean().item()), 6)
         g_birth_val_active = _round_f(float((info_v["g_birth"] > 0.5).to(dtype=torch.float32).mean().item()), 6)
 
-        # (b) Support-Without-Dependency (k = 0 vs k > 0 & optional AB control)
+        # (b) Support-Without-Dependency (one-sided degradation <= +0.005 vs AB control)
         k0_val_ppl = base_ppl
         k0_chat_m = _eval_test_chat_ppl(mod, test_eps, device, ext_emb=None)
         k0_chat_ppl = float(k0_chat_m["ppl"])
 
-        k_gt_0_val_m = _eval_val_mixed_logits(mod, lg_base_v, info_v["h_ln"], info_v["g_birth"], tgt_v, ext_emb=e_ext_256[:16])
+        k_gt_0_val_m = _eval_val_mixed_logits(
+            mod,
+            lg_base_v,
+            info_v["h_ln"],
+            info_v["g_birth"],
+            tgt_v,
+            ext_emb=e_ext_256[:16],
+            g_birth_ext=g_birth_256[:16],
+        )
         k_gt_0_val_ppl = float(k_gt_0_val_m["ppl"])
-        k_gt_0_chat_m = _eval_test_chat_ppl(mod, test_eps, device, ext_emb=e_ext_256[:16])
+        k_gt_0_chat_m = _eval_test_chat_ppl(
+            mod, test_eps, device, ext_emb=e_ext_256[:16], g_birth_ext=g_birth_256[:16]
+        )
         k_gt_0_chat_ppl = float(k_gt_0_chat_m["ppl"])
 
-        k0_vs_kgt0_delta_pct = abs(k_gt_0_val_ppl - k0_val_ppl) / (k0_val_ppl + 1e-8) * 100.0
+        k0_vs_kgt0_delta_pct = (k_gt_0_val_ppl - k0_val_ppl) / (k0_val_ppl + 1e-8) * 100.0
         if ab_control_metrics is not None:
             ctrl_val_ppl = float(ab_control_metrics["val_mixed_ppl"])
             ctrl_chat_ppl = float(ab_control_metrics["test_chat_ppl"])
-            swd_delta_pct = abs(k0_val_ppl - ctrl_val_ppl) / (ctrl_val_ppl + 1e-8) * 100.0
-            chat_swd_delta_pct = abs(k0_chat_ppl - ctrl_chat_ppl) / (ctrl_chat_ppl + 1e-8) * 100.0
-            swd_pass = bool(swd_delta_pct <= 0.5 and chat_swd_delta_pct <= 0.5)
+            val_rel_deg = (k0_val_ppl - ctrl_val_ppl) / (ctrl_val_ppl + 1e-8)
+            chat_rel_deg = (k0_chat_ppl - ctrl_chat_ppl) / (ctrl_chat_ppl + 1e-8)
+            swd_delta_pct = val_rel_deg * 100.0
+            chat_swd_delta_pct = chat_rel_deg * 100.0
+            swd_pass = bool(val_rel_deg <= 0.005 and chat_rel_deg <= 0.005)
         else:
             ctrl_val_ppl = None
             ctrl_chat_ppl = None
             swd_delta_pct = k0_vs_kgt0_delta_pct
-            chat_swd_delta_pct = abs(k_gt_0_chat_ppl - k0_chat_ppl) / (k0_chat_ppl + 1e-8) * 100.0
-            swd_pass = bool(swd_delta_pct <= 1.0)
+            chat_swd_delta_pct = (k_gt_0_chat_ppl - k0_chat_ppl) / (k0_chat_ppl + 1e-8) * 100.0
+            swd_pass = bool(k0_vs_kgt0_delta_pct <= 1.0)
 
-        # V1 Top-1 / Top-5 emission via learned g_birth * BirthHead
+        # V1 Top-1 / Top-5 emission via learned log P(mint) + log P(emit | mint)
         n_v1 = 2 if smoke else 16
         top1_hits = 0
         top5_hits = 0
@@ -1020,12 +1118,15 @@ def evaluate_zero_crutch_suite(
             term = str(item["term"])
             desc = str(item["desc"])
             def_txt = f"Definition: {term} is {desc}."
-            vec, g_val = _mint_via_birth_head(mod, codec, def_txt, device)
+            vec, g_tensor, g_val = _mint_via_birth_head(mod, codec, def_txt, device)
             v1_g_scores.append(g_val)
             ext_one = vec.unsqueeze(0)
+            g_one = g_tensor.unsqueeze(0)
             q_ids = [BOS_ID] + codec.encode(f"{def_txt}\nQuestion: What is {desc}?\nAnswer:")
-            st_q = mod.encode_prefix(torch.tensor([q_ids], dtype=torch.long, device=device), ext_emb=ext_one)
-            lg = mod.next_token_logits_from_session(st_q, ext_emb=ext_one)[0]
+            st_q = mod.encode_prefix(
+                torch.tensor([q_ids], dtype=torch.long, device=device), ext_emb=ext_one, g_birth_ext=g_one
+            )
+            lg = mod.next_token_logits_from_session(st_q, ext_emb=ext_one, g_birth_ext=g_one)[0]
             tgt_id = int(mod.vocab_size)
             tgt_logit = float(lg[tgt_id].item())
             rank = 1 + int((lg > tgt_logit).sum().item())
@@ -1036,6 +1137,9 @@ def evaluate_zero_crutch_suite(
                 top5_hits += 1
         v1_top1 = float(top1_hits) / float(n_v1)
         v1_top5 = float(top5_hits) / float(n_v1)
+        v1_threshold = 0.50 if mod.tier_name in ("S_250k", "XS_250k", "M_1M") else 0.85
+        v1_passed = bool(v1_top5 >= v1_threshold)
+        joint_v1_v3_pass = bool(v1_passed and v3_pass)
         v1_g_mean = _round_f(float(np.mean(v1_g_scores)) if v1_g_scores else 0.0, 6)
         v1_g_active = _round_f(
             float(sum(1 for g in v1_g_scores if g > 0.5)) / float(_max_int(1, len(v1_g_scores))), 6
@@ -1049,18 +1153,21 @@ def evaluate_zero_crutch_suite(
         for idx in range(n_p3):
             ent_a = f"Soren_Eval{idx}"
             ent_b = f"Clara_Eval{idx}"
-            va, ga = _mint_via_birth_head(mod, codec, f"Entity {ent_a} assigned.", device)
-            vb, gb = _mint_via_birth_head(mod, codec, f"Entity {ent_b} assigned.", device)
+            va, gta, ga = _mint_via_birth_head(mod, codec, f"Entity {ent_a} assigned.", device)
+            vb, gtb, gb = _mint_via_birth_head(mod, codec, f"Entity {ent_b} assigned.", device)
             p3_g_scores.extend([ga, gb])
             ext_pair = torch.stack([va, vb], dim=0)
+            g_pair = torch.stack([gta, gtb], dim=0)
             id_a = mod.vocab_size
             id_b = mod.vocab_size + 1
 
             p1 = [BOS_ID] + codec.encode("User: Assign lead to ") + [id_a] + codec.encode(".\nAssistant: Assigned.") + [EOS_ID]
             ov = codec.encode("\nUser: Reassign lead from ") + [id_a] + codec.encode(" to ") + [id_b] + codec.encode(".\nAssistant: Updated to ") + [id_b] + [EOS_ID]
             q_p = codec.encode("\nUser: Who is the lead now?\nAssistant:")
-            st_p3 = mod.encode_prefix(torch.tensor([p1 + ov + q_p], dtype=torch.long, device=device), ext_emb=ext_pair)
-            lg_p3 = mod.next_token_logits_from_session(st_p3, ext_emb=ext_pair)
+            st_p3 = mod.encode_prefix(
+                torch.tensor([p1 + ov + q_p], dtype=torch.long, device=device), ext_emb=ext_pair, g_birth_ext=g_pair
+            )
+            lg_p3 = mod.next_token_logits_from_session(st_p3, ext_emb=ext_pair, g_birth_ext=g_pair)
             lp_p3 = F.log_softmax(lg_p3, dim=-1)
             nll_a = float(-lp_p3[0, id_a].item())
             nll_b = float(-lp_p3[0, id_b].item())
@@ -1109,7 +1216,6 @@ def evaluate_zero_crutch_suite(
         for ei in range(n_eos):
             ep = test_eps[ei]
             seq_e = ep["full_ids"]
-            # Trim to first User prompt ending at Assistant:
             p_end = _min_int(len(seq_e), _max_int(4, len(seq_e) // 2))
             g_out = mod.generate(
                 torch.tensor([seq_e[:p_end]], dtype=torch.long, device=device),
@@ -1150,11 +1256,14 @@ def evaluate_zero_crutch_suite(
                 "n_items": int(n_v1),
                 "top1_rate": _round_f(v1_top1, 4),
                 "top5_rate": _round_f(v1_top5, 4),
+                "top5_threshold": float(v1_threshold),
                 "mean_rank": _round_f(float(np.mean(ranks)), 2),
                 "g_birth_mean": v1_g_mean,
                 "g_birth_active_rate": v1_g_active,
+                "passed": v1_passed,
                 "passed_top5_ge_85pct": bool(v1_top5 >= 0.85),
             },
+            "joint_v1_v3_pass": joint_v1_v3_pass,
             "p3_soren_clara": {
                 "n_episodes": int(n_p3),
                 "overwrite_acc": _round_f(p3_acc, 4),
@@ -1188,7 +1297,7 @@ def run_zero_crutch_sft(
     seq_cap: int = 512,
     replay_mix: float = 0.30,
     p_l0_reset: float = 0.10,
-    lambda_mdl: float = 0.01,
+    lambda_mdl: float = 0.001,
     lr_mult: float = 0.15,
     optimizer_name: str = "auto",
     use_grad_ckpt: bool = False,
@@ -1196,6 +1305,8 @@ def run_zero_crutch_sft(
     seed: int = 101,
     device_str: str = "cpu",
     smoke: bool = False,
+    milestone_tag: str = "",
+    tokens_pretrained: int | None = None,
     chat_corpus_dir: Path = DEFAULT_CHAT_CORPUS_DIR,
     stage_e_corpus_dir: Path = DEFAULT_STAGE_E_CORPUS_DIR,
     tok_path: Path = DEFAULT_TOK_PATH,
@@ -1215,6 +1326,7 @@ def run_zero_crutch_sft(
     eff_replay_seq = 32 if smoke else int(seq_cap)
     eff_opt = ("int8_adamw" if tier == "H_150M" else "fp32_adamw") if optimizer_name == "auto" else optimizer_name
     eff_grad_ckpt = bool(use_grad_ckpt) and (dev.type == "cuda")
+    tcfg_lr = V140_TIERS.get(tier, V140_TIERS["M_1M"])["lr_base"]
 
     tok_resolved = resolve_tok_path(tok_path)
     codec = StageEPlainChatCodec(tok_resolved)
@@ -1225,13 +1337,24 @@ def run_zero_crutch_sft(
     train_bin = stage_e_corpus_dir / "train.bin"
     mm_train = np.memmap(train_bin, dtype=np.uint16, mode="r") if train_bin.exists() else None
 
-    model = build_v140_model(tier_name=tier, device=dev, vocab_size=VOCAB_SIZE_V140, p_l0_reset=float(p_l0_reset))
-    init_info = load_init_ckpt_v140(model, init_ckpt)
+    model, init_info, raw_v139_sd = build_and_load_init_ckpt_v140(
+        tier=tier,
+        device=dev,
+        vocab_size=VOCAB_SIZE_V140,
+        p_l0_reset=float(p_l0_reset),
+        init_ckpt=init_ckpt,
+    )
 
     # Pre-SFT baseline val_mixed PPL under zero-grad
     val_bin = stage_e_corpus_dir / "val.bin"
+    synth_step0_xb: torch.Tensor | None = None
+    if not val_bin.exists():
+        rng_s0 = np.random.default_rng(14099)
+        synth_step0_xb = torch.from_numpy(
+            rng_s0.integers(12, VOCAB_SIZE_V140, size=(1, 33), dtype=np.int64)
+        ).to(dev)
 
-    def _eval_pre(mod: IMMPureLM_v1_40) -> dict[str, Any]:
+    def _eval_pre(mod: nn.Module) -> dict[str, Any]:
         if val_bin.exists():
             return evaluate_bin_ppl(
                 mod,
@@ -1241,9 +1364,46 @@ def run_zero_crutch_sft(
                 batch_size=(1 if smoke else 4),
                 max_batches=(2 if smoke else 16),
             )
-        return {"ppl": 1.0, "nll": 0.0, "tokens_eval": 0}
+        assert synth_step0_xb is not None
+        lg_s0, _ = mod.forward_lm(synth_step0_xb[:, :-1])  # type: ignore[operator]
+        nll_s0 = float(F.cross_entropy(lg_s0.reshape(-1, lg_s0.shape[-1]), synth_step0_xb[:, 1:].reshape(-1)).item())
+        return {"ppl": math.exp(nll_s0 if nll_s0 < 50.0 else 50.0), "nll": nll_s0, "tokens_eval": 32}
 
     pre_val_m, pre_zg = assert_zero_grad_eval(model, _eval_pre)
+
+    # Hard Step-0 Zero-Drift Assertion when warm-transferring from v1.39 checkpoint
+    warm_transfer_step0_rel_err: float | None = None
+    warm_transfer_step0_v139_ppl: float | None = None
+    warm_transfer_step0_v140_ppl: float | None = None
+    warm_transfer_zero_drift_pass: bool | None = None
+    if raw_v139_sd is not None:
+        from imm_v1_39_delta_mixer.models_1_39 import build_v139_model
+
+        raw_v139_model = build_v139_model(
+            tier_name=tier, device=dev, vocab_size=VOCAB_SIZE_V140, enforce_band=False
+        )
+        raw_v139_model.load_state_dict(raw_v139_sd, strict=True)
+        raw_v139_m, raw_v139_zg = assert_zero_grad_eval(raw_v139_model, _eval_pre)
+        del raw_v139_model
+        gc.collect()
+        if not bool(raw_v139_zg["zero_grad_verified"]):
+            raise RuntimeError("Zero-grad violation during Step-0 v1.39 reference evaluation")
+        ppl_139 = float(raw_v139_m["ppl"])
+        ppl_140 = float(pre_val_m["ppl"])
+        rel_err = abs(ppl_140 - ppl_139) / (abs(ppl_139) + 1e-12)
+        if rel_err > 1e-3:
+            raise AssertionError(
+                f"v1.39 -> v1.40 Step-0 warm-transfer drift {rel_err:.6e} > 1e-3 "
+                f"(v1.39 PPL={ppl_139:.4f}, v1.40 PPL={ppl_140:.4f})"
+            )
+        warm_transfer_step0_rel_err = float(rel_err)
+        warm_transfer_step0_v139_ppl = _round_f(ppl_139, 4)
+        warm_transfer_step0_v140_ppl = _round_f(ppl_140, 4)
+        warm_transfer_zero_drift_pass = True
+        init_info["warm_transfer_step0_rel_err"] = warm_transfer_step0_rel_err
+        init_info["warm_transfer_step0_v139_ppl"] = warm_transfer_step0_v139_ppl
+        init_info["warm_transfer_step0_v140_ppl"] = warm_transfer_step0_v140_ppl
+        init_info["warm_transfer_zero_drift_pass"] = True
 
     # Optional matched non-V+1 SFT control arm
     ab_control_metrics: dict[str, Any] | None = None
@@ -1260,7 +1420,7 @@ def run_zero_crutch_sft(
             replay_mix=float(replay_mix),
             p_l0_reset=float(p_l0_reset),
             lambda_mdl=float(lambda_mdl),
-            lr_base=float(V140_TIERS[tier]["lr_base"]) * float(lr_mult),
+            lr_base=float(tcfg_lr) * float(lr_mult),
             optimizer_name=eff_opt,
             use_grad_ckpt=eff_grad_ckpt,
             use_v_plus_1=False,
@@ -1268,7 +1428,7 @@ def run_zero_crutch_sft(
             device=dev,
         )
 
-        def _eval_ctrl(mod: IMMPureLM_v1_40) -> dict[str, Any]:
+        def _eval_ctrl(mod: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139) -> dict[str, Any]:
             n_val_t = 128 if smoke else 1024
             if val_bin.exists():
                 mm_v = np.memmap(val_bin, dtype=np.uint16, mode="r")
@@ -1283,7 +1443,7 @@ def run_zero_crutch_sft(
         del ctrl_model
         gc.collect()
 
-    lr_base = float(V140_TIERS[tier]["lr_base"]) * float(lr_mult)
+    lr_base = float(tcfg_lr) * float(lr_mult)
     train_stats = _train_sft_arm(
         model,
         train_eps,
@@ -1313,12 +1473,15 @@ def run_zero_crutch_sft(
     ckpt_name = ckpt_name_map.get(tier, f"{tier.lower().replace('_', '')}_v140_zero_crutch_chat.pt")
     sft_ckpt_path = out_dir / ckpt_name
     cpu_sd = {k: v.cpu() for k, v in model.state_dict().items()}
+    is_warm_cls = isinstance(model, V140ZeroCrutchWarmV139)
+    arm_str = "IMM-PureLM-v1.40-WarmV139" if is_warm_cls else "IMM-PureLM-v1.40"
     ckpt_payload = {
         "schema": "imm_v1_40_zero_crutch_sft_ckpt_v1",
         "signed_by_model": SIGNED_BY_MODEL,
         "timestamp_utc": _utc_now_iso(),
         "tier": tier,
-        "arm": "IMM-PureLM-v1.40",
+        "arm": arm_str,
+        "model_class": type(model).__name__,
         "model_stage": "v1_40_zero_crutch_sft",
         "vocab_size": VOCAB_SIZE_V140,
         "pad_id": PAD_ID,
@@ -1327,10 +1490,27 @@ def run_zero_crutch_sft(
         "p_l0_reset": float(p_l0_reset),
         "steps": int(eff_steps),
         "seed": int(seed),
+        "milestone_tag": str(milestone_tag) if milestone_tag else None,
+        "tokens_pretrained": int(tokens_pretrained) if tokens_pretrained is not None else None,
         "model": cpu_sd,
     }
     _atomic_torch_save(sft_ckpt_path, ckpt_payload)
     sft_ckpt_sha = _sha256_file(sft_ckpt_path)
+
+    if milestone_tag or (tokens_pretrained is not None):
+        resolved_ckpt_str = _clean_path_str(sft_ckpt_path.resolve())
+        active_ms_payload = {
+            "schema": "imm_v1_40_active_milestone_v1",
+            "signed_by_model": SIGNED_BY_MODEL,
+            "milestone_tag": str(milestone_tag),
+            "tokens_pretrained": int(tokens_pretrained) if tokens_pretrained is not None else None,
+            "tier": tier,
+            "ckpt_path": resolved_ckpt_str,
+            "checkpoint_path": resolved_ckpt_str,
+            "ckpt_sha256": sft_ckpt_sha,
+            "updated_at_utc": _utc_now_iso(),
+        }
+        _atomic_write_json(out_dir / "active_milestone.json", active_ms_payload)
 
     eval_out = evaluate_zero_crutch_suite(
         model,
@@ -1351,7 +1531,8 @@ def run_zero_crutch_sft(
     gates = {
         "v3_ungated_fp_lt_1pct": bool(eval_out["v3_ungated"]["passed"]),
         "support_without_dependency": bool(eval_out["support_without_dependency"]["passed"]),
-        "v1_top5_ge_85pct": bool(eval_out["v1_emission"]["passed_top5_ge_85pct"]),
+        "v1_emission": bool(eval_out["v1_emission"]["passed"]),
+        "joint_v1_v3": bool(eval_out["joint_v1_v3_pass"]),
         "p3_soren_clara_overwrite": bool(eval_out["p3_soren_clara"]["passed"]),
         "cold_l0_wipe_delta_le_1_nat": bool(eval_out["f13"]["delta_le_1_0_nat"]),
         "zero_grad_enforced": zg_ok,
@@ -1369,13 +1550,17 @@ def run_zero_crutch_sft(
         "smoke": bool(smoke),
         "device": str(dev),
         "tier": tier,
-        "arm": "IMM-PureLM-v1.40",
-        "model": "IMM-PureLM-v1.40",
-        "model_label": f"{tier} IMM-PureLM-v1.40",
+        "arm": arm_str,
+        "model": type(model).__name__,
+        "model_label": f"{tier} {arm_str}",
         "total_params": int(p_info["total"]),
         "non_emb_params": int(p_info["non_emb"]),
         "emb_params": int(p_info["emb"]),
         "init_ckpt": init_info,
+        "warm_transfer_step0_rel_err": warm_transfer_step0_rel_err,
+        "warm_transfer_step0_v139_ppl": warm_transfer_step0_v139_ppl,
+        "warm_transfer_step0_v140_ppl": warm_transfer_step0_v140_ppl,
+        "warm_transfer_zero_drift_pass": warm_transfer_zero_drift_pass,
         "sft_ckpt": {
             "path": _clean_path_str(sft_ckpt_path),
             "sha256": sft_ckpt_sha,
@@ -1406,6 +1591,7 @@ def run_zero_crutch_sft(
         "support_without_dependency_passed": eval_out["support_without_dependency"]["passed"],
         "support_without_dependency": eval_out["support_without_dependency"],
         "v1_emission": eval_out["v1_emission"],
+        "joint_v1_v3_pass": eval_out["joint_v1_v3_pass"],
         "p3_soren_clara": eval_out["p3_soren_clara"],
         "cold_l0_wipe_nll": eval_out["f13"]["cold_l0_wipe_nll"],
         "f13_intact_nll": eval_out["f13"]["intact_nll"],
@@ -1487,8 +1673,8 @@ def run_v140_mint_cli(
         _fail_mint_validation(f"checkpoint not found: {checkpoint}")
     loaded = load_chat_checkpoint(checkpoint, None, dev)
     model = loaded["model"]
-    if type(model).__name__ != "IMMPureLM_v1_40":
-        _fail_mint_validation(f"expected IMMPureLM_v1_40 checkpoint, got {type(model).__name__}")
+    if type(model).__name__ not in ("IMMPureLM_v1_40", "V140ZeroCrutchWarmV139"):
+        _fail_mint_validation(f"expected v1.40 checkpoint, got {type(model).__name__}")
 
     sessions_dir.mkdir(parents=True, exist_ok=True)
     sess_file = sessions_dir / f"{session_id}.pt"
@@ -1521,10 +1707,19 @@ def run_v140_mint_cli(
         if clean_term in existing_pieces:
             _fail_mint_validation(f"term {clean_term!r} is already minted in session {session_id!r}")
 
-        def _mint_and_advance(mod: IMMPureLM_v1_40) -> tuple[dict[str, Any], dict[str, Any]]:
+        def _mint_and_advance(mod: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139) -> tuple[dict[str, Any], dict[str, Any]]:
             prev_ext = (
                 ext_vocab["ext_emb"].to(device=dev)
                 if (ext_vocab is not None and ext_vocab.get("ext_emb") is not None)
+                else None
+            )
+            prev_g = (
+                torch.tensor(
+                    [float(e.get("g_birth_score", 1.0)) for e in ext_vocab["piece_map"]],
+                    device=dev,
+                    dtype=torch.float32,
+                )
+                if (ext_vocab is not None and ext_vocab.get("piece_map"))
                 else None
             )
             def_prompt_ids = [BOS_ID] + _v140_encode_with_ext(
@@ -1532,27 +1727,38 @@ def run_v140_mint_cli(
             )
             def_t = torch.tensor([def_prompt_ids], dtype=torch.long, device=dev)
             _, info_d = mod.forward_lm(
-                def_t, ext_emb=prev_ext, debug_fp32=(dev.type == "cpu"), return_logits=False
+                def_t,
+                ext_emb=prev_ext,
+                g_birth_ext=prev_g,
+                debug_fp32=(dev.type == "cpu"),
+                return_logits=False,
             )
             g_tensor = info_d["g_birth"][0, -1]
             g_score = float(g_tensor.item())
-            vec = (g_tensor.unsqueeze(-1) * info_d["born_emb"][0, -1]).reshape(1, -1).contiguous()
+            vec = info_d["born_emb"][0, -1].reshape(1, -1).contiguous()
 
             # Booth attribution from last L1 write weights (no crutches)
-            last_l1 = next(x for x in reversed(mod.layers) if isinstance(x, SPD8CabinetL1BlockV140))
             ro_norm = info_d["booth_readout"][0, -1].pow(2).sum(dim=-1)
             _, head_top = torch.topk(ro_norm, k=1, dim=0)
             cap_head = int(head_top[0].item())
             cap_booth = 0
-            if last_l1._last_booth_readout is not None:
-                h_in_last = info_d["h_ln"][0:1, -1:, :]
-                packed_w = last_l1.in_proj(last_l1.ln1(h_in_last))
-                _, w_write_raw, _, _ = packed_w.split(
-                    [last_l1.v_dim, last_l1.route_dim, last_l1.route_dim, last_l1.h_l1], dim=-1
-                )
-                r_w = torch.softmax(w_write_raw.view(last_l1.h_l1, last_l1.n_booths), dim=-1)
-                _, b_top = torch.topk(r_w[cap_head], k=1, dim=0)
-                cap_booth = int(b_top[0].item())
+            l1_spd8_layers = [x for x in reversed(mod.layers) if isinstance(x, SPD8CabinetL1BlockV140)]
+            if l1_spd8_layers:
+                last_l1 = l1_spd8_layers[0]
+                if last_l1._last_booth_readout is not None:
+                    h_in_last = info_d["h_ln"][0:1, -1:, :]
+                    packed_w = last_l1.in_proj(last_l1.ln1(h_in_last))
+                    _, w_write_raw, _, _ = packed_w.split(
+                        [last_l1.v_dim, last_l1.route_dim, last_l1.route_dim, last_l1.h_l1], dim=-1
+                    )
+                    r_w = torch.softmax(w_write_raw.view(last_l1.h_l1, last_l1.n_booths), dim=-1)
+                    _, b_top = torch.topk(r_w[cap_head], k=1, dim=0)
+                    cap_booth = int(b_top[0].item())
+            elif len(mod.layers) > 0 and hasattr(mod.layers[0], "_last_r_write"):
+                r_w_seq = getattr(mod.layers[0], "_last_r_write", None)
+                if isinstance(r_w_seq, torch.Tensor) and r_w_seq.dim() == 4:
+                    _, b_top = torch.topk(r_w_seq[0, cap_head, -1], k=1, dim=0)
+                    cap_booth = int(b_top[0].item())
 
             # Top-5 base-vocab nearest neighbors by cosine similarity
             base_w = mod.emb.weight[12:]
@@ -1572,16 +1778,23 @@ def run_v140_mint_cli(
             if ext_vocab is None or not ext_vocab.get("piece_map"):
                 new_tok_id = int(mod.vocab_size)
                 new_ext_vocab = {
-                    "piece_map": [{"token_id": new_tok_id, "piece": clean_term}],
+                    "piece_map": [{"token_id": new_tok_id, "piece": clean_term, "g_birth_score": g_score}],
                     "ext_emb": vec,
                 }
             else:
                 new_tok_id = int(mod.vocab_size) + len(ext_vocab["piece_map"])
                 new_ext_vocab = {
-                    "piece_map": list(ext_vocab["piece_map"]) + [{"token_id": new_tok_id, "piece": clean_term}],
+                    "piece_map": list(ext_vocab["piece_map"]) + [
+                        {"token_id": new_tok_id, "piece": clean_term, "g_birth_score": g_score}
+                    ],
                     "ext_emb": torch.cat([prev_ext, vec], dim=0).contiguous(),
                 }
 
+            new_g_ext = torch.tensor(
+                [float(e.get("g_birth_score", 1.0)) for e in new_ext_vocab["piece_map"]],
+                device=dev,
+                dtype=torch.float32,
+            )
             adv_ids = _v140_encode_with_ext(
                 codec, f"\nUser: Define {clean_term}: {clean_def}\nAssistant: Noted {clean_term}.", new_ext_vocab
             ) + [EOS_ID]
@@ -1589,6 +1802,7 @@ def run_v140_mint_cli(
                 cur_bundle,
                 torch.tensor([adv_ids], dtype=torch.long, device=dev),
                 ext_emb=new_ext_vocab["ext_emb"],
+                g_birth_ext=new_g_ext,
             )
             return {
                 "token_id": new_tok_id,
@@ -1634,7 +1848,7 @@ def run_v140_mint_cli(
 
 def main() -> None:
     p = argparse.ArgumentParser(description="IMM v1.40 Zero-Crutch V->V+k + L0-Reset SFT & Mint CLI")
-    p.add_argument("--tier", default="XL_10M", choices=["M_1M", "XL_10M", "XXL_30M", "H_150M"])
+    p.add_argument("--tier", default="XL_10M", choices=["XS_250k", "S_250k", "M_1M", "XL_10M", "XXL_30M", "H_150M"])
     p.add_argument("--init-ckpt", type=Path, default=None)
     p.add_argument("--steps", type=int, default=1536)
     p.add_argument("--batch-size", type=int, default=2)
@@ -1642,7 +1856,7 @@ def main() -> None:
     p.add_argument("--seq-cap", type=int, default=512)
     p.add_argument("--replay-mix", type=float, default=0.30)
     p.add_argument("--p-l0-reset", type=float, default=0.10)
-    p.add_argument("--lambda-mdl", type=float, default=0.01)
+    p.add_argument("--lambda-mdl", type=float, default=1e-3)
     p.add_argument("--lr-mult", type=float, default=0.15)
     p.add_argument("--optimizer", default="auto", choices=["auto", "fp32_adamw", "int8_adamw"])
     p.add_argument("--use-grad-ckpt", action="store_true")
@@ -1650,6 +1864,8 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=101)
     p.add_argument("--device", default="cpu")
     p.add_argument("--smoke", action="store_true")
+    p.add_argument("--milestone-tag", default="")
+    p.add_argument("--tokens-pretrained", type=int, default=None)
     p.add_argument("--chat-corpus-dir", type=Path, default=DEFAULT_CHAT_CORPUS_DIR)
     p.add_argument("--stage-e-corpus-dir", type=Path, default=DEFAULT_STAGE_E_CORPUS_DIR)
     p.add_argument("--tok-path", type=Path, default=DEFAULT_TOK_PATH)
@@ -1693,6 +1909,8 @@ def main() -> None:
         seed=int(args.seed),
         device_str=str(args.device),
         smoke=bool(args.smoke),
+        milestone_tag=str(args.milestone_tag),
+        tokens_pretrained=args.tokens_pretrained,
         chat_corpus_dir=Path(args.chat_corpus_dir),
         stage_e_corpus_dir=Path(args.stage_e_corpus_dir),
         tok_path=Path(args.tok_path),

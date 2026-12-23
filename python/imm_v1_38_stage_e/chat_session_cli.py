@@ -285,10 +285,26 @@ def load_chat_checkpoint(
     is_v140 = (
         ("birth_head.w_down.weight" in sd)
         or ("birth_gate_proj.weight" in sd)
-        or (raw.get("arm") == "IMM-PureLM-v1.40")
+        or (raw.get("arm") in ("IMM-PureLM-v1.40", "IMM-PureLM-v1.40-WarmV139"))
         or str(raw.get("schema", "")).startswith("imm_v1_40_")
     )
-    if is_v140:
+    is_v140_warm_v139 = is_v140 and (
+        (raw.get("model_class") == "V140ZeroCrutchWarmV139")
+        or (raw.get("arm") == "IMM-PureLM-v1.40-WarmV139")
+        or ("l0.delta_wq.weight" in sd)
+    )
+    if is_v140_warm_v139:
+        from imm_v1_40_zero_crutch.models_1_40 import build_v140_warm_v139_model
+
+        model = build_v140_warm_v139_model(
+            tier_name=tier,
+            device=device,
+            vocab_size=vocab_size,
+            p_l0_reset=0.0,
+        )
+        if model_stage == "chat_sft" and "model_stage" not in raw:
+            model_stage = "v1_40_zero_crutch_sft"
+    elif is_v140:
         from imm_v1_40_zero_crutch.models_1_40 import build_v140_model
 
         model = build_v140_model(
@@ -371,7 +387,7 @@ def _apply_l0_wipe_recovery(
 
 
 def _is_v140_model(model: torch.nn.Module) -> bool:
-    return type(model).__name__ == "IMMPureLM_v1_40"
+    return type(model).__name__ in ("IMMPureLM_v1_40", "V140ZeroCrutchWarmV139")
 
 
 def _v140_clone_cpu(obj: Any) -> Any:
@@ -400,6 +416,12 @@ def _v140_move_dev(obj: Any, dev: torch.device) -> Any:
 
 def _v140_l0_norm(model: Any, bundle: dict[str, Any]) -> float:
     sq = float(bundle["conv_ring"].pow(2).sum().item())
+    if type(model).__name__ == "V140ZeroCrutchWarmV139":
+        for k in ("s_rot", "s_delta", "h_l0_last", "h_stem_last"):
+            t = bundle.get(k)
+            if isinstance(t, torch.Tensor):
+                sq += float(t.pow(2).sum().item())
+        return math.sqrt(sq)
     for li, ls in enumerate(bundle["layer_states"]):
         if li not in model.l1_indices:
             for t in ls:
@@ -408,12 +430,15 @@ def _v140_l0_norm(model: Any, bundle: dict[str, Any]) -> float:
 
 
 def _v140_mean_trace_sigma(model: Any, bundle: dict[str, Any]) -> float:
-    from imm_v1_40_zero_crutch.triton_kernels_1_40 import unpack_tril8
+    if type(model).__name__ == "V140ZeroCrutchWarmV139":
+        return _compute_mean_trace_sigma(bundle)
+    from imm_v1_40_zero_crutch.triton_kernels_1_40 import unpack_tril_d
 
+    spd_dim = int(getattr(model, "spd_dim", 8))
     vals: list[float] = []
     for li in sorted(model.l1_indices):
         _, l_packed = bundle["layer_states"][li]
-        l_mat = unpack_tril8(l_packed, apply_softplus_diag=False).to(dtype=torch.float64)
+        l_mat = unpack_tril_d(l_packed, spd_dim, apply_softplus_diag=False).to(dtype=torch.float64)
         sigma = torch.cholesky_inverse(l_mat)
         vals.append(float(torch.diagonal(sigma, dim1=-2, dim2=-1).sum(dim=-1).mean().item()))
     return float(sum(vals) / len(vals)) if vals else 0.0
@@ -499,11 +524,7 @@ def mint_v140_token_with_birth_head(
             gate_in = torch.cat([dl[:, -1, :], mh[:, -1, :], h_last], dim=-1)
             g_t = torch.sigmoid(model.birth_gate_proj(gate_in)).squeeze(-1)
             g_score = float(g_t[0].item())
-            vec = (g_t.unsqueeze(-1) * model.birth_head(booth_ro, h_last)).reshape(1, -1).contiguous()
-        else:
-            vec = model.birth_head(booth_ro, h_last).reshape(1, -1).contiguous()
-    else:
-        vec = model.birth_head(booth_ro, h_last).reshape(1, -1).contiguous()
+    vec = model.birth_head(booth_ro, h_last).reshape(1, -1).contiguous()
 
     if ext_vocab is None or not ext_vocab.get("piece_map"):
         next_id = int(model.vocab_size)
@@ -611,31 +632,46 @@ def _run_v140_chat_turn(
         is_first_turn = True
         l0_norm_before = 0.0
 
+    def _ext_g_tensor(ev: dict[str, Any] | None) -> torch.Tensor | None:
+        if not ev or not ev.get("piece_map"):
+            return None
+        return torch.tensor(
+            [float(e.get("g_birth_score", 1.0)) for e in ev["piece_map"]],
+            device=dev,
+            dtype=torch.float32,
+        )
+
     ext_emb = ext_vocab["ext_emb"].to(device=dev) if (ext_vocab and ext_vocab.get("ext_emb") is not None) else None
+    g_birth_ext = _ext_g_tensor(ext_vocab)
 
     l0_wipe_used = False
     if wipe_l0_recover:
         l0_wipe_used = True
         if cur_bundle is None:
             bos_t = torch.tensor([[codec.bos_id]], dtype=torch.long, device=dev)
-            cur_bundle = model.encode_prefix(bos_t, ext_emb=ext_emb)
+            cur_bundle = model.encode_prefix(bos_t, ext_emb=ext_emb, g_birth_ext=g_birth_ext)
             is_first_turn = True
         cur_bundle = model.reset_l0_cold(cur_bundle)
     l0_norm_after_recovery = _v140_l0_norm(model, cur_bundle) if cur_bundle is not None else 0.0
 
     if cur_bundle is None:
         pfx = [codec.bos_id] + _v140_encode_with_ext(codec, f"User: {clean_user_msg}\nAssistant:", ext_vocab)
-        cur_bundle = model.encode_prefix(torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb)
+        cur_bundle = model.encode_prefix(
+            torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb, g_birth_ext=g_birth_ext
+        )
     else:
         if is_first_turn:
             pfx = _v140_encode_with_ext(codec, f"User: {clean_user_msg}\nAssistant:", ext_vocab)
         else:
             pfx = _v140_encode_with_ext(codec, f"\nUser: {clean_user_msg}\nAssistant:", ext_vocab)
-        _, cur_bundle = model.advance_session(cur_bundle, torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb)
+        _, cur_bundle = model.advance_session(
+            cur_bundle, torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb, g_birth_ext=g_birth_ext
+        )
 
     if mint_term.strip():
         ext_vocab = mint_v140_token_with_birth_head(model, cur_bundle, mint_term, ext_vocab=ext_vocab)
         ext_emb = ext_vocab["ext_emb"].to(device=dev)
+        g_birth_ext = _ext_g_tensor(ext_vocab)
 
     gen = torch.Generator(device=dev)
     gen.manual_seed(int(seed) + int(turn_index) * 7919)
@@ -643,18 +679,25 @@ def _run_v140_chat_turn(
     eos_stopped = False
     with torch.no_grad():
         for _ in range(int(max_new_tokens)):
-            logits = model.next_token_logits_from_session(cur_bundle, ext_emb=ext_emb)
+            logits = model.next_token_logits_from_session(cur_bundle, ext_emb=ext_emb, g_birth_ext=g_birth_ext)
             next_tok = _sample_v140_token(logits, temperature, top_p, gen)
             tid = int(next_tok[0, 0].item())
             gen_list.append(tid)
             if tid == codec.eos_id:
                 eos_stopped = True
-                _, cur_bundle = model.advance_session(cur_bundle, next_tok, ext_emb=ext_emb)
+                _, cur_bundle = model.advance_session(
+                    cur_bundle, next_tok, ext_emb=ext_emb, g_birth_ext=g_birth_ext
+                )
                 break
-            _, cur_bundle = model.advance_session(cur_bundle, next_tok, ext_emb=ext_emb)
+            _, cur_bundle = model.advance_session(
+                cur_bundle, next_tok, ext_emb=ext_emb, g_birth_ext=g_birth_ext
+            )
         if not eos_stopped:
             _, cur_bundle = model.advance_session(
-                cur_bundle, torch.tensor([[codec.eos_id]], dtype=torch.long, device=dev), ext_emb=ext_emb
+                cur_bundle,
+                torch.tensor([[codec.eos_id]], dtype=torch.long, device=dev),
+                ext_emb=ext_emb,
+                g_birth_ext=g_birth_ext,
             )
 
     l0_norm_after = l0_norm_after_recovery if wipe_l0_recover else _v140_l0_norm(model, cur_bundle)

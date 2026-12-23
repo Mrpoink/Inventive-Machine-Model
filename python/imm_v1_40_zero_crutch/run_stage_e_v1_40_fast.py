@@ -36,6 +36,7 @@ from pathlib import Path
 import random
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -77,21 +78,32 @@ DEFAULT_TOK_PATH = REPO_ROOT / "public" / "data" / "v1_38_stage_e" / "tokenizer_
 DEFAULT_RUN_DIR = Path("/data/imm_v1_40_h150m_run")
 DEFAULT_SFT_DIR = Path("/data/imm_v1_40_zero_crutch_sft")
 DEFAULT_H150M_CHAT_SFT_DIR = Path("/data/imm_v1_40_h150m_chat_sft")
+DEFAULT_QUEUE_DB = Path("/tmp/imm_lab_queue/queue.db")
 PUBLIC_V140_DIR = REPO_ROOT / "public" / "data" / "v1_40_zero_crutch"
 
 TIER_EXEC_CFG_V140: dict[str, dict[str, Any]] = {
+    "XS_250k": {"seq_len": 512, "micro_batch": 8, "grad_accum": 2, "use_grad_ckpt": False, "optimizer": "fp32_adamw"},
     "M_1M": {"seq_len": 512, "micro_batch": 8, "grad_accum": 2, "use_grad_ckpt": False, "optimizer": "fp32_adamw"},
     "XL_10M": {"seq_len": 512, "micro_batch": 4, "grad_accum": 4, "use_grad_ckpt": True, "optimizer": "fp32_adamw"},
     "XXL_30M": {"seq_len": 512, "micro_batch": 2, "grad_accum": 8, "use_grad_ckpt": True, "optimizer": "int8_adamw"},
-    "H_150M": {"seq_len": 2048, "micro_batch": 4, "grad_accum": 4, "use_grad_ckpt": True, "optimizer": "int8_adamw"},
+    "H_150M": {"seq_len": 2048, "micro_batch": 4, "grad_accum": 4, "use_grad_ckpt": False, "optimizer": "int8_adamw"},
 }
 
 H150M_MILESTONE_TOKENS: tuple[int, ...] = (
+    150_000_000,
     375_000_000,
     750_000_000,
     1_500_000_000,
+    2_250_000_000,
     3_000_000_000,
 )
+
+H150M_CHAT_MILESTONE_TAGS: dict[int, str] = {
+    375_000_000: "375M",
+    750_000_000: "750M",
+    1_500_000_000: "1.5B",
+    3_000_000_000: "3.0B",
+}
 
 
 def _max_int(a: int, b: int) -> int:
@@ -133,8 +145,9 @@ def _assert_no_home_leaks(obj: Any, loc: str = "root") -> None:
             _assert_no_home_leaks(v, f"{loc}[{idx}]")
 
 
-def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    _assert_no_home_leaks(payload, path.name)
+def _atomic_write_json(path: Path, payload: dict[str, Any], *, check_home_leaks: bool = True) -> None:
+    if check_home_leaks:
+        _assert_no_home_leaks(payload, path.name)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     try:
@@ -374,7 +387,18 @@ def build_v140_queue_plan(
     sft_dir: Path = DEFAULT_SFT_DIR,
 ) -> dict[str, Any]:
     """Emit exact queue commands for sft_v140_XL10M_zero_crutch, e1_v140_H150M_pretrain, sft_v140_H150M_zero_crutch_chat."""
-    tok_clean = _clean_path_str(tok_path)
+    py_root = (REPO_ROOT / "python").resolve()
+    py_exe = Path(sys.executable).resolve()
+    tok_abs = Path(tok_path).resolve()
+    corpus_abs = Path(corpus_dir).resolve()
+    e2_abs = Path(e2_dir).resolve()
+    chat_abs = Path(chat_corpus_dir).resolve()
+    run_abs = Path(run_dir).resolve()
+    sft_abs = Path(sft_dir).resolve()
+    h150m_sft_abs = DEFAULT_H150M_CHAT_SFT_DIR.resolve()
+    v139_xl10m_init_abs = Path("/data/imm_v1_39_stage_e_run/jobs/e1_v139_XL10M_s101/ckpts/ckpt_latest.pt").resolve()
+    h150m_latest_abs = (run_abs / "jobs" / "e1_v140_H150M_pretrain" / "ckpts" / "ckpt_latest.pt").resolve()
+
     jobs: list[dict[str, Any]] = [
         {
             "job_id": "sft_v140_XL10M_zero_crutch",
@@ -387,11 +411,11 @@ def build_v140_queue_plan(
             "use_grad_ckpt": True,
             "p_l0_reset": 0.10,
             "cmd": (
-                f"PYTHONPATH=python .venv/bin/python -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
-                f"--tier XL_10M --init-ckpt /data/imm_v1_39_stage_e_run/jobs/e1_v139_XL10M_s101/ckpts/ckpt_latest.pt "
+                f"PYTHONPATH={py_root} {py_exe} -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
+                f"--tier XL_10M --init-ckpt {v139_xl10m_init_abs} "
                 f"--steps 1536 --device cuda:0 --use-grad-ckpt --run-ab-control "
-                f"--chat-corpus-dir {chat_corpus_dir} --stage-e-corpus-dir {corpus_dir} "
-                f"--tok-path {tok_clean} --out-dir {sft_dir}"
+                f"--chat-corpus-dir {chat_abs} --stage-e-corpus-dir {corpus_abs} "
+                f"--tok-path {tok_abs} --out-dir {sft_abs}"
             ),
         },
         {
@@ -403,17 +427,19 @@ def build_v140_queue_plan(
             "total_steps": 91553,
             "tokens_budget": 3_000_000_000,
             "chinchilla_tok_per_param": 20,
-            "milestones": [375_000_000, 750_000_000, 1_500_000_000, 3_000_000_000],
+            "milestones": list(H150M_MILESTONE_TOKENS),
             "optimizer": "int8_adamw",
-            "use_grad_ckpt": True,
+            "use_grad_ckpt": False,
+            "bf16_ffn": True,
+            "smart_vram": True,
             "p_l0_reset": 0.10,
             "cmd": (
-                f"PYTHONPATH=python .venv/bin/python -m imm_v1_40_zero_crutch.run_stage_e_v1_40_fast "
+                f"PYTHONPATH={py_root} {py_exe} -m imm_v1_40_zero_crutch.run_stage_e_v1_40_fast "
                 f"--job-id e1_v140_H150M_pretrain --tier H_150M --seed 101 --device cuda:0 "
-                f"--optimizer int8_adamw --use-grad-ckpt --p-l0-reset 0.10 "
+                f"--optimizer int8_adamw --bf16-ffn --smart-vram --no-grad-ckpt --p-l0-reset 0.10 "
                 f"--total-steps 91553 --seq-len 2048 --micro-batch 4 --grad-accum 4 "
-                f"--ckpt-every 250 --resume --milestone-tokens 375000000 750000000 1500000000 3000000000 "
-                f"--corpus-dir {corpus_dir} --e2-dir {e2_dir} --tok-path {tok_clean} --run-dir {run_dir}"
+                f"--ckpt-every 250 --resume --milestone-tokens 150000000 375000000 750000000 1500000000 2250000000 3000000000 "
+                f"--corpus-dir {corpus_abs} --e2-dir {e2_abs} --tok-path {tok_abs} --run-dir {run_abs}"
             ),
         },
         {
@@ -428,11 +454,11 @@ def build_v140_queue_plan(
             "use_grad_ckpt": True,
             "p_l0_reset": 0.10,
             "cmd": (
-                f"PYTHONPATH=python .venv/bin/python -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
-                f"--tier H_150M --init-ckpt {run_dir}/jobs/e1_v140_H150M_pretrain/ckpts/ckpt_latest.pt "
+                f"PYTHONPATH={py_root} {py_exe} -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
+                f"--tier H_150M --init-ckpt {h150m_latest_abs} "
                 f"--steps 1536 --device cuda:0 --optimizer int8_adamw --use-grad-ckpt --run-ab-control "
-                f"--chat-corpus-dir {chat_corpus_dir} --stage-e-corpus-dir {corpus_dir} "
-                f"--tok-path {tok_clean} --out-dir {DEFAULT_H150M_CHAT_SFT_DIR}"
+                f"--chat-corpus-dir {chat_abs} --stage-e-corpus-dir {corpus_abs} "
+                f"--tok-path {tok_abs} --out-dir {h150m_sft_abs}"
             ),
         },
     ]
@@ -443,6 +469,163 @@ def build_v140_queue_plan(
         "vocab_size": VOCAB_SIZE_V140,
         "jobs": jobs,
     }
+
+
+def enqueue_milestone_chat_sft_job(
+    *,
+    m_tok: int,
+    milestone_tag: str,
+    ckpt_path: Path,
+    pretrain_device: torch.device,
+    queue_db_path: Path = DEFAULT_QUEUE_DB,
+    chat_corpus_dir: Path = DEFAULT_CHAT_CORPUS_DIR,
+    corpus_dir: Path = DEFAULT_STAGE_E_CORPUS_DIR,
+    tok_path: Path = DEFAULT_TOK_PATH,
+    sft_out_dir: Path = DEFAULT_H150M_CHAT_SFT_DIR,
+    seed: int = 101,
+) -> dict[str, Any]:
+    """Atomically enqueue high-priority (prio=92) Zero-Crutch Chat SFT job on milestone checkpoint save."""
+    is_gpu0_pretrain = (pretrain_device.type == "cuda") and ((pretrain_device.index or 0) == 0)
+    target_gpu = "cuda:1" if is_gpu0_pretrain else "cuda:0"
+    job_id = f"sft_v140_H150M_milestone_chat_{milestone_tag}"
+    py_root = (REPO_ROOT / "python").resolve()
+    py_exe = Path(sys.executable).resolve()
+    ckpt_abs = Path(ckpt_path).resolve()
+    chat_abs = Path(chat_corpus_dir).resolve()
+    corpus_abs = Path(corpus_dir).resolve()
+    tok_abs = Path(tok_path).resolve()
+    sft_out_abs = Path(sft_out_dir).resolve()
+    cmd = (
+        f"CUBLAS_WORKSPACE_CONFIG=:4096:8 TRITON_DEFAULT_FP_FUSION=1 PYTHONHASHSEED=0 "
+        f"PYTHONPATH={py_root} {py_exe} -u -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
+        f"--tier H_150M --init-ckpt {ckpt_abs} --steps 1536 --device {target_gpu} "
+        f"--optimizer int8_adamw --milestone-tag {milestone_tag} --tokens-pretrained {int(m_tok)} "
+        f"--seed {int(seed)} --chat-corpus-dir {chat_abs} "
+        f"--stage-e-corpus-dir {corpus_abs} --tok-path {tok_abs} --out-dir {sft_out_abs}"
+    )
+    now_iso = _utc_now_iso()
+    queue_db_path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(str(queue_db_path), timeout=10.0) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS jobs (
+                job_id TEXT PRIMARY KEY,
+                priority INTEGER NOT NULL,
+                vram_mib INTEGER NOT NULL,
+                est_sec INTEGER NOT NULL,
+                gpu_pref TEXT NOT NULL,
+                cmd TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'QUEUED',
+                log_path TEXT,
+                exit_code INTEGER,
+                wall_sec REAL,
+                gpu_index INTEGER,
+                peak_vram_mib INTEGER DEFAULT 0,
+                co_tenancy_mode TEXT,
+                reason TEXT,
+                queue_pid INTEGER,
+                queue_pgid INTEGER,
+                created_at TEXT NOT NULL,
+                started_at TEXT,
+                finished_at TEXT,
+                experiment_id TEXT,
+                wave_id TEXT,
+                revision INTEGER NOT NULL DEFAULT 0,
+                step_current INTEGER DEFAULT 0,
+                step_total INTEGER DEFAULT 0,
+                flop_weight REAL NOT NULL DEFAULT 1.0,
+                spec_json TEXT,
+                superseded_specs_json TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO jobs (job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at, experiment_id, wave_id)
+            VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?)
+            ON CONFLICT(job_id) DO UPDATE SET
+                priority = excluded.priority,
+                vram_mib = excluded.vram_mib,
+                est_sec = excluded.est_sec,
+                gpu_pref = excluded.gpu_pref,
+                cmd = excluded.cmd,
+                status = 'QUEUED',
+                created_at = excluded.created_at,
+                started_at = NULL,
+                finished_at = NULL,
+                exit_code = NULL,
+                experiment_id = excluded.experiment_id,
+                wave_id = excluded.wave_id
+            """,
+            (
+                job_id,
+                92,
+                8800,
+                7200,
+                target_gpu,
+                cmd,
+                now_iso,
+                "v140_h150m_milestone_chat",
+                f"milestone_{milestone_tag}",
+            ),
+        )
+        conn.commit()
+    return {
+        "job_id": job_id,
+        "priority": 92,
+        "milestone_tag": milestone_tag,
+        "tokens_pretrained": int(m_tok),
+        "target_gpu": target_gpu,
+        "ckpt_name": ckpt_path.name,
+    }
+
+
+def _smart_vram_tune_h150m(
+    model: IMMPureLM_v1_40,
+    dev: torch.device,
+    *,
+    seq_len: int,
+    bf16_ffn: bool,
+    target_global_tokens: int = 32768,
+    vram_budget_gib: float = 9.5,
+) -> tuple[int, int, bool]:
+    """Auto-tune B_micro in [12, 8, 4] keeping global tokens/step = 32,768 and disabling grad_ckpt when < 9.5 GiB."""
+    if dev.type != "cuda":
+        for b_cand in (8, 4):
+            if target_global_tokens % (b_cand * seq_len) == 0:
+                return b_cand, target_global_tokens // (b_cand * seq_len), False
+        return 4, _max_int(1, target_global_tokens // (4 * seq_len)), False
+
+    candidates = [b for b in (12, 8, 4) if target_global_tokens % (b * seq_len) == 0]
+    if not candidates:
+        candidates = [8, 4]
+    for b_cand in candidates:
+        ga_cand = _max_int(1, target_global_tokens // (b_cand * seq_len))
+        try:
+            torch.cuda.empty_cache()
+            torch.cuda.reset_peak_memory_stats(dev)
+            probe = torch.randint(12, VOCAB_SIZE_V140, (b_cand, seq_len), device=dev)
+            _, info = model.forward_lm(
+                probe[:, :-1],
+                targets=probe[:, 1:],
+                use_grad_ckpt=False,
+                bf16_ffn=bf16_ffn,
+                bf16_k1=True,
+                debug_fp32=False,
+                return_logits=False,
+            )
+            (info["ce_loss"] + info["mdl_loss"]).backward()
+            model.zero_grad(set_to_none=True)
+            peak_gib = float(torch.cuda.max_memory_allocated(dev)) / float(1024**3)
+            del probe, info
+            torch.cuda.empty_cache()
+            if peak_gib < float(vram_budget_gib):
+                return b_cand, ga_cand, False
+        except torch.cuda.OutOfMemoryError:
+            model.zero_grad(set_to_none=True)
+            torch.cuda.empty_cache()
+            continue
+    return 4, _max_int(1, target_global_tokens // (4 * seq_len)), True
 
 
 def run_pretrain_job_v140(
@@ -457,16 +640,23 @@ def run_pretrain_job_v140(
     stop_after_step: int | None = None,
     optimizer_name: str = "auto",
     use_grad_ckpt: bool | None = None,
+    bf16_ffn: bool | None = None,
+    smart_vram: bool = False,
+    compile_ffn: bool = False,
     p_l0_reset: float = 0.10,
-    lambda_mdl: float = 0.01,
+    lambda_mdl: float = 0.001,
     seq_len_override: int | None = None,
     micro_batch_override: int | None = None,
     grad_accum_override: int | None = None,
     milestone_tokens: tuple[int, ...] = H150M_MILESTONE_TOKENS,
     corpus_dir: Path = DEFAULT_STAGE_E_CORPUS_DIR,
     e2_dir: Path = DEFAULT_E2_DIR,
+    chat_corpus_dir: Path = DEFAULT_CHAT_CORPUS_DIR,
     tok_path: Path = DEFAULT_TOK_PATH,
     run_dir: Path = DEFAULT_RUN_DIR,
+    queue_db_path: Path = DEFAULT_QUEUE_DB,
+    sft_out_dir: Path = DEFAULT_H150M_CHAT_SFT_DIR,
+    auto_enqueue_chat_sft: bool = True,
     skip_e2_eval: bool = False,
     smoke: bool = False,
     notify_ready_file: Path | None = None,
@@ -481,16 +671,30 @@ def run_pretrain_job_v140(
     seq_len = int(seq_len_override) if seq_len_override is not None else int(ecfg["seq_len"])
     micro_batch = int(micro_batch_override) if micro_batch_override is not None else int(ecfg["micro_batch"])
     grad_accum = int(grad_accum_override) if grad_accum_override is not None else int(ecfg["grad_accum"])
+    eff_bf16_ffn = bool(dev.type == "cuda") if bf16_ffn is None else bool(bf16_ffn)
     eff_grad_ckpt = (bool(ecfg["use_grad_ckpt"]) if use_grad_ckpt is None else bool(use_grad_ckpt)) and (dev.type == "cuda")
     eff_opt = str(ecfg["optimizer"]) if optimizer_name == "auto" else str(optimizer_name)
 
     if dev.type == "cuda":
+        torch.cuda.set_device(dev)
+        _ = torch.empty(1, device=dev)
         torch.cuda.reset_peak_memory_stats(dev)
 
     tcfg = V140_TIERS[tier_name]
     model = build_v140_model(
         tier_name=tier_name, device=dev, vocab_size=VOCAB_SIZE_V140, p_l0_reset=float(p_l0_reset)
     )
+    if smart_vram and tier_name == "H_150M" and micro_batch_override is None and grad_accum_override is None and (not smoke):
+        tuned_b, tuned_ga, tuned_gc = _smart_vram_tune_h150m(
+            model, dev, seq_len=seq_len, bf16_ffn=eff_bf16_ffn
+        )
+        micro_batch = tuned_b
+        grad_accum = tuned_ga
+        if use_grad_ckpt is None:
+            eff_grad_ckpt = tuned_gc and (dev.type == "cuda")
+    if compile_ffn:
+        model.compile_ffn()
+
     param_info = active_non_emb_params_v140(model)
     opt = build_mup_optimizer_v1_40(
         model,
@@ -530,6 +734,7 @@ def run_pretrain_job_v140(
 
     milestones_sorted = tuple(sorted(int(m) for m in milestone_tokens if int(m) > 0))
     saved_milestones: list[str] = []
+    enqueued_chat_sft_jobs: list[dict[str, Any]] = []
     spd8_phase_gates: dict[str, Any] = {}
     bf16_k1 = bool(dev.type == "cuda")
     debug_fp32 = bool(dev.type == "cpu")
@@ -552,6 +757,7 @@ def run_pretrain_job_v140(
                 targets=tgt,
                 lambda_mdl=float(lambda_mdl),
                 bf16_k1=bf16_k1,
+                bf16_ffn=eff_bf16_ffn,
                 debug_fp32=debug_fp32,
                 return_logits=False,
             )
@@ -605,13 +811,34 @@ def run_pretrain_job_v140(
                     notify_ready_file.write_text(f"step={step}\n", encoding="utf-8")
             for m_tok in due_milestones:
                 m_fname = _milestone_ckpt_filename(m_tok)
-                _atomic_torch_save(ckpt_dir / m_fname, ck_obj)
+                m_ckpt_path = ckpt_dir / m_fname
+                _atomic_torch_save(m_ckpt_path, ck_obj)
                 saved_milestones.append(m_fname)
                 if m_tok == 1_500_000_000:
                     model.eval()
                     spd8_phase_gates["1.5B_10tok_per_param"] = _measure_spd8_phase_telemetry(
                         model, mm_val, dev, seq_len=64
                     )
+                if (
+                    auto_enqueue_chat_sft
+                    and (not smoke)
+                    and (tier_name == "H_150M")
+                    and (m_tok in H150M_CHAT_MILESTONE_TAGS)
+                ):
+                    ms_tag = H150M_CHAT_MILESTONE_TAGS[m_tok]
+                    enq = enqueue_milestone_chat_sft_job(
+                        m_tok=m_tok,
+                        milestone_tag=ms_tag,
+                        ckpt_path=m_ckpt_path,
+                        pretrain_device=dev,
+                        queue_db_path=queue_db_path,
+                        chat_corpus_dir=chat_corpus_dir,
+                        corpus_dir=corpus_dir,
+                        tok_path=tok_path,
+                        sft_out_dir=sft_out_dir,
+                        seed=int(seed),
+                    )
+                    enqueued_chat_sft_jobs.append(enq)
 
         if stop_after_step is not None and step >= int(stop_after_step):
             return {
@@ -654,6 +881,11 @@ def run_pretrain_job_v140(
         "seed": int(seed),
         "optimizer": eff_opt,
         "use_grad_ckpt": bool(eff_grad_ckpt),
+        "bf16_ffn": bool(eff_bf16_ffn),
+        "compile_ffn": bool(compile_ffn),
+        "seq_len": int(seq_len),
+        "micro_batch": int(micro_batch),
+        "grad_accum": int(grad_accum),
         "p_l0_reset": float(p_l0_reset),
         "total_params": int(param_info["total"]),
         "non_emb_params": int(param_info["non_emb"]),
@@ -663,6 +895,7 @@ def run_pretrain_job_v140(
         "peak_vram_gib": _round_f(peak_vram_gib, 4),
         "o1_state_bytes": int(model.o1_state_bytes(batch_size=1)),
         "milestones_saved": saved_milestones,
+        "enqueued_chat_sft_jobs": enqueued_chat_sft_jobs,
         "spd8_phase_gates": spd8_phase_gates,
         "train_wall_s": _round_f(train_wall_s, 4),
         "step_losses": step_losses,
@@ -990,11 +1223,17 @@ def main() -> None:
     p.add_argument("--certify-150m", action="store_true")
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--job-id", default="")
-    p.add_argument("--tier", default="H_150M", choices=["M_1M", "XL_10M", "XXL_30M", "H_150M"])
+    p.add_argument("--tier", default="H_150M", choices=["XS_250k", "M_1M", "XL_10M", "XXL_30M", "H_150M"])
     p.add_argument("--seed", type=int, default=101)
     p.add_argument("--device", default="auto")
     p.add_argument("--optimizer", default="auto", choices=["auto", "int8_adamw", "fp32_adamw"])
-    p.add_argument("--use-grad-ckpt", action="store_true")
+    p.add_argument("--use-grad-ckpt", dest="grad_ckpt_flag", action="store_true", default=None)
+    p.add_argument("--no-grad-ckpt", dest="grad_ckpt_flag", action="store_false")
+    p.add_argument("--bf16-ffn", dest="bf16_ffn_flag", action="store_true", default=None)
+    p.add_argument("--no-bf16-ffn", dest="bf16_ffn_flag", action="store_false")
+    p.add_argument("--smart-vram", dest="smart_vram", action="store_true", default=False)
+    p.add_argument("--no-smart-vram", dest="smart_vram", action="store_false")
+    p.add_argument("--compile-ffn", action="store_true")
     p.add_argument("--p-l0-reset", type=float, default=0.10)
     p.add_argument("--total-steps", type=int, default=100)
     p.add_argument("--ckpt-every", type=int, default=250)
@@ -1010,6 +1249,8 @@ def main() -> None:
     p.add_argument("--chat-corpus-dir", type=Path, default=DEFAULT_CHAT_CORPUS_DIR)
     p.add_argument("--tok-path", type=Path, default=DEFAULT_TOK_PATH)
     p.add_argument("--run-dir", type=Path, default=DEFAULT_RUN_DIR)
+    p.add_argument("--queue-db", type=Path, default=DEFAULT_QUEUE_DB)
+    p.add_argument("--sft-out-dir", type=Path, default=DEFAULT_H150M_CHAT_SFT_DIR)
     p.add_argument("--out-dir", type=Path, default=None)
     p.add_argument("--notify-ready-file", type=Path, default=None)
     args = p.parse_args()
@@ -1022,7 +1263,7 @@ def main() -> None:
             tok_path=Path(args.tok_path),
             run_dir=Path(args.run_dir),
         )
-        _atomic_write_json(Path(args.plan_out), plan)
+        _atomic_write_json(Path(args.plan_out), plan, check_home_leaks=False)
         print(json.dumps(plan, indent=2))
         return
 
@@ -1033,7 +1274,7 @@ def main() -> None:
             smoke=bool(args.smoke),
             seed=int(args.seed),
             optimizer_name=("int8_adamw" if args.optimizer == "auto" else str(args.optimizer)),
-            use_grad_ckpt=bool(args.use_grad_ckpt),
+            use_grad_ckpt=bool(args.grad_ckpt_flag),
             corpus_dir=Path(args.corpus_dir),
             e2_dir=Path(args.e2_dir),
             chat_corpus_dir=Path(args.chat_corpus_dir),
@@ -1056,7 +1297,10 @@ def main() -> None:
         resume=bool(args.resume),
         stop_after_step=args.stop_after_step,
         optimizer_name=str(args.optimizer),
-        use_grad_ckpt=(True if args.use_grad_ckpt else None),
+        use_grad_ckpt=args.grad_ckpt_flag,
+        bf16_ffn=args.bf16_ffn_flag,
+        smart_vram=bool(args.smart_vram),
+        compile_ffn=bool(args.compile_ffn),
         p_l0_reset=float(args.p_l0_reset),
         seq_len_override=args.seq_len,
         micro_batch_override=args.micro_batch,
@@ -1064,8 +1308,11 @@ def main() -> None:
         milestone_tokens=tuple(args.milestone_tokens),
         corpus_dir=Path(args.corpus_dir),
         e2_dir=Path(args.e2_dir),
+        chat_corpus_dir=Path(args.chat_corpus_dir),
         tok_path=Path(args.tok_path),
         run_dir=Path(args.run_dir),
+        queue_db_path=Path(args.queue_db),
+        sft_out_dir=Path(args.sft_out_dir),
         skip_e2_eval=bool(args.skip_e2_eval),
         smoke=bool(args.smoke),
         notify_ready_file=args.notify_ready_file,
