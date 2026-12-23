@@ -1,0 +1,138 @@
+{
+  "schema": "imm_v1_40_stage_g_verify_v1",
+  "gate": "V1",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model": "Gemini 4 Flash",
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-23T21:46:30Z",
+  "supersedes_verdict": "REJECTED",
+  "device": "cpu_only_cuda_hidden",
+  "artifacts_audited": [
+    "python/imm_v1_40_zero_crutch/stage_g_chat_autopsy.py",
+    "tests/test_stage_g_chat_autopsy.py",
+    "public/data/v1_40_zero_crutch/stage_g_chat_autopsy_report.json",
+    "outputs/stage_g/stage_g_chat_autopsy_full.json",
+    "docs/V1_40_STAGE_G_CHAT_BEHAVIOR_AND_INTERPRETABILITY_AUTOPSY.md",
+    "linux-aide:src/linux_aide/gpu_queue_dashboard.py",
+    "linux-aide:ui/web/gpu_dashboard.html",
+    "linux-aide:tests/test_gpu_queue_dashboard.py"
+  ],
+  "report_size_bytes_verified": 250907,
+  "report_equals_full_json": true,
+  "tests_executed": {
+    "stage_g_ast_check": {
+      "status": "PASS",
+      "errors": []
+    },
+    "test_stage_g_chat_autopsy_py": {
+      "status": "PASS",
+      "passed": 3,
+      "total": 3
+    },
+    "pytest_test_gpu_queue_dashboard_py": {
+      "status": "PASS",
+      "passed": 43,
+      "warnings": 2,
+      "duration_s": 30.3
+    },
+    "node_v24_actual_report_e2e_local_ingested": {
+      "status": "PASS",
+      "node_version": "v24.21.0",
+      "panels_populated": "6/6 + executive_strip",
+      "total_flagged": 0,
+      "xss_escaped": true
+    },
+    "node_v24_actual_report_e2e_live_8799": {
+      "status": "PASS",
+      "node_version": "v24.21.0",
+      "panels_populated": "6/6 + executive_strip",
+      "total_flagged": 0,
+      "xss_escaped": true
+    }
+  },
+  "checks": {
+    "friday_ui_end_to_end_schema": {
+      "status": "PASS",
+      "local_ingested_flagged_elements": 0,
+      "live_8799_flagged_elements": 0,
+      "object_object_count": 0,
+      "nan_or_undefined_count": 0,
+      "empty_fallback_count": 0,
+      "svg_tag_allowlist": ["svg", "g", "rect", "line", "polyline", "circle", "text", "title"],
+      "svg_attr_allowlist_enforced": true,
+      "onclick_handlers": 0,
+      "torch_imports_in_gpu_queue_dashboard": 0,
+      "live_8799_endpoint": {
+        "status_code": 200,
+        "bytes": 1498854,
+        "has_stage_g_chat_autopsy": true,
+        "stage_g_status": "READY",
+        "probes": ["G1", "G2", "G3", "G4", "G5", "G6"],
+        "source_path": "/data/imm_v1_40_stage_g_chat_autopsy_out/stage_g_chat_autopsy_full.json",
+        "home_prefix_leaks": 0,
+        "worker_hash_strings": 0
+      }
+    },
+    "G5_T1_9_cumulative_seen_slice": {
+      "status": "PASS",
+      "slice_fix_verified": "enc_t1['full_ids'][: p9_brand + 1]",
+      "and_token_408_cumulative": {
+        "in_seen_64": true,
+        "pre_logit": 1.8244,
+        "post_logit": 1.5203,
+        "formula_err": 3.3e-5
+      },
+      "and_token_408_per_turn": {
+        "in_seen_64": true,
+        "pre_logit": 1.8244,
+        "post_logit": 1.5203,
+        "formula_err": 3.3e-5
+      },
+      "andon_token_cumulative": {
+        "in_seen_64": true,
+        "pre_logit": -0.6546,
+        "post_logit": -0.7855,
+        "formula_err": 2.0e-5
+      }
+    },
+    "G4_L0_delta_patch_isolation_and_additivity": {
+      "status": "PASS",
+      "rot_o_proj_max_err_vs_v140": 0.0,
+      "delta_o_proj_max_err_vs_v139": 0.0,
+      "rot_wq_max_err_vs_v140": 0.0,
+      "v139_L0_delta_deltas": {
+        "T1.1": -4.1919,
+        "T1.7": 3.7961,
+        "T1.8": -1.7973,
+        "T1.9": -1.0718
+      },
+      "all_forks_additivity_passed": true,
+      "max_additivity_abs_err": 4.94e-6,
+      "n_main_forks": 8,
+      "dedicated_tid_growing_verified": true
+    },
+    "precision_and_docs": {
+      "status": "PASS",
+      "train_jsonl_who_are_you_line_0idx": 593,
+      "train_jsonl_row_id": "chat_train_system_adherence_00055",
+      "exec_lenin_reports_row_593_and_1_hit": true,
+      "exec_updated_gender_clarifies_negative_l1_spd8_sign": true,
+      "g1_gpu_queue_dashboard_path_sanitized": "linux_aide_worktrees/gpu-queue-experiment-dashboard/src/linux_aide/gpu_queue_dashboard.py",
+      "dynamic_n_code_synth_verified": true,
+      "doc_bytes": 11414,
+      "doc_has_updated_l0_delta_and_row_593": true,
+      "doc_home_prefix_leaks": 0,
+      "doc_worker_hash_strings": 0
+    },
+    "security_and_leaks": {
+      "report_json_home_prefix_leaks": 0,
+      "full_json_home_prefix_leaks": 0,
+      "doc_home_prefix_leaks": 0,
+      "live_8799_home_prefix_leaks": 0,
+      "worker_hash_strings_across_outputs": 0
+    }
+  },
+  "remaining_blocking_findings": []
+}
