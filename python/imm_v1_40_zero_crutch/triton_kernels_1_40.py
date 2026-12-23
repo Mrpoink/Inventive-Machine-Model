@@ -1314,6 +1314,7 @@ def _k3_online_lse_fwd_kernel(
     n_mask = offs_n < N_rows
     offs_d_base = tl.arange(0, BLOCK_D)
     neg_inf = -float("inf")
+    pos_inf = float("inf")
 
     m_i = tl.full([BLOCK_N], neg_inf, dtype=tl.float32)
     s_i = tl.zeros([BLOCK_N], dtype=tl.float32)
@@ -1382,6 +1383,7 @@ def _k3_bwd_dh_kernel(
     n_mask = offs_n < N_rows
     offs_d_base = tl.arange(0, BLOCK_D)
     neg_inf = -float("inf")
+    pos_inf = float("inf")
 
     log_z = tl.load(LogZ_ptr + offs_n, mask=n_mask, other=0.0).to(tl.float32)
     row_d = tl.load(RowD_ptr + offs_n, mask=n_mask, other=0.0).to(tl.float32)
@@ -1460,6 +1462,7 @@ def _k3_bwd_de_kernel(
     v_mask = offs_v < V_tot
     offs_d_base = tl.arange(0, BLOCK_D)
     neg_inf = -float("inf")
+    pos_inf = float("inf")
 
     n_n_tiles = tl.cdiv(N_rows, BLOCK_N)
     n_d_tiles = tl.cdiv(D_dim, BLOCK_D)
