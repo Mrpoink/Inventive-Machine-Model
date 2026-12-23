@@ -219,6 +219,8 @@ def validate_cli_inputs(
     reset: bool,
     device_str: str = "cpu",
     mint_term: str = "",
+    top_k: int = 40,
+    repetition_penalty: float = 1.2,
 ) -> None:
     if not SESSION_ID_RE.fullmatch(session_id):
         _fail_validation(f"session_id {session_id!r} must match ^[A-Za-z0-9_-]{{1,64}}$")
@@ -244,6 +246,11 @@ def validate_cli_inputs(
     top_p_f = float(top_p)
     if (not math.isfinite(top_p_f)) or top_p_f < 0.1 or top_p_f > 1.0:
         _fail_validation(f"top_p={top_p} must be finite and in [0.1, 1.0]")
+    if int(top_k) < 0 or int(top_k) > 500:
+        _fail_validation(f"top_k={top_k} must be in [0, 500]")
+    rep_f = float(repetition_penalty)
+    if (not math.isfinite(rep_f)) or rep_f < 1.0 or rep_f > 2.0:
+        _fail_validation(f"repetition_penalty={repetition_penalty} must be finite and in [1.0, 2.0]")
     dev_norm = str(device_str).strip().lower()
     if dev_norm != "cpu":
         if dev_norm in ("cuda", "cuda:0") and torch.cuda.is_available():
@@ -576,12 +583,31 @@ def _load_v140_session(model: Any, sess_file: Path, dev: torch.device) -> dict[s
 
 
 def _sample_v140_token(
-    logits: torch.Tensor, temperature: float, top_p: float, generator: torch.Generator
+    logits: torch.Tensor,
+    temperature: float,
+    top_p: float,
+    generator: torch.Generator,
+    *,
+    seen_ids: list[int] | None = None,
+    top_k: int = 40,
+    repetition_penalty: float = 1.2,
 ) -> torch.Tensor:
+    adj = logits.clone()
+    rep_p = float(repetition_penalty)
+    if rep_p > 1.0 and seen_ids:
+        uniq = sorted(set(seen_ids[-64:]))
+        idx_t = torch.tensor(uniq, dtype=torch.long, device=logits.device)
+        vals = adj[0, idx_t]
+        adj[0, idx_t] = torch.where(vals > 0.0, vals / rep_p, vals * rep_p)
     if float(temperature) <= 0.0:
-        _, next_tok = torch.topk(logits, k=1, dim=-1)
+        _, next_tok = torch.topk(adj, k=1, dim=-1)
         return next_tok
-    scaled = logits / float(temperature)
+    scaled = adj / float(temperature)
+    k_val = int(top_k)
+    if k_val > 0 and k_val < int(scaled.shape[-1]):
+        top_vals, _ = torch.topk(scaled, k=k_val, dim=-1)
+        kth = top_vals[:, -1:].expand_as(scaled)
+        scaled = torch.where(scaled >= kth, scaled, scaled.new_full((), -1e9))
     if float(top_p) < 1.0:
         sorted_logits, sorted_idx = torch.sort(scaled, descending=True, dim=-1)
         sorted_probs = torch.softmax(sorted_logits, dim=-1)
@@ -609,6 +635,8 @@ def _run_v140_chat_turn(
     max_new_tokens: int,
     temperature: float,
     top_p: float,
+    top_k: int,
+    repetition_penalty: float,
     seed: int,
     reset: bool,
     wipe_l0_recover: bool,
@@ -676,13 +704,23 @@ def _run_v140_chat_turn(
     gen = torch.Generator(device=dev)
     gen.manual_seed(int(seed) + int(turn_index) * 7919)
     gen_list: list[int] = []
+    seen_ids: list[int] = list(pfx)
     eos_stopped = False
     with torch.no_grad():
         for _ in range(int(max_new_tokens)):
             logits = model.next_token_logits_from_session(cur_bundle, ext_emb=ext_emb, g_birth_ext=g_birth_ext)
-            next_tok = _sample_v140_token(logits, temperature, top_p, gen)
+            next_tok = _sample_v140_token(
+                logits,
+                temperature,
+                top_p,
+                gen,
+                seen_ids=seen_ids,
+                top_k=top_k,
+                repetition_penalty=repetition_penalty,
+            )
             tid = int(next_tok[0, 0].item())
             gen_list.append(tid)
+            seen_ids.append(tid)
             if tid == codec.eos_id:
                 eos_stopped = True
                 _, cur_bundle = model.advance_session(
@@ -753,6 +791,8 @@ def run_chat_cli_turn(
     max_new_tokens: int = 96,
     temperature: float = 0.7,
     top_p: float = 0.9,
+    top_k: int = 40,
+    repetition_penalty: float = 1.2,
     seed: int = 101,
     reset: bool = False,
     wipe_l0_recover: bool = False,
@@ -769,6 +809,8 @@ def run_chat_cli_turn(
         reset=reset,
         device_str=device_str,
         mint_term=mint_term,
+        top_k=top_k,
+        repetition_penalty=repetition_penalty,
     )
     enforce_strict_fp32()
     dev = torch.device(device_str)
@@ -824,6 +866,8 @@ def run_chat_cli_turn(
                 max_new_tokens=max_new_tokens,
                 temperature=temperature,
                 top_p=top_p,
+                top_k=top_k,
+                repetition_penalty=repetition_penalty,
                 seed=seed,
                 reset=reset,
                 wipe_l0_recover=wipe_l0_recover,
@@ -923,6 +967,8 @@ def run_chat_cli_turn(
                 eos_token_id=codec.eos_id,
                 temperature=float(temperature),
                 top_p=float(top_p),
+                top_k=int(top_k),
+                repetition_penalty=float(repetition_penalty),
                 generator=gen,
             )
             gen_list = [int(t) for t in gen_ids[0].tolist()]
@@ -1016,6 +1062,8 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-new-tokens", type=int, default=96)
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--top-p", type=float, default=0.9)
+    p.add_argument("--top-k", type=int, default=40)
+    p.add_argument("--repetition-penalty", type=float, default=1.2)
     p.add_argument("--seed", type=int, default=101)
     p.add_argument("--device", default="cpu")
     p.add_argument("--reset", action="store_true")
@@ -1037,6 +1085,8 @@ def main(argv: list[str] | None = None) -> None:
             max_new_tokens=int(args.max_new_tokens),
             temperature=float(args.temperature),
             top_p=float(args.top_p),
+            top_k=int(args.top_k),
+            repetition_penalty=float(args.repetition_penalty),
             seed=int(args.seed),
             reset=bool(args.reset),
             wipe_l0_recover=bool(args.wipe_l0_recover),

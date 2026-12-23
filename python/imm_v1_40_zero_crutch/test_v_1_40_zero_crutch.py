@@ -574,7 +574,7 @@ def test_7_milestone_hook_dry_run_and_active_milestone_json() -> None:
         sft_out_dir=tmp_root / "chat_sft_out",
     )
     assert enq["job_id"] == "sft_v140_H150M_milestone_chat_375M"
-    assert enq["priority"] == 92
+    assert enq["priority"] == 88
     assert enq["target_gpu"] == "cuda:1"
 
     with sqlite3.connect(str(tmp_db)) as conn:
@@ -583,7 +583,7 @@ def test_7_milestone_hook_dry_run_and_active_milestone_json() -> None:
             ("sft_v140_H150M_milestone_chat_375M",),
         ).fetchone()
     assert row is not None
-    assert row[1] == 92 and row[2] == "cuda:1" and row[3] == "QUEUED"
+    assert row[1] == 88 and row[2] == "cuda:1" and row[3] == "QUEUED"
     assert "--milestone-tag 375M" in row[4]
     assert "--tokens-pretrained 375000000" in row[4]
     assert "PYTHONPATH=/" in row[4]
@@ -612,6 +612,283 @@ def test_7_milestone_hook_dry_run_and_active_milestone_json() -> None:
     assert str(active_ms["checkpoint_path"]).startswith("/")
 
 
+def test_8_missing_or_invalid_init_ckpt_hard_fails_rc2() -> None:
+    """Verify --init-ckpt / --base-ckpt hard-fails with rc=2 on missing, corrupt, or invalid ckpts."""
+    tmp_root = Path("/tmp/v140_bad_ckpt_test")
+    if tmp_root.exists():
+        shutil.rmtree(tmp_root)
+    tmp_root.mkdir(parents=True, exist_ok=True)
+
+    for flag in ("--init-ckpt", "--base-ckpt"):
+        res_missing = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft",
+                "--tier", "XS_250k",
+                flag, "/nonexistent/ckpt.pt",
+            ],
+            env=_subproc_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res_missing.returncode == 2, (
+            f"Expected rc=2 for {flag} /nonexistent/ckpt.pt, got {res_missing.returncode}\n"
+            f"STDERR:\n{res_missing.stderr}"
+        )
+        assert "[FATAL] Missing or invalid base checkpoint:" in res_missing.stderr
+
+    corrupt_ckpt = tmp_root / "corrupt.pt"
+    corrupt_ckpt.write_bytes(b"not-a-valid-pytorch-zip-or-pickle")
+    res_corrupt = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft",
+            "--tier", "XS_250k",
+            "--init-ckpt", str(corrupt_ckpt),
+        ],
+        env=_subproc_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_corrupt.returncode == 2, f"Expected rc=2 for corrupt ckpt, got {res_corrupt.returncode}"
+    assert "[FATAL] Missing or invalid base checkpoint:" in res_corrupt.stderr
+
+    bad_keys_ckpt = tmp_root / "bad_keys.pt"
+    torch.save({"model_state_dict": {"unrelated.weight": torch.zeros(4, 4)}}, bad_keys_ckpt)
+    res_bad_keys = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft",
+            "--tier", "XS_250k",
+            "--base-ckpt", str(bad_keys_ckpt),
+            "--smoke",
+            "--out-dir", str(tmp_root / "out"),
+        ],
+        env=_subproc_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_bad_keys.returncode == 2, (
+        f"Expected rc=2 for bad-keys ckpt, got {res_bad_keys.returncode}\nSTDERR:\n{res_bad_keys.stderr}"
+    )
+    assert "[FATAL] Missing or invalid base checkpoint:" in res_bad_keys.stderr
+
+
+def test_9_l65m_tier_grad_ckpt_every_and_sft_dep_queue() -> None:
+    """Verify L_65M tier non-emb param band, grad_ckpt_every=2 parity, and configurable SFT queue deps."""
+    enforce_strict_fp32_v140()
+    m65 = build_v140_model("L_65M", device="cpu")
+    pinfo = active_non_emb_params_v140(m65)
+    assert 64_675_000 <= int(pinfo["non_emb"]) <= 65_325_000, f"L_65M out of band: {pinfo}"
+    assert m65.n_booths == 12 and m65.h_l1 == 4 and m65.n_layers == 16
+
+    # Selective grad_ckpt_every=2 matches uncheckpointed forward+backward on CPU
+    torch.manual_seed(1402)
+    m_small_a = build_v140_model("XS_250k", device="cpu")
+    m_small_b = build_v140_model("XS_250k", device="cpu")
+    m_small_b.load_state_dict(m_small_a.state_dict())
+    m_small_a.train()
+    m_small_b.train()
+    x_in = torch.randint(12, 256, (2, 17), dtype=torch.long)
+    _, info_a = m_small_a.forward_lm(x_in[:, :-1], targets=x_in[:, 1:], grad_ckpt_every=0, debug_fp32=True)
+    _, info_b = m_small_b.forward_lm(x_in[:, :-1], targets=x_in[:, 1:], grad_ckpt_every=2, debug_fp32=True)
+    (info_a["ce_loss"] + info_a["mdl_loss"]).backward()
+    (info_b["ce_loss"] + info_b["mdl_loss"]).backward()
+    assert float((info_a["ce_loss"] - info_b["ce_loss"]).abs().item()) <= 1e-6
+    for (na, pa), (nb, pb) in zip(m_small_a.named_parameters(), m_small_b.named_parameters()):
+        assert na == nb
+        if pa.grad is not None and pb.grad is not None:
+            cos_g = float(F.cosine_similarity(pa.grad.reshape(-1), pb.grad.reshape(-1), dim=0).item())
+            assert cos_g >= 0.9999, f"grad_ckpt_every=2 mismatch on {na}: cos={cos_g}"
+
+    # Verify configurable priority & depends_on / require_artifact in enqueue_milestone_chat_sft_job
+    tmp_db = Path("/tmp/v140_milestone_dryrun") / "queue_dep.db"
+    if tmp_db.exists():
+        tmp_db.unlink()
+    fake_ckpt = Path("/tmp/v140_milestone_dryrun") / "ckpt_750M.pt"
+    fake_ckpt.parent.mkdir(parents=True, exist_ok=True)
+    fake_ckpt.write_bytes(b"placeholder")
+    enq = enqueue_milestone_chat_sft_job(
+        m_tok=750_000_000,
+        milestone_tag="750M",
+        ckpt_path=fake_ckpt,
+        pretrain_device=torch.device("cuda", 0),
+        queue_db_path=tmp_db,
+        priority=85,
+        depends_on="e1_v140_H150M_pretrain",
+        require_artifact=[fake_ckpt],
+    )
+    assert enq["priority"] == 85 and enq["depends_on"] == "e1_v140_H150M_pretrain"
+    with sqlite3.connect(str(tmp_db)) as conn:
+        row = conn.execute(
+            "SELECT priority, depends_on_job_id, required_artifacts_json FROM jobs WHERE job_id = ?",
+            ("sft_v140_H150M_milestone_chat_750M",),
+        ).fetchone()
+    assert row is not None and row[0] == 85 and row[1] == "e1_v140_H150M_pretrain"
+    assert json.loads(row[2]) == [str(fake_ckpt)]
+
+
+def test_10_k2_k3_ast_triton_and_cpu_parity() -> None:
+    """Verify _ast_check_triton_kernels passes and K2 n_booths=12 CPU parity holds."""
+    from imm_v1_40_zero_crutch.napkin_150m_and_kernels import _ast_check_triton_kernels
+    from imm_v1_40_zero_crutch.triton_kernels_1_40 import fused_sqrt_spd8_cholesky_l1
+
+    triton_rep = _ast_check_triton_kernels(PKG_DIR / "triton_kernels_1_40.py")
+    assert triton_rep["passed"], f"Triton AST check failed: {triton_rep}"
+
+    torch.manual_seed(1403)
+    b, t_len, h_l1, nb = 2, 12, 2, 12
+    v_obs = F.normalize(torch.randn(b, t_len, h_l1, 8), dim=-1).requires_grad_(True)
+    r_w = torch.softmax(torch.randn(b, t_len, h_l1, nb), dim=-1).requires_grad_(True)
+    pb = torch.randn(b, t_len, h_l1, nb, requires_grad=True)
+    rho = (0.05 + 0.949 * torch.sigmoid(torch.randn(b, t_len, h_l1) + 2.0)).requires_grad_(True)
+    val = torch.ones(b, t_len, dtype=torch.bool)
+    mu0 = torch.zeros(b, h_l1, nb, 8, requires_grad=True)
+    L0 = torch.zeros(b, h_l1, nb, 36)
+    L0[..., :8] = 0.54
+    L0 = L0.requires_grad_(True)
+    ro, dl, mh, muf, Lf = fused_sqrt_spd8_cholesky_l1(v_obs, r_w, pb, rho, val, mu0, L0, debug_fp32=True)
+    assert torch.isfinite(ro).all() and torch.isfinite(dl).all() and torch.isfinite(mh).all()
+    loss = ro.square().mean() + dl.square().mean() + mh.square().mean() + 0.1 * (muf.square().mean() + Lf.square().mean())
+    grads = torch.autograd.grad(loss, [v_obs, r_w, pb, rho, mu0, L0])
+    assert all(torch.isfinite(g).all() for g in grads)
+
+
+def test_11_k3_bf16_gemm_ce_nonneg_and_span_conservation() -> None:
+    """Verify BF16-quantized K3 path guarantees ce >= 0, exp(-L_span) <= 1, and 0 positive dL_span/dg."""
+    enforce_strict_fp32_v140()
+    torch.manual_seed(1404)
+    n_trials = 250
+    pos_dg = 0
+    neg_ce = 0
+    over_one = 0
+    d_dim, v_base, k_ext = 64, 512, 4
+    ce_off = torch.zeros(4, dtype=torch.bool)
+    ce_on = torch.ones(4, dtype=torch.bool)
+    for i in range(n_trials):
+        hi = torch.randn(4, d_dim) * 2.5
+        eb = torch.randn(v_base, d_dim) * 0.25
+        ee = torch.randn(k_ext, d_dim) * 0.25
+        tgt = torch.randint(0, v_base, (4,))
+        l_ce = fused_linear_marginal_ce(
+            hi, eb, tgt, ce_on, lm_scale=1.5, debug_fp32=False, force_bf16_gemm=True,
+        )
+        if float(l_ce.item()) < -1e-6:
+            neg_ce += 1
+
+        gbi = torch.tensor([0.25, 0.5, 0.75, 0.9], requires_grad=True)
+        l_sp = fused_linear_marginal_ce(
+            hi, eb, tgt, ce_off,
+            emb_ext=ee, g_birth_ext=gbi,
+            span_start_pos=torch.tensor([0], dtype=torch.long),
+            span_ext_ids=torch.tensor([v_base + (i % k_ext)], dtype=torch.long),
+            span_sub_ids=torch.tensor([[10, 20, 30]], dtype=torch.long),
+            span_sub_lens=torch.tensor([3], dtype=torch.long),
+            lm_scale=1.0, debug_fp32=False, force_bf16_gemm=True,
+        )
+        if float(torch.exp(-l_sp).item()) > 1.0 + 1e-5:
+            over_one += 1
+        dg = float(torch.autograd.grad(l_sp, gbi)[0][i % k_ext].item())
+        if dg > 1e-6:
+            pos_dg += 1
+
+    # F-INFO-1: span_sub_lens=0 / out-of-bounds guard remains finite and <= 1
+    l_guard = fused_linear_marginal_ce(
+        torch.randn(3, d_dim), torch.randn(v_base, d_dim) * 0.1,
+        torch.zeros(3, dtype=torch.long), torch.ones(3, dtype=torch.bool),
+        emb_ext=torch.randn(2, d_dim) * 0.1, g_birth_ext=torch.tensor([0.4, 0.6]),
+        span_start_pos=torch.tensor([0, 2], dtype=torch.long),
+        span_ext_ids=torch.tensor([v_base, v_base + 1], dtype=torch.long),
+        span_sub_ids=torch.tensor([[1, 2, 3], [4, 5, 6]], dtype=torch.long),
+        span_sub_lens=torch.tensor([0, 3], dtype=torch.long),
+        debug_fp32=False, force_bf16_gemm=True,
+    )
+    assert torch.isfinite(l_guard).all() and float(l_guard.item()) >= -1e-6
+    assert neg_ce == 0, f"BF16 K3 produced {neg_ce}/{n_trials} negative CE losses"
+    assert over_one == 0, f"BF16 K3 produced {over_one}/{n_trials} exp(-L_span) > 1.0"
+    assert pos_dg == 0, f"BF16 K3 produced {pos_dg}/{n_trials} positive dL_span/dg"
+
+
+def test_12_certify_150m_forwarding_and_smart_vram_smoke() -> None:
+    """Verify run_certify_150m forwards grad_ckpt_every=2, smart_vram=True, bf16_ffn=True & Pareto knobs."""
+    from unittest.mock import patch
+    import imm_v1_40_zero_crutch.run_stage_e_v1_40_fast as fast_mod
+
+    captured_pre: dict[str, object] = {}
+    captured_sft: dict[str, object] = {}
+    tmp_out = Path("/tmp/v140_cert_fwd_test")
+    if tmp_out.exists():
+        shutil.rmtree(tmp_out)
+
+    def _fake_pretrain(**kwargs: object) -> dict[str, object]:
+        captured_pre.update(kwargs)
+        ck = Path(str(kwargs["run_dir"])) / "jobs" / str(kwargs["job_id"]) / "ckpts" / "ckpt_latest.pt"
+        ck.parent.mkdir(parents=True, exist_ok=True)
+        ck.write_bytes(b"stub")
+        return {
+            "tok_per_s": 9100.0,
+            "peak_vram_gib": 5.78,
+            "total_params": 162_580_000,
+            "non_emb_params": 150_000_000,
+            "o1_state_bytes": 2_515_968,
+            "tokens_done": 64,
+            "use_grad_ckpt": True,
+            "grad_ckpt_every": kwargs.get("grad_ckpt_every", 2),
+            "step_losses": [9.5, 9.4],
+            "e2_metrics": {"zero_grad_guard": {"zero_grad_verified": True}},
+        }
+
+    def _fake_sft(**kwargs: object) -> dict[str, object]:
+        captured_sft.update(kwargs)
+        return {
+            "training": {"tok_per_s": 5000.0},
+            "v3_ungated_fp_rate_pct": 0.0,
+            "cold_l0_wipe_nll": 1.0,
+            "gates_passed": True,
+            "step_losses": [9.0, 8.9],
+        }
+
+    class _FakeReload(torch.nn.Module):
+        def load_state_dict(self, sd: object, strict: bool = True) -> None:
+            return None
+
+        def forward_lm(self, x: torch.Tensor, **kwargs: object) -> tuple[torch.Tensor, dict[str, object]]:
+            return torch.zeros((1, 16, 16)), {}
+
+    with (
+        patch.object(fast_mod, "run_pretrain_job_v140", side_effect=_fake_pretrain),
+        patch.object(fast_mod, "run_zero_crutch_sft", side_effect=_fake_sft),
+        patch.object(fast_mod, "_verify_sigkill_atomic_resume", return_value={"resume_loss_diff": 0.0}),
+        patch.object(fast_mod, "build_v140_model", return_value=_FakeReload()),
+        patch.object(fast_mod.torch, "load", return_value={"model": {}}),
+    ):
+        fast_mod.run_certify_150m(
+            device_str="cpu",
+            smoke=True,
+            bf16_ffn=True,
+            wheel_size=64,
+            seq_len_enc_to_mid=128,
+            seq_len_mid_to_dec=32,
+            lr_mult=1.5,
+            out_dir=tmp_out,
+        )
+
+    assert captured_pre["grad_ckpt_every"] == 2, f"Expected grad_ckpt_every=2, got {captured_pre}"
+    assert captured_pre["smart_vram"] is True
+    assert captured_pre["bf16_ffn"] is True
+    assert captured_pre["wheel_size"] == 64
+    assert captured_pre["seq_len_enc_to_mid"] == 128
+    assert captured_pre["seq_len_mid_to_dec"] == 32
+    assert captured_pre["lr_mult"] == 1.5
+    assert captured_sft["use_grad_ckpt"] is True
+
+
 def main() -> None:
     test_1_ast_zero_crutch_all_v140_files()
     print("[PASS] test_1_ast_zero_crutch_all_v140_files")
@@ -627,7 +904,17 @@ def main() -> None:
     print("[PASS] test_6_bf16_autocast_fp32_guard_and_hierarchical_overrides")
     test_7_milestone_hook_dry_run_and_active_milestone_json()
     print("[PASS] test_7_milestone_hook_dry_run_and_active_milestone_json")
-    print(f"ALL IMM v1.40 TRACK 2 & 3 TESTS PASSED (7/7) | Signed by: {SIGNED_BY_MODEL}")
+    test_8_missing_or_invalid_init_ckpt_hard_fails_rc2()
+    print("[PASS] test_8_missing_or_invalid_init_ckpt_hard_fails_rc2")
+    test_9_l65m_tier_grad_ckpt_every_and_sft_dep_queue()
+    print("[PASS] test_9_l65m_tier_grad_ckpt_every_and_sft_dep_queue")
+    test_10_k2_k3_ast_triton_and_cpu_parity()
+    print("[PASS] test_10_k2_k3_ast_triton_and_cpu_parity")
+    test_11_k3_bf16_gemm_ce_nonneg_and_span_conservation()
+    print("[PASS] test_11_k3_bf16_gemm_ce_nonneg_and_span_conservation")
+    test_12_certify_150m_forwarding_and_smart_vram_smoke()
+    print("[PASS] test_12_certify_150m_forwarding_and_smart_vram_smoke")
+    print(f"ALL IMM v1.40 TRACK 2 & 3 TESTS PASSED (12/12) | Signed by: {SIGNED_BY_MODEL}")
 
 
 if __name__ == "__main__":

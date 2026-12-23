@@ -366,6 +366,48 @@ def test_d_concurrent_save_session_atomic() -> None:
         assert leftover_tmps == [], f"Leftover temp files found: {leftover_tmps}"
 
 
+def test_e_v140_empty_ckpt_and_partial_key_rejection() -> None:
+    """Verify --init-ckpt '' and single-key accidental emb match both fail with rc=2."""
+    env = _subproc_env()
+    for flag in ("--init-ckpt", "--base-ckpt"):
+        res_empty = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft",
+                "--tier", "XS_250k",
+                flag, "",
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res_empty.returncode == 2, f"Expected rc=2 for {flag} '', got {res_empty.returncode}"
+        assert "[FATAL] Missing or invalid base checkpoint:" in res_empty.stderr
+
+    with tempfile.TemporaryDirectory() as tmpd:
+        one_key_ckpt = Path(tmpd) / "emb_only.pt"
+        torch.save({"model_state_dict": {"emb.weight": torch.zeros(16384, 64)}}, one_key_ckpt)
+        res_partial = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft",
+                "--tier", "XS_250k",
+                "--init-ckpt", str(one_key_ckpt),
+                "--smoke",
+                "--out-dir", str(Path(tmpd) / "out"),
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res_partial.returncode == 2, f"Expected rc=2 for 1-key ckpt, got {res_partial.returncode}"
+        assert "[FATAL] Missing or invalid base checkpoint:" in res_partial.stderr
+
+
 def main() -> None:
     enforce_strict_fp32()
     test_a_codec_eos_and_assistant_loss_mask()
@@ -376,6 +418,8 @@ def main() -> None:
     print("[PASS] test_c_chat_session_cli_persistence_recovery_and_validation")
     test_d_concurrent_save_session_atomic()
     print("[PASS] test_d_concurrent_save_session_atomic")
+    test_e_v140_empty_ckpt_and_partial_key_rejection()
+    print("[PASS] test_e_v140_empty_ckpt_and_partial_key_rejection")
     print(f"ALL STAGE E CHAT SFT TESTS PASSED (100% PASS) | Signed by: {SIGNED_BY_MODEL}")
 
 

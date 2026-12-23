@@ -88,6 +88,21 @@ V140_TIERS: dict[str, dict[str, Any]] = {
         "r_birth": 32,
         "lr_base": 0.0028,
     },
+    "L_65M": {
+        "target": 65_000_000,
+        "band": [64_675_000, 65_325_000],
+        "d_model": 512,
+        "n_layers": 16,
+        "l1_indices": [2, 5, 7, 10, 12, 15],
+        "H_rot": 4,
+        "H_delta": 4,
+        "d_head": 64,
+        "H_L1": 4,
+        "n_booths": 12,
+        "d_ff": 2164,
+        "r_birth": 48,
+        "lr_base": 0.0028,
+    },
     "H_150M": {
         "target": 150_000_000,
         "band": [149_625_000, 150_375_000],
@@ -411,7 +426,11 @@ class SPD8CabinetL1BlockV140(nn.Module):
         self.n_layers_total = int(n_layers_total)
         self.prior_scale = float(prior_scale)
         self.seq_window = int(seq_window) if seq_window is not None else None
-        self.ckpt_stride = int(seq_window) if seq_window is not None else int(ckpt_stride)
+        self.ckpt_stride = (
+            int(seq_window)
+            if (seq_window is not None and int(seq_window) < int(ckpt_stride))
+            else int(ckpt_stride)
+        )
         self.rho_horizon_bias = (
             math.log(float(self.seq_window) - 1.0) - math.log(63.0)
             if (self.seq_window is not None and self.seq_window > 1)
@@ -761,6 +780,7 @@ class IMMPureLM_v1_40(nn.Module):
         g_birth_ext: torch.Tensor | None = None,
         l0_reset_mask: torch.Tensor | None = None,
         use_grad_ckpt: bool = False,
+        grad_ckpt_every: int = 0,
         targets: torch.Tensor | None = None,
         ce_mask: torch.Tensor | None = None,
         span_start_pos: torch.Tensor | None = None,
@@ -776,6 +796,9 @@ class IMMPureLM_v1_40(nn.Module):
         enforce_strict_fp32_v140()
         dev = input_ids.device
         eff_bf16_ffn = bool(input_ids.is_cuda) if bf16_ffn is None else bool(bf16_ffn)
+        eff_ckpt_every = int(grad_ckpt_every)
+        if eff_ckpt_every <= 0 and use_grad_ckpt:
+            eff_ckpt_every = 1
         valid_tok = input_ids != PAD_ID
         reset_eff = self._sample_l0_reset_mask(input_ids, valid_tok, l0_reset_mask)
 
@@ -789,7 +812,8 @@ class IMMPureLM_v1_40(nn.Module):
         last_mh: torch.Tensor | None = None
 
         for li in range(self.n_layers):
-            if use_grad_ckpt and self.training and h.requires_grad:
+            do_ckpt = (eff_ckpt_every > 0) and ((li % eff_ckpt_every) == 0) and self.training and h.requires_grad
+            if do_ckpt:
                 def _ckpt_fn(h_in: torch.Tensor, layer_idx: int = li) -> tuple[torch.Tensor, ...]:
                     h_o, st_o, ro_o, dl_o, mh_o = self._run_layer(
                         layer_idx, h_in, valid_tok, None, reset_eff, bf16_k1, eff_bf16_ffn, debug_fp32

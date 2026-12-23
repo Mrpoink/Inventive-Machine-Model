@@ -58,6 +58,7 @@ VALID_JOB_STATUSES = (
     "RUNNING",
     "DONE",
     "FAILED",
+    "BLOCKED_UPSTREAM",
     "HOLD_ALTERING",
     "HOLD_AFTER_STAGE_D",
     "HOLD_COMPARATIVES",
@@ -539,7 +540,9 @@ def init_db(db_path: Path) -> sqlite3.Connection:
             step_total INTEGER DEFAULT 0,
             flop_weight REAL NOT NULL DEFAULT 1.0,
             spec_json TEXT,
-            superseded_specs_json TEXT
+            superseded_specs_json TEXT,
+            depends_on_job_id TEXT DEFAULT NULL,
+            required_artifacts_json TEXT DEFAULT NULL
         )
         """
     )
@@ -557,6 +560,8 @@ def init_db(db_path: Path) -> sqlite3.Connection:
         ("flop_weight", "ALTER TABLE jobs ADD COLUMN flop_weight REAL NOT NULL DEFAULT 1.0"),
         ("spec_json", "ALTER TABLE jobs ADD COLUMN spec_json TEXT"),
         ("superseded_specs_json", "ALTER TABLE jobs ADD COLUMN superseded_specs_json TEXT"),
+        ("depends_on_job_id", "ALTER TABLE jobs ADD COLUMN depends_on_job_id TEXT DEFAULT NULL"),
+        ("required_artifacts_json", "ALTER TABLE jobs ADD COLUMN required_artifacts_json TEXT DEFAULT NULL"),
     ]
     for col, ddl in migrations:
         if col not in existing_cols:
@@ -1648,6 +1653,108 @@ def _verify_cotenancy_second_sample(
     return True, gpus2, None
 
 
+def _parse_required_artifacts(raw_json: Any) -> list[str]:
+    if raw_json is None:
+        return []
+    if isinstance(raw_json, list):
+        return [str(p).strip() for p in raw_json if str(p).strip()]
+    if isinstance(raw_json, str):
+        if not raw_json.strip():
+            return []
+        parsed = json.loads(raw_json)
+        if not isinstance(parsed, list):
+            raise ValueError("expected JSON list")
+        return [str(p).strip() for p in parsed if str(p).strip()]
+    raise ValueError(f"unexpected type {type(raw_json).__name__}")
+
+
+def _transition_blocked_upstream(
+    conn: sqlite3.Connection,
+    job_id: str,
+    reason: str,
+) -> None:
+    with conn:
+        conn.execute(
+            """
+            UPDATE jobs
+            SET status = 'BLOCKED_UPSTREAM', reason = ?, finished_at = ?
+            WHERE job_id = ? AND status = 'QUEUED'
+            """,
+            (reason, utc_now_iso(), job_id),
+        )
+    print(f"BLOCKED_UPSTREAM: {job_id} ({reason})")
+
+
+def _evaluate_job_dependencies(
+    conn: sqlite3.Connection,
+    job: sqlite3.Row,
+) -> str:
+    """Return 'READY', 'WAITING', or 'BLOCKED' (transitioning QUEUED -> BLOCKED_UPSTREAM)."""
+    cols = set(job.keys())
+    job_id = str(job["job_id"])
+    raw_dep = job["depends_on_job_id"] if "depends_on_job_id" in cols else None
+    dep_id = str(raw_dep).strip() if raw_dep else ""
+    raw_arts = job["required_artifacts_json"] if "required_artifacts_json" in cols else None
+    try:
+        req_artifacts = _parse_required_artifacts(raw_arts)
+    except (json.JSONDecodeError, ValueError) as exc:
+        _transition_blocked_upstream(
+            conn, job_id, f"malformed required_artifacts_json ({exc})"
+        )
+        return "BLOCKED"
+
+    if dep_id:
+        up_row = conn.execute(
+            "SELECT status FROM jobs WHERE job_id = ?",
+            (dep_id,),
+        ).fetchone()
+        if up_row is None:
+            _transition_blocked_upstream(
+                conn, job_id, f"upstream job '{dep_id}' not found"
+            )
+            return "BLOCKED"
+        up_status = str(up_row["status"]).upper()
+        if up_status in ("FAILED", "CANCELLED", "BLOCKED_UPSTREAM"):
+            _transition_blocked_upstream(
+                conn, job_id, f"upstream job '{dep_id}' status={up_status}"
+            )
+            return "BLOCKED"
+        if up_status != "DONE":
+            return "WAITING"
+
+    for art_path in req_artifacts:
+        p = Path(art_path)
+        try:
+            ok = p.exists() and p.is_file() and p.stat().st_size > 0
+        except OSError:
+            ok = False
+        if not ok:
+            _transition_blocked_upstream(
+                conn, job_id, f"missing or empty required artifact '{art_path}'"
+            )
+            return "BLOCKED"
+
+    return "READY"
+
+
+def _next_runnable_jobs(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Return QUEUED jobs whose upstream dependencies and required artifacts are satisfied."""
+    while True:
+        queued = conn.execute(
+            "SELECT * FROM jobs WHERE status = 'QUEUED' ORDER BY priority DESC, rowid ASC"
+        ).fetchall()
+        ready: list[sqlite3.Row] = []
+        blocked_any = False
+        for job in queued:
+            state = _evaluate_job_dependencies(conn, job)
+            if state == "BLOCKED":
+                blocked_any = True
+            elif state == "READY":
+                ready.append(job)
+        if not blocked_any:
+            return ready
+
+
 def cmd_enqueue(
     conn: sqlite3.Connection,
     status_json_path: Path,
@@ -1660,14 +1767,20 @@ def cmd_enqueue(
             file=sys.stderr,
         )
         return 1
+    raw_dep = getattr(args, "depends_on", None)
+    depends_on_job_id = str(raw_dep).strip() if raw_dep and str(raw_dep).strip() else None
+    raw_arts = getattr(args, "require_artifacts", None)
+    art_list = [str(p).strip() for p in (raw_arts or []) if str(p).strip()]
+    required_artifacts_json = json.dumps(art_list) if art_list else None
     try:
         conn.execute(
             """
             INSERT INTO jobs (
                 job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at,
-                experiment_id, wave_id, step_total, flop_weight, spec_json
+                experiment_id, wave_id, step_total, flop_weight, spec_json,
+                depends_on_job_id, required_artifacts_json
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 args.job_id,
@@ -1683,6 +1796,8 @@ def cmd_enqueue(
                 int(getattr(args, "step_total", 0) or 0),
                 float(getattr(args, "flop_weight", 1.0) or 1.0),
                 getattr(args, "spec_json", None),
+                depends_on_job_id,
+                required_artifacts_json,
             ),
         )
         conn.commit()
@@ -1721,15 +1836,18 @@ def cmd_status(
     c = payload["counts"]
     print(
         f"JOBS: QUEUED={c['QUEUED']} RUNNING={c['RUNNING']} "
+        f"BLOCKED_UPSTREAM={c.get('BLOCKED_UPSTREAM', 0)} "
         f"HOLD_ALTERING={c.get('HOLD_ALTERING', 0)} "
         f"HOLD_AFTER_STAGE_D={c.get('HOLD_AFTER_STAGE_D', 0)} "
         f"DONE={c['DONE']} FAILED={c['FAILED']} CANCELLED={c.get('CANCELLED', 0)}"
     )
     for j in payload["jobs"]:
+        dep_str = f" dep={j['depends_on_job_id']}" if j.get("depends_on_job_id") else ""
+        rsn_str = f" reason={j['reason']}" if j.get("reason") else ""
         print(
             f"  - {j['job_id']} [{j['status']}] prio={j['priority']} pref={j['gpu_pref']} "
             f"rev={j.get('revision', 0)} gpu={j['gpu_index']} peak_vram={j['peak_vram_mib']}MiB "
-            f"wall={j['wall_sec']}s rc={j['exit_code']}"
+            f"wall={j['wall_sec']}s rc={j['exit_code']}{dep_str}{rsn_str}"
         )
     return 0
 
@@ -1751,12 +1869,20 @@ def run_next(
         write_status_mirror(conn, status_json_path, gpus, freeze)
         return "FROZEN_BY_LATENCY_PROBE"
 
-    queued = conn.execute(
-        "SELECT * FROM jobs WHERE status = 'QUEUED' ORDER BY priority DESC, rowid ASC"
-    ).fetchall()
-    if not queued:
+    has_queued = conn.execute(
+        "SELECT 1 FROM jobs WHERE status = 'QUEUED' LIMIT 1"
+    ).fetchone()
+    if has_queued is None:
         write_status_mirror(conn, status_json_path, gpus, None)
         return "NO_QUEUED_JOBS"
+
+    queued = _next_runnable_jobs(conn)
+    if not queued:
+        write_status_mirror(conn, status_json_path, gpus, None)
+        rem_queued = conn.execute(
+            "SELECT COUNT(*) FROM jobs WHERE status = 'QUEUED'"
+        ).fetchone()[0]
+        return "WAITING_ON_UPSTREAM" if rem_queued > 0 else "BLOCKED_UPSTREAM"
 
     chosen_job: sqlite3.Row | None = None
     chosen_gpu: int | None = None
@@ -1893,13 +2019,12 @@ def cmd_drain(
             time.sleep(min(0.25, remaining))
             continue
 
-        queued = conn.execute(
-            "SELECT * FROM jobs WHERE status = 'QUEUED' ORDER BY priority DESC, rowid ASC"
-        ).fetchall()
-
         if freeze is not None:
+            queued_any = conn.execute(
+                "SELECT 1 FROM jobs WHERE status = 'QUEUED' LIMIT 1"
+            ).fetchone()
             write_status_mirror(conn, status_json_path, gpus, freeze)
-            if not active and not queued:
+            if not active and queued_any is None:
                 print("DRAIN_COMPLETE: no active or queued jobs.")
                 return 0
             remaining = deadline - time.monotonic()
@@ -1908,6 +2033,8 @@ def cmd_drain(
                 return 1
             time.sleep(min(0.25 if active else 15.0, remaining))
             continue
+
+        queued = _next_runnable_jobs(conn)
 
         # 2. Try to launch eligible jobs on free GPUs
         busy_gpus = {info["gpu_index"] for info in active.values()}
@@ -1996,6 +2123,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_enq.add_argument("--step-total", type=int, default=0)
     p_enq.add_argument("--flop-weight", type=float, default=1.0)
     p_enq.add_argument("--spec-json", default=None)
+    p_enq.add_argument(
+        "--depends-on",
+        default=None,
+        help="Upstream job_id that must reach DONE before launching",
+    )
+    p_enq.add_argument(
+        "--require-artifact",
+        action="append",
+        dest="require_artifacts",
+        default=None,
+        help="Required non-empty artifact file path before launching (repeatable)",
+    )
     p_enq.add_argument(
         "--initial-status",
         choices=VALID_ENQUEUE_INITIAL_STATUSES,

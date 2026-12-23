@@ -236,12 +236,46 @@ def _scheduled_lambda_mdl(
     return float(target_lambda_mdl) * 0.5 * (1.0 - math.cos(math.pi * prog))
 
 
+class InvalidBaseCheckpointError(RuntimeError):
+    """Raised when an explicitly requested base/init checkpoint is missing or invalid."""
+
+
+def validate_init_ckpt_payload_v140(
+    init_ckpt: Path,
+) -> tuple[dict[str, Any], dict[str, Any], bool, bool]:
+    """Validate base checkpoint path, torch.load payload, and state_dict presence."""
+    if not init_ckpt.exists() or not init_ckpt.is_file():
+        raise InvalidBaseCheckpointError(f"path does not exist or is not a file: {init_ckpt}")
+    try:
+        raw = torch.load(init_ckpt, map_location="cpu", weights_only=False)
+    except Exception as exc:
+        raise InvalidBaseCheckpointError(f"torch.load failed for {init_ckpt}: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise InvalidBaseCheckpointError(
+            f"Unexpected checkpoint payload type {type(raw).__name__} in {init_ckpt}"
+        )
+    sd = raw.get("model_state_dict", raw.get("model", raw))
+    if not isinstance(sd, dict) or len(sd) == 0:
+        raise InvalidBaseCheckpointError(f"Missing or empty state_dict in {init_ckpt}")
+    if not any(isinstance(v, torch.Tensor) for v in sd.values()):
+        raise InvalidBaseCheckpointError(f"No tensor parameters found in state_dict of {init_ckpt}")
+    is_native_v140 = (
+        ("birth_head.w_down.weight" in sd)
+        or ("birth_gate_proj.weight" in sd)
+        or (raw.get("arm") == "IMM-PureLM-v1.40")
+        or (raw.get("arm") == "IMM-PureLM-v1.40-WarmV139")
+        or str(raw.get("schema", "")).startswith("imm_v1_40_")
+    )
+    is_v139_arch = "l0.delta_wq.weight" in sd
+    return raw, sd, is_native_v140, is_v139_arch
+
+
 def load_init_ckpt_v140(
     model: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139,
     init_ckpt: Path | None,
 ) -> dict[str, Any]:
     """Load native v1.40 checkpoint strictly or warm-transfer from v1.39 into V140ZeroCrutchWarmV139."""
-    if init_ckpt is None or not init_ckpt.exists():
+    if init_ckpt is None:
         return {
             "format": "fresh_init",
             "strict_load": False,
@@ -250,23 +284,16 @@ def load_init_ckpt_v140(
             "transferred_keys": 0,
         }
 
+    raw, sd, is_native_v140, _ = validate_init_ckpt_payload_v140(init_ckpt)
     ckpt_sha = _sha256_file(init_ckpt)
-    raw = torch.load(init_ckpt, map_location="cpu", weights_only=False)
-    if not isinstance(raw, dict):
-        raise RuntimeError(f"Unexpected checkpoint payload in {init_ckpt}")
-    sd = raw.get("model_state_dict", raw.get("model", raw))
-    if not isinstance(sd, dict):
-        raise RuntimeError(f"Missing state_dict in {init_ckpt}")
 
-    is_native_v140 = (
-        ("birth_head.w_down.weight" in sd)
-        or ("birth_gate_proj.weight" in sd)
-        or (raw.get("arm") == "IMM-PureLM-v1.40")
-        or (raw.get("arm") == "IMM-PureLM-v1.40-WarmV139")
-        or str(raw.get("schema", "")).startswith("imm_v1_40_")
-    )
     if is_native_v140:
-        model.load_state_dict(sd, strict=True)
+        try:
+            model.load_state_dict(sd, strict=True)
+        except Exception as exc:
+            raise InvalidBaseCheckpointError(
+                f"Native v1.40 state_dict validation failed for {init_ckpt}: {exc}"
+            ) from exc
         return {
             "format": "native_v1_40",
             "strict_load": True,
@@ -276,7 +303,12 @@ def load_init_ckpt_v140(
         }
 
     if isinstance(model, V140ZeroCrutchWarmV139):
-        wt_res = model.load_v139_state_dict(sd)
+        try:
+            wt_res = model.load_v139_state_dict(sd)
+        except Exception as exc:
+            raise InvalidBaseCheckpointError(
+                f"v1.39 warm-transfer key validation failed for {init_ckpt}: {exc}"
+            ) from exc
         return {
             "format": "warm_transfer_v1_39",
             "strict_load": False,
@@ -288,6 +320,7 @@ def load_init_ckpt_v140(
 
     # Fallback partial copy when caller explicitly provides IMMPureLM_v1_40
     transferred = 0
+    matched_dst: set[str] = set()
     model_sd = model.state_dict()
     with torch.no_grad():
         exact_map: list[tuple[str, str]] = [
@@ -311,6 +344,7 @@ def load_init_ckpt_v140(
                 if tuple(sd[src_k].shape) == tuple(model_sd[dst_k].shape):
                     model_sd[dst_k].copy_(sd[src_k].to(device=model_sd[dst_k].device, dtype=model_sd[dst_k].dtype))
                     transferred += 1
+                    matched_dst.add(dst_k)
 
         for li, layer in enumerate(model.layers):
             if not isinstance(layer, HybridL0BlockV140):
@@ -321,12 +355,26 @@ def load_init_ckpt_v140(
                 if src_k in sd and dst_k in model_sd and tuple(sd[src_k].shape) == tuple(model_sd[dst_k].shape):
                     model_sd[dst_k].copy_(sd[src_k].to(device=model_sd[dst_k].device, dtype=model_sd[dst_k].dtype))
                     transferred += 1
+                    matched_dst.add(dst_k)
             for sub in ("o_proj.weight", "ff1.weight", "ff2.weight"):
                 src_k = f"l0.{sub}"
                 dst_k = f"layers.{li}.{sub}"
                 if src_k in sd and dst_k in model_sd:
                     _copy_overlap_(model_sd[dst_k], sd[src_k])
                     transferred += 1
+                    matched_dst.add(dst_k)
+
+    core_trunk_ok = (
+        ("emb.weight" in matched_dst)
+        and ("stem.pw_proj.weight" in matched_dst)
+        and ("ln_f.weight" in matched_dst)
+        and any(k.startswith("layers.") for k in matched_dst)
+    )
+    if (not core_trunk_ok) and (transferred * 2 < len(model_sd)):
+        raise InvalidBaseCheckpointError(
+            f"State-dict key validation failed (insufficient backbone coverage: "
+            f"{transferred}/{len(model_sd)} keys matched) in {init_ckpt}"
+        )
 
     return {
         "format": "warm_transfer_v1_39",
@@ -346,21 +394,8 @@ def build_and_load_init_ckpt_v140(
     init_ckpt: Path | None,
 ) -> tuple[IMMPureLM_v1_40 | V140ZeroCrutchWarmV139, dict[str, Any], dict[str, Any] | None]:
     """Select IMMPureLM_v1_40 or V140ZeroCrutchWarmV139 based on checkpoint format and load weights."""
-    if init_ckpt is not None and init_ckpt.exists():
-        raw = torch.load(init_ckpt, map_location="cpu", weights_only=False)
-        if not isinstance(raw, dict):
-            raise RuntimeError(f"Unexpected checkpoint payload in {init_ckpt}")
-        sd = raw.get("model_state_dict", raw.get("model", raw))
-        if not isinstance(sd, dict):
-            raise RuntimeError(f"Missing state_dict in {init_ckpt}")
-        is_native_v140 = (
-            ("birth_head.w_down.weight" in sd)
-            or ("birth_gate_proj.weight" in sd)
-            or (raw.get("arm") == "IMM-PureLM-v1.40")
-            or (raw.get("arm") == "IMM-PureLM-v1.40-WarmV139")
-            or str(raw.get("schema", "")).startswith("imm_v1_40_")
-        )
-        is_v139_arch = "l0.delta_wq.weight" in sd
+    if init_ckpt is not None:
+        _, sd, is_native_v140, is_v139_arch = validate_init_ckpt_payload_v140(init_ckpt)
         if is_v139_arch:
             model = build_v140_warm_v139_model(
                 tier_name=tier, device=device, vocab_size=vocab_size, p_l0_reset=p_l0_reset
@@ -1849,7 +1884,7 @@ def run_v140_mint_cli(
 def main() -> None:
     p = argparse.ArgumentParser(description="IMM v1.40 Zero-Crutch V->V+k + L0-Reset SFT & Mint CLI")
     p.add_argument("--tier", default="XL_10M", choices=["XS_250k", "S_250k", "M_1M", "XL_10M", "XXL_30M", "H_150M"])
-    p.add_argument("--init-ckpt", type=Path, default=None)
+    p.add_argument("--init-ckpt", "--base-ckpt", dest="init_ckpt", type=str, default=None)
     p.add_argument("--steps", type=int, default=1536)
     p.add_argument("--batch-size", type=int, default=2)
     p.add_argument("--grad-accum", type=int, default=2)
@@ -1892,30 +1927,47 @@ def main() -> None:
         print(json.dumps(mint_out, indent=2, ensure_ascii=False))
         return
 
-    rep = run_zero_crutch_sft(
-        tier=str(args.tier),
-        init_ckpt=args.init_ckpt,
-        steps=int(args.steps),
-        batch_size=int(args.batch_size),
-        grad_accum=int(args.grad_accum),
-        seq_cap=int(args.seq_cap),
-        replay_mix=float(args.replay_mix),
-        p_l0_reset=float(args.p_l0_reset),
-        lambda_mdl=float(args.lambda_mdl),
-        lr_mult=float(args.lr_mult),
-        optimizer_name=str(args.optimizer),
-        use_grad_ckpt=bool(args.use_grad_ckpt),
-        run_ab_control=bool(args.run_ab_control),
-        seed=int(args.seed),
-        device_str=str(args.device),
-        smoke=bool(args.smoke),
-        milestone_tag=str(args.milestone_tag),
-        tokens_pretrained=args.tokens_pretrained,
-        chat_corpus_dir=Path(args.chat_corpus_dir),
-        stage_e_corpus_dir=Path(args.stage_e_corpus_dir),
-        tok_path=Path(args.tok_path),
-        out_dir=Path(args.out_dir),
-    )
+    init_ckpt_path: Path | None = None
+    if args.init_ckpt is not None:
+        raw_ckpt_str = str(args.init_ckpt).strip()
+        if not raw_ckpt_str:
+            print("[FATAL] Missing or invalid base checkpoint: empty checkpoint path provided", file=sys.stderr)
+            sys.exit(2)
+        init_ckpt_path = Path(raw_ckpt_str)
+        try:
+            validate_init_ckpt_payload_v140(init_ckpt_path)
+        except InvalidBaseCheckpointError as exc:
+            print(f"[FATAL] Missing or invalid base checkpoint: {exc}", file=sys.stderr)
+            sys.exit(2)
+
+    try:
+        rep = run_zero_crutch_sft(
+            tier=str(args.tier),
+            init_ckpt=init_ckpt_path,
+            steps=int(args.steps),
+            batch_size=int(args.batch_size),
+            grad_accum=int(args.grad_accum),
+            seq_cap=int(args.seq_cap),
+            replay_mix=float(args.replay_mix),
+            p_l0_reset=float(args.p_l0_reset),
+            lambda_mdl=float(args.lambda_mdl),
+            lr_mult=float(args.lr_mult),
+            optimizer_name=str(args.optimizer),
+            use_grad_ckpt=bool(args.use_grad_ckpt),
+            run_ab_control=bool(args.run_ab_control),
+            seed=int(args.seed),
+            device_str=str(args.device),
+            smoke=bool(args.smoke),
+            milestone_tag=str(args.milestone_tag),
+            tokens_pretrained=args.tokens_pretrained,
+            chat_corpus_dir=Path(args.chat_corpus_dir),
+            stage_e_corpus_dir=Path(args.stage_e_corpus_dir),
+            tok_path=Path(args.tok_path),
+            out_dir=Path(args.out_dir),
+        )
+    except InvalidBaseCheckpointError as exc:
+        print(f"[FATAL] Missing or invalid base checkpoint: {exc}", file=sys.stderr)
+        sys.exit(2)
     print(
         json.dumps(
             {

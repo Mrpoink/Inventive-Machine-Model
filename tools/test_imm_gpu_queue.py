@@ -838,6 +838,212 @@ class ImmGpuQueueTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_depends_on_failed_transitions_to_blocked_upstream_and_never_launches(self) -> None:
+        marker = self.root / "downstream_should_not_exist.txt"
+        res_up = self._run_cli(
+            "enqueue",
+            "--job-id", "up_fail_job",
+            "--priority", "50",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--cmd", "exit 1",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self.assertEqual(res_up.returncode, 0, res_up.stderr)
+
+        res_down = self._run_cli(
+            "enqueue",
+            "--job-id", "down_after_fail",
+            "--priority", "100",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--depends-on", "up_fail_job",
+            "--cmd", f"touch {marker}",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self.assertEqual(res_down.returncode, 0, res_down.stderr)
+
+        res_cascade = self._run_cli(
+            "enqueue",
+            "--job-id", "down_cascade_job",
+            "--priority", "120",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--depends-on", "down_after_fail",
+            "--cmd", f"touch {marker}",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self.assertEqual(res_cascade.returncode, 0, res_cascade.stderr)
+
+        res_drain = self._run_cli("drain", "--timeout-s", "10", "--poll-sec", "0.25", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(res_drain.returncode, 0, res_drain.stdout + res_drain.stderr)
+        self.assertFalse(marker.exists(), "Downstream job launched despite failed upstream!")
+
+        r_up = self.conn.execute("SELECT status FROM jobs WHERE job_id='up_fail_job'").fetchone()
+        r_down = self.conn.execute("SELECT status, reason FROM jobs WHERE job_id='down_after_fail'").fetchone()
+        r_cas = self.conn.execute("SELECT status, reason FROM jobs WHERE job_id='down_cascade_job'").fetchone()
+        self.assertEqual(r_up["status"], "FAILED")
+        self.assertEqual(r_down["status"], "BLOCKED_UPSTREAM")
+        self.assertIn("up_fail_job", str(r_down["reason"]))
+        self.assertEqual(r_cas["status"], "BLOCKED_UPSTREAM")
+        self.assertIn("down_after_fail", str(r_cas["reason"]))
+
+        res_st = self._run_cli("status", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(res_st.returncode, 0, res_st.stderr)
+        self.assertIn("BLOCKED_UPSTREAM=2", res_st.stdout)
+
+    def test_depends_on_done_missing_or_empty_artifact_blocked_upstream(self) -> None:
+        missing_art = self.root / "missing_ckpt.pt"
+        empty_art = self.root / "empty_ckpt.pt"
+        empty_art.write_bytes(b"")
+        marker = self.root / "should_not_run_artifact.txt"
+
+        self._run_cli(
+            "enqueue",
+            "--job-id", "up_done_no_art",
+            "--priority", "80",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--cmd", "echo UP_DONE",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self._run_cli(
+            "enqueue",
+            "--job-id", "down_missing_art",
+            "--priority", "60",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--depends-on", "up_done_no_art",
+            "--require-artifact", str(missing_art),
+            "--cmd", f"touch {marker}",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        self._run_cli(
+            "enqueue",
+            "--job-id", "down_empty_art",
+            "--priority", "50",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--depends-on", "up_done_no_art",
+            "--require-artifact", str(empty_art),
+            "--cmd", f"touch {marker}",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+
+        res_drain = self._run_cli("drain", "--timeout-s", "10", "--poll-sec", "0.25", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(res_drain.returncode, 0, res_drain.stdout + res_drain.stderr)
+        self.assertFalse(marker.exists())
+
+        r_up = self.conn.execute("SELECT status FROM jobs WHERE job_id='up_done_no_art'").fetchone()
+        r_m = self.conn.execute("SELECT status, reason FROM jobs WHERE job_id='down_missing_art'").fetchone()
+        r_e = self.conn.execute("SELECT status, reason FROM jobs WHERE job_id='down_empty_art'").fetchone()
+        self.assertEqual(r_up["status"], "DONE")
+        self.assertEqual(r_m["status"], "BLOCKED_UPSTREAM")
+        self.assertIn("missing or empty required artifact", str(r_m["reason"]))
+        self.assertEqual(r_e["status"], "BLOCKED_UPSTREAM")
+        self.assertIn("missing or empty required artifact", str(r_e["reason"]))
+
+    def test_depends_on_done_and_valid_artifacts_dequeues_cleanly(self) -> None:
+        art1 = self.root / "ckpt_stage_a.pt"
+        art2 = self.root / "report_stage_a.json"
+        marker = self.root / "downstream_ran_ok.txt"
+
+        self._run_cli(
+            "enqueue",
+            "--job-id", "up_writes_art",
+            "--priority", "10",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--cmd", f"sh -c 'echo ok > {art1} && echo {{}} > {art2}'",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+        # Higher priority on downstream ensures scheduling respects dependency order
+        self._run_cli(
+            "enqueue",
+            "--job-id", "down_after_art",
+            "--priority", "100",
+            "--vram-mib", "256",
+            "--est-sec", "5",
+            "--gpu-pref", "any",
+            "--depends-on", "up_writes_art",
+            "--require-artifact", str(art1),
+            "--require-artifact", str(art2),
+            "--cmd", f"touch {marker}",
+            mock_payload=MOCK_IDLE_GPUS,
+        )
+
+        res_drain = self._run_cli("drain", "--timeout-s", "10", "--poll-sec", "0.25", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(res_drain.returncode, 0, res_drain.stdout + res_drain.stderr)
+        self.assertTrue(marker.exists(), "Downstream job did not launch after upstream DONE + artifacts!")
+
+        r_up = self.conn.execute("SELECT status FROM jobs WHERE job_id='up_writes_art'").fetchone()
+        r_down = self.conn.execute("SELECT status FROM jobs WHERE job_id='down_after_art'").fetchone()
+        self.assertEqual(r_up["status"], "DONE")
+        self.assertEqual(r_down["status"], "DONE")
+
+        # Verify legacy queue.db without new columns migrates safely without losing rows
+        legacy_db = self.root / "legacy_v1_dep.db"
+        lconn = sqlite3.connect(str(legacy_db))
+        lconn.execute(
+            """
+            CREATE TABLE jobs (
+                job_id TEXT PRIMARY KEY, priority INTEGER NOT NULL, vram_mib INTEGER NOT NULL,
+                est_sec INTEGER NOT NULL, gpu_pref TEXT NOT NULL, cmd TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'QUEUED', created_at TEXT NOT NULL
+            )
+            """
+        )
+        lconn.execute(
+            "INSERT INTO jobs (job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at) "
+            "VALUES ('old_row_1', 10, 512, 5, 'any', 'echo hi', 'DONE', '2026-12-01T00:00:00Z')"
+        )
+        lconn.commit()
+        lconn.close()
+        mconn = q.init_db(legacy_db)
+        try:
+            cols = {str(r["name"]) for r in mconn.execute("PRAGMA table_info(jobs)").fetchall()}
+            self.assertIn("depends_on_job_id", cols)
+            self.assertIn("required_artifacts_json", cols)
+            old_row = mconn.execute("SELECT job_id, status, depends_on_job_id FROM jobs WHERE job_id='old_row_1'").fetchone()
+            self.assertEqual(old_row["status"], "DONE")
+            self.assertIsNone(old_row["depends_on_job_id"])
+        finally:
+            mconn.close()
+
+    def test_malformed_required_artifacts_json_fails_closed_to_blocked_upstream(self) -> None:
+        marker = self.root / "should_not_run_malformed.txt"
+        self.conn.execute(
+            """
+            INSERT INTO jobs (
+                job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at,
+                required_artifacts_json
+            )
+            VALUES
+              ('bad_art_syntax', 90, 256, 5, 'any', ?, 'QUEUED', '2026-12-23T00:00:00Z', '{not_valid_json'),
+              ('bad_art_type', 80, 256, 5, 'any', ?, 'QUEUED', '2026-12-23T00:00:01Z', '{"a": 1}')
+            """,
+            (f"touch {marker}", f"touch {marker}"),
+        )
+        self.conn.commit()
+
+        res_drain = self._run_cli("drain", "--timeout-s", "10", "--poll-sec", "0.25", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(res_drain.returncode, 0, res_drain.stdout + res_drain.stderr)
+        self.assertFalse(marker.exists(), "Job with malformed required_artifacts_json launched!")
+
+        for jid in ("bad_art_syntax", "bad_art_type"):
+            row = self.conn.execute(
+                "SELECT status, reason FROM jobs WHERE job_id = ?", (jid,)
+            ).fetchone()
+            self.assertEqual(row["status"], "BLOCKED_UPSTREAM")
+            self.assertIn("malformed required_artifacts_json", str(row["reason"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -111,10 +111,27 @@ Queued cleanly behind `e1_v139_XL10M_s102` (`RUNNING` GPU 1), `e1_v139_XL10M_s10
 
 ---
 
+## 7. `v1.40.2` Remediation & Kernel Speedup (`11.4x` `H_150M`, `27x` `K2`, `35x` `K3`, `6.39 GiB` VRAM)
+
+- **Kernel & Organ Optimization (`27x` `K2`, `35x` `K3`, `11.4x` `H_150M`):**
+  - `K2` (`_k2_chol_8x8` / `_k2_llt_8x8` / `_k2_matmul_8x8` + analytical adjoint): **`27x`** speedup replacing Givens rank-1 updates; FP64 fwd err `2.54e-07`, bwd max err `<= 7.11e-15`.
+  - `K3` (`_compute_cublas_bf16_log_z_and_logits`, `chunk_bt=512`): **`35x`** speedup via micro-sliced BF16 cuBLAS marginal span (no `[B*T, V_base]` tensor materialized); `0/500` negative dominant-logit CE, `0/1000` `p > 1+1e-5` / `max_dg=3.79e-6` at `P~0.99`, straddle cos `>= 0.999997`.
+  - `H_150M` (`--certify-150m` `smart_vram` + `grad_ckpt_every=2` + `bf16_ffn` forwarding): **`11.4x`** `H_150M` kernel speedup; pre-remediation 50-step cert `800.78 tok/s` (`9.525 GiB` peak VRAM, ~`40,920 ms/step`) -> official post-remediation 50-step cert **`6,764.33 tok/s`** (`242.2117s` / `50` steps = **`4,844.2 ms/step`**, **`6.3927 GiB`** [`6.39 GiB`] peak VRAM, `2,515,968 B` `O(1)` state, `loss 9.8828 -> 6.8590`, `val_mixed PPL 1460.77`, `BLiMP 54.03%`, `PIQA 51.4%`, `zero_grad_verified=true`).
+- **Top 5 `105`-Trial Hyperparameter Atlas Pareto Findings (`105/105` `DONE`, `15` Pareto-optimal trials):**
+  1. `g3_opt_008` (`XS_250k`, `mup_base_lr=1.5, n_booths=8, p_l0_reset=0.1, lambda_mdl=0.001, birth_dropout=0.5`): `51.99%` composite (`100.0%` P3 overwrite, `55.97%` BLiMP, `4,673.16` `val_mixed` PPL, `3,306.77 tok/s`, `135,680 B`).
+  2. `g2_wh_027` (`M_1M`, `wheel_size=64, enc_to_mid=128, mid_to_dec=32, rot_delta_ratio=0.5, b_alpha_max=6.6`): `46.14%` composite (`87.5%` P3, `50.93%` BLiMP, `5,443.70` PPL, `4,438.14 tok/s`, `140,288 B`).
+  3. `g3_opt_018` (`XS_250k`, `mup_base_lr=1.0, birth_dropout=0.0`): `44.53%` composite (`75.0%` P3, `58.58%` BLiMP, `6,648.24` PPL, `3,310.12 tok/s`).
+  4. `g2_wh_008` (`XS_250k`, `wheel_size=64, b_alpha_max=8.0, enc_to_mid=64, mid_to_dec=64`): `43.91%` composite (`75.0%` P3, `56.72%` BLiMP, `6,559.76` PPL, `3,347.85 tok/s`).
+  5. `g2_wh_013` (`XS_250k`, `wheel_size=64, enc_to_mid=64, mid_to_dec=16`): `39.80%` composite (`62.5%` P3, `56.90%` BLiMP, `6,608.60` PPL, `8,183.53 tok/s`).
+  *(Scale anchors: `g3_scale_xl10m_v139_3seed` `65.30%` BLiMP / `64.17` PPL; `g3_scale_xxl30m_v138` `48.96%` code AST / `6.87` PPL; `Group 1` Atlas decoding defaults: `temp=0.7, top_p=0.9, top_k=40, rep_penalty=1.2`.)*
+- **`Gemini 4 Pro` `APPROVED_CLEAN` Receipt & Remediation Scope:** [`verify_v1_40_2_remediation_pro.json`](../public/data/v1_40_zero_crutch/verify_v1_40_2_remediation_pro.json) (`2026-12-23T20:20:45Z`, `0` blockers; `12/12` `test_v_1_40_zero_crutch.py`, `18/18` `test_imm_gpu_queue.py`, `5/5` `test_stage_e_chat_sft.py`, `42/42` `linux-aide` `test_gpu_queue_dashboard.py`; `L_65M` `64,997,953` non-emb params; fail-closed ckpt `rc=2` & `BLOCKED_UPSTREAM` queue/UI/priority controls; `0` `/home/` leaks, `0` `torch` in web).
+
+---
+
 ## Model Signatures
 
 | Role | Actual Runtime Model |
 | :--- | :--- |
 | Orchestrator & `v1.40` Zero-Crutch / Fast-Kernel Architect | `Gemini 4 Neon` |
-| Gate V1 & Clean-Room Blinded Gate V2 Verifiers (`APPROVED_CLEAN`) | `Gemini 4 Pro` |
-| `v1.40` / `v1.40.1` Builders, `N0..N6` Suite, Dashboard Sync, & PR `#176` / `#19` Closeout | `Gemini 4 Flash` |
+| Gate V1, Blinded Gate V2, & `v1.40.2` Remediation Verifiers (`APPROVED_CLEAN`) | `Gemini 4 Pro` |
+| `v1.40` / `v1.40.1` / `v1.40.2` Builders, `N0..N6` Suite, Dashboard Sync, & PR `#176` / `#19` Closeout | `Gemini 4 Flash` |

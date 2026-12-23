@@ -787,121 +787,105 @@ def _k1_delta_bwd_kernel(
 
 
 @triton.jit
-def _k2_cholupdate_rank1(L_cur, x_in, offs_d):
-    """In-register rank-1 Cholesky update on [N_BOOTHS, 8, 8] lower-triangular L_cur."""
-    x_vec = x_in
-    for k in range(0, 8):
-        diag_mask = (offs_d[:, None] == k) & (offs_d[None, :] == k)
-        l_kk = tl.sum(tl.sum(tl.where(diag_mask[None, :, :], L_cur, 0.0), axis=2), axis=1)
-        x_k = tl.sum(tl.where(offs_d[None, :] == k, x_vec, 0.0), axis=1)
-        r = tl.sqrt(l_kk * l_kk + x_k * x_k)
-        c = r / l_kk
-        s = x_k / l_kk
-        col_k_mask = offs_d[None, :] == k
-        l_col_k = tl.sum(tl.where(col_k_mask[None, :, :], L_cur, 0.0), axis=2)
-        gt_k = offs_d[None, :] > k
-        eq_k = offs_d[None, :] == k
-        l_new_col = tl.where(
-            eq_k,
-            r[:, None],
-            tl.where(gt_k, (l_col_k + s[:, None] * x_vec) / c[:, None], l_col_k),
-        )
-        x_vec = tl.where(gt_k, (x_vec - s[:, None] * l_col_k) / c[:, None], x_vec)
-        L_cur = tl.where(col_k_mask[None, :, :], l_new_col[:, :, None], L_cur)
-    return L_cur
+def _k2_llt_8x8(L_cur, offs_d):
+    """Exact FP32 [8, 8] product L @ L^T in registers without 512-float expansion."""
+    col_j = offs_d[None, :]
+    out = tl.zeros([8, 8], dtype=tl.float32)
+    for k in tl.static_range(8):
+        l_col_k = tl.sum(tl.where(col_j == k, L_cur, 0.0), axis=1)
+        out = out + l_col_k[:, None] * l_col_k[None, :]
+    return out
 
 
 @triton.jit
-def _k2_cholupdate_rank1_with_xhist(L_cur, x_in, offs_d):
-    """Rank-1 Cholesky update returning (L_out, x_hist) where x_hist[:, k] is pre-step x[k]."""
-    x_vec = x_in
-    x_hist = tl.zeros_like(x_in)
-    for k in range(0, 8):
-        eq_k = offs_d[None, :] == k
-        gt_k = offs_d[None, :] > k
-        x_hist = tl.where(eq_k, x_vec, x_hist)
-        diag_mask = (offs_d[:, None] == k) & (offs_d[None, :] == k)
-        l_kk = tl.sum(tl.sum(tl.where(diag_mask[None, :, :], L_cur, 0.0), axis=2), axis=1)
-        x_k = tl.sum(tl.where(eq_k, x_vec, 0.0), axis=1)
-        r = tl.sqrt(l_kk * l_kk + x_k * x_k)
-        c = r / l_kk
-        s = x_k / l_kk
-        col_k_mask = offs_d[None, :] == k
-        l_col_k = tl.sum(tl.where(col_k_mask[None, :, :], L_cur, 0.0), axis=2)
-        l_new_col = tl.where(
-            eq_k,
-            r[:, None],
-            tl.where(gt_k, (l_col_k + s[:, None] * x_vec) / c[:, None], l_col_k),
-        )
-        x_vec = tl.where(gt_k, (x_vec - s[:, None] * l_col_k) / c[:, None], x_vec)
-        L_cur = tl.where(col_k_mask[None, :, :], l_new_col[:, :, None], L_cur)
-    return L_cur, x_hist
+def _k2_matmul_8x8(A_mat, B_mat, offs_d):
+    """Exact FP32 [8, 8] product A @ B in registers."""
+    row_i = offs_d[:, None]
+    col_j = offs_d[None, :]
+    out = tl.zeros([8, 8], dtype=tl.float32)
+    for k in tl.static_range(8):
+        a_col_k = tl.sum(tl.where(col_j == k, A_mat, 0.0), axis=1)
+        b_row_k = tl.sum(tl.where(row_i == k, B_mat, 0.0), axis=0)
+        out = out + a_col_k[:, None] * b_row_k[None, :]
+    return out
 
 
 @triton.jit
-def _k2_cholupdate_rank1_bwd(L_out, x_hist, dL_out, offs_d):
-    """Exact reverse-mode Givens adjoint of rank-1 Cholesky update returning (dL_in, dx_in)."""
-    L_cur = L_out
-    x_cur = x_hist
-    dL = dL_out
-    dx = tl.zeros_like(x_hist)
-    for k_rev in range(0, 8):
+def _k2_chol_8x8(A_mat, offs_d):
+    """Exact FP32 right-looking Cholesky factorization L = chol(A) on [8, 8] SPD matrix."""
+    row_i = offs_d[:, None]
+    col_j = offs_d[None, :]
+    M = A_mat
+    L = tl.zeros([8, 8], dtype=tl.float32)
+    for k in tl.static_range(8):
+        m_kk = tl.sum(tl.where((row_i == k) & (col_j == k), M, 0.0))
+        l_kk = tl.sqrt(tl.where(m_kk > 1e-24, m_kk, 1e-24))
+        m_col_k = tl.sum(tl.where(col_j == k, M, 0.0), axis=1)
+        l_col_k = tl.where(offs_d >= k, m_col_k / l_kk, 0.0)
+        L = tl.where(col_j == k, l_col_k[:, None], L)
+        upd_mask = (row_i > k) & (col_j > k)
+        M = tl.where(upd_mask, M - l_col_k[:, None] * l_col_k[None, :], M)
+    return L
+
+
+@triton.jit
+def _k2_chol_8x8_bwd(L_mat, dL_mat, offs_d):
+    """Exact analytical FP32 Cholesky adjoint returning symmetric dA for L = chol(A)."""
+    row_i = offs_d[:, None]
+    col_j = offs_d[None, :]
+    dL_tril = tl.where(row_i >= col_j, dL_mat, 0.0)
+
+    # M = L^T @ dL_tril
+    M = tl.zeros([8, 8], dtype=tl.float32)
+    for k in tl.static_range(8):
+        l_row_k = tl.sum(tl.where(row_i == k, L_mat, 0.0), axis=0)
+        dl_row_k = tl.sum(tl.where(row_i == k, dL_tril, 0.0), axis=0)
+        M = M + l_row_k[:, None] * dl_row_k[None, :]
+
+    # P = Phi(L^T @ dL_tril)
+    P = tl.where(row_i > col_j, M, tl.where(row_i == col_j, 0.5 * M, 0.0))
+
+    # Solve L^T @ Y = P (backward substitution from k = 7 down to 0)
+    Y = tl.zeros([8, 8], dtype=tl.float32)
+    for k_rev in tl.static_range(8):
         k = 7 - k_rev
-        eq_k = offs_d[None, :] == k
-        gt_k = offs_d[None, :] > k
-        diag_mask = (offs_d[:, None] == k) & (offs_d[None, :] == k)
-        col_k_mask = offs_d[None, :] == k
+        l_kk = tl.sum(tl.where((row_i == k) & (col_j == k), L_mat, 0.0))
+        p_row_k = tl.sum(tl.where(row_i == k, P, 0.0), axis=0)
+        l_col_k = tl.sum(tl.where(col_j == k, L_mat, 0.0), axis=1)
+        l_strict = tl.where(offs_d > k, l_col_k, 0.0)
+        acc = tl.sum(l_strict[:, None] * Y, axis=0)
+        y_row_k = (p_row_k - acc) / l_kk
+        Y = tl.where(row_i == k, y_row_k[None, :], Y)
 
-        r = tl.sum(tl.sum(tl.where(diag_mask[None, :, :], L_cur, 0.0), axis=2), axis=1)
-        x_k = tl.sum(tl.where(eq_k, x_cur, 0.0), axis=1)
-        r2_diff = r * r - x_k * x_k
-        l_kk = tl.sqrt(tl.where(r2_diff > 1e-24, r2_diff, 1e-24))
-        c = r / l_kk
-        s = x_k / l_kk
+    # Solve W @ L = Y (backward substitution from k = 7 down to 0)
+    W = tl.zeros([8, 8], dtype=tl.float32)
+    for k_rev in tl.static_range(8):
+        k = 7 - k_rev
+        l_kk = tl.sum(tl.where((row_i == k) & (col_j == k), L_mat, 0.0))
+        y_col_k = tl.sum(tl.where(col_j == k, Y, 0.0), axis=1)
+        l_col_k = tl.sum(tl.where(col_j == k, L_mat, 0.0), axis=1)
+        l_strict = tl.where(offs_d > k, l_col_k, 0.0)
+        acc = tl.sum(W * l_strict[None, :], axis=1)
+        w_col_k = (y_col_k - acc) / l_kk
+        W = tl.where(col_j == k, w_col_k[:, None], W)
 
-        l_new = tl.sum(tl.where(col_k_mask[None, :, :], L_cur, 0.0), axis=2)
-        l_ik = tl.where(gt_k, (l_new - s[:, None] * x_cur) / c[:, None], l_new)
-        x_i = tl.where(gt_k, (s[:, None] * l_new + x_cur) / c[:, None], x_cur)
-
-        dl_new = tl.sum(tl.where(col_k_mask[None, :, :], dL, 0.0), axis=2)
-        dr_kk = tl.sum(tl.where(eq_k, dl_new, 0.0), axis=1)
-        dc = tl.sum(tl.where(gt_k, x_i * dx, 0.0), axis=1)
-        ds = -tl.sum(tl.where(gt_k, l_new * dx, 0.0), axis=1)
-
-        dl_new_eff = tl.where(gt_k, dl_new - s[:, None] * dx, 0.0)
-        dx_i = tl.where(gt_k, c[:, None] * dx + (s / c)[:, None] * dl_new_eff, dx)
-        dl_ik = tl.where(gt_k, dl_new_eff / c[:, None], dl_new)
-
-        ds = ds + tl.sum(tl.where(gt_k, (x_i / c[:, None]) * dl_new_eff, 0.0), axis=1)
-        dc = dc - tl.sum(tl.where(gt_k, (l_new / c[:, None]) * dl_new_eff, 0.0), axis=1)
-
-        dr = dr_kk + dc / l_kk
-        dl_kk = -dc * (r / (l_kk * l_kk)) - ds * (x_k / (l_kk * l_kk)) + dr * (l_kk / r)
-        dx_k = ds / l_kk + dr * (x_k / r)
-
-        l_col_prev = tl.where(eq_k, l_kk[:, None], l_ik)
-        dl_col_prev = tl.where(eq_k, dl_kk[:, None], dl_ik)
-        L_cur = tl.where(col_k_mask[None, :, :], l_col_prev[:, :, None], L_cur)
-        dL = tl.where(col_k_mask[None, :, :], dl_col_prev[:, :, None], dL)
-        x_cur = tl.where(gt_k, x_i, x_cur)
-        dx = tl.where(eq_k, dx + dx_k[:, None], dx_i)
-    return dL, dx
+    return 0.5 * (W + tl.trans(W))
 
 
 @triton.jit
 def _k2_spd8_fwd_with_matckpt_kernel(
     V_ptr,
     R_ptr,
-    P_bias_ptr,
     Rho_ptr,
     Valid_ptr,
     Mu0_ptr,
     L0_ptr,
     Mu_ckpt_ptr,
     L_ckpt_ptr,
-    Out_ro_ptr,
-    Out_dl_ptr,
-    Out_mh_ptr,
+    Out_mu_ptr,
+    Out_dg_ptr,
+    Out_dlb_ptr,
+    Out_mhb_ptr,
     Mu_final_ptr,
     L_final_ptr,
     stride_vb,
@@ -936,24 +920,25 @@ def _k2_spd8_fwd_with_matckpt_kernel(
     stride_lcn,
     stride_lci,
     stride_lcj,
-    stride_rob,
-    stride_rot,
-    stride_roh,
-    stride_rod,
-    stride_dlb,
-    stride_dlt,
-    stride_dlh,
+    stride_ob,
+    stride_ot,
+    stride_oh,
+    stride_on,
+    stride_od,
+    stride_sb,
+    stride_st,
+    stride_sh,
+    stride_sn,
     T_len,
     APPLY_SOFTPLUS: tl.constexpr,
-    N_BOOTHS: tl.constexpr,
     CKPT_STRIDE: tl.constexpr,
     PRIOR_SCALE: tl.constexpr,
 ):
-    """Triton K2 forward saving [B, n_c, H, N_B, 8, 8] boundary Cholesky checkpoints."""
+    """Per-booth Triton K2 forward (grid=(B, H, N_B)) with direct 8x8 Cholesky in FP32 registers."""
     pid_b = tl.program_id(0)
     pid_h = tl.program_id(1)
+    pid_n = tl.program_id(2)
 
-    offs_n = tl.arange(0, N_BOOTHS)
     offs_d = tl.arange(0, 8)
     row_i = offs_d[:, None]
     col_j = offs_d[None, :]
@@ -962,81 +947,64 @@ def _k2_spd8_fwd_with_matckpt_kernel(
     is_tril = row_i >= col_j
     pack_idx = tl.where(is_diag, row_i, 8 + (row_i * (row_i - 1)) // 2 + col_j)
 
-    mu_base = pid_b * stride_m0b + pid_h * stride_m0h
-    mu_cur = tl.load(Mu0_ptr + mu_base + offs_n[:, None] * stride_m0n + offs_d[None, :] * stride_m0d).to(tl.float32)
+    mu_base = pid_b * stride_m0b + pid_h * stride_m0h + pid_n * stride_m0n
+    mu_cur = tl.load(Mu0_ptr + mu_base + offs_d * stride_m0d).to(tl.float32)
 
-    l_base = pid_b * stride_l0b + pid_h * stride_l0h
+    l_base = pid_b * stride_l0b + pid_h * stride_l0h + pid_n * stride_l0n
     l_raw = tl.load(
-        L0_ptr + l_base + offs_n[:, None, None] * stride_l0n + pack_idx[None, :, :] * stride_l0p,
-        mask=is_tril[None, :, :],
+        L0_ptr + l_base + pack_idx * stride_l0p,
+        mask=is_tril,
         other=0.0,
     ).to(tl.float32)
     if APPLY_SOFTPLUS:
         l_diag = tl.where(l_raw > 20.0, l_raw, tl.log(1.0 + tl.exp(l_raw))) + 1e-5
     else:
         l_diag = tl.where(l_raw > 1e-5, l_raw, 1e-5)
-    L_cur = tl.where(is_diag[None, :, :], l_diag, tl.where(is_strict_lower[None, :, :], l_raw, 0.0))
+    L_cur = tl.where(is_diag, l_diag, tl.where(is_strict_lower, l_raw, 0.0))
 
+    prior_sq = PRIOR_SCALE * PRIOR_SCALE
     for t in range(0, T_len):
         if (t % CKPT_STRIDE) == 0:
             ci = t // CKPT_STRIDE
-            ck_m_base = pid_b * stride_ckb + ci * stride_ckc + pid_h * stride_ckh
-            tl.store(Mu_ckpt_ptr + ck_m_base + offs_n[:, None] * stride_ckn + offs_d[None, :] * stride_ckd, mu_cur)
-            ck_l_base = pid_b * stride_lcb + ci * stride_lcc + pid_h * stride_lch
-            tl.store(
-                L_ckpt_ptr + ck_l_base + offs_n[:, None, None] * stride_lcn + row_i[None, :, :] * stride_lci + col_j[None, :, :] * stride_lcj,
-                L_cur,
-            )
+            ck_m_base = pid_b * stride_ckb + ci * stride_ckc + pid_h * stride_ckh + pid_n * stride_ckn
+            tl.store(Mu_ckpt_ptr + ck_m_base + offs_d * stride_ckd, mu_cur)
+            ck_l_base = pid_b * stride_lcb + ci * stride_lcc + pid_h * stride_lch + pid_n * stride_lcn
+            tl.store(L_ckpt_ptr + ck_l_base + row_i * stride_lci + col_j * stride_lcj, L_cur)
 
         t_valid = tl.load(Valid_ptr + pid_b * stride_valb + t * stride_valt).to(tl.int32) > 0
         vt = tl.load(V_ptr + pid_b * stride_vb + t * stride_vt + pid_h * stride_vh + offs_d * stride_vd).to(tl.float32)
-        rw = tl.load(R_ptr + pid_b * stride_rb + t * stride_rt + pid_h * stride_rh + offs_n * stride_rn).to(tl.float32)
-        pb = tl.load(P_bias_ptr + pid_b * stride_rb + t * stride_rt + pid_h * stride_rh + offs_n * stride_rn).to(tl.float32)
+        rw = tl.load(R_ptr + pid_b * stride_rb + t * stride_rt + pid_h * stride_rh + pid_n * stride_rn).to(tl.float32)
         rho_t = tl.load(Rho_ptr + pid_b * stride_rhob + t * stride_rhot + pid_h * stride_rhoh).to(tl.float32)
 
-        diag_before = tl.sum(tl.where(is_diag[None, :, :], L_cur, 0.0), axis=2)
-        err = vt[None, :] - mu_cur
-        whitened = tl.sum(L_cur * err[:, :, None], axis=1)
-        mahal_b = tl.sum(whitened * whitened, axis=1)
+        diag_before = tl.sum(tl.where(is_diag, L_cur, 0.0), axis=1)
+        err = vt - mu_cur
+        whitened = tl.sum(L_cur * err[:, None], axis=0)
+        mahal_b = tl.sum(whitened * whitened)
 
-        mlog = -0.5 * mahal_b + pb
-        m_hi = tl.reduce(mlog, axis=0, combine_fn=_tl_maximum_combine)
-        e_ml = tl.exp(mlog - m_hi)
-        p_read = e_ml / tl.sum(e_ml, axis=0)
-        mahal_t = tl.sum(p_read * mahal_b, axis=0)
-
-        sqrt_rho = tl.sqrt(rho_t)
-        L_scaled = sqrt_rho * L_cur
-        u_vec = tl.sqrt(rw + 1e-12)[:, None] * err
-        L_1 = _k2_cholupdate_rank1(L_scaled, u_vec, offs_d)
-        p_floor = tl.sqrt((1.0 - rho_t) * (PRIOR_SCALE * PRIOR_SCALE) + 1e-10)
-        L_cand = L_1
-        for j in range(0, 8):
-            ej = tl.broadcast_to(tl.where(offs_d[None, :] == j, p_floor, 0.0), (N_BOOTHS, 8))
-            L_cand = _k2_cholupdate_rank1(L_cand, ej, offs_d)
-        mu_cand = mu_cur + rw[:, None] * err
+        LLT = _k2_llt_8x8(L_cur, offs_d)
+        p_floor_sq = (1.0 - rho_t) * prior_sq + 1e-10
+        A_mat = rho_t * LLT + (rw + 1e-12) * (err[:, None] * err[None, :]) + tl.where(is_diag, p_floor_sq, 0.0)
+        L_cand = _k2_chol_8x8(A_mat, offs_d)
+        mu_cand = mu_cur + rw * err
 
         L_cur = tl.where(t_valid, L_cand, L_cur)
         mu_cur = tl.where(t_valid, mu_cand, mu_cur)
 
-        diag_after = tl.sum(tl.where(is_diag[None, :, :], L_cur, 0.0), axis=2)
-        dlogdet_b = 2.0 * tl.sum(tl.log(diag_after) - tl.log(diag_before), axis=1)
-        rw_norm = rw / (tl.sum(rw, axis=0) + 1e-8)
-        dlogdet_t = tl.sum(rw_norm * dlogdet_b, axis=0)
+        diag_after = tl.sum(tl.where(is_diag, L_cur, 0.0), axis=1)
+        dlogdet_b = 2.0 * tl.sum(tl.log(diag_after) - tl.log(diag_before))
 
-        mu_ro = tl.sum(p_read[:, None] * mu_cur, axis=0)
-        dg_ro = tl.sum(p_read[:, None] * diag_after, axis=0)
-        ro_ptrs = Out_ro_ptr + pid_b * stride_rob + t * stride_rot + pid_h * stride_roh
-        tl.store(ro_ptrs + offs_d * stride_rod, tl.where(t_valid, mu_ro, 0.0))
-        tl.store(ro_ptrs + (8 + offs_d) * stride_rod, tl.where(t_valid, dg_ro, 0.0))
-        tl.store(Out_dl_ptr + pid_b * stride_dlb + t * stride_dlt + pid_h * stride_dlh, tl.where(t_valid, dlogdet_t, 0.0))
-        tl.store(Out_mh_ptr + pid_b * stride_dlb + t * stride_dlt + pid_h * stride_dlh, tl.where(t_valid, mahal_t, 0.0))
+        o_ptrs = pid_b * stride_ob + t * stride_ot + pid_h * stride_oh + pid_n * stride_on + offs_d * stride_od
+        tl.store(Out_mu_ptr + o_ptrs, tl.where(t_valid, mu_cur, 0.0))
+        tl.store(Out_dg_ptr + o_ptrs, tl.where(t_valid, diag_after, 0.0))
+        s_ptr = pid_b * stride_sb + t * stride_st + pid_h * stride_sh + pid_n * stride_sn
+        tl.store(Out_dlb_ptr + s_ptr, tl.where(t_valid, dlogdet_b, 0.0))
+        tl.store(Out_mhb_ptr + s_ptr, tl.where(t_valid, mahal_b, 0.0))
 
-    tl.store(Mu_final_ptr + mu_base + offs_n[:, None] * stride_m0n + offs_d[None, :] * stride_m0d, mu_cur)
+    tl.store(Mu_final_ptr + mu_base + offs_d * stride_m0d, mu_cur)
     tl.store(
-        L_final_ptr + l_base + offs_n[:, None, None] * stride_l0n + pack_idx[None, :, :] * stride_l0p,
+        L_final_ptr + l_base + pack_idx * stride_l0p,
         L_cur,
-        mask=is_tril[None, :, :],
+        mask=is_tril,
     )
 
 
@@ -1044,20 +1012,22 @@ def _k2_spd8_fwd_with_matckpt_kernel(
 def _k2_spd8_bwd_kernel(
     V_ptr,
     R_ptr,
-    P_bias_ptr,
     Rho_ptr,
     Valid_ptr,
     Mu_ckpt_ptr,
     L_ckpt_ptr,
-    dRo_ptr,
-    dDl_ptr,
-    dMh_ptr,
+    Mu_seg_ptr,
+    L_seg_ptr,
+    Laft_seg_ptr,
+    dMu_out_ptr,
+    dDg_out_ptr,
+    dDlb_ptr,
+    dMhb_ptr,
     dMu_final_ptr,
     dLmat_final_ptr,
-    dV_ptr,
+    dVb_ptr,
     dR_ptr,
-    dP_bias_ptr,
-    dRho_ptr,
+    dRhob_ptr,
     dMu_init_ptr,
     dLmat_init_ptr,
     stride_vb,
@@ -1084,13 +1054,26 @@ def _k2_spd8_bwd_kernel(
     stride_lcn,
     stride_lci,
     stride_lcj,
-    stride_rob,
-    stride_rot,
-    stride_roh,
-    stride_rod,
-    stride_dlb,
-    stride_dlt,
-    stride_dlh,
+    stride_sgb,
+    stride_sgh,
+    stride_sgn,
+    stride_sgt,
+    stride_sgd,
+    stride_lsgb,
+    stride_lsgh,
+    stride_lsgn,
+    stride_lsgt,
+    stride_lsgi,
+    stride_lsgj,
+    stride_ob,
+    stride_ot,
+    stride_oh,
+    stride_on,
+    stride_od,
+    stride_sb,
+    stride_st,
+    stride_sh,
+    stride_sn,
     stride_m0b,
     stride_m0h,
     stride_m0n,
@@ -1102,190 +1085,119 @@ def _k2_spd8_bwd_kernel(
     stride_lmj,
     T_len,
     n_chunks,
-    N_BOOTHS: tl.constexpr,
     CKPT_STRIDE: tl.constexpr,
     PRIOR_SCALE: tl.constexpr,
 ):
-    """Triton K2 reverse-chunk rematerialized backward with exact Givens cholupdate adjoint."""
+    """Per-booth Triton K2 O(T) reverse-chunk backward with exact analytical 8x8 Cholesky adjoint."""
     pid_b = tl.program_id(0)
     pid_h = tl.program_id(1)
+    pid_n = tl.program_id(2)
 
-    offs_n = tl.arange(0, N_BOOTHS)
     offs_d = tl.arange(0, 8)
     row_i = offs_d[:, None]
     col_j = offs_d[None, :]
     is_diag = row_i == col_j
+    is_tril = row_i >= col_j
 
     dmu_cur = tl.load(
-        dMu_final_ptr + pid_b * stride_m0b + pid_h * stride_m0h + offs_n[:, None] * stride_m0n + offs_d[None, :] * stride_m0d
+        dMu_final_ptr + pid_b * stride_m0b + pid_h * stride_m0h + pid_n * stride_m0n + offs_d * stride_m0d
     ).to(tl.float32)
     dL_cur = tl.load(
-        dLmat_final_ptr + pid_b * stride_lmb + pid_h * stride_lmh + offs_n[:, None, None] * stride_lmn + row_i[None, :, :] * stride_lmi + col_j[None, :, :] * stride_lmj
+        dLmat_final_ptr + pid_b * stride_lmb + pid_h * stride_lmh + pid_n * stride_lmn + row_i * stride_lmi + col_j * stride_lmj
     ).to(tl.float32)
+    dL_cur = tl.where(is_tril, dL_cur, 0.0)
+
+    prior_sq = PRIOR_SCALE * PRIOR_SCALE
+    mu_seg_base = pid_b * stride_sgb + pid_h * stride_sgh + pid_n * stride_sgn
+    l_seg_base = pid_b * stride_lsgb + pid_h * stride_lsgh + pid_n * stride_lsgn
 
     for ci_rev in range(0, n_chunks):
         ci = n_chunks - 1 - ci_rev
         t0 = ci * CKPT_STRIDE
         t1 = tl.minimum(t0 + CKPT_STRIDE, T_len)
         seg_len = t1 - t0
-        ck_m_base = pid_b * stride_ckb + ci * stride_ckc + pid_h * stride_ckh
-        ck_l_base = pid_b * stride_lcb + ci * stride_lcc + pid_h * stride_lch
+        ck_m_base = pid_b * stride_ckb + ci * stride_ckc + pid_h * stride_ckh + pid_n * stride_ckn
+        ck_l_base = pid_b * stride_lcb + ci * stride_lcc + pid_h * stride_lch + pid_n * stride_lcn
 
+        # Single O(CKPT_STRIDE) forward pass storing segment states into per-CTA scratch
+        mu_st = tl.load(Mu_ckpt_ptr + ck_m_base + offs_d * stride_ckd).to(tl.float32)
+        L_st = tl.load(L_ckpt_ptr + ck_l_base + row_i * stride_lci + col_j * stride_lcj).to(tl.float32)
+        for t_rel in range(0, CKPT_STRIDE):
+            if t_rel < seg_len:
+                ta = t0 + t_rel
+                tl.store(Mu_seg_ptr + mu_seg_base + t_rel * stride_sgt + offs_d * stride_sgd, mu_st)
+                tl.store(L_seg_ptr + l_seg_base + t_rel * stride_lsgt + row_i * stride_lsgi + col_j * stride_lsgj, L_st)
+
+                tv = tl.load(Valid_ptr + pid_b * stride_valb + ta * stride_valt).to(tl.int32) > 0
+                v_ta = tl.load(V_ptr + pid_b * stride_vb + ta * stride_vt + pid_h * stride_vh + offs_d * stride_vd).to(tl.float32)
+                rw_ta = tl.load(R_ptr + pid_b * stride_rb + ta * stride_rt + pid_h * stride_rh + pid_n * stride_rn).to(tl.float32)
+                rh_ta = tl.load(Rho_ptr + pid_b * stride_rhob + ta * stride_rhot + pid_h * stride_rhoh).to(tl.float32)
+
+                err_ta = v_ta - mu_st
+                LLT_ta = _k2_llt_8x8(L_st, offs_d)
+                p_floor_sq_ta = (1.0 - rh_ta) * prior_sq + 1e-10
+                A_ta = rh_ta * LLT_ta + (rw_ta + 1e-12) * (err_ta[:, None] * err_ta[None, :]) + tl.where(is_diag, p_floor_sq_ta, 0.0)
+                L_cand_ta = _k2_chol_8x8(A_ta, offs_d)
+                L_st = tl.where(tv, L_cand_ta, L_st)
+                mu_st = tl.where(tv, mu_st + rw_ta * err_ta, mu_st)
+                tl.store(Laft_seg_ptr + l_seg_base + t_rel * stride_lsgt + row_i * stride_lsgi + col_j * stride_lsgj, L_st)
+
+        # Single O(CKPT_STRIDE) reverse pass with analytical 8x8 Cholesky adjoint
         for rel_rev in range(0, CKPT_STRIDE):
             t_rel = CKPT_STRIDE - 1 - rel_rev
             if t_rel < seg_len:
                 t_abs = t0 + t_rel
-                # Rematerialize 0..t_rel from chunk boundary
-                mu_st = tl.load(Mu_ckpt_ptr + ck_m_base + offs_n[:, None] * stride_ckn + offs_d[None, :] * stride_ckd).to(tl.float32)
-                L_st = tl.load(
-                    L_ckpt_ptr + ck_l_base + offs_n[:, None, None] * stride_lcn + row_i[None, :, :] * stride_lci + col_j[None, :, :] * stride_lcj
-                ).to(tl.float32)
-                for tau in range(0, CKPT_STRIDE):
-                    if tau < t_rel:
-                        ta = t0 + tau
-                        tv = tl.load(Valid_ptr + pid_b * stride_valb + ta * stride_valt).to(tl.int32) > 0
-                        v_tau = tl.load(V_ptr + pid_b * stride_vb + ta * stride_vt + pid_h * stride_vh + offs_d * stride_vd).to(tl.float32)
-                        rw_tau = tl.load(R_ptr + pid_b * stride_rb + ta * stride_rt + pid_h * stride_rh + offs_n * stride_rn).to(tl.float32)
-                        rh_tau = tl.load(Rho_ptr + pid_b * stride_rhob + ta * stride_rhot + pid_h * stride_rhoh).to(tl.float32)
-                        err_tau = v_tau[None, :] - mu_st
-                        L_tau1 = _k2_cholupdate_rank1(tl.sqrt(rh_tau) * L_st, tl.sqrt(rw_tau + 1e-12)[:, None] * err_tau, offs_d)
-                        pf_tau = tl.sqrt((1.0 - rh_tau) * (PRIOR_SCALE * PRIOR_SCALE) + 1e-10)
-                        for j in range(0, 8):
-                            ej_tau = tl.broadcast_to(tl.where(offs_d[None, :] == j, pf_tau, 0.0), (N_BOOTHS, 8))
-                            L_tau1 = _k2_cholupdate_rank1(L_tau1, ej_tau, offs_d)
-                        L_st = tl.where(tv, L_tau1, L_st)
-                        mu_st = tl.where(tv, mu_st + rw_tau[:, None] * err_tau, mu_st)
+                mu_in = tl.load(Mu_seg_ptr + mu_seg_base + t_rel * stride_sgt + offs_d * stride_sgd).to(tl.float32)
+                L_in = tl.load(L_seg_ptr + l_seg_base + t_rel * stride_lsgt + row_i * stride_lsgi + col_j * stride_lsgj).to(tl.float32)
+                L_after = tl.load(Laft_seg_ptr + l_seg_base + t_rel * stride_lsgt + row_i * stride_lsgi + col_j * stride_lsgj).to(tl.float32)
 
-                # Now (mu_st, L_st) is state entering t_abs
                 t_valid = tl.load(Valid_ptr + pid_b * stride_valb + t_abs * stride_valt).to(tl.int32) > 0
                 vt = tl.load(V_ptr + pid_b * stride_vb + t_abs * stride_vt + pid_h * stride_vh + offs_d * stride_vd).to(tl.float32)
-                rw = tl.load(R_ptr + pid_b * stride_rb + t_abs * stride_rt + pid_h * stride_rh + offs_n * stride_rn).to(tl.float32)
-                pb = tl.load(P_bias_ptr + pid_b * stride_rb + t_abs * stride_rt + pid_h * stride_rh + offs_n * stride_rn).to(tl.float32)
+                rw = tl.load(R_ptr + pid_b * stride_rb + t_abs * stride_rt + pid_h * stride_rh + pid_n * stride_rn).to(tl.float32)
                 rho_t = tl.load(Rho_ptr + pid_b * stride_rhob + t_abs * stride_rhot + pid_h * stride_rhoh).to(tl.float32)
 
-                ro_ptrs = dRo_ptr + pid_b * stride_rob + t_abs * stride_rot + pid_h * stride_roh
-                d_mu_ro = tl.where(t_valid, tl.load(ro_ptrs + offs_d * stride_rod).to(tl.float32), 0.0)
-                d_dg_ro = tl.where(t_valid, tl.load(ro_ptrs + (8 + offs_d) * stride_rod).to(tl.float32), 0.0)
-                d_dl = tl.where(t_valid, tl.load(dDl_ptr + pid_b * stride_dlb + t_abs * stride_dlt + pid_h * stride_dlh).to(tl.float32), 0.0)
-                d_mh = tl.where(t_valid, tl.load(dMh_ptr + pid_b * stride_dlb + t_abs * stride_dlt + pid_h * stride_dlh).to(tl.float32), 0.0)
+                o_ptrs = pid_b * stride_ob + t_abs * stride_ot + pid_h * stride_oh + pid_n * stride_on + offs_d * stride_od
+                s_ptr = pid_b * stride_sb + t_abs * stride_st + pid_h * stride_sh + pid_n * stride_sn
+                d_mu_out = tl.where(t_valid, tl.load(dMu_out_ptr + o_ptrs).to(tl.float32), 0.0)
+                d_dg_out = tl.where(t_valid, tl.load(dDg_out_ptr + o_ptrs).to(tl.float32), 0.0)
+                d_dl_b = tl.where(t_valid, tl.load(dDlb_ptr + s_ptr).to(tl.float32), 0.0)
+                d_mh_b = tl.where(t_valid, tl.load(dMhb_ptr + s_ptr).to(tl.float32), 0.0)
 
-                diag_before = tl.sum(tl.where(is_diag[None, :, :], L_st, 0.0), axis=2)
-                err = vt[None, :] - mu_st
-                whitened = tl.sum(L_st * err[:, :, None], axis=1)
-                mahal_b = tl.sum(whitened * whitened, axis=1)
-                mlog = -0.5 * mahal_b + pb
-                m_hi = tl.reduce(mlog, axis=0, combine_fn=_tl_maximum_combine)
-                e_ml = tl.exp(mlog - m_hi)
-                p_read = e_ml / tl.sum(e_ml, axis=0)
+                diag_before = tl.sum(tl.where(is_diag, L_in, 0.0), axis=1)
+                diag_after = tl.sum(tl.where(is_diag, L_after, 0.0), axis=1)
+                err = vt - mu_in
+                whitened = tl.sum(L_in * err[:, None], axis=0)
 
-                sqrt_rho = tl.sqrt(rho_t)
-                L_scaled = sqrt_rho * L_st
-                u_vec = tl.sqrt(rw + 1e-12)[:, None] * err
-                L_1, xh_1 = _k2_cholupdate_rank1_with_xhist(L_scaled, u_vec, offs_d)
-                p_floor = tl.sqrt((1.0 - rho_t) * (PRIOR_SCALE * PRIOR_SCALE) + 1e-10)
-                # Track 8 sequential floor updates with static [N_BOOTHS, 8] vectors
-                ej0 = tl.broadcast_to(tl.where(offs_d[None, :] == 0, p_floor, 0.0), (N_BOOTHS, 8))
-                ej1 = tl.broadcast_to(tl.where(offs_d[None, :] == 1, p_floor, 0.0), (N_BOOTHS, 8))
-                ej2 = tl.broadcast_to(tl.where(offs_d[None, :] == 2, p_floor, 0.0), (N_BOOTHS, 8))
-                ej3 = tl.broadcast_to(tl.where(offs_d[None, :] == 3, p_floor, 0.0), (N_BOOTHS, 8))
-                ej4 = tl.broadcast_to(tl.where(offs_d[None, :] == 4, p_floor, 0.0), (N_BOOTHS, 8))
-                ej5 = tl.broadcast_to(tl.where(offs_d[None, :] == 5, p_floor, 0.0), (N_BOOTHS, 8))
-                ej6 = tl.broadcast_to(tl.where(offs_d[None, :] == 6, p_floor, 0.0), (N_BOOTHS, 8))
-                ej7 = tl.broadcast_to(tl.where(offs_d[None, :] == 7, p_floor, 0.0), (N_BOOTHS, 8))
-                Lf0, xf0 = _k2_cholupdate_rank1_with_xhist(L_1, ej0, offs_d)
-                Lf1, xf1 = _k2_cholupdate_rank1_with_xhist(Lf0, ej1, offs_d)
-                Lf2, xf2 = _k2_cholupdate_rank1_with_xhist(Lf1, ej2, offs_d)
-                Lf3, xf3 = _k2_cholupdate_rank1_with_xhist(Lf2, ej3, offs_d)
-                Lf4, xf4 = _k2_cholupdate_rank1_with_xhist(Lf3, ej4, offs_d)
-                Lf5, xf5 = _k2_cholupdate_rank1_with_xhist(Lf4, ej5, offs_d)
-                Lf6, xf6 = _k2_cholupdate_rank1_with_xhist(Lf5, ej6, offs_d)
-                L_after, xf7 = _k2_cholupdate_rank1_with_xhist(Lf6, ej7, offs_d)
-                mu_after = mu_st + rw[:, None] * err
-                diag_after = tl.sum(tl.where(is_diag[None, :, :], L_after, 0.0), axis=2)
+                d_mu_eff = dmu_cur + d_mu_out
+                d_diag_after = d_dg_out + (2.0 * d_dl_b) / diag_after
+                d_L_after = dL_cur + tl.where(is_diag, d_diag_after[:, None], 0.0)
 
-                dlogdet_b = 2.0 * tl.sum(tl.log(diag_after) - tl.log(diag_before), axis=1)
-                rw_sum = tl.sum(rw, axis=0) + 1e-8
-                rw_norm = rw / rw_sum
+                dA_sym = _k2_chol_8x8_bwd(L_after, d_L_after, offs_d)
+                dA_L = _k2_matmul_8x8(dA_sym, L_in, offs_d)
+                dA_err = tl.sum(dA_sym * err[None, :], axis=1)
 
-                # Active backward paths only when t_valid
-                d_mu_eff = tl.where(t_valid, dmu_cur + p_read[:, None] * d_mu_ro[None, :], 0.0)
-                d_diag_after = tl.where(t_valid, p_read[:, None] * d_dg_ro[None, :] + (2.0 * d_dl * rw_norm)[:, None] / diag_after, 0.0)
-                d_L_after = tl.where(t_valid, dL_cur, 0.0) + tl.where(is_diag[None, :, :], d_diag_after[:, :, None], 0.0)
+                d_rho_b = tl.sum(dA_L * L_in) - prior_sq * tl.sum(tl.where(is_diag, dA_sym, 0.0))
+                d_rw = tl.sum(d_mu_eff * err) + tl.sum(err * dA_err)
+                d_err = rw * d_mu_eff + 2.0 * (rw + 1e-12) * dA_err
 
-                d_rw = tl.where(
-                    t_valid,
-                    (d_dl / rw_sum) * (dlogdet_b - tl.sum(rw_norm * dlogdet_b, axis=0))
-                    + tl.sum(d_mu_eff * err, axis=1),
+                d_whitened = 2.0 * d_mh_b * whitened
+                d_err = d_err + tl.sum(L_in * d_whitened[None, :], axis=1)
+                dL_in = tl.where(
+                    is_tril,
+                    2.0 * rho_t * dA_L + err[:, None] * d_whitened[None, :],
                     0.0,
-                )
-                d_p_read = tl.where(
-                    t_valid,
-                    d_mh * mahal_b + tl.sum(mu_after * d_mu_ro[None, :], axis=1) + tl.sum(diag_after * d_dg_ro[None, :], axis=1),
-                    0.0,
-                )
-                d_mlog = p_read * (d_p_read - tl.sum(p_read * d_p_read, axis=0))
-                d_pb = tl.where(t_valid, d_mlog, 0.0)
-                d_mahal_b = tl.where(t_valid, d_mh * p_read - 0.5 * d_mlog, 0.0)
+                ) - tl.where(is_diag, ((2.0 * d_dl_b) / diag_before)[:, None], 0.0)
 
-                # Reverse 8 floor updates
-                dLf, dxf7 = _k2_cholupdate_rank1_bwd(L_after, xf7, d_L_after, offs_d)
-                dLf, dxf6 = _k2_cholupdate_rank1_bwd(Lf6, xf6, dLf, offs_d)
-                dLf, dxf5 = _k2_cholupdate_rank1_bwd(Lf5, xf5, dLf, offs_d)
-                dLf, dxf4 = _k2_cholupdate_rank1_bwd(Lf4, xf4, dLf, offs_d)
-                dLf, dxf3 = _k2_cholupdate_rank1_bwd(Lf3, xf3, dLf, offs_d)
-                dLf, dxf2 = _k2_cholupdate_rank1_bwd(Lf2, xf2, dLf, offs_d)
-                dLf, dxf1 = _k2_cholupdate_rank1_bwd(Lf1, xf1, dLf, offs_d)
-                dL_1, dxf0 = _k2_cholupdate_rank1_bwd(Lf0, xf0, dLf, offs_d)
-                d_pfloor = (
-                    tl.sum(tl.where(offs_d[None, :] == 0, dxf0, 0.0))
-                    + tl.sum(tl.where(offs_d[None, :] == 1, dxf1, 0.0))
-                    + tl.sum(tl.where(offs_d[None, :] == 2, dxf2, 0.0))
-                    + tl.sum(tl.where(offs_d[None, :] == 3, dxf3, 0.0))
-                    + tl.sum(tl.where(offs_d[None, :] == 4, dxf4, 0.0))
-                    + tl.sum(tl.where(offs_d[None, :] == 5, dxf5, 0.0))
-                    + tl.sum(tl.where(offs_d[None, :] == 6, dxf6, 0.0))
-                    + tl.sum(tl.where(offs_d[None, :] == 7, dxf7, 0.0))
-                )
+                tl.store(dVb_ptr + o_ptrs, tl.where(t_valid, d_err, 0.0))
+                tl.store(dR_ptr + pid_b * stride_rb + t_abs * stride_rt + pid_h * stride_rh + pid_n * stride_rn, tl.where(t_valid, d_rw, 0.0))
+                tl.store(dRhob_ptr + s_ptr, tl.where(t_valid, d_rho_b, 0.0))
 
-                dL_scaled, d_uvec = _k2_cholupdate_rank1_bwd(L_1, xh_1, dL_1, offs_d)
-                d_sqrt_rho = tl.sum(dL_scaled * L_st)
-                d_rho_t = tl.where(
-                    t_valid,
-                    d_sqrt_rho * (0.5 / sqrt_rho) - d_pfloor * (PRIOR_SCALE * PRIOR_SCALE) * (0.5 / p_floor),
-                    0.0,
-                )
+                dmu_cur = tl.where(t_valid, d_mu_eff - d_err, dmu_cur)
+                dL_cur = tl.where(t_valid, dL_in, dL_cur)
 
-                d_rw = d_rw + tl.where(t_valid, tl.sum(d_uvec * err, axis=1) * (0.5 / tl.sqrt(rw + 1e-12)), 0.0)
-                d_err = tl.where(
-                    t_valid,
-                    rw[:, None] * d_mu_eff + tl.sqrt(rw + 1e-12)[:, None] * d_uvec,
-                    0.0,
-                )
-
-                # Backprop whitened = L_st^T @ err, mahal_b = sum(whitened^2), dlogdet_b -> diag_before
-                d_whitened = 2.0 * d_mahal_b[:, None] * whitened
-                d_err = d_err + tl.sum(L_st * d_whitened[:, None, :], axis=2)
-                dL_st = (
-                    sqrt_rho * dL_scaled
-                    + err[:, :, None] * d_whitened[:, None, :]
-                    - tl.where(is_diag[None, :, :], ((2.0 * d_dl * rw_norm)[:, None] / diag_before)[:, :, None], 0.0)
-                )
-
-                d_vt = tl.sum(d_err, axis=0)
-                dmu_prev = tl.where(t_valid, d_mu_eff - d_err, dmu_cur)
-                dL_prev = tl.where(t_valid, dL_st, dL_cur)
-
-                tl.store(dV_ptr + pid_b * stride_vb + t_abs * stride_vt + pid_h * stride_vh + offs_d * stride_vd, tl.where(t_valid, d_vt, 0.0))
-                tl.store(dR_ptr + pid_b * stride_rb + t_abs * stride_rt + pid_h * stride_rh + offs_n * stride_rn, d_rw)
-                tl.store(dP_bias_ptr + pid_b * stride_rb + t_abs * stride_rt + pid_h * stride_rh + offs_n * stride_rn, d_pb)
-                tl.store(dRho_ptr + pid_b * stride_rhob + t_abs * stride_rhot + pid_h * stride_rhoh, d_rho_t)
-
-                dmu_cur = dmu_prev
-                dL_cur = dL_prev
-
-    tl.store(dMu_init_ptr + pid_b * stride_m0b + pid_h * stride_m0h + offs_n[:, None] * stride_m0n + offs_d[None, :] * stride_m0d, dmu_cur)
+    tl.store(dMu_init_ptr + pid_b * stride_m0b + pid_h * stride_m0h + pid_n * stride_m0n + offs_d * stride_m0d, dmu_cur)
     tl.store(
-        dLmat_init_ptr + pid_b * stride_lmb + pid_h * stride_lmh + offs_n[:, None, None] * stride_lmn + row_i[None, :, :] * stride_lmi + col_j[None, :, :] * stride_lmj,
+        dLmat_init_ptr + pid_b * stride_lmb + pid_h * stride_lmh + pid_n * stride_lmn + row_i * stride_lmi + col_j * stride_lmj,
         dL_cur,
     )
 
@@ -1681,13 +1593,6 @@ class _FusedChunkL0WYDeltaFn(torch.autograd.Function):
 
         dev = q_rot.device
         dtype = q_rot.dtype
-        valid_p = (F.pad(valid_tok, (0, pad_r), value=False) if pad_r > 0 else valid_tok).contiguous()
-        reset_p = (
-            (F.pad(l0_reset_mask, (0, pad_r), value=False) if pad_r > 0 else l0_reset_mask).contiguous()
-            if l0_reset_mask is not None
-            else None
-        )
-
         s_rot_ckpts = torch.empty((b, n_c, h_rot, d_head, d_head), device=dev, dtype=dtype)
         s_delta_ckpts = torch.empty((b, n_c, h_delta, d_head, d_head), device=dev, dtype=dtype)
 
@@ -1702,55 +1607,60 @@ class _FusedChunkL0WYDeltaFn(torch.autograd.Function):
             and ((d_head & (d_head - 1)) == 0)
         )
         if use_triton_cuda:
-            # Branch A: SO(2)+WY Triton kernel
-            y_r_out = torch.empty((b, t_pad, h_rot, d_head), device=dev, dtype=dtype)
+            # Branch A: SO(2)+WY Triton kernel (zero-copy: kernels already mask t_offs < T_len)
+            y_rot = torch.empty((b, t_len, h_rot, d_head), device=dev, dtype=dtype)
             s_rot_cur = s_rot_init.contiguous()
             s_rot_final = torch.empty_like(s_rot_cur)
-            qr_c = _pad_chunk_seq(q_rot, pad_r, 0.0).contiguous()
-            kr_c = _pad_chunk_seq(k_rot, pad_r, 0.0).contiguous()
-            vr_c = _pad_chunk_seq(v_rot, pad_r, 0.0).contiguous()
-            gr_c = _pad_chunk_seq(g_rot, pad_r, 0.0).contiguous()
-            br_c = _pad_chunk_seq(b_rot, pad_r, 0.0).contiguous()
+            qr_c = q_rot.contiguous()
+            kr_c = k_rot.contiguous()
+            vr_c = v_rot.contiguous()
+            gr_c = g_rot.contiguous()
+            br_c = b_rot.contiguous()
             th_c = rot_theta.contiguous()
-            r_in = reset_p if reset_p is not None else valid_p
+            valid_c = valid_tok.contiguous()
+            r_in = l0_reset_mask.contiguous() if l0_reset_mask is not None else valid_c
             _k1_rot_fwd_kernel[(b, h_rot)](
                 qr_c, kr_c, vr_c, gr_c, br_c, th_c,
-                valid_p, r_in, s_rot_cur, s_rot_ckpts, y_r_out, s_rot_final,
+                valid_c, r_in, s_rot_cur, s_rot_ckpts, y_rot, s_rot_final,
                 qr_c.stride(0), qr_c.stride(1), qr_c.stride(2), qr_c.stride(3),
                 gr_c.stride(0), gr_c.stride(1), gr_c.stride(2),
                 th_c.stride(0), th_c.stride(1),
-                valid_p.stride(0), valid_p.stride(1),
+                valid_c.stride(0), valid_c.stride(1),
                 s_rot_cur.stride(0), s_rot_cur.stride(1), s_rot_cur.stride(2), s_rot_cur.stride(3),
                 s_rot_ckpts.stride(0), s_rot_ckpts.stride(1), s_rot_ckpts.stride(2),
                 s_rot_ckpts.stride(3), s_rot_ckpts.stride(4),
-                t_pad, n_c, l0_reset_mask is not None, c_sz, d_head, d_head // 2, bf16,
+                t_len, n_c, l0_reset_mask is not None, c_sz, d_head, d_head // 2, bf16,
             )
-            y_rot = y_r_out[:, :t_len]
             s_rot_cur = s_rot_final
 
             # Branch B: FastDelta Triton kernel
-            y_d_out = torch.empty((b, t_pad, h_delta, d_head), device=dev, dtype=dtype)
+            y_delta = torch.empty((b, t_len, h_delta, d_head), device=dev, dtype=dtype)
             s_delta_cur = s_delta_init.contiguous()
             s_delta_final = torch.empty_like(s_delta_cur)
-            qd_c = _pad_chunk_seq(q_d, pad_r, 0.0).contiguous()
-            kd_c = _pad_chunk_seq(k_d, pad_r, 0.0).contiguous()
-            vd_c = _pad_chunk_seq(v_d, pad_r, 0.0).contiguous()
-            ad_c = _pad_chunk_seq(a_d, pad_r, 0.0).contiguous()
-            bd_c = _pad_chunk_seq(b_d, pad_r, 0.0).contiguous()
+            qd_c = q_d.contiguous()
+            kd_c = k_d.contiguous()
+            vd_c = v_d.contiguous()
+            ad_c = a_d.contiguous()
+            bd_c = b_d.contiguous()
             _k1_delta_fwd_kernel[(b, h_delta)](
                 qd_c, kd_c, vd_c, ad_c, bd_c,
-                valid_p, r_in, s_delta_cur, s_delta_ckpts, y_d_out, s_delta_final,
+                valid_c, r_in, s_delta_cur, s_delta_ckpts, y_delta, s_delta_final,
                 qd_c.stride(0), qd_c.stride(1), qd_c.stride(2), qd_c.stride(3),
                 ad_c.stride(0), ad_c.stride(1), ad_c.stride(2),
-                valid_p.stride(0), valid_p.stride(1),
+                valid_c.stride(0), valid_c.stride(1),
                 s_delta_cur.stride(0), s_delta_cur.stride(1), s_delta_cur.stride(2), s_delta_cur.stride(3),
                 s_delta_ckpts.stride(0), s_delta_ckpts.stride(1), s_delta_ckpts.stride(2),
                 s_delta_ckpts.stride(3), s_delta_ckpts.stride(4),
-                t_pad, n_c, l0_reset_mask is not None, c_sz, d_head, bf16,
+                t_len, n_c, l0_reset_mask is not None, c_sz, d_head, bf16,
             )
-            y_delta = y_d_out[:, :t_len]
             s_delta_cur = s_delta_final
         else:
+            valid_p = (F.pad(valid_tok, (0, pad_r), value=False) if pad_r > 0 else valid_tok).contiguous()
+            reset_p = (
+                (F.pad(l0_reset_mask, (0, pad_r), value=False) if pad_r > 0 else l0_reset_mask).contiguous()
+                if l0_reset_mask is not None
+                else None
+            )
             qr_p = _pad_chunk_seq(q_rot, pad_r, 0.0).view(b, n_c, c_sz, h_rot, d_head).transpose(2, 3)
             kr_p = _pad_chunk_seq(k_rot, pad_r, 0.0).view(b, n_c, c_sz, h_rot, d_head).transpose(2, 3)
             vr_p = _pad_chunk_seq(v_rot, pad_r, 0.0).view(b, n_c, c_sz, h_rot, d_head).transpose(2, 3)
@@ -1841,13 +1751,6 @@ class _FusedChunkL0WYDeltaFn(torch.autograd.Function):
         dev = q_rot.device
         dtype = q_rot.dtype
 
-        valid_p = (F.pad(valid_tok, (0, pad_r), value=False) if pad_r > 0 else valid_tok).contiguous()
-        reset_p = (
-            (F.pad(l0_reset_mask, (0, pad_r), value=False) if pad_r > 0 else l0_reset_mask).contiguous()
-            if l0_reset_mask is not None
-            else None
-        )
-
         if (
             (dev.type == "cuda")
             and (not ctx.debug_fp32)
@@ -1858,72 +1761,75 @@ class _FusedChunkL0WYDeltaFn(torch.autograd.Function):
             and (d_head <= 128)
             and ((d_head & (d_head - 1)) == 0)
         ):
-            r_in = reset_p if reset_p is not None else valid_p
-            # Ensure contiguous BEFORE stride extraction
-            qr_c = _pad_chunk_seq(q_rot, pad_r, 0.0).contiguous()
-            kr_c = _pad_chunk_seq(k_rot, pad_r, 0.0).contiguous()
-            vr_c = _pad_chunk_seq(v_rot, pad_r, 0.0).contiguous()
-            gr_c = _pad_chunk_seq(g_rot, pad_r, 0.0).contiguous()
-            br_c = _pad_chunk_seq(b_rot, pad_r, 0.0).contiguous()
-            dyr_c = _pad_chunk_seq(dy_rot, pad_r, 0.0).contiguous()
+            valid_c = valid_tok.contiguous()
+            r_in = l0_reset_mask.contiguous() if l0_reset_mask is not None else valid_c
+            # Ensure contiguous BEFORE stride extraction (zero-copy: kernels mask t_offs < T_len)
+            qr_c = q_rot.contiguous()
+            kr_c = k_rot.contiguous()
+            vr_c = v_rot.contiguous()
+            gr_c = g_rot.contiguous()
+            br_c = b_rot.contiguous()
+            dyr_c = dy_rot.contiguous()
             ds_rot_c = ds_rot_final.contiguous()
             th_c = rot_theta.contiguous()
             sr_ck_c = s_rot_ckpts.contiguous()
 
-            dqr_c = torch.empty_like(qr_c)
-            dkr_c = torch.empty_like(kr_c)
-            dvr_c = torch.empty_like(vr_c)
-            dgr_c = torch.empty_like(gr_c)
-            dbr_c = torch.empty_like(br_c)
-            ds_rot_init = torch.empty_like(ds_rot_c)
+            dq_rot = torch.empty_like(qr_c)
+            dk_rot = torch.empty_like(kr_c)
+            dv_rot = torch.empty_like(vr_c)
+            dg_rot = torch.empty_like(gr_c)
+            db_rot = torch.empty_like(br_c)
+            ds_rot_cur = torch.empty_like(ds_rot_c)
 
             _k1_rot_bwd_kernel[(b, h_rot)](
                 qr_c, kr_c, vr_c, gr_c, br_c, th_c,
-                valid_p, r_in, sr_ck_c, dyr_c, ds_rot_c,
-                dqr_c, dkr_c, dvr_c, dgr_c, dbr_c, ds_rot_init,
+                valid_c, r_in, sr_ck_c, dyr_c, ds_rot_c,
+                dq_rot, dk_rot, dv_rot, dg_rot, db_rot, ds_rot_cur,
                 qr_c.stride(0), qr_c.stride(1), qr_c.stride(2), qr_c.stride(3),
                 gr_c.stride(0), gr_c.stride(1), gr_c.stride(2),
                 th_c.stride(0), th_c.stride(1),
-                valid_p.stride(0), valid_p.stride(1),
+                valid_c.stride(0), valid_c.stride(1),
                 ds_rot_c.stride(0), ds_rot_c.stride(1), ds_rot_c.stride(2), ds_rot_c.stride(3),
                 sr_ck_c.stride(0), sr_ck_c.stride(1), sr_ck_c.stride(2), sr_ck_c.stride(3), sr_ck_c.stride(4),
-                t_pad, n_c, ctx.has_reset, c_sz, d_head, d_head // 2, ctx.bf16,
+                t_len, n_c, ctx.has_reset, c_sz, d_head, d_head // 2, ctx.bf16,
+                num_stages=(2 if ctx.bf16 else 1),
             )
-            dq_rot, dk_rot, dv_rot = dqr_c[:, :t_len], dkr_c[:, :t_len], dvr_c[:, :t_len]
-            dg_rot, db_rot = dgr_c[:, :t_len], dbr_c[:, :t_len]
-            ds_rot_cur = ds_rot_init
 
-            qd_c = _pad_chunk_seq(q_d, pad_r, 0.0).contiguous()
-            kd_c = _pad_chunk_seq(k_d, pad_r, 0.0).contiguous()
-            vd_c = _pad_chunk_seq(v_d, pad_r, 0.0).contiguous()
-            ad_c = _pad_chunk_seq(a_d, pad_r, 0.0).contiguous()
-            bd_c = _pad_chunk_seq(b_d, pad_r, 0.0).contiguous()
-            dyd_c = _pad_chunk_seq(dy_delta, pad_r, 0.0).contiguous()
+            qd_c = q_d.contiguous()
+            kd_c = k_d.contiguous()
+            vd_c = v_d.contiguous()
+            ad_c = a_d.contiguous()
+            bd_c = b_d.contiguous()
+            dyd_c = dy_delta.contiguous()
             ds_delta_c = ds_delta_final.contiguous()
             sd_ck_c = s_delta_ckpts.contiguous()
 
-            dqd_c = torch.empty_like(qd_c)
-            dkd_c = torch.empty_like(kd_c)
-            dvd_c = torch.empty_like(vd_c)
-            dad_c = torch.empty_like(ad_c)
-            dbd_c = torch.empty_like(bd_c)
-            ds_delta_init = torch.empty_like(ds_delta_c)
+            dq_d = torch.empty_like(qd_c)
+            dk_d = torch.empty_like(kd_c)
+            dv_d = torch.empty_like(vd_c)
+            da_d = torch.empty_like(ad_c)
+            db_d = torch.empty_like(bd_c)
+            ds_delta_cur = torch.empty_like(ds_delta_c)
 
             _k1_delta_bwd_kernel[(b, h_delta)](
                 qd_c, kd_c, vd_c, ad_c, bd_c,
-                valid_p, r_in, sd_ck_c, dyd_c, ds_delta_c,
-                dqd_c, dkd_c, dvd_c, dad_c, dbd_c, ds_delta_init,
+                valid_c, r_in, sd_ck_c, dyd_c, ds_delta_c,
+                dq_d, dk_d, dv_d, da_d, db_d, ds_delta_cur,
                 qd_c.stride(0), qd_c.stride(1), qd_c.stride(2), qd_c.stride(3),
                 ad_c.stride(0), ad_c.stride(1), ad_c.stride(2),
-                valid_p.stride(0), valid_p.stride(1),
+                valid_c.stride(0), valid_c.stride(1),
                 ds_delta_c.stride(0), ds_delta_c.stride(1), ds_delta_c.stride(2), ds_delta_c.stride(3),
                 sd_ck_c.stride(0), sd_ck_c.stride(1), sd_ck_c.stride(2), sd_ck_c.stride(3), sd_ck_c.stride(4),
-                t_pad, n_c, ctx.has_reset, c_sz, d_head, ctx.bf16,
+                t_len, n_c, ctx.has_reset, c_sz, d_head, ctx.bf16,
+                num_stages=(2 if ctx.bf16 else 1),
             )
-            dq_d, dk_d, dv_d = dqd_c[:, :t_len], dkd_c[:, :t_len], dvd_c[:, :t_len]
-            da_d, db_d = dad_c[:, :t_len], dbd_c[:, :t_len]
-            ds_delta_cur = ds_delta_init
         else:
+            valid_p = (F.pad(valid_tok, (0, pad_r), value=False) if pad_r > 0 else valid_tok).contiguous()
+            reset_p = (
+                (F.pad(l0_reset_mask, (0, pad_r), value=False) if pad_r > 0 else l0_reset_mask).contiguous()
+                if l0_reset_mask is not None
+                else None
+            )
             valid_chunks = valid_p.view(b, n_c, c_sz)
             reset_chunks = reset_p.view(b, n_c, c_sz) if reset_p is not None else None
             tril_bool = torch.tril(torch.ones((c_sz, c_sz), device=dev, dtype=torch.bool))
@@ -2244,8 +2150,138 @@ def _k2_chunk_forward(
     )
 
 
+class _FusedSqrtSPD8CholeskyTritonFn(torch.autograd.Function):
+    """Fast per-booth K2 Triton CUDA autograd Function (grid=(B, H_L1, N_B), O(T) backward)."""
+
+    @staticmethod
+    def forward(
+        ctx: Any,
+        v_obs: torch.Tensor,
+        r_write: torch.Tensor,
+        rho_decay: torch.Tensor,
+        valid_tok: torch.Tensor,
+        mu_init: torch.Tensor,
+        L_init: torch.Tensor,
+        apply_softplus_init: bool,
+        prior_scale: float,
+        ckpt_stride: int,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        b, t_len, h_l1, n_booths = r_write.shape
+        d_dim = int(v_obs.shape[-1])
+        stride = int(ckpt_stride)
+        n_c = (t_len + stride - 1) // stride
+        dev = v_obs.device
+
+        v_c = v_obs.contiguous()
+        r_c = r_write.contiguous()
+        rh_c = rho_decay.contiguous()
+        val_c = valid_tok.contiguous()
+        mu0_c = mu_init.contiguous()
+        L0_c = L_init.contiguous()
+
+        mu_ckpts = torch.empty((b, n_c, h_l1, n_booths, d_dim), device=dev, dtype=v_obs.dtype)
+        L_ckpts = torch.empty((b, n_c, h_l1, n_booths, d_dim, d_dim), device=dev, dtype=v_obs.dtype)
+        mu_all = torch.empty((b, t_len, h_l1, n_booths, d_dim), device=dev, dtype=v_obs.dtype)
+        dg_all = torch.empty((b, t_len, h_l1, n_booths, d_dim), device=dev, dtype=v_obs.dtype)
+        dlb_all = torch.empty((b, t_len, h_l1, n_booths), device=dev, dtype=v_obs.dtype)
+        mhb_all = torch.empty((b, t_len, h_l1, n_booths), device=dev, dtype=v_obs.dtype)
+        mu_final = torch.empty_like(mu0_c)
+        L_final = torch.empty_like(L0_c)
+
+        _k2_spd8_fwd_with_matckpt_kernel[(b, h_l1, n_booths)](
+            v_c, r_c, rh_c, val_c, mu0_c, L0_c, mu_ckpts, L_ckpts,
+            mu_all, dg_all, dlb_all, mhb_all, mu_final, L_final,
+            v_c.stride(0), v_c.stride(1), v_c.stride(2), v_c.stride(3),
+            r_c.stride(0), r_c.stride(1), r_c.stride(2), r_c.stride(3),
+            rh_c.stride(0), rh_c.stride(1), rh_c.stride(2),
+            val_c.stride(0), val_c.stride(1),
+            mu0_c.stride(0), mu0_c.stride(1), mu0_c.stride(2), mu0_c.stride(3),
+            L0_c.stride(0), L0_c.stride(1), L0_c.stride(2), L0_c.stride(3),
+            mu_ckpts.stride(0), mu_ckpts.stride(1), mu_ckpts.stride(2), mu_ckpts.stride(3), mu_ckpts.stride(4),
+            L_ckpts.stride(0), L_ckpts.stride(1), L_ckpts.stride(2), L_ckpts.stride(3),
+            L_ckpts.stride(4), L_ckpts.stride(5),
+            mu_all.stride(0), mu_all.stride(1), mu_all.stride(2), mu_all.stride(3), mu_all.stride(4),
+            dlb_all.stride(0), dlb_all.stride(1), dlb_all.stride(2), dlb_all.stride(3),
+            t_len, bool(apply_softplus_init), stride, float(prior_scale),
+            num_warps=2,
+        )
+
+        ctx.stride = stride
+        ctx.d_dim = d_dim
+        ctx.prior_scale = float(prior_scale)
+        ctx.apply_softplus_init = bool(apply_softplus_init)
+        ctx.save_for_backward(v_c, r_c, rh_c, val_c, mu_ckpts, L_ckpts, L0_c)
+        return mu_all, dg_all, dlb_all, mhb_all, mu_final, L_final
+
+    @staticmethod
+    def backward(
+        ctx: Any,
+        d_mu_all: torch.Tensor,
+        d_dg_all: torch.Tensor,
+        d_dlb: torch.Tensor,
+        d_mhb: torch.Tensor,
+        d_mu_final: torch.Tensor,
+        d_L_final: torch.Tensor,
+    ) -> tuple[torch.Tensor | None, ...]:
+        v_c, r_c, rh_c, val_c, mu_ck_c, L_ck_c, L0_c = ctx.saved_tensors
+        b, t_len, h_l1, n_booths = r_c.shape
+        d_dim = int(ctx.d_dim)
+        stride = int(ctx.stride)
+        n_c = (t_len + stride - 1) // stride
+        dev = v_c.device
+
+        dmu_o_c = d_mu_all.contiguous()
+        ddg_o_c = d_dg_all.contiguous()
+        ddlb_c = d_dlb.contiguous()
+        dmhb_c = d_mhb.contiguous()
+        dmu_fin_c = d_mu_final.contiguous()
+        dLmat_fin_c = unpack_tril_grad_d(d_L_final, d_dim).contiguous()
+
+        mu_seg = torch.empty((b, h_l1, n_booths, stride, d_dim), device=dev, dtype=v_c.dtype)
+        L_seg = torch.empty((b, h_l1, n_booths, stride, d_dim, d_dim), device=dev, dtype=v_c.dtype)
+        Laft_seg = torch.empty((b, h_l1, n_booths, stride, d_dim, d_dim), device=dev, dtype=v_c.dtype)
+
+        dv_b = torch.empty((b, t_len, h_l1, n_booths, d_dim), device=dev, dtype=v_c.dtype)
+        dr_write = torch.empty_like(r_c)
+        drho_b = torch.empty((b, t_len, h_l1, n_booths), device=dev, dtype=rh_c.dtype)
+        d_mu_cur = torch.empty_like(dmu_fin_c)
+        d_Lmat_cur = torch.empty_like(dLmat_fin_c)
+
+        _k2_spd8_bwd_kernel[(b, h_l1, n_booths)](
+            v_c, r_c, rh_c, val_c, mu_ck_c, L_ck_c,
+            mu_seg, L_seg, Laft_seg,
+            dmu_o_c, ddg_o_c, ddlb_c, dmhb_c, dmu_fin_c, dLmat_fin_c,
+            dv_b, dr_write, drho_b, d_mu_cur, d_Lmat_cur,
+            v_c.stride(0), v_c.stride(1), v_c.stride(2), v_c.stride(3),
+            r_c.stride(0), r_c.stride(1), r_c.stride(2), r_c.stride(3),
+            rh_c.stride(0), rh_c.stride(1), rh_c.stride(2),
+            val_c.stride(0), val_c.stride(1),
+            mu_ck_c.stride(0), mu_ck_c.stride(1), mu_ck_c.stride(2), mu_ck_c.stride(3), mu_ck_c.stride(4),
+            L_ck_c.stride(0), L_ck_c.stride(1), L_ck_c.stride(2), L_ck_c.stride(3),
+            L_ck_c.stride(4), L_ck_c.stride(5),
+            mu_seg.stride(0), mu_seg.stride(1), mu_seg.stride(2), mu_seg.stride(3), mu_seg.stride(4),
+            L_seg.stride(0), L_seg.stride(1), L_seg.stride(2), L_seg.stride(3), L_seg.stride(4), L_seg.stride(5),
+            dmu_o_c.stride(0), dmu_o_c.stride(1), dmu_o_c.stride(2), dmu_o_c.stride(3), dmu_o_c.stride(4),
+            ddlb_c.stride(0), ddlb_c.stride(1), ddlb_c.stride(2), ddlb_c.stride(3),
+            dmu_fin_c.stride(0), dmu_fin_c.stride(1), dmu_fin_c.stride(2), dmu_fin_c.stride(3),
+            dLmat_fin_c.stride(0), dLmat_fin_c.stride(1), dLmat_fin_c.stride(2),
+            dLmat_fin_c.stride(3), dLmat_fin_c.stride(4),
+            t_len, n_c, stride, float(ctx.prior_scale),
+            num_warps=2,
+        )
+        dv_obs = dv_b.sum(dim=3)
+        drho = drho_b.sum(dim=3)
+
+        with torch.enable_grad():
+            L_in_req = L0_c.clone().requires_grad_(True)
+            L_unp = unpack_tril_d(L_in_req, d_dim, apply_softplus_diag=ctx.apply_softplus_init)
+            d_L_init = torch.autograd.grad(outputs=L_unp, inputs=L_in_req, grad_outputs=d_Lmat_cur)[0]
+
+        return dv_obs, dr_write, drho, None, d_mu_cur, d_L_init, None, None, None
+
+
 class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
-    """Autograd Function for K2 with Triton CUDA kernels + chunk-boundary rematerialization."""
+    """Reference Autograd Function for K2 (CPU / debug_fp32=True / general d_dim)."""
 
     @staticmethod
     def forward(
@@ -2271,70 +2307,37 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
         mu_ckpts = torch.empty((b, n_c, h_l1, n_booths, d_dim), device=dev, dtype=v_obs.dtype)
         L_ckpts = torch.empty((b, n_c, h_l1, n_booths, d_dim, d_dim), device=dev, dtype=v_obs.dtype)
 
-        use_triton_cuda = (dev.type == "cuda") and (not debug_fp32) and (d_dim == 8) and (n_booths in (8, 16))
-        if use_triton_cuda:
-            v_c = v_obs.contiguous()
-            r_c = r_write.contiguous()
-            p_c = p_read_bias.contiguous()
-            rh_c = rho_decay.contiguous()
-            val_c = valid_tok.contiguous()
-            mu0_c = mu_init.contiguous()
-            L0_c = L_init.contiguous()
+        L_mat_cur = unpack_tril_d(L_init, d_dim, apply_softplus_diag=bool(apply_softplus_init))
+        mu_cur = mu_init
+        ro_chunks: list[torch.Tensor] = []
+        dl_chunks: list[torch.Tensor] = []
+        mh_chunks: list[torch.Tensor] = []
 
-            ro_all = torch.empty((b, t_len, h_l1, 2 * d_dim), device=dev, dtype=v_obs.dtype)
-            dl_all = torch.empty((b, t_len, h_l1), device=dev, dtype=v_obs.dtype)
-            mh_all = torch.empty((b, t_len, h_l1), device=dev, dtype=v_obs.dtype)
-            mu_cur = torch.empty_like(mu0_c)
-            L_final = torch.empty_like(L0_c)
-
-            _k2_spd8_fwd_with_matckpt_kernel[(b, h_l1)](
-                v_c, r_c, p_c, rh_c, val_c, mu0_c, L0_c, mu_ckpts, L_ckpts,
-                ro_all, dl_all, mh_all, mu_cur, L_final,
-                v_c.stride(0), v_c.stride(1), v_c.stride(2), v_c.stride(3),
-                r_c.stride(0), r_c.stride(1), r_c.stride(2), r_c.stride(3),
-                rh_c.stride(0), rh_c.stride(1), rh_c.stride(2),
-                val_c.stride(0), val_c.stride(1),
-                mu0_c.stride(0), mu0_c.stride(1), mu0_c.stride(2), mu0_c.stride(3),
-                L0_c.stride(0), L0_c.stride(1), L0_c.stride(2), L0_c.stride(3),
-                mu_ckpts.stride(0), mu_ckpts.stride(1), mu_ckpts.stride(2), mu_ckpts.stride(3), mu_ckpts.stride(4),
-                L_ckpts.stride(0), L_ckpts.stride(1), L_ckpts.stride(2), L_ckpts.stride(3),
-                L_ckpts.stride(4), L_ckpts.stride(5),
-                ro_all.stride(0), ro_all.stride(1), ro_all.stride(2), ro_all.stride(3),
-                dl_all.stride(0), dl_all.stride(1), dl_all.stride(2),
-                t_len, bool(apply_softplus_init), n_booths, stride, float(prior_scale),
+        for ci in range(n_c):
+            t0 = ci * stride
+            t1 = t0 + stride
+            if t1 > t_len:
+                t1 = t_len
+            mu_ckpts[:, ci].copy_(mu_cur)
+            L_ckpts[:, ci].copy_(L_mat_cur)
+            ro_c, dl_c, mh_c, mu_cur, L_mat_cur = _k2_chunk_forward(
+                v_obs[:, t0:t1],
+                r_write[:, t0:t1],
+                p_read_bias[:, t0:t1],
+                rho_decay[:, t0:t1],
+                valid_tok[:, t0:t1],
+                mu_cur,
+                L_mat_cur,
+                float(prior_scale),
             )
-        else:
-            L_mat_cur = unpack_tril_d(L_init, d_dim, apply_softplus_diag=bool(apply_softplus_init))
-            mu_cur = mu_init
-            ro_chunks: list[torch.Tensor] = []
-            dl_chunks: list[torch.Tensor] = []
-            mh_chunks: list[torch.Tensor] = []
+            ro_chunks.append(ro_c)
+            dl_chunks.append(dl_c)
+            mh_chunks.append(mh_c)
 
-            for ci in range(n_c):
-                t0 = ci * stride
-                t1 = t0 + stride
-                if t1 > t_len:
-                    t1 = t_len
-                mu_ckpts[:, ci].copy_(mu_cur)
-                L_ckpts[:, ci].copy_(L_mat_cur)
-                ro_c, dl_c, mh_c, mu_cur, L_mat_cur = _k2_chunk_forward(
-                    v_obs[:, t0:t1],
-                    r_write[:, t0:t1],
-                    p_read_bias[:, t0:t1],
-                    rho_decay[:, t0:t1],
-                    valid_tok[:, t0:t1],
-                    mu_cur,
-                    L_mat_cur,
-                    float(prior_scale),
-                )
-                ro_chunks.append(ro_c)
-                dl_chunks.append(dl_c)
-                mh_chunks.append(mh_c)
-
-            ro_all = torch.cat(ro_chunks, dim=1)
-            dl_all = torch.cat(dl_chunks, dim=1)
-            mh_all = torch.cat(mh_chunks, dim=1)
-            L_final = pack_tril_d(L_mat_cur, d_dim)
+        ro_all = torch.cat(ro_chunks, dim=1)
+        dl_all = torch.cat(dl_chunks, dim=1)
+        mh_all = torch.cat(mh_chunks, dim=1)
+        L_final = pack_tril_d(L_mat_cur, d_dim)
 
         ctx.stride = stride
         ctx.d_dim = d_dim
@@ -2360,94 +2363,47 @@ class _FusedSqrtSPD8CholeskyFn(torch.autograd.Function):
         d_dim = int(ctx.d_dim)
         stride = int(ctx.stride)
         n_c = (t_len + stride - 1) // stride
-        dev = v_obs.device
 
-        if (dev.type == "cuda") and (not ctx.debug_fp32) and (d_dim == 8) and (n_booths in (8, 16)):
-            v_c = v_obs.contiguous()
-            r_c = r_write.contiguous()
-            p_c = p_read_bias.contiguous()
-            rh_c = rho_decay.contiguous()
-            val_c = valid_tok.contiguous()
-            mu_ck_c = mu_ckpts.contiguous()
-            L_ck_c = L_ckpts.contiguous()
-            dro_c = d_ro.contiguous()
-            ddl_c = d_dl.contiguous()
-            dmh_c = d_mh.contiguous()
-            dmu_fin_c = d_mu_final.contiguous()
-            dLmat_fin_c = unpack_tril_grad_d(d_L_final, d_dim).contiguous()
+        dv_obs = torch.zeros_like(v_obs)
+        dr_write = torch.zeros_like(r_write)
+        dp_bias = torch.zeros_like(p_read_bias)
+        drho = torch.zeros_like(rho_decay)
 
-            dv_obs = torch.empty_like(v_c)
-            dr_write = torch.empty_like(r_c)
-            dp_bias = torch.empty_like(p_c)
-            drho = torch.empty_like(rh_c)
-            d_mu_cur = torch.empty_like(dmu_fin_c)
-            d_Lmat_cur = torch.empty_like(dLmat_fin_c)
+        d_mu_cur = d_mu_final
+        d_Lmat_cur = unpack_tril_grad_d(d_L_final, d_dim)
 
-            _k2_spd8_bwd_kernel[(b, h_l1)](
-                v_c, r_c, p_c, rh_c, val_c, mu_ck_c, L_ck_c,
-                dro_c, ddl_c, dmh_c, dmu_fin_c, dLmat_fin_c,
-                dv_obs, dr_write, dp_bias, drho, d_mu_cur, d_Lmat_cur,
-                v_c.stride(0), v_c.stride(1), v_c.stride(2), v_c.stride(3),
-                r_c.stride(0), r_c.stride(1), r_c.stride(2), r_c.stride(3),
-                rh_c.stride(0), rh_c.stride(1), rh_c.stride(2),
-                val_c.stride(0), val_c.stride(1),
-                mu_ck_c.stride(0), mu_ck_c.stride(1), mu_ck_c.stride(2), mu_ck_c.stride(3), mu_ck_c.stride(4),
-                L_ck_c.stride(0), L_ck_c.stride(1), L_ck_c.stride(2), L_ck_c.stride(3),
-                L_ck_c.stride(4), L_ck_c.stride(5),
-                dro_c.stride(0), dro_c.stride(1), dro_c.stride(2), dro_c.stride(3),
-                ddl_c.stride(0), ddl_c.stride(1), ddl_c.stride(2),
-                dmu_fin_c.stride(0), dmu_fin_c.stride(1), dmu_fin_c.stride(2), dmu_fin_c.stride(3),
-                dLmat_fin_c.stride(0), dLmat_fin_c.stride(1), dLmat_fin_c.stride(2),
-                dLmat_fin_c.stride(3), dLmat_fin_c.stride(4),
-                t_len, n_c, n_booths, stride, float(ctx.prior_scale),
-            )
-        else:
-            dv_obs = torch.zeros_like(v_obs)
-            dr_write = torch.zeros_like(r_write)
-            dp_bias = torch.zeros_like(p_read_bias)
-            drho = torch.zeros_like(rho_decay)
-
-            d_mu_cur = d_mu_final
-            d_Lmat_cur = unpack_tril_grad_d(d_L_final, d_dim)
-
-            for ci in range(n_c - 1, -1, -1):
-                t0 = ci * stride
-                t1 = t0 + stride
-                if t1 > t_len:
-                    t1 = t_len
-                with torch.enable_grad():
-                    v_c = v_obs[:, t0:t1].clone().requires_grad_(True)
-                    r_c = r_write[:, t0:t1].clone().requires_grad_(True)
-                    p_c = p_read_bias[:, t0:t1].clone().requires_grad_(True)
-                    rh_c = rho_decay[:, t0:t1].clone().requires_grad_(True)
-                    mu_c = mu_ckpts[:, ci].clone().requires_grad_(True)
-                    Lm_c = L_ckpts[:, ci].clone().requires_grad_(True)
-                    ro_c, dl_c, mh_c, mu_n, Lm_n = _k2_chunk_forward(
-                        v_c, r_c, p_c, rh_c, valid_tok[:, t0:t1], mu_c, Lm_c, ctx.prior_scale
-                    )
-                    g_out = torch.autograd.grad(
-                        outputs=(ro_c, dl_c, mh_c, mu_n, Lm_n),
-                        inputs=(v_c, r_c, p_c, rh_c, mu_c, Lm_c),
-                        grad_outputs=(d_ro[:, t0:t1], d_dl[:, t0:t1], d_mh[:, t0:t1], d_mu_cur, d_Lmat_cur),
-                        allow_unused=True,
-                    )
-                dv_obs[:, t0:t1] = g_out[0] if g_out[0] is not None else 0.0
-                dr_write[:, t0:t1] = g_out[1] if g_out[1] is not None else 0.0
-                dp_bias[:, t0:t1] = g_out[2] if g_out[2] is not None else 0.0
-                drho[:, t0:t1] = g_out[3] if g_out[3] is not None else 0.0
-                d_mu_cur = g_out[4] if g_out[4] is not None else torch.zeros_like(mu_c)
-                d_Lmat_cur = g_out[5] if g_out[5] is not None else torch.zeros_like(Lm_c)
-
-        if ctx.apply_softplus_init:
+        for ci in range(n_c - 1, -1, -1):
+            t0 = ci * stride
+            t1 = t0 + stride
+            if t1 > t_len:
+                t1 = t_len
             with torch.enable_grad():
-                L_in_req = L_init.clone().requires_grad_(True)
-                L_unp = unpack_tril_d(L_in_req, d_dim, apply_softplus_diag=True)
-                d_L_init = torch.autograd.grad(outputs=L_unp, inputs=L_in_req, grad_outputs=d_Lmat_cur)[0]
-        else:
-            with torch.enable_grad():
-                L_in_req = L_init.clone().requires_grad_(True)
-                L_unp = unpack_tril_d(L_in_req, d_dim, apply_softplus_diag=False)
-                d_L_init = torch.autograd.grad(outputs=L_unp, inputs=L_in_req, grad_outputs=d_Lmat_cur)[0]
+                v_c = v_obs[:, t0:t1].clone().requires_grad_(True)
+                r_c = r_write[:, t0:t1].clone().requires_grad_(True)
+                p_c = p_read_bias[:, t0:t1].clone().requires_grad_(True)
+                rh_c = rho_decay[:, t0:t1].clone().requires_grad_(True)
+                mu_c = mu_ckpts[:, ci].clone().requires_grad_(True)
+                Lm_c = L_ckpts[:, ci].clone().requires_grad_(True)
+                ro_c, dl_c, mh_c, mu_n, Lm_n = _k2_chunk_forward(
+                    v_c, r_c, p_c, rh_c, valid_tok[:, t0:t1], mu_c, Lm_c, ctx.prior_scale
+                )
+                g_out = torch.autograd.grad(
+                    outputs=(ro_c, dl_c, mh_c, mu_n, Lm_n),
+                    inputs=(v_c, r_c, p_c, rh_c, mu_c, Lm_c),
+                    grad_outputs=(d_ro[:, t0:t1], d_dl[:, t0:t1], d_mh[:, t0:t1], d_mu_cur, d_Lmat_cur),
+                    allow_unused=True,
+                )
+            dv_obs[:, t0:t1] = g_out[0] if g_out[0] is not None else 0.0
+            dr_write[:, t0:t1] = g_out[1] if g_out[1] is not None else 0.0
+            dp_bias[:, t0:t1] = g_out[2] if g_out[2] is not None else 0.0
+            drho[:, t0:t1] = g_out[3] if g_out[3] is not None else 0.0
+            d_mu_cur = g_out[4] if g_out[4] is not None else torch.zeros_like(mu_c)
+            d_Lmat_cur = g_out[5] if g_out[5] is not None else torch.zeros_like(Lm_c)
+
+        with torch.enable_grad():
+            L_in_req = L_init.clone().requires_grad_(True)
+            L_unp = unpack_tril_d(L_in_req, d_dim, apply_softplus_diag=ctx.apply_softplus_init)
+            d_L_init = torch.autograd.grad(outputs=L_unp, inputs=L_in_req, grad_outputs=d_Lmat_cur)[0]
 
         return dv_obs, dr_write, dp_bias, drho, None, d_mu_cur, d_L_init, None, None, None, None
 
@@ -2465,7 +2421,31 @@ def fused_sqrt_spd8_cholesky_l1(
     ckpt_stride: int = 8,
     debug_fp32: bool = False,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """K2: Direct FP32 Square-Root Cholesky L_b SPD8 cabinet update (d_booth=8, n_booths in {8, 16})."""
+    """K2: Direct FP32 Square-Root Cholesky L_b SPD8 cabinet update (per-booth Triton on CUDA)."""
+    if (v_obs.device.type == "cuda") and (not debug_fp32) and (int(v_obs.shape[-1]) == 8):
+        mu_all, dg_all, dlb_all, mhb_all, mu_final, L_final = _FusedSqrtSPD8CholeskyTritonFn.apply(
+            v_obs,
+            r_write,
+            rho_decay,
+            valid_tok,
+            mu_init,
+            L_init,
+            bool(apply_softplus_init),
+            float(prior_scale),
+            int(ckpt_stride),
+        )
+        p_read = torch.softmax(-0.5 * mhb_all + p_read_bias, dim=-1)
+        mahal_t = (p_read * mhb_all).sum(dim=-1)
+        rw_norm = r_write / (r_write.sum(dim=-1, keepdim=True) + 1e-8)
+        dlogdet_t = (rw_norm * dlb_all).sum(dim=-1)
+        ro_vec = torch.cat([mu_all, dg_all], dim=-1)
+        ro_t = (p_read.unsqueeze(-1) * ro_vec).sum(dim=3)
+        v_row = valid_tok.view(v_obs.shape[0], v_obs.shape[1], 1)
+        ro_all = torch.where(v_row.unsqueeze(-1), ro_t, ro_t.new_zeros(()))
+        dl_all = torch.where(v_row, dlogdet_t, dlogdet_t.new_zeros(()))
+        mh_all = torch.where(v_row, mahal_t, mahal_t.new_zeros(()))
+        return ro_all, dl_all, mh_all, mu_final, L_final
+
     return _FusedSqrtSPD8CholeskyFn.apply(
         v_obs,
         r_write,
@@ -2539,8 +2519,54 @@ def _compute_tiled_log_z(
     return torch.where(m_fin, m_acc + torch.log(s_safe), m_acc.new_full(m_acc.shape, float("-inf")))
 
 
+def _compute_cublas_bf16_log_z_and_logits(
+    h_flat: torch.Tensor,
+    emb_base: torch.Tensor,
+    safe_targets: torch.Tensor,
+    v_base: int,
+    lm_scale: float,
+    sub_valid: torch.Tensor | None = None,
+    sub_pos: torch.Tensor | None = None,
+    span_sub_ids: torch.Tensor | None = None,
+    chunk_bt: int = 512,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+    """Micro-sliced BF16 GEMM + FP32 LSE, gathering target & span-subword logits from the exact same logits_c tile."""
+    n_rows = int(h_flat.shape[0])
+    eb_bf16 = emb_base.bfloat16()
+    lz_chunks: list[torch.Tensor] = []
+    tgt_chunks: list[torch.Tensor] = []
+    has_sub = sub_valid is not None and sub_pos is not None and span_sub_ids is not None
+    sub_logits_buf = (
+        h_flat.new_zeros(sub_pos.shape, dtype=torch.float32) if has_sub and sub_pos is not None else None
+    )
+    c_bt = int(chunk_bt)
+    for r0 in range(0, n_rows, c_bt):
+        r1 = r0 + c_bt
+        if r1 > n_rows:
+            r1 = n_rows
+        logits_c = F.linear(h_flat[r0:r1].bfloat16(), eb_bf16).float() * float(lm_scale)
+        lz_chunks.append(torch.logsumexp(logits_c, dim=-1))
+
+        tgt_c = safe_targets[r0:r1]
+        is_base_c = tgt_c < v_base
+        r_loc = torch.arange(r1 - r0, device=h_flat.device)
+        safe_col_c = torch.where(is_base_c, tgt_c, tgt_c.new_zeros(()))
+        tgt_chunks.append(logits_c[r_loc, safe_col_c])
+
+        if has_sub:
+            assert sub_valid is not None and sub_pos is not None and span_sub_ids is not None
+            assert sub_logits_buf is not None
+            in_c = sub_valid & (sub_pos >= r0) & (sub_pos < r1) & (span_sub_ids < v_base)
+            loc_r = torch.where(in_c, sub_pos - r0, sub_pos.new_zeros(()))
+            loc_c = torch.where(in_c, span_sub_ids, span_sub_ids.new_zeros(()))
+            gathered_c = logits_c[loc_r, loc_c]
+            sub_logits_buf = torch.where(in_c, gathered_c, sub_logits_buf)
+
+    return torch.cat(lz_chunks, dim=0), torch.cat(tgt_chunks, dim=0), sub_logits_buf
+
+
 class _FusedLinearMarginalCEFn(torch.autograd.Function):
-    """Autograd Function for K3 tiled online log-sum-exp CE + Marginal Surface Span Loss."""
+    """Autograd Function for K3 micro-sliced BF16 cuBLAS / tiled online LSE CE + Marginal Surface Span Loss."""
 
     @staticmethod
     def forward(
@@ -2558,29 +2584,65 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
         lm_scale: float,
         v_tile: int,
         debug_fp32: bool,
+        use_triton_scalar: bool = False,
+        force_bf16_gemm: bool = False,
     ) -> torch.Tensor:
         v_base = int(emb_base.shape[0])
         has_ext = emb_ext is not None and int(emb_ext.shape[0]) > 0
         has_ext_offset = bool(has_ext and (ext_log_offset is not None))
         e_total = torch.cat([emb_base, emb_ext], dim=0) if has_ext else emb_base
         n_rows = int(h_flat.shape[0])
+        use_cublas_bf16 = bool(
+            (h_flat.is_cuda or force_bf16_gemm) and (not debug_fp32) and (not use_triton_scalar)
+        )
 
         # Enforce zero interior-subword double-counting without host-device .item() sync
         ce_mask_eff = ce_mask_flat.to(dtype=torch.bool).clone()
         has_spans = (span_start_pos is not None) and (int(span_start_pos.numel()) > 0)
+        sub_valid: torch.Tensor | None = None
+        sub_pos: torch.Tensor | None = None
+        span_valid: torch.Tensor | None = None
         if has_spans:
             assert span_start_pos is not None
             assert span_sub_ids is not None
             assert span_sub_lens is not None
-            n_spans = int(span_start_pos.numel())
             m_max = int(span_sub_ids.shape[1])
             offs_m = torch.arange(m_max, device=h_flat.device)
-            sub_valid = offs_m.unsqueeze(0) < span_sub_lens.unsqueeze(1)
             sub_pos = span_start_pos.unsqueeze(1) + offs_m.unsqueeze(0)
-            in_bounds = sub_valid & (sub_pos < n_rows)
-            ce_mask_eff[sub_pos[in_bounds]] = False
+            span_valid = (span_start_pos >= 0) & (span_start_pos < n_rows) & (span_sub_lens >= 1)
+            sub_valid = (
+                (offs_m.unsqueeze(0) < span_sub_lens.unsqueeze(1))
+                & (sub_pos >= 0)
+                & (sub_pos < n_rows)
+                & span_valid.unsqueeze(1)
+            )
+            ce_mask_eff[sub_pos[sub_valid]] = False
 
-        if has_ext_offset:
+        safe_targets = torch.where(ce_mask_eff, targets_flat, targets_flat.new_zeros(()))
+        sub_logits_bf16: torch.Tensor | None = None
+
+        if use_cublas_bf16:
+            log_z_base, tgt_logits_base, sub_logits_bf16 = _compute_cublas_bf16_log_z_and_logits(
+                h_flat,
+                emb_base,
+                safe_targets,
+                v_base,
+                float(lm_scale),
+                sub_valid=sub_valid,
+                sub_pos=sub_pos,
+                span_sub_ids=span_sub_ids,
+                chunk_bt=512,
+            )
+            if has_ext:
+                assert emb_ext is not None
+                logits_ext_all = (h_flat @ emb_ext.t()) * float(lm_scale)
+                if has_ext_offset:
+                    assert ext_log_offset is not None
+                    logits_ext_all = logits_ext_all + ext_log_offset.unsqueeze(0)
+                log_z = torch.logaddexp(log_z_base, torch.logsumexp(logits_ext_all, dim=-1))
+            else:
+                log_z = log_z_base
+        elif has_ext_offset:
             assert emb_ext is not None and ext_log_offset is not None
             log_z_base = _compute_tiled_log_z(h_flat, emb_base, float(lm_scale), int(v_tile), bool(debug_fp32))
             logits_ext_all = (h_flat @ emb_ext.t()) * float(lm_scale) + ext_log_offset.unsqueeze(0)
@@ -2589,43 +2651,68 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
             log_z = _compute_tiled_log_z(h_flat, e_total, float(lm_scale), int(v_tile), bool(debug_fp32))
 
         ce_f = ce_mask_eff.to(dtype=torch.float32)
-        safe_targets = torch.where(ce_mask_eff, targets_flat, targets_flat.new_zeros(()))
-        tgt_emb = e_total[safe_targets]
-        tgt_logits = (h_flat * tgt_emb).sum(dim=-1) * float(lm_scale)
-        if has_ext_offset:
-            assert ext_log_offset is not None
+        if use_cublas_bf16:
+            tgt_logits = tgt_logits_base
             is_ext_tgt = ce_mask_eff & (safe_targets >= v_base)
-            safe_ext_idx = torch.where(is_ext_tgt, safe_targets - v_base, safe_targets.new_zeros(()))
-            tgt_logits = tgt_logits + torch.where(
-                is_ext_tgt, ext_log_offset[safe_ext_idx], tgt_logits.new_zeros(())
-            )
+            if has_ext:
+                safe_ext_tgt = torch.where(is_ext_tgt, safe_targets, safe_targets.new_zeros(()))
+                tgt_ext_logits = (h_flat * e_total[safe_ext_tgt]).sum(dim=-1) * float(lm_scale)
+                if has_ext_offset:
+                    assert ext_log_offset is not None
+                    safe_ext_idx = torch.where(is_ext_tgt, safe_targets - v_base, safe_targets.new_zeros(()))
+                    tgt_ext_logits = tgt_ext_logits + ext_log_offset[safe_ext_idx]
+                tgt_logits = torch.where(is_ext_tgt, tgt_ext_logits, tgt_logits)
+        else:
+            tgt_emb = e_total[safe_targets]
+            tgt_logits = (h_flat * tgt_emb).sum(dim=-1) * float(lm_scale)
+            if has_ext_offset:
+                assert ext_log_offset is not None
+                is_ext_tgt = ce_mask_eff & (safe_targets >= v_base)
+                safe_ext_idx = torch.where(is_ext_tgt, safe_targets - v_base, safe_targets.new_zeros(()))
+                tgt_logits = tgt_logits + torch.where(
+                    is_ext_tgt, ext_log_offset[safe_ext_idx], tgt_logits.new_zeros(())
+                )
         ce_loss_sum = (-(tgt_logits - log_z) * ce_f).sum()
 
         span_loss_sum = h_flat.new_zeros(())
+        sub_logits_saved: torch.Tensor | None = None
         if has_spans:
             assert span_start_pos is not None and span_ext_ids is not None
             assert span_sub_ids is not None and span_sub_lens is not None
-            n_spans = int(span_start_pos.numel())
-            m_max = int(span_sub_ids.shape[1])
+            assert sub_valid is not None and sub_pos is not None and span_valid is not None
+            safe_start_pos = torch.where(span_valid, span_start_pos, span_start_pos.new_zeros(()))
             ext_emb = e_total[span_ext_ids]
-            ext_logits = (h_flat[span_start_pos] * ext_emb).sum(dim=-1) * float(lm_scale)
+            ext_logits = (h_flat[safe_start_pos] * ext_emb).sum(dim=-1) * float(lm_scale)
             if has_ext_offset:
                 assert ext_log_offset is not None
                 ext_logits = ext_logits + ext_log_offset[span_ext_ids - v_base]
-            log_p_ext = ext_logits - log_z[span_start_pos]
+            log_p_ext = ext_logits - log_z[safe_start_pos]
 
-            offs_m = torch.arange(m_max, device=h_flat.device)
-            sub_valid = offs_m.unsqueeze(0) < span_sub_lens.unsqueeze(1)
-            sub_pos = span_start_pos.unsqueeze(1) + offs_m.unsqueeze(0)
             safe_sub_pos = torch.where(sub_valid, sub_pos, sub_pos.new_zeros(()))
             safe_sub_ids = torch.where(sub_valid, span_sub_ids, span_sub_ids.new_zeros(()))
-            sub_emb = e_total[safe_sub_ids]
-            sub_logits = (h_flat[safe_sub_pos] * sub_emb).sum(dim=-1) * float(lm_scale)
+            if use_cublas_bf16 and sub_logits_bf16 is not None:
+                sub_logits = sub_logits_bf16
+                is_sub_ext = sub_valid & (safe_sub_ids >= v_base)
+                sub_ext_logits = (h_flat[safe_sub_pos] * e_total[safe_sub_ids]).sum(dim=-1) * float(lm_scale)
+                if has_ext_offset:
+                    assert ext_log_offset is not None
+                    safe_sub_ext_idx = torch.where(is_sub_ext, safe_sub_ids - v_base, safe_sub_ids.new_zeros(()))
+                    sub_ext_logits = sub_ext_logits + torch.where(
+                        is_sub_ext, ext_log_offset[safe_sub_ext_idx], sub_ext_logits.new_zeros(())
+                    )
+                sub_logits = torch.where(is_sub_ext, sub_ext_logits, sub_logits)
+            else:
+                sub_emb = e_total[safe_sub_ids]
+                sub_logits = (h_flat[safe_sub_pos] * sub_emb).sum(dim=-1) * float(lm_scale)
+            sub_logits_saved = sub_logits
             sub_log_p = torch.where(sub_valid, sub_logits - log_z[safe_sub_pos], sub_logits.new_zeros(()))
             log_p_sub = sub_log_p.sum(dim=-1)
 
-            span_loss_sum = (-torch.logaddexp(log_p_ext, log_p_sub)).sum()
-            denom = ce_f.sum() + float(n_spans)
+            span_loss_each = torch.where(
+                span_valid, -torch.logaddexp(log_p_ext, log_p_sub), log_p_ext.new_zeros(())
+            )
+            span_loss_sum = span_loss_each.sum()
+            denom = ce_f.sum() + span_valid.to(dtype=torch.float32).sum()
         else:
             denom = ce_f.sum()
 
@@ -2639,6 +2726,7 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
         ctx.has_ext_offset = bool(has_ext_offset)
         ctx.has_spans = bool(has_spans)
         ctx.debug_fp32 = bool(debug_fp32)
+        ctx.use_cublas_bf16 = bool(use_cublas_bf16)
         ctx.save_for_backward(
             h_flat, e_total, log_z, safe_targets, ce_mask_eff, denom_safe,
             ext_log_offset if has_ext_offset else h_flat.new_empty((0,), dtype=torch.float32),
@@ -2646,6 +2734,7 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
             span_ext_ids if has_spans else h_flat.new_empty((0,), dtype=torch.long),
             span_sub_ids if has_spans else h_flat.new_empty((0, 1), dtype=torch.long),
             span_sub_lens if has_spans else h_flat.new_empty((0,), dtype=torch.long),
+            sub_logits_saved if (has_spans and sub_logits_saved is not None) else h_flat.new_empty((0, 1), dtype=torch.float32),
         )
         return loss
 
@@ -2654,6 +2743,7 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
         (
             h_flat, e_total, log_z, safe_targets, ce_mask_eff, denom_safe,
             ext_log_offset, span_start_pos, span_ext_ids, span_sub_ids, span_sub_lens,
+            sub_logits_saved,
         ) = ctx.saved_tensors
         n_rows, d_dim = h_flat.shape
         v_base = int(ctx.v_base)
@@ -2661,54 +2751,149 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
         lm_scale = float(ctx.lm_scale)
         inv_denom = grad_out / denom_safe
 
-        ce_rows = torch.nonzero(ce_mask_eff, as_tuple=False).squeeze(-1)
-        ce_vocab = safe_targets[ce_rows]
-        ce_w = inv_denom.expand(int(ce_rows.numel()))
-
         row_d = ce_mask_eff.to(dtype=torch.float32) * inv_denom
         row_d_g = row_d.clone()
 
         if ctx.has_spans:
+            ce_rows = torch.nonzero(ce_mask_eff, as_tuple=False).squeeze(-1)
+            ce_vocab = safe_targets[ce_rows]
+            ce_w = inv_denom.expand(int(ce_rows.numel()))
+
             m_max = int(span_sub_ids.shape[1])
+            offs_m = torch.arange(m_max, device=h_flat.device)
+            sub_pos = span_start_pos.unsqueeze(1) + offs_m.unsqueeze(0)
+            span_valid = (span_start_pos >= 0) & (span_start_pos < n_rows) & (span_sub_lens >= 1)
+            sub_valid = (
+                (offs_m.unsqueeze(0) < span_sub_lens.unsqueeze(1))
+                & (sub_pos >= 0)
+                & (sub_pos < n_rows)
+                & span_valid.unsqueeze(1)
+            )
+            safe_start_pos = torch.where(span_valid, span_start_pos, span_start_pos.new_zeros(()))
             ext_emb = e_total[span_ext_ids]
-            ext_logits = (h_flat[span_start_pos] * ext_emb).sum(dim=-1) * lm_scale
+            ext_logits = (h_flat[safe_start_pos] * ext_emb).sum(dim=-1) * lm_scale
             if ctx.has_ext_offset:
                 ext_logits = ext_logits + ext_log_offset[span_ext_ids - v_base]
-            log_p_ext = ext_logits - log_z[span_start_pos]
+            log_p_ext = ext_logits - log_z[safe_start_pos]
 
-            offs_m = torch.arange(m_max, device=h_flat.device)
-            sub_valid = offs_m.unsqueeze(0) < span_sub_lens.unsqueeze(1)
-            sub_pos = span_start_pos.unsqueeze(1) + offs_m.unsqueeze(0)
             safe_sub_pos = torch.where(sub_valid, sub_pos, sub_pos.new_zeros(()))
-            safe_sub_ids = torch.where(sub_valid, span_sub_ids, span_sub_ids.new_zeros(()))
-            sub_emb = e_total[safe_sub_ids]
-            sub_logits = (h_flat[safe_sub_pos] * sub_emb).sum(dim=-1) * lm_scale
+            sub_logits = sub_logits_saved
             sub_log_p = torch.where(sub_valid, sub_logits - log_z[safe_sub_pos], sub_logits.new_zeros(()))
             log_p_sub = sub_log_p.sum(dim=-1)
 
             lse = torch.logaddexp(log_p_ext, log_p_sub)
-            p_ext_resp = torch.exp(log_p_ext - lse) * inv_denom
-            p_sub_resp = torch.exp(log_p_sub - lse) * inv_denom
+            span_inv_denom = torch.where(span_valid, inv_denom, inv_denom.new_zeros(()))
+            p_ext_resp = torch.exp(log_p_ext - lse) * span_inv_denom
+            p_sub_resp = torch.exp(log_p_sub - lse) * span_inv_denom
 
             sub_rows_valid = sub_pos[sub_valid]
             sub_ids_valid = span_sub_ids[sub_valid]
             sub_w_valid = p_sub_resp.unsqueeze(1).expand_as(sub_pos)[sub_valid]
 
-            ev_rows = torch.cat([ce_rows, span_start_pos, sub_rows_valid], dim=0)
-            ev_vocab = torch.cat([ce_vocab, span_ext_ids, sub_ids_valid], dim=0)
-            ev_w = torch.cat([ce_w, p_ext_resp, sub_w_valid], dim=0)
+            valid_starts = span_start_pos[span_valid]
+            valid_exts = span_ext_ids[span_valid]
+            valid_p_ext = p_ext_resp[span_valid]
+            ev_rows = torch.cat([ce_rows, valid_starts, sub_rows_valid], dim=0)
+            ev_vocab = torch.cat([ce_vocab, valid_exts, sub_ids_valid], dim=0)
+            ev_w = torch.cat([ce_w, valid_p_ext, sub_w_valid], dim=0)
 
-            row_d.index_add_(0, span_start_pos, p_ext_resp)
+            row_d.index_add_(0, valid_starts, valid_p_ext)
             row_d.index_add_(0, sub_rows_valid, sub_w_valid)
 
             # For g_birth gradient: keep full Z(h_t, g) at t_1 (span_start_pos) and non-target steps,
             # while stopping g gradient through interior continuation denominators t_2..t_m.
             p_sub_resp_t0 = torch.where(sub_valid[:, 0], p_sub_resp, p_sub_resp.new_zeros(()))
-            row_d_g.index_add_(0, span_start_pos, p_ext_resp + p_sub_resp_t0)
-        else:
+            row_d_g.index_add_(0, valid_starts, valid_p_ext + p_sub_resp_t0[span_valid])
+        elif not ctx.use_cublas_bf16:
+            ce_rows = torch.nonzero(ce_mask_eff, as_tuple=False).squeeze(-1)
+            ce_vocab = safe_targets[ce_rows]
+            ce_w = inv_denom.expand(int(ce_rows.numel()))
             ev_rows, ev_vocab, ev_w = ce_rows, ce_vocab, ce_w
+        else:
+            ev_rows = h_flat.new_empty((0,), dtype=torch.long)
+            ev_vocab = h_flat.new_empty((0,), dtype=torch.long)
+            ev_w = h_flat.new_empty((0,), dtype=torch.float32)
 
-        d_ext_log_offset: torch.Tensor | None = None
+        if ctx.use_cublas_bf16:
+            emb_base = e_total[:v_base]
+            dh = torch.zeros_like(h_flat)
+            de_base = torch.zeros_like(emb_base)
+            eb_bf16 = emb_base.bfloat16()
+            chunk_bt = 512
+            for r0 in range(0, n_rows, chunk_bt):
+                r1 = r0 + chunk_bt
+                if r1 > n_rows:
+                    r1 = n_rows
+                h_c = h_flat[r0:r1]
+                logits_c = F.linear(h_c.bfloat16(), eb_bf16).float() * lm_scale
+                lz_c = log_z[r0:r1].unsqueeze(-1)
+                valid_p = torch.isfinite(lz_c) & torch.isfinite(logits_c)
+                p_c = torch.where(
+                    valid_p,
+                    torch.exp(torch.where(valid_p, logits_c - lz_c, logits_c.new_zeros(()))),
+                    logits_c.new_zeros(()),
+                )
+                grad_logits = row_d[r0:r1].unsqueeze(-1) * p_c
+                if ctx.has_spans:
+                    in_chunk = (ev_vocab < v_base) & (ev_rows >= r0) & (ev_rows < r1)
+                    if bool(in_chunk.any()):
+                        grad_logits.index_put_(
+                            (ev_rows[in_chunk] - r0, ev_vocab[in_chunk]),
+                            -ev_w[in_chunk],
+                            accumulate=True,
+                        )
+                else:
+                    tgt_c = safe_targets[r0:r1]
+                    is_base_c = ce_mask_eff[r0:r1] & (tgt_c < v_base)
+                    r_loc = torch.arange(r1 - r0, device=h_flat.device)
+                    w_sub = torch.where(is_base_c, inv_denom, grad_logits.new_zeros(()))
+                    grad_logits.index_put_(
+                        (r_loc, torch.where(is_base_c, tgt_c, tgt_c.new_zeros(()))),
+                        -w_sub,
+                        accumulate=True,
+                    )
+                gl_bf16 = grad_logits.bfloat16()
+                dh[r0:r1] = torch.matmul(gl_bf16, eb_bf16).float() * lm_scale
+                de_base.add_(torch.matmul(gl_bf16.t(), h_c.bfloat16()).float() * lm_scale)
+
+            de_ext: torch.Tensor | None = None
+            d_ext_log_offset: torch.Tensor | None = None
+            if ctx.has_ext:
+                emb_ext = e_total[v_base:]
+                logits_ext = (h_flat @ emb_ext.t()) * lm_scale
+                if ctx.has_ext_offset:
+                    logits_ext = logits_ext + ext_log_offset.unsqueeze(0)
+                valid_ext = torch.isfinite(log_z).unsqueeze(-1) & torch.isfinite(logits_ext)
+                p_ext_all = torch.where(
+                    valid_ext,
+                    torch.exp(torch.where(valid_ext, logits_ext - log_z.unsqueeze(-1), logits_ext.new_zeros(()))),
+                    logits_ext.new_zeros(()),
+                )
+                grad_ext = row_d.unsqueeze(-1) * p_ext_all
+                grad_ext_g = row_d_g.unsqueeze(-1) * p_ext_all
+                if ctx.has_spans:
+                    in_ext = ev_vocab >= v_base
+                    if bool(in_ext.any()):
+                        ext_r = ev_rows[in_ext]
+                        ext_c = ev_vocab[in_ext] - v_base
+                        ext_w = -ev_w[in_ext]
+                        grad_ext.index_put_((ext_r, ext_c), ext_w, accumulate=True)
+                        grad_ext_g.index_put_((ext_r, ext_c), ext_w, accumulate=True)
+                else:
+                    is_ext_ce = ce_mask_eff & (safe_targets >= v_base)
+                    if bool(is_ext_ce.any()):
+                        ext_r = torch.nonzero(is_ext_ce, as_tuple=False).squeeze(-1)
+                        ext_c = safe_targets[ext_r] - v_base
+                        ext_w = -inv_denom.expand(int(ext_r.numel()))
+                        grad_ext.index_put_((ext_r, ext_c), ext_w, accumulate=True)
+                        grad_ext_g.index_put_((ext_r, ext_c), ext_w, accumulate=True)
+                dh = dh + (grad_ext @ emb_ext) * lm_scale
+                de_ext = (grad_ext.t() @ h_flat) * lm_scale
+                if ctx.has_ext_offset:
+                    d_ext_log_offset = grad_ext_g.sum(dim=0)
+            return dh, de_base, de_ext, d_ext_log_offset, None, None, None, None, None, None, None, None, None, None, None
+
+        d_ext_log_offset = None
         if ctx.has_ext_offset:
             emb_base = e_total[:v_base]
             emb_ext = e_total[v_base:]
@@ -2782,7 +2967,7 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
             dh = dh + (grad_ext @ emb_ext) * lm_scale
             de_ext = (grad_ext.t() @ h_flat) * lm_scale
             d_ext_log_offset = grad_ext_g.sum(dim=0)
-            return dh, de_base, de_ext, d_ext_log_offset, None, None, None, None, None, None, None, None, None
+            return dh, de_base, de_ext, d_ext_log_offset, None, None, None, None, None, None, None, None, None, None, None
 
         if h_flat.is_cuda and (not ctx.debug_fp32):
             dh = torch.empty_like(h_flat)
@@ -2835,7 +3020,7 @@ class _FusedLinearMarginalCEFn(torch.autograd.Function):
 
         de_base = de_total[:v_base]
         de_ext = de_total[v_base:] if ctx.has_ext else None
-        return dh, de_base, de_ext, None, None, None, None, None, None, None, None, None, None
+        return dh, de_base, de_ext, None, None, None, None, None, None, None, None, None, None, None, None
 
 
 def fused_linear_marginal_ce(
@@ -2852,8 +3037,10 @@ def fused_linear_marginal_ce(
     lm_scale: float = 1.0,
     v_tile: int = 1024,
     debug_fp32: bool = False,
+    use_triton_scalar: bool = False,
+    force_bf16_gemm: bool = False,
 ) -> torch.Tensor:
-    """K3: Tiled online log-sum-exp CE + exact Marginal Surface Span Loss with differentiable log P(mint)."""
+    """K3: Micro-sliced BF16 cuBLAS / online LSE CE + exact Marginal Surface Span Loss."""
     orig_shape = h.shape
     h_flat = h.reshape(-1, int(orig_shape[-1]))
     t_flat = targets.reshape(-1)
@@ -2880,6 +3067,8 @@ def fused_linear_marginal_ce(
         float(lm_scale),
         int(v_tile),
         bool(debug_fp32),
+        bool(use_triton_scalar),
+        bool(force_bf16_gemm),
     )
 
 

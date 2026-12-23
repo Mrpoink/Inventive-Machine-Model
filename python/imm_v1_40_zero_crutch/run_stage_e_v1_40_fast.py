@@ -26,6 +26,7 @@ for _env_k in (
 os.environ["PYTHONHASHSEED"] = "0"
 os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import argparse
 import datetime as dt
@@ -86,6 +87,7 @@ TIER_EXEC_CFG_V140: dict[str, dict[str, Any]] = {
     "M_1M": {"seq_len": 512, "micro_batch": 8, "grad_accum": 2, "use_grad_ckpt": False, "optimizer": "fp32_adamw"},
     "XL_10M": {"seq_len": 512, "micro_batch": 4, "grad_accum": 4, "use_grad_ckpt": True, "optimizer": "fp32_adamw"},
     "XXL_30M": {"seq_len": 512, "micro_batch": 2, "grad_accum": 8, "use_grad_ckpt": True, "optimizer": "int8_adamw"},
+    "L_65M": {"seq_len": 1024, "micro_batch": 4, "grad_accum": 4, "use_grad_ckpt": True, "optimizer": "int8_adamw"},
     "H_150M": {"seq_len": 2048, "micro_batch": 4, "grad_accum": 4, "use_grad_ckpt": False, "optimizer": "int8_adamw"},
 }
 
@@ -483,8 +485,11 @@ def enqueue_milestone_chat_sft_job(
     tok_path: Path = DEFAULT_TOK_PATH,
     sft_out_dir: Path = DEFAULT_H150M_CHAT_SFT_DIR,
     seed: int = 101,
+    priority: int = 88,
+    depends_on: str | None = None,
+    require_artifact: str | Path | list[str | Path] | None = None,
 ) -> dict[str, Any]:
-    """Atomically enqueue high-priority (prio=92) Zero-Crutch Chat SFT job on milestone checkpoint save."""
+    """Atomically enqueue configurable-priority (default 88) Zero-Crutch Chat SFT job on milestone checkpoint save."""
     is_gpu0_pretrain = (pretrain_device.type == "cuda") and ((pretrain_device.index or 0) == 0)
     target_gpu = "cuda:1" if is_gpu0_pretrain else "cuda:0"
     job_id = f"sft_v140_H150M_milestone_chat_{milestone_tag}"
@@ -495,6 +500,15 @@ def enqueue_milestone_chat_sft_job(
     corpus_abs = Path(corpus_dir).resolve()
     tok_abs = Path(tok_path).resolve()
     sft_out_abs = Path(sft_out_dir).resolve()
+    depends_on_eff = str(depends_on).strip() if depends_on and str(depends_on).strip() else None
+    if require_artifact is None:
+        art_list: list[str] = []
+    elif isinstance(require_artifact, (list, tuple)):
+        art_list = [str(p).strip() for p in require_artifact if str(p).strip()]
+    else:
+        art_str = str(require_artifact).strip()
+        art_list = [art_str] if art_str else []
+    required_artifacts_json = json.dumps(art_list) if art_list else None
     cmd = (
         f"CUBLAS_WORKSPACE_CONFIG=:4096:8 TRITON_DEFAULT_FP_FUSION=1 PYTHONHASHSEED=0 "
         f"PYTHONPATH={py_root} {py_exe} -u -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
@@ -535,14 +549,24 @@ def enqueue_milestone_chat_sft_job(
                 step_total INTEGER DEFAULT 0,
                 flop_weight REAL NOT NULL DEFAULT 1.0,
                 spec_json TEXT,
-                superseded_specs_json TEXT
+                superseded_specs_json TEXT,
+                depends_on_job_id TEXT DEFAULT NULL,
+                required_artifacts_json TEXT DEFAULT NULL
             )
             """
         )
+        existing_cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(jobs)").fetchall()}
+        if "depends_on_job_id" not in existing_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN depends_on_job_id TEXT DEFAULT NULL")
+        if "required_artifacts_json" not in existing_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN required_artifacts_json TEXT DEFAULT NULL")
         conn.execute(
             """
-            INSERT INTO jobs (job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at, experiment_id, wave_id)
-            VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?)
+            INSERT INTO jobs (
+                job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at,
+                experiment_id, wave_id, depends_on_job_id, required_artifacts_json
+            )
+            VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?)
             ON CONFLICT(job_id) DO UPDATE SET
                 priority = excluded.priority,
                 vram_mib = excluded.vram_mib,
@@ -555,11 +579,13 @@ def enqueue_milestone_chat_sft_job(
                 finished_at = NULL,
                 exit_code = NULL,
                 experiment_id = excluded.experiment_id,
-                wave_id = excluded.wave_id
+                wave_id = excluded.wave_id,
+                depends_on_job_id = excluded.depends_on_job_id,
+                required_artifacts_json = excluded.required_artifacts_json
             """,
             (
                 job_id,
-                92,
+                int(priority),
                 8800,
                 7200,
                 target_gpu,
@@ -567,16 +593,20 @@ def enqueue_milestone_chat_sft_job(
                 now_iso,
                 "v140_h150m_milestone_chat",
                 f"milestone_{milestone_tag}",
+                depends_on_eff,
+                required_artifacts_json,
             ),
         )
         conn.commit()
     return {
         "job_id": job_id,
-        "priority": 92,
+        "priority": int(priority),
         "milestone_tag": milestone_tag,
         "tokens_pretrained": int(m_tok),
         "target_gpu": target_gpu,
         "ckpt_name": ckpt_path.name,
+        "depends_on": depends_on_eff,
+        "required_artifacts": art_list,
     }
 
 
@@ -587,45 +617,48 @@ def _smart_vram_tune_h150m(
     seq_len: int,
     bf16_ffn: bool,
     target_global_tokens: int = 32768,
-    vram_budget_gib: float = 9.5,
-) -> tuple[int, int, bool]:
-    """Auto-tune B_micro in [12, 8, 4] keeping global tokens/step = 32,768 and disabling grad_ckpt when < 9.5 GiB."""
+    vram_budget_gib: float = 7.5,
+) -> tuple[int, int, int]:
+    """Auto-tune (B_micro, grad_accum, grad_ckpt_every) keeping peak VRAM <= 7.5 GiB on 12 GiB GPUs."""
     if dev.type != "cuda":
         for b_cand in (8, 4):
             if target_global_tokens % (b_cand * seq_len) == 0:
-                return b_cand, target_global_tokens // (b_cand * seq_len), False
-        return 4, _max_int(1, target_global_tokens // (4 * seq_len)), False
+                return b_cand, target_global_tokens // (b_cand * seq_len), 2
+        return 4, _max_int(1, target_global_tokens // (4 * seq_len)), 2
 
     candidates = [b for b in (12, 8, 4) if target_global_tokens % (b * seq_len) == 0]
     if not candidates:
         candidates = [8, 4]
-    for b_cand in candidates:
-        ga_cand = _max_int(1, target_global_tokens // (b_cand * seq_len))
-        try:
-            torch.cuda.empty_cache()
-            torch.cuda.reset_peak_memory_stats(dev)
-            probe = torch.randint(12, VOCAB_SIZE_V140, (b_cand, seq_len), device=dev)
-            _, info = model.forward_lm(
-                probe[:, :-1],
-                targets=probe[:, 1:],
-                use_grad_ckpt=False,
-                bf16_ffn=bf16_ffn,
-                bf16_k1=True,
-                debug_fp32=False,
-                return_logits=False,
-            )
-            (info["ce_loss"] + info["mdl_loss"]).backward()
-            model.zero_grad(set_to_none=True)
-            peak_gib = float(torch.cuda.max_memory_allocated(dev)) / float(1024**3)
-            del probe, info
-            torch.cuda.empty_cache()
-            if peak_gib < float(vram_budget_gib):
-                return b_cand, ga_cand, False
-        except torch.cuda.OutOfMemoryError:
-            model.zero_grad(set_to_none=True)
-            torch.cuda.empty_cache()
-            continue
-    return 4, _max_int(1, target_global_tokens // (4 * seq_len)), True
+    # Never disable grad_ckpt if peak VRAM > 7.5 GiB; default H_150M --smart-vram to grad_ckpt_every=2 (or 1)
+    for gc_every in (2, 1):
+        for b_cand in candidates:
+            ga_cand = _max_int(1, target_global_tokens // (b_cand * seq_len))
+            try:
+                torch.cuda.empty_cache()
+                torch.cuda.reset_peak_memory_stats(dev)
+                probe = torch.randint(12, VOCAB_SIZE_V140, (b_cand, seq_len), device=dev)
+                _, info = model.forward_lm(
+                    probe[:, :-1],
+                    targets=probe[:, 1:],
+                    use_grad_ckpt=(gc_every == 1),
+                    grad_ckpt_every=gc_every,
+                    bf16_ffn=bf16_ffn,
+                    bf16_k1=True,
+                    debug_fp32=False,
+                    return_logits=False,
+                )
+                (info["ce_loss"] + info["mdl_loss"]).backward()
+                model.zero_grad(set_to_none=True)
+                peak_gib = float(torch.cuda.max_memory_allocated(dev)) / float(1024**3)
+                del probe, info
+                torch.cuda.empty_cache()
+                if peak_gib <= float(vram_budget_gib):
+                    return b_cand, ga_cand, gc_every
+            except torch.cuda.OutOfMemoryError:
+                model.zero_grad(set_to_none=True)
+                torch.cuda.empty_cache()
+                continue
+    return 4, _max_int(1, target_global_tokens // (4 * seq_len)), 1
 
 
 def run_pretrain_job_v140(
@@ -640,11 +673,19 @@ def run_pretrain_job_v140(
     stop_after_step: int | None = None,
     optimizer_name: str = "auto",
     use_grad_ckpt: bool | None = None,
+    grad_ckpt_every: int = 0,
     bf16_ffn: bool | None = None,
     smart_vram: bool = False,
     compile_ffn: bool = False,
     p_l0_reset: float = 0.10,
     lambda_mdl: float = 0.001,
+    wheel_size: int | None = None,
+    seq_len_enc_to_mid: int | None = None,
+    seq_len_mid_to_dec: int | None = None,
+    lr_mult: float = 1.0,
+    sft_priority: int = 88,
+    depends_on: str | None = None,
+    require_artifact: list[str] | None = None,
     seq_len_override: int | None = None,
     micro_batch_override: int | None = None,
     grad_accum_override: int | None = None,
@@ -672,7 +713,10 @@ def run_pretrain_job_v140(
     micro_batch = int(micro_batch_override) if micro_batch_override is not None else int(ecfg["micro_batch"])
     grad_accum = int(grad_accum_override) if grad_accum_override is not None else int(ecfg["grad_accum"])
     eff_bf16_ffn = bool(dev.type == "cuda") if bf16_ffn is None else bool(bf16_ffn)
-    eff_grad_ckpt = (bool(ecfg["use_grad_ckpt"]) if use_grad_ckpt is None else bool(use_grad_ckpt)) and (dev.type == "cuda")
+    eff_grad_ckpt_every = int(grad_ckpt_every) if dev.type == "cuda" else 0
+    if eff_grad_ckpt_every <= 0 and dev.type == "cuda":
+        eff_grad_ckpt_every = 1 if (bool(ecfg["use_grad_ckpt"]) if use_grad_ckpt is None else bool(use_grad_ckpt)) else 0
+    eff_grad_ckpt = bool(eff_grad_ckpt_every == 1) and (dev.type == "cuda")
     eff_opt = str(ecfg["optimizer"]) if optimizer_name == "auto" else str(optimizer_name)
 
     if dev.type == "cuda":
@@ -682,23 +726,36 @@ def run_pretrain_job_v140(
 
     tcfg = V140_TIERS[tier_name]
     model = build_v140_model(
-        tier_name=tier_name, device=dev, vocab_size=VOCAB_SIZE_V140, p_l0_reset=float(p_l0_reset)
+        tier_name=tier_name,
+        device=dev,
+        vocab_size=VOCAB_SIZE_V140,
+        p_l0_reset=float(p_l0_reset),
+        d_rot_wheel=wheel_size,
+        seq_len_enc_to_mid=seq_len_enc_to_mid,
+        seq_len_mid_to_dec=seq_len_mid_to_dec,
     )
-    if smart_vram and tier_name == "H_150M" and micro_batch_override is None and grad_accum_override is None and (not smoke):
-        tuned_b, tuned_ga, tuned_gc = _smart_vram_tune_h150m(
-            model, dev, seq_len=seq_len, bf16_ffn=eff_bf16_ffn
-        )
-        micro_batch = tuned_b
-        grad_accum = tuned_ga
-        if use_grad_ckpt is None:
-            eff_grad_ckpt = tuned_gc and (dev.type == "cuda")
+    if smart_vram and tier_name == "H_150M" and dev.type == "cuda":
+        if not smoke:
+            tuned_b, tuned_ga, tuned_gc_every = _smart_vram_tune_h150m(
+                model, dev, seq_len=seq_len, bf16_ffn=eff_bf16_ffn, vram_budget_gib=7.5
+            )
+            if micro_batch_override is None and grad_accum_override is None:
+                micro_batch = tuned_b
+                grad_accum = tuned_ga
+            if int(grad_ckpt_every) <= 0:
+                eff_grad_ckpt_every = int(tuned_gc_every)
+                eff_grad_ckpt = bool(eff_grad_ckpt_every == 1)
+        elif int(grad_ckpt_every) <= 0:
+            # F-LOW-1: preserve safe selective checkpointing when --smart-vram + --smoke + --no-grad-ckpt
+            eff_grad_ckpt_every = 2
+            eff_grad_ckpt = False
     if compile_ffn:
         model.compile_ffn()
 
     param_info = active_non_emb_params_v140(model)
     opt = build_mup_optimizer_v1_40(
         model,
-        lr_base=float(tcfg["lr_base"]),
+        lr_base=float(tcfg["lr_base"]) * float(lr_mult),
         weight_decay=0.01,
         quantized_int8=(eff_opt == "int8_adamw"),
     )
@@ -754,6 +811,7 @@ def run_pretrain_job_v140(
                 inp,
                 ext_emb=None,
                 use_grad_ckpt=eff_grad_ckpt,
+                grad_ckpt_every=eff_grad_ckpt_every,
                 targets=tgt,
                 lambda_mdl=float(lambda_mdl),
                 bf16_k1=bf16_k1,
@@ -837,6 +895,9 @@ def run_pretrain_job_v140(
                         tok_path=tok_path,
                         sft_out_dir=sft_out_dir,
                         seed=int(seed),
+                        priority=int(sft_priority),
+                        depends_on=depends_on,
+                        require_artifact=require_artifact,
                     )
                     enqueued_chat_sft_jobs.append(enq)
 
@@ -880,7 +941,9 @@ def run_pretrain_job_v140(
         "tier": tier_name,
         "seed": int(seed),
         "optimizer": eff_opt,
-        "use_grad_ckpt": bool(eff_grad_ckpt),
+        "use_grad_ckpt": bool(eff_grad_ckpt or eff_grad_ckpt_every > 0),
+        "grad_ckpt_every": int(eff_grad_ckpt_every),
+        "lr_mult": float(lr_mult),
         "bf16_ffn": bool(eff_bf16_ffn),
         "compile_ffn": bool(compile_ffn),
         "seq_len": int(seq_len),
@@ -1024,7 +1087,14 @@ def run_certify_150m(
     smoke: bool = False,
     seed: int = 101,
     optimizer_name: str = "int8_adamw",
-    use_grad_ckpt: bool = True,
+    use_grad_ckpt: bool | None = None,
+    grad_ckpt_every: int = 0,
+    smart_vram: bool = True,
+    bf16_ffn: bool | None = None,
+    wheel_size: int | None = None,
+    seq_len_enc_to_mid: int | None = None,
+    seq_len_mid_to_dec: int | None = None,
+    lr_mult: float = 1.0,
     corpus_dir: Path = DEFAULT_STAGE_E_CORPUS_DIR,
     e2_dir: Path = DEFAULT_E2_DIR,
     chat_corpus_dir: Path = DEFAULT_CHAT_CORPUS_DIR,
@@ -1041,6 +1111,21 @@ def run_certify_150m(
     micro_b = 1 if smoke else 4
     grad_acc = 1 if smoke else 4
 
+    eff_cert_gc_every = int(grad_ckpt_every)
+    if eff_cert_gc_every <= 0:
+        if use_grad_ckpt is None:
+            eff_cert_gc_every = 2
+        elif use_grad_ckpt:
+            eff_cert_gc_every = 1
+        else:
+            eff_cert_gc_every = 2 if smart_vram else 0
+    eff_cert_use_gc_sft = (
+        bool(eff_cert_gc_every > 0)
+        if use_grad_ckpt is None
+        else (bool(use_grad_ckpt) or bool(smart_vram))
+    )
+    eff_cert_bf16_ffn = (dev.type == "cuda") if bf16_ffn is None else bool(bf16_ffn)
+
     # 1. H_150M Pretrain certification run
     pre_res = run_pretrain_job_v140(
         job_id="certify_h150m_pretrain",
@@ -1051,8 +1136,15 @@ def run_certify_150m(
         ckpt_every=(1 if smoke else 25),
         resume=False,
         optimizer_name=optimizer_name,
-        use_grad_ckpt=use_grad_ckpt,
+        use_grad_ckpt=eff_cert_use_gc_sft,
+        grad_ckpt_every=eff_cert_gc_every,
+        bf16_ffn=eff_cert_bf16_ffn,
+        smart_vram=bool(smart_vram),
         p_l0_reset=0.10,
+        wheel_size=wheel_size,
+        seq_len_enc_to_mid=seq_len_enc_to_mid,
+        seq_len_mid_to_dec=seq_len_mid_to_dec,
+        lr_mult=float(lr_mult),
         seq_len_override=seq_len,
         micro_batch_override=micro_b,
         grad_accum_override=grad_acc,
@@ -1104,7 +1196,7 @@ def run_certify_150m(
         grad_accum=(1 if smoke else 2),
         seq_cap=(48 if smoke else 512),
         optimizer_name=optimizer_name,
-        use_grad_ckpt=use_grad_ckpt,
+        use_grad_ckpt=eff_cert_use_gc_sft,
         seed=int(seed),
         device_str=device_str,
         smoke=smoke,
@@ -1223,18 +1315,26 @@ def main() -> None:
     p.add_argument("--certify-150m", action="store_true")
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--job-id", default="")
-    p.add_argument("--tier", default="H_150M", choices=["XS_250k", "M_1M", "XL_10M", "XXL_30M", "H_150M"])
+    p.add_argument("--tier", default="H_150M", choices=["XS_250k", "M_1M", "XL_10M", "XXL_30M", "L_65M", "H_150M"])
     p.add_argument("--seed", type=int, default=101)
     p.add_argument("--device", default="auto")
     p.add_argument("--optimizer", default="auto", choices=["auto", "int8_adamw", "fp32_adamw"])
     p.add_argument("--use-grad-ckpt", dest="grad_ckpt_flag", action="store_true", default=None)
     p.add_argument("--no-grad-ckpt", dest="grad_ckpt_flag", action="store_false")
+    p.add_argument("--grad-ckpt-every", type=int, default=0)
     p.add_argument("--bf16-ffn", dest="bf16_ffn_flag", action="store_true", default=None)
     p.add_argument("--no-bf16-ffn", dest="bf16_ffn_flag", action="store_false")
-    p.add_argument("--smart-vram", dest="smart_vram", action="store_true", default=False)
+    p.add_argument("--smart-vram", dest="smart_vram", action="store_true", default=None)
     p.add_argument("--no-smart-vram", dest="smart_vram", action="store_false")
     p.add_argument("--compile-ffn", action="store_true")
     p.add_argument("--p-l0-reset", type=float, default=0.10)
+    p.add_argument("--wheel-size", type=int, default=None)
+    p.add_argument("--seq-len-enc-to-mid", type=int, default=None)
+    p.add_argument("--seq-len-mid-to-dec", type=int, default=None)
+    p.add_argument("--lr-mult", type=float, default=1.0)
+    p.add_argument("--sft-priority", type=int, default=88)
+    p.add_argument("--depends-on", type=str, default=None)
+    p.add_argument("--require-artifact", type=str, action="append", default=None)
     p.add_argument("--total-steps", type=int, default=100)
     p.add_argument("--ckpt-every", type=int, default=250)
     p.add_argument("--resume", action="store_true")
@@ -1274,7 +1374,14 @@ def main() -> None:
             smoke=bool(args.smoke),
             seed=int(args.seed),
             optimizer_name=("int8_adamw" if args.optimizer == "auto" else str(args.optimizer)),
-            use_grad_ckpt=bool(args.grad_ckpt_flag),
+            use_grad_ckpt=args.grad_ckpt_flag,
+            grad_ckpt_every=int(args.grad_ckpt_every),
+            smart_vram=(True if args.smart_vram is None else bool(args.smart_vram)),
+            bf16_ffn=args.bf16_ffn_flag,
+            wheel_size=args.wheel_size,
+            seq_len_enc_to_mid=args.seq_len_enc_to_mid,
+            seq_len_mid_to_dec=args.seq_len_mid_to_dec,
+            lr_mult=float(args.lr_mult),
             corpus_dir=Path(args.corpus_dir),
             e2_dir=Path(args.e2_dir),
             chat_corpus_dir=Path(args.chat_corpus_dir),
@@ -1298,10 +1405,18 @@ def main() -> None:
         stop_after_step=args.stop_after_step,
         optimizer_name=str(args.optimizer),
         use_grad_ckpt=args.grad_ckpt_flag,
+        grad_ckpt_every=int(args.grad_ckpt_every),
         bf16_ffn=args.bf16_ffn_flag,
         smart_vram=bool(args.smart_vram),
         compile_ffn=bool(args.compile_ffn),
         p_l0_reset=float(args.p_l0_reset),
+        wheel_size=args.wheel_size,
+        seq_len_enc_to_mid=args.seq_len_enc_to_mid,
+        seq_len_mid_to_dec=args.seq_len_mid_to_dec,
+        lr_mult=float(args.lr_mult),
+        sft_priority=int(args.sft_priority),
+        depends_on=args.depends_on,
+        require_artifact=args.require_artifact,
         seq_len_override=args.seq_len,
         micro_batch_override=args.micro_batch,
         grad_accum_override=args.grad_accum,

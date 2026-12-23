@@ -372,6 +372,8 @@ def generate_from_session(
     eos_token_id: int | None = EOS_ID,
     temperature: float = 0.0,
     top_p: float = 1.0,
+    top_k: int = 0,
+    repetition_penalty: float = 1.0,
     generator: torch.Generator | None = None,
     return_logits: bool = False,
 ) -> tuple[torch.Tensor, dict[str, Any]] | tuple[torch.Tensor, torch.Tensor, dict[str, Any]]:
@@ -395,15 +397,39 @@ def generate_from_session(
     generated: list[torch.Tensor] = []
     step_logits_list: list[torch.Tensor] = []
     finished = torch.zeros(b, dtype=torch.bool, device=dev)
+    seen_per_row: list[list[int]] = [
+        [int(t) for t in prompt_ids[bi].tolist()]
+        if (prompt_ids is not None and int(prompt_ids.shape[1]) > 0)
+        else []
+        for bi in range(b)
+    ]
+    rep_p = float(repetition_penalty)
+    k_val = int(top_k)
 
     for step_idx in range(int(max_new_tokens)):
         step_logits = next_token_logits_from_session(model, cur_bundle)
         if return_logits:
             step_logits_list.append(step_logits)
-        next_tok = sample_next_token(step_logits, temperature=temperature, top_p=top_p, generator=generator)
+        adj_logits = step_logits
+        if rep_p > 1.0 or (float(temperature) > 0.0 and k_val > 0 and k_val < int(step_logits.shape[-1])):
+            adj_logits = step_logits.clone()
+            if rep_p > 1.0:
+                for bi in range(b):
+                    if seen_per_row[bi]:
+                        uniq = sorted(set(seen_per_row[bi][-64:]))
+                        idx_t = torch.tensor(uniq, dtype=torch.long, device=dev)
+                        vals = adj_logits[bi, idx_t]
+                        adj_logits[bi, idx_t] = torch.where(vals > 0.0, vals / rep_p, vals * rep_p)
+            if float(temperature) > 0.0 and k_val > 0 and k_val < int(adj_logits.shape[-1]):
+                top_vals, _ = torch.topk(adj_logits, k=k_val, dim=-1)
+                kth = top_vals[:, -1:].expand_as(adj_logits)
+                adj_logits = torch.where(adj_logits >= kth, adj_logits, adj_logits.new_full((), -1e9))
+        next_tok = sample_next_token(adj_logits, temperature=temperature, top_p=top_p, generator=generator)
         if eos_token_id is not None:
             next_tok = torch.where(finished.unsqueeze(-1), next_tok.new_full((), int(eos_token_id)), next_tok)
             finished = finished | (next_tok.squeeze(-1) == int(eos_token_id))
+        for bi in range(b):
+            seen_per_row[bi].append(int(next_tok[bi, 0].item()))
         generated.append(next_tok)
         if eos_token_id is not None and (not return_logits) and bool(finished.all()):
             break
