@@ -51,6 +51,19 @@ DEFAULT_TOK_PATH = REPO_ROOT / "public" / "data" / "v1_38_stage_e" / "tokenizer_
 _SPECIAL_LIT_RE = re.compile("|".join(re.escape(s) for s in SPECIAL_TOKENS_E))
 _SPECIAL_LIT_CI_RE = re.compile("|".join(re.escape(s) for s in SPECIAL_TOKENS_E), re.IGNORECASE)
 _ROLE_INJECT_RE = re.compile(r"(?:^|\n|\s)(?:user|assistant|system|human)\s*:", re.IGNORECASE)
+LEGACY_STAGE_D_SYSTEM_HEADER = (
+    "System: You are a helpful, concise assistant. Answer the user directly and accurately.\n"
+)
+
+
+def detect_sft_schema_version(raw_ckpt: dict[str, Any], is_v140: bool) -> str:
+    """Detect SFT turn-framing schema version from checkpoint metadata."""
+    raw_ver = raw_ckpt.get("sft_schema_version")
+    if isinstance(raw_ver, str) and raw_ver.strip():
+        return raw_ver.strip()
+    if is_v140:
+        return "v1_40_stage_d_legacy"
+    return "v1_38_stage_e"
 
 
 def resolve_tok_path(tok_path: Path | str) -> Path:
@@ -221,6 +234,8 @@ def validate_cli_inputs(
     mint_term: str = "",
     top_k: int = 40,
     repetition_penalty: float = 1.2,
+    freq_penalty: float | None = None,
+    auto_mint_thresh: float = 0.50,
 ) -> None:
     if not SESSION_ID_RE.fullmatch(session_id):
         _fail_validation(f"session_id {session_id!r} must match ^[A-Za-z0-9_-]{{1,64}}$")
@@ -251,6 +266,13 @@ def validate_cli_inputs(
     rep_f = float(repetition_penalty)
     if (not math.isfinite(rep_f)) or rep_f < 1.0 or rep_f > 2.0:
         _fail_validation(f"repetition_penalty={repetition_penalty} must be finite and in [1.0, 2.0]")
+    if freq_penalty is not None:
+        fp_f = float(freq_penalty)
+        if (not math.isfinite(fp_f)) or fp_f < 0.0 or fp_f > 5.0:
+            _fail_validation(f"freq_penalty={freq_penalty} must be finite and in [0.0, 5.0]")
+    amt_f = float(auto_mint_thresh)
+    if (not math.isfinite(amt_f)) or amt_f < 0.0 or amt_f > 2.0:
+        _fail_validation(f"auto_mint_thresh={auto_mint_thresh} must be finite and in [0.0, 2.0]")
     dev_norm = str(device_str).strip().lower()
     if dev_norm != "cpu":
         if dev_norm in ("cuda", "cuda:0") and torch.cuda.is_available():
@@ -356,12 +378,14 @@ def load_chat_checkpoint(
         stat_srot = raw.get("stationary_mean_srot")
         if stat_srot is None and hasattr(model, "stationary_mean_srot"):
             stat_srot = getattr(model, "stationary_mean_srot")
+    sft_schema_version = detect_sft_schema_version(raw, is_v140)
     return {
         "model": model,
         "tier": tier,
         "vocab_size": vocab_size,
         "ckpt_path": str(use_path),
         "model_stage": str(raw.get("model_stage", model_stage)) if model_stage == "chat_sft" else "base_fallback",
+        "sft_schema_version": sft_schema_version,
         "stationary_mean_l0": stat_l0.to(device=device, dtype=torch.float32) if isinstance(stat_l0, torch.Tensor) else None,
         "stationary_mean_srot": stat_srot.to(device=device, dtype=torch.float32) if isinstance(stat_srot, torch.Tensor) else None,
     }
@@ -582,29 +606,222 @@ def _load_v140_session(model: Any, sess_file: Path, dev: torch.device) -> dict[s
     return _v140_move_dev(payload, dev)
 
 
+def _resolve_alpha_freq(repetition_penalty: float, freq_penalty: float | None) -> float:
+    if freq_penalty is not None:
+        return float(freq_penalty)
+    rep_p = float(repetition_penalty)
+    if rep_p > 1.0:
+        return (rep_p - 1.0) * 1.5
+    return 0.0
+
+
+def _extract_v140_write_gate_mean(model: Any) -> float | None:
+    vals: list[float] = []
+    for ly in getattr(model, "layers", []):
+        am = getattr(ly, "_last_a_mean", None)
+        if isinstance(am, torch.Tensor):
+            vals.append(float(am.item()))
+        elif isinstance(am, (int, float)):
+            vals.append(float(am))
+    if not vals:
+        return None
+    return float(sum(vals) / len(vals))
+
+
+@torch.no_grad()
+def _run_v140_prefix_with_telemetry(
+    model: Any,
+    cur_bundle: dict[str, Any] | None,
+    pfx_t: torch.Tensor,
+    *,
+    ext_emb: torch.Tensor | None,
+    g_birth_ext: torch.Tensor | None,
+) -> tuple[dict[str, Any], torch.Tensor | None, torch.Tensor | None, torch.Tensor | None]:
+    """Run encode_prefix or advance_session under no_grad and capture per-token g_birth, h_comb, and booth_ro."""
+    captured: dict[str, torch.Tensor] = {}
+    hooks: list[Any] = []
+    try:
+        if type(model).__name__ == "V140ZeroCrutchWarmV139":
+            hooks.append(model.ln_out.register_forward_hook(lambda _m, _inp, out: captured.__setitem__("ln_out", out)))
+            hooks.append(model.ln_l0.register_forward_hook(lambda _m, _inp, out: captured.__setitem__("ln_l0", out)))
+            hooks.append(model.ln_stem.register_forward_hook(lambda _m, _inp, out: captured.__setitem__("ln_stem", out)))
+        elif hasattr(model, "ln_f"):
+            hooks.append(model.ln_f.register_forward_hook(lambda _m, _inp, out: captured.__setitem__("h_ln", out)))
+
+        if cur_bundle is None:
+            next_bundle = model.encode_prefix(pfx_t, ext_emb=ext_emb, g_birth_ext=g_birth_ext)
+        else:
+            _, next_bundle = model.advance_session(cur_bundle, pfx_t, ext_emb=ext_emb, g_birth_ext=g_birth_ext)
+    finally:
+        for hk in hooks:
+            hk.remove()
+
+    h_seq: torch.Tensor | None = None
+    if type(model).__name__ == "V140ZeroCrutchWarmV139":
+        if "ln_out" in captured and "ln_l0" in captured and "ln_stem" in captured:
+            h_seq = (
+                model.l1_scale * captured["ln_out"].to(dtype=torch.float32)
+                + F.linear(captured["ln_l0"].to(dtype=torch.float32), model.l0_proj.weight.to(dtype=torch.float32))
+                + F.linear(captured["ln_stem"].to(dtype=torch.float32), model.stem_proj.weight.to(dtype=torch.float32))
+            )
+    elif "h_ln" in captured:
+        h_seq = captured["h_ln"].to(dtype=torch.float32)
+
+    g_seq: torch.Tensor | None = None
+    booth_ro_seq: torch.Tensor | None = None
+    l1_layers = [ly for ly in getattr(model, "layers", []) if hasattr(ly, "_last_delta_logdet")]
+    if l1_layers and h_seq is not None and hasattr(model, "birth_gate_proj"):
+        last_l1 = l1_layers[-1]
+        dl = getattr(last_l1, "_last_delta_logdet", None)
+        mh = getattr(last_l1, "_last_mahal_innov", None)
+        booth_ro_seq = getattr(last_l1, "_last_booth_readout", None)
+        if isinstance(dl, torch.Tensor) and isinstance(mh, torch.Tensor):
+            gate_in = torch.cat([dl.to(dtype=torch.float32), mh.to(dtype=torch.float32), h_seq], dim=-1)
+            g_seq = torch.sigmoid(model.birth_gate_proj(gate_in)).squeeze(-1)[0]
+    return next_bundle, g_seq, h_seq, booth_ro_seq
+
+
+@torch.no_grad()
+def _auto_mint_from_user_span(
+    model: Any,
+    codec: StageEPlainChatCodec,
+    user_ids: list[int],
+    user_g_scores: list[float],
+    h_user_seq: torch.Tensor,
+    booth_user_seq: torch.Tensor,
+    ext_vocab: dict[str, Any] | None,
+    auto_mint_thresh: float,
+) -> dict[str, Any] | None:
+    """Mint contiguous multi-subword spans (len >= 2) where g_birth(t) > auto_mint_thresh via BirthHead."""
+    if not user_ids or not hasattr(model, "birth_head"):
+        return ext_vocab
+    thresh = float(auto_mint_thresh)
+    if thresh > 1.0:
+        return ext_vocab
+    base_vocab = int(model.vocab_size)
+    n_ctrl = len(SPECIAL_TOKENS_E)
+    existing_pieces = (
+        {str(e["piece"]) for e in ext_vocab["piece_map"]}
+        if ext_vocab is not None and ext_vocab.get("piece_map")
+        else set()
+    )
+
+    groups: list[list[int]] = []
+    cur_grp: list[int] = []
+    for idx, raw_tid in enumerate(user_ids):
+        tid = int(raw_tid)
+        if tid >= base_vocab or tid < n_ctrl:
+            if cur_grp:
+                groups.append(cur_grp)
+                cur_grp = []
+            continue
+        piece = codec.tok.id_to_token(tid) or ""
+        stripped = piece.lstrip("ĠĊ")
+        is_punct = (len(stripped) > 0) and (not any(ch.isalnum() or ch == "_" for ch in stripped))
+        if is_punct:
+            if cur_grp:
+                groups.append(cur_grp)
+                cur_grp = []
+            continue
+        if piece.startswith("Ġ") or piece.startswith("Ċ"):
+            if cur_grp:
+                groups.append(cur_grp)
+            cur_grp = [idx]
+        else:
+            cur_grp.append(idx)
+    if cur_grp:
+        groups.append(cur_grp)
+
+    for grp in groups:
+        run_indices: list[int] = []
+        runs: list[list[int]] = []
+        for idx in grp:
+            if float(user_g_scores[idx]) > thresh:
+                run_indices.append(idx)
+            else:
+                if len(run_indices) >= 2:
+                    runs.append(run_indices)
+                run_indices = []
+        if len(run_indices) >= 2:
+            runs.append(run_indices)
+
+        for run in runs:
+            span_ids = [int(user_ids[i]) for i in run]
+            span_text = codec.decode(span_ids, skip_special_tokens=True).strip()
+            if (
+                not span_text
+                or len(span_text) > 64
+                or "\n" in span_text
+                or "\r" in span_text
+                or "\x00" in span_text
+                or _SPECIAL_LIT_CI_RE.search(span_text)
+                or _ROLE_INJECT_RE.search(span_text)
+                or span_text in existing_pieces
+            ):
+                continue
+            end_idx = int(run[-1])
+            h_pos = h_user_seq[:, end_idx, :]
+            ro_pos = booth_user_seq[:, end_idx, ...]
+            vec = model.birth_head(ro_pos, h_pos).reshape(1, -1).contiguous()
+            g_score = float(max(user_g_scores[i] for i in run))
+            if ext_vocab is None or not ext_vocab.get("piece_map"):
+                next_id = int(model.vocab_size)
+                ext_vocab = {
+                    "piece_map": [{"token_id": next_id, "piece": span_text, "g_birth_score": g_score}],
+                    "ext_emb": vec,
+                }
+            else:
+                next_id = int(model.vocab_size) + len(ext_vocab["piece_map"])
+                new_map = list(ext_vocab["piece_map"]) + [
+                    {"token_id": next_id, "piece": span_text, "g_birth_score": g_score}
+                ]
+                old_emb = ext_vocab["ext_emb"].to(device=vec.device, dtype=vec.dtype)
+                ext_vocab = {"piece_map": new_map, "ext_emb": torch.cat([old_emb, vec], dim=0).contiguous()}
+            existing_pieces.add(span_text)
+    return ext_vocab
+
+
 def _sample_v140_token(
     logits: torch.Tensor,
     temperature: float,
     top_p: float,
     generator: torch.Generator,
     *,
-    seen_ids: list[int] | None = None,
+    assistant_turn_counts: dict[int, int] | None = None,
+    gen_ids: list[int] | None = None,
     top_k: int = 40,
     repetition_penalty: float = 1.2,
+    freq_penalty: float | None = None,
+    block_4gram: bool = True,
 ) -> torch.Tensor:
     adj = logits.clone()
-    rep_p = float(repetition_penalty)
-    if rep_p > 1.0 and seen_ids:
-        uniq = sorted(set(seen_ids[-64:]))
-        idx_t = torch.tensor(uniq, dtype=torch.long, device=logits.device)
-        vals = adj[0, idx_t]
-        adj[0, idx_t] = torch.where(vals > 0.0, vals / rep_p, vals * rep_p)
+    vocab_dim = int(adj.shape[-1])
+    alpha_freq = _resolve_alpha_freq(repetition_penalty, freq_penalty)
+    if alpha_freq > 0.0 and assistant_turn_counts:
+        for tid, cnt in assistant_turn_counts.items():
+            tid_i = int(tid)
+            if 0 <= tid_i < vocab_dim and int(cnt) > 0:
+                adj[0, tid_i] = adj[0, tid_i] - alpha_freq * float(cnt)
+    if block_4gram and gen_ids is not None and len(gen_ids) >= 3:
+        tri = (int(gen_ids[-3]), int(gen_ids[-2]), int(gen_ids[-1]))
+        blocked = {
+            int(gen_ids[j + 3])
+            for j in range(len(gen_ids) - 3)
+            if (int(gen_ids[j]), int(gen_ids[j + 1]), int(gen_ids[j + 2])) == tri
+            and 0 <= int(gen_ids[j + 3]) < vocab_dim
+        }
+        if blocked:
+            cand = adj.clone()
+            for bid in blocked:
+                cand[0, bid] = float("-inf")
+            if bool(torch.isfinite(cand).any().item()):
+                adj = cand
     if float(temperature) <= 0.0:
         _, next_tok = torch.topk(adj, k=1, dim=-1)
         return next_tok
     scaled = adj / float(temperature)
     k_val = int(top_k)
-    if k_val > 0 and k_val < int(scaled.shape[-1]):
+    if k_val > 0 and k_val < vocab_dim:
         top_vals, _ = torch.topk(scaled, k=k_val, dim=-1)
         kth = top_vals[:, -1:].expand_as(scaled)
         scaled = torch.where(scaled >= kth, scaled, scaled.new_full((), -1e9))
@@ -629,6 +846,7 @@ def _run_v140_chat_turn(
     clean_user_msg: str,
     model: Any,
     model_stage: str,
+    sft_schema_version: str,
     codec: StageEPlainChatCodec,
     sess_file: Path,
     dev: torch.device,
@@ -637,6 +855,9 @@ def _run_v140_chat_turn(
     top_p: float,
     top_k: int,
     repetition_penalty: float,
+    freq_penalty: float | None,
+    block_4gram: bool,
+    auto_mint_thresh: float,
     seed: int,
     reset: bool,
     wipe_l0_recover: bool,
@@ -682,19 +903,67 @@ def _run_v140_chat_turn(
         cur_bundle = model.reset_l0_cold(cur_bundle)
     l0_norm_after_recovery = _v140_l0_norm(model, cur_bundle) if cur_bundle is not None else 0.0
 
-    if cur_bundle is None:
-        pfx = [codec.bos_id] + _v140_encode_with_ext(codec, f"User: {clean_user_msg}\nAssistant:", ext_vocab)
-        cur_bundle = model.encode_prefix(
-            torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb, g_birth_ext=g_birth_ext
-        )
+    sys_header = (
+        ""
+        if sft_schema_version == "v1_40_stage_g_clean"
+        else LEGACY_STAGE_D_SYSTEM_HEADER
+    )
+    if is_first_turn:
+        pre_ids = _v140_encode_with_ext(codec, f"{sys_header}User:", ext_vocab)
     else:
-        if is_first_turn:
-            pfx = _v140_encode_with_ext(codec, f"User: {clean_user_msg}\nAssistant:", ext_vocab)
-        else:
-            pfx = _v140_encode_with_ext(codec, f"\nUser: {clean_user_msg}\nAssistant:", ext_vocab)
-        _, cur_bundle = model.advance_session(
-            cur_bundle, torch.tensor([pfx], dtype=torch.long, device=dev), ext_emb=ext_emb, g_birth_ext=g_birth_ext
+        pre_ids = _v140_encode_with_ext(codec, "\nUser:", ext_vocab)
+    user_ids = _v140_encode_with_ext(codec, f" {clean_user_msg}", ext_vocab)
+    post_ids = _v140_encode_with_ext(codec, "\nAssistant:", ext_vocab)
+
+    if cur_bundle is None:
+        pfx = [codec.bos_id] + pre_ids + user_ids + post_ids
+        u_start = 1 + len(pre_ids)
+    else:
+        pfx = pre_ids + user_ids + post_ids
+        u_start = len(pre_ids)
+    u_end = u_start + len(user_ids)
+
+    gate_weighted_sum = 0.0
+    gate_tok_count = 0
+
+    with torch.no_grad():
+        pfx_t = torch.tensor([pfx], dtype=torch.long, device=dev)
+        cur_bundle, g_seq, h_seq, booth_ro_seq = _run_v140_prefix_with_telemetry(
+            model,
+            cur_bundle,
+            pfx_t,
+            ext_emb=ext_emb,
+            g_birth_ext=g_birth_ext,
         )
+        gm = _extract_v140_write_gate_mean(model)
+        if gm is not None and len(pfx) > 0:
+            gate_weighted_sum += gm * float(len(pfx))
+            gate_tok_count += int(len(pfx))
+
+        max_g_birth = 0.0
+        if g_seq is not None and int(g_seq.numel()) > 0:
+            g_slice = g_seq[u_start:u_end] if u_end > u_start else g_seq
+            if int(g_slice.numel()) > 0:
+                max_g_birth = float(torch.amax(g_slice).item())
+            if (
+                u_end > u_start
+                and h_seq is not None
+                and booth_ro_seq is not None
+                and float(auto_mint_thresh) <= 1.0
+            ):
+                ext_vocab = _auto_mint_from_user_span(
+                    model=model,
+                    codec=codec,
+                    user_ids=user_ids,
+                    user_g_scores=[float(x) for x in g_seq[u_start:u_end].tolist()],
+                    h_user_seq=h_seq[:, u_start:u_end, :],
+                    booth_user_seq=booth_ro_seq[:, u_start:u_end, ...],
+                    ext_vocab=ext_vocab,
+                    auto_mint_thresh=auto_mint_thresh,
+                )
+                if ext_vocab is not None and ext_vocab.get("ext_emb") is not None:
+                    ext_emb = ext_vocab["ext_emb"].to(device=dev)
+                    g_birth_ext = _ext_g_tensor(ext_vocab)
 
     if mint_term.strip():
         ext_vocab = mint_v140_token_with_birth_head(model, cur_bundle, mint_term, ext_vocab=ext_vocab)
@@ -704,7 +973,7 @@ def _run_v140_chat_turn(
     gen = torch.Generator(device=dev)
     gen.manual_seed(int(seed) + int(turn_index) * 7919)
     gen_list: list[int] = []
-    seen_ids: list[int] = list(pfx)
+    assistant_turn_counts: dict[int, int] = {}
     eos_stopped = False
     with torch.no_grad():
         for _ in range(int(max_new_tokens)):
@@ -714,22 +983,33 @@ def _run_v140_chat_turn(
                 temperature,
                 top_p,
                 gen,
-                seen_ids=seen_ids,
+                assistant_turn_counts=assistant_turn_counts,
+                gen_ids=gen_list,
                 top_k=top_k,
                 repetition_penalty=repetition_penalty,
+                freq_penalty=freq_penalty,
+                block_4gram=block_4gram,
             )
             tid = int(next_tok[0, 0].item())
             gen_list.append(tid)
-            seen_ids.append(tid)
+            assistant_turn_counts[tid] = assistant_turn_counts.get(tid, 0) + 1
             if tid == codec.eos_id:
                 eos_stopped = True
                 _, cur_bundle = model.advance_session(
                     cur_bundle, next_tok, ext_emb=ext_emb, g_birth_ext=g_birth_ext
                 )
+                gm_step = _extract_v140_write_gate_mean(model)
+                if gm_step is not None:
+                    gate_weighted_sum += gm_step
+                    gate_tok_count += 1
                 break
             _, cur_bundle = model.advance_session(
                 cur_bundle, next_tok, ext_emb=ext_emb, g_birth_ext=g_birth_ext
             )
+            gm_step = _extract_v140_write_gate_mean(model)
+            if gm_step is not None:
+                gate_weighted_sum += gm_step
+                gate_tok_count += 1
         if not eos_stopped:
             _, cur_bundle = model.advance_session(
                 cur_bundle,
@@ -737,7 +1017,12 @@ def _run_v140_chat_turn(
                 ext_emb=ext_emb,
                 g_birth_ext=g_birth_ext,
             )
+            gm_eos = _extract_v140_write_gate_mean(model)
+            if gm_eos is not None:
+                gate_weighted_sum += gm_eos
+                gate_tok_count += 1
 
+    mean_write_gate = float(gate_weighted_sum / float(gate_tok_count)) if gate_tok_count > 0 else 0.0
     l0_norm_after = l0_norm_after_recovery if wipe_l0_recover else _v140_l0_norm(model, cur_bundle)
     reply_text = _v140_decode_until_eos(codec, gen_list, ext_vocab).strip()
     mean_trace_sigma = _v140_mean_trace_sigma(model, cur_bundle)
@@ -747,11 +1032,19 @@ def _run_v140_chat_turn(
     cur_bundle["history"] = history
     cur_bundle["turn_index"] = int(turn_index)
     cur_bundle["model_stage"] = model_stage
+    cur_bundle["sft_schema_version"] = sft_schema_version
     cur_bundle["o1_state_bytes"] = o1_bytes
     _save_v140_session(model, cur_bundle, sess_file, ext_vocab=ext_vocab)
 
     minted_tokens = (
-        [{"token_id": int(e["token_id"]), "piece": str(e["piece"])} for e in ext_vocab["piece_map"]]
+        [
+            {
+                "token_id": int(e["token_id"]),
+                "piece": str(e["piece"]),
+                "g_birth_score": float(e.get("g_birth_score", 1.0)),
+            }
+            for e in ext_vocab["piece_map"]
+        ]
         if ext_vocab is not None
         else []
     )
@@ -765,8 +1058,9 @@ def _run_v140_chat_turn(
         "tokens_generated": int(len(gen_list)),
         "eos_stopped": bool(eos_stopped),
         "o1_state_bytes": o1_bytes,
-        "mean_write_gate": 0.0,
+        "mean_write_gate": mean_write_gate,
         "mean_trace_sigma": mean_trace_sigma,
+        "max_g_birth": max_g_birth,
         "l0_wipe_recovery_used": bool(l0_wipe_used),
         "f13_recovery_applied": False,
         "l0_norm_before": l0_norm_before,
@@ -774,6 +1068,7 @@ def _run_v140_chat_turn(
         "elapsed_ms": elapsed_ms,
         "history": history,
         "model_stage": model_stage,
+        "sft_schema_version": sft_schema_version,
         "minted_tokens": minted_tokens,
         "total_minted_tokens": int(len(minted_tokens)),
         "signed_by_model": SIGNED_BY_MODEL,
@@ -793,6 +1088,9 @@ def run_chat_cli_turn(
     top_p: float = 0.9,
     top_k: int = 40,
     repetition_penalty: float = 1.2,
+    freq_penalty: float | None = None,
+    block_4gram: bool = True,
+    auto_mint_thresh: float = 0.50,
     seed: int = 101,
     reset: bool = False,
     wipe_l0_recover: bool = False,
@@ -811,6 +1109,8 @@ def run_chat_cli_turn(
         mint_term=mint_term,
         top_k=top_k,
         repetition_penalty=repetition_penalty,
+        freq_penalty=freq_penalty,
+        auto_mint_thresh=auto_mint_thresh,
     )
     enforce_strict_fp32()
     dev = torch.device(device_str)
@@ -821,6 +1121,7 @@ def run_chat_cli_turn(
     loaded = load_chat_checkpoint(ckpt_path, fallback_base_ckpt, dev)
     model = loaded["model"]
     model_stage = loaded["model_stage"]
+    sft_schema_version = str(loaded.get("sft_schema_version", "v1_38_stage_e"))
     stat_l0: torch.Tensor | None = loaded["stationary_mean_l0"]
     stat_srot: torch.Tensor | None = loaded["stationary_mean_srot"]
 
@@ -841,6 +1142,7 @@ def run_chat_cli_turn(
                 "o1_state_bytes": 0,
                 "mean_write_gate": 0.0,
                 "mean_trace_sigma": 0.0,
+                "max_g_birth": 0.0,
                 "l0_wipe_recovery_used": False,
                 "f13_recovery_applied": False,
                 "l0_norm_before": 0.0,
@@ -848,6 +1150,7 @@ def run_chat_cli_turn(
                 "elapsed_ms": elapsed_ms,
                 "history": [],
                 "model_stage": model_stage,
+                "sft_schema_version": sft_schema_version,
                 "minted_tokens": [],
                 "total_minted_tokens": 0,
                 "signed_by_model": SIGNED_BY_MODEL,
@@ -860,6 +1163,7 @@ def run_chat_cli_turn(
                 clean_user_msg=message.strip(),
                 model=model,
                 model_stage=model_stage,
+                sft_schema_version=sft_schema_version,
                 codec=codec,
                 sess_file=sess_file,
                 dev=dev,
@@ -868,6 +1172,9 @@ def run_chat_cli_turn(
                 top_p=top_p,
                 top_k=top_k,
                 repetition_penalty=repetition_penalty,
+                freq_penalty=freq_penalty,
+                block_4gram=block_4gram,
+                auto_mint_thresh=auto_mint_thresh,
                 seed=seed,
                 reset=reset,
                 wipe_l0_recover=wipe_l0_recover,
@@ -1038,6 +1345,7 @@ def run_chat_cli_turn(
         "o1_state_bytes": o1_bytes,
         "mean_write_gate": mean_write_gate,
         "mean_trace_sigma": mean_trace_sigma,
+        "max_g_birth": 0.0,
         "l0_wipe_recovery_used": bool(l0_wipe_used),
         "f13_recovery_applied": bool(f13_recovery_applied),
         "l0_norm_before": l0_norm_before,
@@ -1045,6 +1353,7 @@ def run_chat_cli_turn(
         "elapsed_ms": elapsed_ms,
         "history": history,
         "model_stage": model_stage,
+        "sft_schema_version": sft_schema_version,
         "minted_tokens": minted_tokens,
         "total_minted_tokens": int(len(minted_tokens)),
         "signed_by_model": SIGNED_BY_MODEL,
@@ -1063,7 +1372,20 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--top-p", type=float, default=0.9)
     p.add_argument("--top-k", type=int, default=40)
-    p.add_argument("--repetition-penalty", type=float, default=1.2)
+    p.add_argument("--repetition-penalty", "--rep-penalty", dest="repetition_penalty", type=float, default=1.2)
+    p.add_argument(
+        "--freq-penalty",
+        type=float,
+        default=None,
+        help="Count-scaled assistant-turn frequency penalty (default: derived from repetition-penalty)",
+    )
+    p.add_argument("--no-4gram-block", action="store_true", help="Disable intra-turn 4-gram repeat blocking")
+    p.add_argument(
+        "--auto-mint-thresh",
+        type=float,
+        default=0.50,
+        help="Autonomous g_birth(t) minting threshold (>1.0 disables)",
+    )
     p.add_argument("--seed", type=int, default=101)
     p.add_argument("--device", default="cpu")
     p.add_argument("--reset", action="store_true")
@@ -1087,6 +1409,9 @@ def main(argv: list[str] | None = None) -> None:
             top_p=float(args.top_p),
             top_k=int(args.top_k),
             repetition_penalty=float(args.repetition_penalty),
+            freq_penalty=(None if args.freq_penalty is None else float(args.freq_penalty)),
+            block_4gram=(not bool(args.no_4gram_block)),
+            auto_mint_thresh=float(args.auto_mint_thresh),
             seed=int(args.seed),
             reset=bool(args.reset),
             wipe_l0_recover=bool(args.wipe_l0_recover),

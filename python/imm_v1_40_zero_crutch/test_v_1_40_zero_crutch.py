@@ -889,6 +889,102 @@ def test_12_certify_150m_forwarding_and_smart_vram_smoke() -> None:
     assert captured_sft["use_grad_ckpt"] is True
 
 
+def test_13_stage_g2_dataset_and_g_birth_calibration() -> None:
+    """Verify --verify-stage-g2-dataset CLI gates, AST zero-crutch, checkpoint tag, and queued SFT argparse compat."""
+    from imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft import (
+        SFT_SCHEMA_VERSION,
+        build_arg_parser,
+    )
+
+    test_1_ast_zero_crutch_all_v140_files()
+
+    # Verify queued sft_v140_* argparse backward compatibility (H_150M, XXL_30M, milestone flags)
+    parser = build_arg_parser()
+    a_h150 = parser.parse_args(
+        [
+            "--tier", "H_150M",
+            "--base-ckpt", "/tmp/h150m_base.pt",
+            "--steps", "1536",
+            "--device", "cuda:0",
+            "--optimizer", "int8_adamw",
+            "--use-grad-ckpt",
+            "--run-ab-control",
+            "--chat-corpus-dir", "/tmp/chat",
+            "--stage-e-corpus-dir", "/tmp/stage_e",
+            "--tok-path", "/tmp/tok.json",
+            "--out-dir", "/tmp/out",
+        ]
+    )
+    assert a_h150.tier == "H_150M" and a_h150.init_ckpt == "/tmp/h150m_base.pt"
+    assert a_h150.p_l0_reset == 0.25 and a_h150.use_grad_ckpt and a_h150.run_ab_control
+
+    a_ms = parser.parse_args(
+        [
+            "--tier", "XXL_30M",
+            "--init-ckpt", "/tmp/xxl_base.pt",
+            "--milestone-tag", "300M",
+            "--tokens-pretrained", "300000000",
+            "--active-milestone-json", "/tmp/ms.json",
+        ]
+    )
+    assert a_ms.tier == "XXL_30M" and a_ms.milestone_tag == "300M"
+    assert str(a_ms.active_milestone_json) == "/tmp/ms.json"
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft",
+            "--verify-stage-g2-dataset",
+        ],
+        env=_subproc_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"--verify-stage-g2-dataset failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    _assert_no_home_text(proc.stdout, "verify_stage_g2_dataset_stdout")
+    g2 = json.loads(proc.stdout)
+
+    assert g2["sft_schema_version"] == SFT_SCHEMA_VERSION == "v1_40_stage_g_clean"
+    assert g2["total_episodes"] >= 500
+    assert g2["persona_name_recall_pct"] >= 12.0
+    assert g2["beta_protocol_pct"] <= 5.0
+    assert g2["refactored_code_pct"] <= 3.0
+    assert g2["refactored_all_fenced"] is True
+    assert g2["slot_entropy_location_bits"] >= 6.5
+    assert g2["slot_entropy_value_bits"] >= 6.5
+    assert g2["n_unique_names"] >= 200
+    assert g2["n_unique_locations_values"] >= 128
+    assert g2["p_l0_reset"] == 0.25
+    assert g2["cold_start_dialogue_pct"] >= 50.0
+    assert g2["birth_gate_novel_grad_positive"] is True
+    assert g2["birth_gate_delta_16steps"] > 0.0
+    assert g2["ast_crutch_violations"] == 0
+    assert g2["queued_sft_argparse_compat"] is True
+
+    # Verify sft_schema_version in saved SFT checkpoint & report + --active-milestone-json
+    g2_smoke_dir = Path("/tmp/v140_g2_smoke_ckpt")
+    if g2_smoke_dir.exists():
+        shutil.rmtree(g2_smoke_dir)
+    custom_ms = g2_smoke_dir / "custom_ms.json"
+    rep = run_zero_crutch_sft(
+        tier="XS_250k",
+        steps=2,
+        device_str="cpu",
+        smoke=True,
+        milestone_tag="g2_smoke",
+        tokens_pretrained=1000,
+        active_milestone_json=custom_ms,
+        out_dir=g2_smoke_dir,
+    )
+    assert rep["sft_schema_version"] == "v1_40_stage_g_clean"
+    assert custom_ms.exists()
+    ck = torch.load(g2_smoke_dir / "xs250k_v140_zero_crutch_chat.pt", map_location="cpu", weights_only=False)
+    assert ck["sft_schema_version"] == "v1_40_stage_g_clean"
+    assert ck["p_l0_reset"] == 0.25
+
+
 def main() -> None:
     test_1_ast_zero_crutch_all_v140_files()
     print("[PASS] test_1_ast_zero_crutch_all_v140_files")
@@ -914,7 +1010,9 @@ def main() -> None:
     print("[PASS] test_11_k3_bf16_gemm_ce_nonneg_and_span_conservation")
     test_12_certify_150m_forwarding_and_smart_vram_smoke()
     print("[PASS] test_12_certify_150m_forwarding_and_smart_vram_smoke")
-    print(f"ALL IMM v1.40 TRACK 2 & 3 TESTS PASSED (12/12) | Signed by: {SIGNED_BY_MODEL}")
+    test_13_stage_g2_dataset_and_g_birth_calibration()
+    print("[PASS] test_13_stage_g2_dataset_and_g_birth_calibration")
+    print(f"ALL IMM v1.40 TRACK 2 & 3 TESTS PASSED (13/13) | Signed by: {SIGNED_BY_MODEL}")
 
 
 if __name__ == "__main__":

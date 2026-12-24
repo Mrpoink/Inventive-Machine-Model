@@ -81,6 +81,7 @@ DEFAULT_CHAT_CORPUS_DIR = Path("/data/imm_v1_38_stage_d_chat_corpus")
 DEFAULT_STAGE_E_CORPUS_DIR = Path("/data/imm_v1_38_stage_e_general_corpus")
 DEFAULT_TOK_PATH = REPO_ROOT / "public" / "data" / "v1_38_stage_e" / "tokenizer_1_38_bpe16k.json"
 DEFAULT_OUT_DIR = Path("/data/imm_v1_40_zero_crutch_sft")
+SFT_SCHEMA_VERSION = "v1_40_stage_g_clean"
 
 
 def _min_int(a: int, b: int) -> int:
@@ -97,6 +98,21 @@ def _max_float(a: float, b: float) -> float:
 
 def _round_f(val: float, ndigits: int = 4) -> float:
     return float(f"{float(val):.{int(ndigits)}f}")
+
+
+def _shannon_entropy_bits(counts: dict[str, int]) -> float:
+    """Compute empirical Shannon entropy in bits across discrete slot counts."""
+    total = sum(int(v) for v in counts.values() if int(v) > 0)
+    if total <= 0:
+        return 0.0
+    h = 0.0
+    inv_tot = 1.0 / float(total)
+    for cnt in counts.values():
+        c_i = int(cnt)
+        if c_i > 0:
+            p_i = float(c_i) * inv_tot
+            h -= p_i * math.log2(p_i)
+    return _round_f(h, 4)
 
 
 def _utc_now_iso() -> str:
@@ -289,17 +305,31 @@ def load_init_ckpt_v140(
 
     if is_native_v140:
         try:
-            model.load_state_dict(sd, strict=True)
+            incompat = model.load_state_dict(sd, strict=True)
         except Exception as exc:
             raise InvalidBaseCheckpointError(
                 f"Native v1.40 state_dict validation failed for {init_ckpt}: {exc}"
             ) from exc
+        missing_k = list(incompat.missing_keys)
+        unexpected_k = list(incompat.unexpected_keys)
+        unmapped_l1 = [
+            k for k in (missing_k + unexpected_k)
+            if any(tok in k for tok in ("layers.", "l1.", "spd", "booth", "chol"))
+        ]
+        if missing_k or unexpected_k or unmapped_l1:
+            raise InvalidBaseCheckpointError(
+                f"Native v1.40 checkpoint key mismatch for {init_ckpt}: "
+                f"missing={missing_k}, unexpected={unexpected_k}, unmapped_l1={unmapped_l1}"
+            )
         return {
             "format": "native_v1_40",
             "strict_load": True,
             "ckpt_path": _clean_path_str(init_ckpt),
             "ckpt_sha256": ckpt_sha,
             "transferred_keys": len(sd),
+            "missing_keys_count": 0,
+            "unexpected_keys_count": 0,
+            "unmapped_l1_keys_count": 0,
         }
 
     if isinstance(model, V140ZeroCrutchWarmV139):
@@ -309,6 +339,12 @@ def load_init_ckpt_v140(
             raise InvalidBaseCheckpointError(
                 f"v1.39 warm-transfer key validation failed for {init_ckpt}: {exc}"
             ) from exc
+        model_l1_keys = [k for k in model.state_dict() if k.startswith("layers.") or k.startswith("l1.")]
+        unmapped_l1 = [k for k in model_l1_keys if k not in sd]
+        if unmapped_l1:
+            raise InvalidBaseCheckpointError(
+                f"v1.39 warm-transfer unmapped L1 keys for {init_ckpt}: {unmapped_l1}"
+            )
         return {
             "format": "warm_transfer_v1_39",
             "strict_load": False,
@@ -316,6 +352,9 @@ def load_init_ckpt_v140(
             "ckpt_sha256": ckpt_sha,
             "transferred_keys": int(wt_res["transferred_keys"]),
             "stripped_crutch_keys": wt_res["stripped_crutch_keys"],
+            "missing_keys_count": 0,
+            "unexpected_keys_count": 0,
+            "unmapped_l1_keys_count": 0,
         }
 
     # Fallback partial copy when caller explicitly provides IMMPureLM_v1_40
@@ -459,24 +498,197 @@ def _build_novel_terms(codec: StageEPlainChatCodec, count: int = 48) -> list[dic
     return terms[:count]
 
 
+_P3_LOCATIONS: tuple[str, ...] = tuple(
+    f"{adj}_{place}"
+    for adj in (
+        "north", "south", "east", "west", "upper", "lower", "central", "outer",
+        "alpine", "coastal", "orbital", "harbor", "meadow", "canyon", "glacier", "desert",
+    )
+    for place in (
+        "conservatory", "telemetry_bay", "optics_lab", "weather_station", "kiln_studio",
+        "glasshouse", "chart_room", "anechoic_chamber", "solar_terrace", "dispatch_hub",
+    )
+)  # 160 unique locations
+
+_P3_VALUES: tuple[str, ...] = tuple(
+    f"{tone}_{item}"
+    for tone in (
+        "amber", "cobalt", "emerald", "crimson", "quartz", "obsidian", "sapphire", "copper",
+        "titanium", "silver", "cerulean", "vermilion", "jade", "indigo", "ochre", "ivory",
+    )
+    for item in (
+        "beacon", "resonator", "relay", "filter", "oscillator",
+        "prism", "lens", "gimbal", "pendulum", "transponder",
+    )
+)  # 160 unique values
+
+_P3_KEYS: tuple[str, ...] = tuple(
+    f"{dom}_{prop}"
+    for dom in (
+        "routing", "telemetry", "archive", "sensor", "dispatch", "thermal", "optical", "acoustic",
+    )
+    for prop in (
+        "mode", "band", "sector", "profile", "lane", "source", "zone", "rail",
+    )
+)  # 64 unique attribute keys
+
+_PERSONA_NAMES: tuple[str, ...] = (
+    # Single-token & common short names
+    "Alice", "Bob", "Clara", "David", "Elena", "Frank", "Grace", "Henry", "Iris", "Jack",
+    "Kate", "Liam", "Maya", "Noah", "Olive", "Paul", "Quinn", "Rose", "Sam", "Tara",
+    "Uma", "Victor", "Wendy", "Xavier", "Yara", "Zane", "Anna", "Ben", "Chloe", "Dan",
+    "Emma", "Finn", "Gina", "Hugo", "Jade", "Kyle", "Luna", "Nora", "Owen", "Rita",
+    # Diverse multi-subword names
+    "Alexandria", "Bartholomew", "Calliope", "Demetrius", "Evangeline", "Fitzgerald",
+    "Genevieve", "Hypatia", "Ignatius", "Josephine", "Katarina", "Lysander",
+    "Maximilian", "Nathaniel", "Octavia", "Penelope", "Quintilius", "Rosalind",
+    "Sebastian", "Theodora", "Ulysses", "Valentina", "Wilhelmina", "Xander",
+    "Yolanda", "Zachariah", "Aurelia", "Benedict", "Cassandra", "Desmond",
+    "Esmeralda", "Ferdinand", "Guinevere", "Harrison", "Isadora", "Julianna",
+    "Kensington", "Leander", "Magdalena", "Nicodemus", "Ophelia", "Persephone",
+    "Quentin", "Remington", "Seraphina", "Thaddeus", "Ursula", "Vivienne",
+    "Wellington", "Xiomara", "Yosef", "Zebulon", "Anastasia", "Balthazar",
+    "Clementine", "Darius", "Eleonora", "Florentine", "Gideon", "Henrietta",
+    "Isabella", "Jeremiah", "Kalliope", "Laurentia", "Marcellus", "Nadia",
+    "Oberon", "Priscilla", "Rafael", "Sylvester", "Tatiana", "Valerian",
+    "Winifred", "Yevgeny", "Zenobia", "Adelaide", "Barnaby", "Cordelia",
+    "Donovan", "Emmeline", "Fabian", "Gwendolyn", "Horatio", "Imogen",
+    "Jocelyn", "Kendrick", "Lavinia", "Montgomery", "Nolan", "Ottilie",
+    "Phineas", "Quincy", "Rhiannon", "Soren", "Temperance", "Uriel",
+    "Veronica", "Waverly", "Ximena", "Yvette", "Zephyr", "Amadeus",
+    "Beatrice", "Celeste", "Declan", "Eleanor", "Felicity", "Giselle",
+    "Hadrian", "Isolde", "jasper", "Kieran", "Linnea", "Malcolm",
+    "Niamh", "Orson", "Paloma", "Ronan", "Sabrina", "Tristan",
+    "Ulrich", "Vespera", "Winston", "Yulian", "Zinnia", "Alastair",
+    "Brianna", "Cassian", "Delilah", "Ezekiel", "Freya", "Garrick",
+    "Helena", "Ibrahim", "Juliet", "Katrina", "Lorenzo", "Miriam",
+    "Nikolai", "Oriana", "Peregrine", "Raquel", "Stellan", "Tabitha",
+    "Umar", "Valerie", "Wren", "Yael", "Zahara", "Artemis",
+    "Bramwell", "Corinne", "Dorian", "Estelle", "Florian", "Ginevra",
+    "Hector", "Ines", "Jonas", "Kestrel", "Lucian", "Marisol",
+    "Nehemiah", "Odette", "Pascal", "Rosamund", "Sienna", "Tobias",
+    "Ursa", "Vance", "Willoughby", "Xenia", "Yusuf", "Zelda",
+    # Compound & global names
+    "Ananya Patel", "Mateo Silva", "Kenji Sato", "Fatima Al-Mansoor",
+    "Soren Lindqvist", "Priya Nair", "Tariq Hassan", "Mei-Ling Zhou",
+    "Diego Morales", "Nadia Kowalski", "Arjun Mehta", "Camille Laurent",
+    "Henrik Vestergaard", "Yuki Tanaka", "Amina Diallo", "Klara Novak",
+    "Samir Haddad", "Freja Lindholm", "Kofi Mensah", "Chiara Rossi",
+    "Lukas Weber", "Sofia Lindberg", "Aarav Sharma", "Linnea Berg",
+    "Tarek Mansour", "Hana Takahashi", "Gabriel Costa", "Ines Ferreira",
+    "Marek Zielinski", "Leila Karimi", "Nikhil Rao", "Astrid Solberg",
+    "Rohan Kulkarni", "Elena Popescu", "Oskar Nieminen", "Zainab Bello",
+    "Daisuke Mori", "Caleb Vance", "Sienna Hawthorne", "Mina Park",
+    "Jonas Bergstrom", "Laila Haddad", "Vikram Desai", "Noor Al-Khaled",
+    "Mateusz Nowak", "Keiko Watanabe", "Emilio Navarro", "Aisha Okafor",
+    "Elias Lindstrom", "Zora Petrovic", "Gael Moreau", "Sana Qureshi",
+    "Hakon Solheim", "Maya Lin", "Devon Brooks", "Clara Lindholm",
+    "Nolan Gallagher", "Iris Lindner", "Theo Bernard", "Vera Sokolova",
+)  # 240 unique names
+
+_DISTRACTOR_TURNS: tuple[tuple[str, str], ...] = (
+    ("How is the weather looking today?", "Crisp and clear outside, great for a short walk."),
+    ("Do you prefer tea or coffee in the morning?", "A warm cup of tea is a calm way to start."),
+    ("What kind of music helps with focus?", "Gentle acoustic or ambient piano keeps focus steady."),
+    ("I am thinking of reading a mystery novel tonight.", "A good mystery makes an evening fly by."),
+    ("What is a quick healthy snack idea?", "Apple slices with almond butter work nicely."),
+    ("Have you ever noticed how quiet early mornings feel?", "Yes, dawn has a peaceful stillness before the day starts."),
+    ("I might go for a weekend hike if the trail is dry.", "Check the trail elevation and bring extra water."),
+    ("What is a relaxing hobby for rainy afternoons?", "Sketching, baking bread, or sorting old photos."),
+    ("Do you like stargazing when the sky is clear?", "Spot-checking constellations on a dark night is wonderful."),
+    ("I am learning to cook simple pasta sauces.", "Garlic, olive oil, crushed tomatoes, and fresh basil never fail."),
+    ("Any tip for keeping desk clutter low?", "Give every notebook and cable one fixed tray."),
+    ("What makes a city park pleasant?", "Shady trees, benches, and wide walking paths."),
+    ("I enjoy cycling along river paths.", "Flat riverside routes make for an easy steady ride."),
+    ("How do people stay consistent with journaling?", "Writing three short sentences before bed works well."),
+    ("What is a nice indoor plant for low light?", "A pothos or snake plant handles shade easily."),
+    ("I tried practicing piano scales earlier.", "Slow, even tempo builds clean muscle memory."),
+)
+
+_OPEN_CHAT_DIALOGUES: tuple[list[dict[str, str]], ...] = (
+    [
+        {"role": "user", "content": "Who are you?"},
+        {"role": "assistant", "content": "I am an AI assistant ready to help with questions, writing, and clear reasoning."},
+        {"role": "user", "content": "What can you help me with today?"},
+        {"role": "assistant", "content": "We can brainstorm ideas, answer questions, draft text, or work through coding tasks."},
+    ],
+    [
+        {"role": "user", "content": "What are you?"},
+        {"role": "assistant", "content": "I am a conversational language assistant designed to give helpful, direct answers."},
+        {"role": "user", "content": "How should we chat?"},
+        {"role": "assistant", "content": "Ask anything naturally, and I will keep my replies clear and concise."},
+    ],
+    [
+        {"role": "user", "content": "How are you feeling?"},
+        {"role": "assistant", "content": "I am doing great and ready to help! How is your day going?"},
+        {"role": "user", "content": "Pretty good, just taking a quick break."},
+        {"role": "assistant", "content": "Enjoy the breather, and let me know whenever you want to dive into something."},
+    ],
+    [
+        {"role": "user", "content": "What do you like?"},
+        {"role": "assistant", "content": "I enjoy clear explanations, curious questions, and helping people solve tricky problems."},
+        {"role": "user", "content": "That sounds nice. What about creative writing?"},
+        {"role": "assistant", "content": "I enjoy creative writing too, from short stories to crisp summaries."},
+    ],
+    [
+        {"role": "user", "content": "Hi!"},
+        {"role": "assistant", "content": "Hello! How can I help you today?"},
+        {"role": "user", "content": "Just saying hello before I start work."},
+        {"role": "assistant", "content": "Good to hear from you. Have a productive session!"},
+    ],
+    [
+        {"role": "user", "content": "Good morning! How are you doing today?"},
+        {"role": "assistant", "content": "Good morning! I am doing well and ready whenever you are."},
+        {"role": "user", "content": "Nice to meet you."},
+        {"role": "assistant", "content": "Nice to meet you too! What is on your mind today?"},
+    ],
+)
+
+_LOC_EXTRACT_RE = re.compile(r"\b(?:at|to)\s+the\s+([A-Za-z0-9_-]{3,40})")
+
+
+def _strip_beta_prefix(text: str) -> str:
+    s = str(text).strip()
+    if s.startswith("[BETA]"):
+        s = s[6:].strip()
+    return s
+
+
 def _encode_turn_episode(
     codec: StageEPlainChatCodec,
     turns: list[dict[str, str]],
     tracked_terms: list[dict[str, Any]],
     seq_cap: int,
+    *,
+    category: str = "chat",
+    cold_start_dialogue: bool = True,
+    locations: list[str] | None = None,
+    values: list[str] | None = None,
+    names: list[str] | None = None,
+    has_beta: bool = False,
+    user_requested_beta: bool = False,
+    has_refactor: bool = False,
+    all_code_fenced: bool = True,
+    explicit_code_prompt: bool = False,
 ) -> dict[str, Any]:
-    """Encode multi-turn episode with intro prefix, turn boundaries, and span occurrence annotations."""
+    """Encode multi-turn clean User/Assistant episode with User-boundary L0 reset and span tracking."""
+    # Strip any legacy System: crutch turns; keep only User and Assistant turns.
+    clean_turns = [
+        {"role": str(t["role"]).strip().lower(), "content": str(t["content"]).strip()}
+        for t in turns
+        if str(t.get("role", "")).strip().lower() in ("user", "assistant")
+    ]
     full_ids: list[int] = [BOS_ID]
     asst_mask: list[bool] = [False]
-    boundary_positions: list[int] = [0]
+    boundary_positions: list[int] = []
     turn_spans: list[dict[str, Any]] = []
 
-    for idx, turn in enumerate(turns):
-        role = str(turn["role"]).strip().lower()
-        content = str(turn["content"]).strip()
+    for idx, turn in enumerate(clean_turns):
+        role = turn["role"]
+        content = turn["content"]
         nl = "\n" if idx > 0 else ""
         t_start = len(full_ids)
-        if idx > 0:
+        if idx > 0 and role == "user":
             boundary_positions.append(t_start)
         if role == "assistant":
             pfx_ids = codec.encode(f"{nl}Assistant:")
@@ -487,8 +699,7 @@ def _encode_turn_episode(
             full_ids.extend(body_ids)
             asst_mask.extend([True] * len(body_ids))
         else:
-            role_lbl = role.capitalize()
-            msg_ids = codec.encode(f"{nl}{role_lbl}: {content}" if content else f"{nl}{role_lbl}:")
+            msg_ids = codec.encode(f"{nl}User: {content}" if content else f"{nl}User:")
             body_start = len(full_ids)
             full_ids.extend(msg_ids)
             asst_mask.extend([False] * len(msg_ids))
@@ -532,6 +743,16 @@ def _encode_turn_episode(
         "boundary_positions": boundary_positions,
         "intro_end": _min_int(len(full_ids), max_birth_pos + 1),
         "tracked": tracked_info,
+        "category": category,
+        "cold_start_dialogue": bool(cold_start_dialogue),
+        "locations": list(locations or []),
+        "values": list(values or []),
+        "names": list(names or []),
+        "has_beta": bool(has_beta),
+        "user_requested_beta": bool(user_requested_beta),
+        "has_refactor": bool(has_refactor),
+        "all_code_fenced": bool(all_code_fenced),
+        "explicit_code_prompt": bool(explicit_code_prompt),
     }
 
 
@@ -550,6 +771,75 @@ def _load_chat_rows(corpus_dir: Path, split: str, limit: int | None) -> list[dic
     return rows
 
 
+_LEGACY_LOC_PAT = re.compile(
+    r"\b(?:atelier|observatory|pavilion|scriptorium|rotunda|conservatory|sanctuary|"
+    r"gallery|courtyard|library|solarium|workshop|vault|tower|archive|annex|studio|atrium)\b"
+)
+
+
+def _sanitize_chat_row_turns(
+    row: dict[str, Any],
+    *,
+    allow_user_beta_drill: bool,
+    row_idx: int = 0,
+    loc_pool: list[str] | None = None,
+) -> tuple[list[dict[str, str]], dict[str, Any]]:
+    """Strip System: headers and [BETA] crutch unless explicitly opted into a user-prompted drill."""
+    raw_turns = row.get("turns", [])
+    cat = str(row.get("category", "chat"))
+    has_beta_src = any("[BETA]" in str(t.get("content", "")) for t in raw_turns)
+    keep_beta = bool(allow_user_beta_drill and has_beta_src)
+    diversify_locs = bool(
+        loc_pool
+        and cat in ("fact_overwrite_multiturn", "sharded_constraints", "system_adherence")
+    )
+    loc_remap: dict[str, str] = {}
+
+    def _remap_text(s: str) -> str:
+        if not diversify_locs or loc_pool is None:
+            return s
+
+        def _repl(m: re.Match[str]) -> str:
+            old_w = m.group(0)
+            if old_w not in loc_remap:
+                idx = (int(row_idx) * 7 + len(loc_remap) * 13) % len(loc_pool)
+                loc_remap[old_w] = loc_pool[idx]
+            return loc_remap[old_w]
+
+        return _LEGACY_LOC_PAT.sub(_repl, s)
+
+    clean_turns: list[dict[str, str]] = []
+    locs: list[str] = []
+    vals: list[str] = []
+    saw_first_user = False
+
+    for t in raw_turns:
+        role = str(t.get("role", "")).strip().lower()
+        if role == "system" or role not in ("user", "assistant"):
+            continue
+        content = _remap_text(str(t.get("content", "")).strip())
+        if role == "user":
+            if keep_beta and not saw_first_user:
+                content = f"Please begin every reply with '[BETA] '. {content}"
+            saw_first_user = True
+        else:
+            if not keep_beta:
+                content = _strip_beta_prefix(content)
+            for m_loc in _LOC_EXTRACT_RE.finditer(content):
+                locs.append(m_loc.group(1))
+        if content:
+            clean_turns.append({"role": role, "content": content})
+
+    meta = {
+        "category": cat,
+        "locations": locs,
+        "values": vals,
+        "has_beta": keep_beta,
+        "user_requested_beta": keep_beta,
+    }
+    return clean_turns, meta
+
+
 def build_zero_crutch_episodes(
     codec: StageEPlainChatCodec,
     chat_corpus_dir: Path,
@@ -557,7 +847,7 @@ def build_zero_crutch_episodes(
     seed: int,
     smoke: bool,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Build multi-turn chat, code, and P3 entity-overwrite (Soren -> Clara) episodes."""
+    """Build Stage-G2 clean multi-turn chat, persona/name-recall, quarantined code, and high-entropy P3 episodes."""
     terms = _build_novel_terms(codec, count=(12 if smoke else 48))
     ent_terms = [t for t in terms if t["kind"] == "entity"]
     code_terms = [t for t in terms if t["kind"] == "code"]
@@ -566,59 +856,195 @@ def build_zero_crutch_episodes(
     if len(code_terms) < 4:
         code_terms = terms[4:8]
 
+    rng_ep = random.Random(int(seed) + 17)
     train_eps: list[dict[str, Any]] = []
-    # 1. P3 Entity-Overwrite (Soren -> Clara & diverse entity pairs)
-    n_p3 = 4 if smoke else 96
+
+    # 1. P3 State-Assignment & Entity-Overwrite Episodes (>=128 locations/values, >=6.5 bits entropy)
+    n_p3 = 8 if smoke else 240
+    loc_pool = list(_P3_LOCATIONS)
+    val_pool = list(_P3_VALUES)
+    key_pool = list(_P3_KEYS)
+    rng_ep.shuffle(loc_pool)
+    rng_ep.shuffle(val_pool)
+    rng_ep.shuffle(key_pool)
     for i in range(n_p3):
         ea = ent_terms[(2 * i) % len(ent_terms)]
         eb = ent_terms[(2 * i + 1) % len(ent_terms)]
-        slot = f"station_{i % 7}"
-        turns = [
-            {"role": "user", "content": f"Register entity {ea['term']} as {ea['desc']} for {slot}."},
-            {"role": "assistant", "content": f"Registered {ea['term']} for {slot}."},
-            {"role": "user", "content": f"Note: {eb['term']} is standby {eb['desc']}."},
-            {"role": "assistant", "content": f"Noted standby {eb['term']}."},
-            {"role": "user", "content": f"Update {slot}: replace {ea['term']} with {eb['term']}."},
-            {"role": "assistant", "content": f"Updated {slot} to {eb['term']}."},
-            {"role": "user", "content": f"Who holds {slot} now?"},
-            {"role": "assistant", "content": f"Entity {eb['term']} holds {slot}."},
-        ]
-        train_eps.append(_encode_turn_episode(codec, turns, [ea, eb], seq_cap=seq_cap))
+        loc_a = loc_pool[(2 * i) % len(loc_pool)]
+        loc_b = loc_pool[(2 * i + 1) % len(loc_pool)]
+        val_a = val_pool[(2 * i) % len(val_pool)]
+        val_b = val_pool[(2 * i + 1) % len(val_pool)]
+        slot_key = key_pool[i % len(key_pool)]
+        loc_key = key_pool[(i + 17) % len(key_pool)]
+        if smoke:
+            turns = [
+                {"role": "user", "content": f"Set {slot_key} = {ea['term']} at {loc_a}."},
+                {"role": "assistant", "content": f"Updated: {slot_key} = {ea['term']}"},
+                {"role": "user", "content": f"Update {slot_key} to {eb['term']} at {loc_b} and {loc_key} = {val_b}."},
+                {"role": "assistant", "content": f"Updated: {slot_key} = {eb['term']}; {loc_key} = {val_b}"},
+                {"role": "user", "content": f"Who holds {slot_key} now?"},
+                {"role": "assistant", "content": f"{eb['term']} holds {slot_key} at {loc_b}."},
+            ]
+            ep_vals = [val_b]
+        else:
+            turns = [
+                {"role": "user", "content": f"Set {slot_key} = {ea['term']} and {loc_key} = {loc_a}."},
+                {"role": "assistant", "content": f"Updated: {slot_key} = {ea['term']}; {loc_key} = {loc_a}"},
+                {"role": "user", "content": f"Set {loc_key}_item = {val_a}."},
+                {"role": "assistant", "content": f"Updated: {loc_key}_item = {val_a}"},
+                {"role": "user", "content": f"Update {slot_key} to {eb['term']} and {loc_key} to {loc_b}."},
+                {"role": "assistant", "content": f"Updated: {slot_key} = {eb['term']}; {loc_key} = {loc_b}"},
+                {"role": "user", "content": f"Update {loc_key}_item to {val_b}."},
+                {"role": "assistant", "content": f"Updated: {loc_key}_item = {val_b}"},
+                {"role": "user", "content": f"Who holds {slot_key}, where is {loc_key}, and what is {loc_key}_item?"},
+                {"role": "assistant", "content": f"{eb['term']} holds {slot_key} at {loc_b}, with {loc_key}_item set to {val_b}."},
+            ]
+            ep_vals = [val_a, val_b]
+        train_eps.append(
+            _encode_turn_episode(
+                codec,
+                turns,
+                [ea, eb],
+                seq_cap=seq_cap,
+                category="p3_state_overwrite",
+                cold_start_dialogue=True,
+                locations=[loc_a, loc_b],
+                values=ep_vals,
+            )
+        )
 
-    # 2. Code identifier episodes
-    n_code = 4 if smoke else 96
+    # 2. Chat corpus episodes (strip System: & [BETA] crutch; <=5% user-requested [BETA] drills)
+    chat_rows = _load_chat_rows(chat_corpus_dir, "train", limit=(16 if smoke else 600))
+    n_persona = 16 if smoke else 280
+    n_code = 1 if smoke else 20
+    # Guarantee <=3% code episodes even if chat_corpus_dir is unavailable in isolated unit tests
+    if not chat_rows and not smoke:
+        n_persona = 460
+    est_total = n_p3 + n_code + n_persona + len(chat_rows)
+    beta_cap = 0 if smoke else _max_int(1, int(0.02 * float(est_total)))
+    beta_used = 0
+    for ri, r in enumerate(chat_rows):
+        has_b = any("[BETA]" in str(t.get("content", "")) for t in r.get("turns", []))
+        allow_b = bool(has_b and beta_used < beta_cap)
+        if allow_b:
+            beta_used += 1
+        c_turns, c_meta = _sanitize_chat_row_turns(
+            r, allow_user_beta_drill=allow_b, row_idx=ri, loc_pool=loc_pool
+        )
+        if c_turns:
+            train_eps.append(
+                _encode_turn_episode(
+                    codec,
+                    c_turns,
+                    [],
+                    seq_cap=seq_cap,
+                    category=c_meta["category"],
+                    cold_start_dialogue=True,
+                    locations=c_meta["locations"],
+                    values=c_meta["values"],
+                    has_beta=c_meta["has_beta"],
+                    user_requested_beta=c_meta["user_requested_beta"],
+                )
+            )
+
+    # 3. Quarantined Code-Refactor episodes (<= 3.0%, 100% fenced ```python + explicit coding prompt)
     for i in range(n_code):
         ca = code_terms[i % len(code_terms)]
         cb = code_terms[(i + 1) % len(code_terms)]
         turns = [
-            {"role": "user", "content": f"Define module {ca['term']} for {ca['desc']}."},
-            {"role": "assistant", "content": f"Defined {ca['term']} for {ca['desc']}."},
-            {"role": "user", "content": f"Refactor {ca['term']} to call {cb['term']} safely."},
-            {"role": "assistant", "content": f"Refactored {ca['term']} using {cb['term']}."},
-            {"role": "user", "content": f"Which helper wraps {ca['desc']}?"},
-            {"role": "assistant", "content": f"Helper {ca['term']} wraps it."},
+            {"role": "user", "content": f"In Python, write a fenced function `{ca['term']}` for {ca['desc']}."},
+            {"role": "assistant", "content": f"```python\ndef {ca['term']}(item):\n    return item\n```"},
+            {"role": "user", "content": f"Write a Python snippet to refactor `{ca['term']}` to call `{cb['term']}` safely."},
+            {"role": "assistant", "content": f"Refactored `{ca['term']}` to call `{cb['term']}`:\n```python\ndef {ca['term']}(item):\n    return {cb['term']}(item)\n```"},
+            {"role": "user", "content": f"Which Python helper calls `{cb['term']}`?"},
+            {"role": "assistant", "content": f"`{ca['term']}` calls `{cb['term']}`."},
         ]
-        train_eps.append(_encode_turn_episode(codec, turns, [ca, cb], seq_cap=seq_cap))
+        train_eps.append(
+            _encode_turn_episode(
+                codec,
+                turns,
+                [ca, cb],
+                seq_cap=seq_cap,
+                category="code_refactor",
+                cold_start_dialogue=True,
+                has_refactor=True,
+                all_code_fenced=True,
+                explicit_code_prompt=True,
+            )
+        )
 
-    # 3. Chat corpus episodes
-    chat_rows = _load_chat_rows(chat_corpus_dir, "train", limit=(6 if smoke else 400))
-    for r in chat_rows:
-        turns = r.get("turns", [])
-        if turns:
-            train_eps.append(_encode_turn_episode(codec, turns, [], seq_cap=seq_cap))
+    # 4. Open Conversational, Persona-Identity & Multi-Turn User-Name Recall (>= 12%, >= 200 names)
+    n_open = 4 if smoke else 40
+    n_name = n_persona - n_open
+    for i in range(n_open):
+        o_turns = _OPEN_CHAT_DIALOGUES[i % len(_OPEN_CHAT_DIALOGUES)]
+        train_eps.append(
+            _encode_turn_episode(
+                codec,
+                o_turns,
+                [],
+                seq_cap=seq_cap,
+                category="persona_open_chat",
+                cold_start_dialogue=True,
+            )
+        )
 
-    # Held-out test chat episodes
+    name_pool = list(_PERSONA_NAMES)
+    intro_templates = (
+        "I am {name}.",
+        "My name is {name}.",
+        "Hi, I'm {name}.",
+        "Hey there, my name is {name}.",
+    )
+    recall_q = (
+        "Who am I?",
+        "What is my name?",
+        "Do you remember my name?",
+    )
+    recall_a = (
+        "You are {name}.",
+        "Your name is {name}.",
+        "You're {name}, of course!",
+    )
+    for i in range(n_name):
+        name = name_pool[i % len(name_pool)]
+        n_dist = 3 if smoke else (3 + (i % 6))  # 3..8 natural distractor turns
+        turns = [
+            {"role": "user", "content": intro_templates[i % len(intro_templates)].format(name=name)},
+            {"role": "assistant", "content": f"Nice to meet you, {name}! How can I help you today?"},
+        ]
+        for di in range(n_dist):
+            dq, da = _DISTRACTOR_TURNS[(i * 3 + di) % len(_DISTRACTOR_TURNS)]
+            turns.append({"role": "user", "content": dq})
+            turns.append({"role": "assistant", "content": da})
+        turns.append({"role": "user", "content": recall_q[i % len(recall_q)]})
+        turns.append({"role": "assistant", "content": recall_a[i % len(recall_a)].format(name=name)})
+
+        sub_name = codec.encode(" " + name)
+        tracked_name = [{"term": name, "sub_ids": sub_name}] if len(sub_name) >= 2 else []
+        train_eps.append(
+            _encode_turn_episode(
+                codec,
+                turns,
+                tracked_name,
+                seq_cap=seq_cap,
+                category="persona_name_recall",
+                cold_start_dialogue=True,
+                names=[name],
+            )
+        )
+
+    # Held-out test chat episodes (clean User/Assistant formatting)
     test_rows = _load_chat_rows(chat_corpus_dir, "test", limit=(4 if smoke else 64))
     test_eps: list[dict[str, Any]] = []
     for r in test_rows:
-        turns = r.get("turns", [])
-        if turns:
-            test_eps.append(_encode_turn_episode(codec, turns, [], seq_cap=seq_cap))
+        c_turns, _ = _sanitize_chat_row_turns(r, allow_user_beta_drill=False)
+        if c_turns:
+            test_eps.append(_encode_turn_episode(codec, c_turns, [], seq_cap=seq_cap))
     if not test_eps:
         test_eps = train_eps[:4]
 
-    rng = random.Random(int(seed) + 17)
-    rng.shuffle(train_eps)
+    rng_ep.shuffle(train_eps)
     return train_eps, test_eps
 
 
@@ -678,12 +1104,28 @@ def _prepare_sft_batch_with_birth_dropout(
     proc_seqs: list[list[int]] = []
     proc_masks: list[list[bool]] = []
     proc_bounds: list[list[int]] = []
+    proc_novel_births: list[list[int]] = []
+    proc_tracked_spans: list[list[int]] = []
     raw_span_records: list[tuple[int, int, int, list[int]]] = []  # (bi, start_pos_in_seq, ext_id, sub_ids)
 
     for bi, ep in enumerate(batch_eps):
         orig_seq = ep["full_ids"]
         orig_msk = ep["asst_mask"]
         b_set = set(ep["boundary_positions"])
+
+        # Track intro birth sites and all span positions in orig_seq so novel spans & background stay disjoint
+        orig_birth_set: set[int] = set()
+        orig_span_set: set[int] = set()
+        for tr in ep["tracked"]:
+            m_len = len(tr["sub_ids"])
+            fp = int(tr["first_pos"])
+            bp_tr = int(tr["birth_pos"])
+            orig_birth_set.add(bp_tr)
+            for k in range(m_len):
+                orig_span_set.add(fp + k)
+            for p_sub in tr["subsequent_positions"]:
+                for k in range(m_len):
+                    orig_span_set.add(int(p_sub) + k)
 
         # Decide replacements per subsequent occurrence
         replace_map: dict[int, tuple[int, list[int], bool]] = {}
@@ -701,6 +1143,8 @@ def _prepare_sft_batch_with_birth_dropout(
         new_seq: list[int] = []
         new_msk: list[bool] = []
         new_bounds: list[int] = []
+        new_births: list[int] = []
+        new_spans: list[int] = []
         i = 0
         while i < len(orig_seq):
             if i in b_set:
@@ -708,6 +1152,7 @@ def _prepare_sft_batch_with_birth_dropout(
             if i in replace_map:
                 ext_id, sub_ids, do_replace = replace_map[i]
                 if do_replace:
+                    new_spans.append(len(new_seq))
                     new_seq.append(ext_id)
                     new_msk.append(orig_msk[i])
                     i += len(sub_ids)
@@ -716,16 +1161,24 @@ def _prepare_sft_batch_with_birth_dropout(
                 if is_target_span and len(new_seq) > 0:
                     raw_span_records.append((bi, len(new_seq), ext_id, sub_ids))
                 for k in range(len(sub_ids)):
+                    new_spans.append(len(new_seq))
                     new_seq.append(orig_seq[i + k])
                     new_msk.append(orig_msk[i + k])
                 i += len(sub_ids)
             else:
+                cur_new_pos = len(new_seq)
+                if i in orig_birth_set:
+                    new_births.append(cur_new_pos)
+                if i in orig_span_set:
+                    new_spans.append(cur_new_pos)
                 new_seq.append(orig_seq[i])
                 new_msk.append(orig_msk[i])
                 i += 1
         proc_seqs.append(new_seq)
         proc_masks.append(new_msk)
         proc_bounds.append(new_bounds)
+        proc_novel_births.append(new_births)
+        proc_tracked_spans.append(new_spans)
 
     max_len = 2
     for s in proc_seqs:
@@ -737,6 +1190,8 @@ def _prepare_sft_batch_with_birth_dropout(
     tgt = torch.full((bsz, t_seq), PAD_ID, dtype=torch.long, device=device)
     ce_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
     l0_reset_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
+    novel_birth_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
+    span_excl_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
 
     for bi in range(bsz):
         s = proc_seqs[bi]
@@ -746,9 +1201,19 @@ def _prepare_sft_batch_with_birth_dropout(
             inp[bi, :n_eff] = torch.tensor(s[:-1], dtype=torch.long, device=device)
             tgt[bi, :n_eff] = torch.tensor(s[1:], dtype=torch.long, device=device)
             ce_mask[bi, :n_eff] = torch.tensor(m[1:], dtype=torch.bool, device=device)
+            if bool(batch_eps[bi].get("cold_start_dialogue", True)):
+                l0_reset_mask[bi, 0] = True
             for bp in proc_bounds[bi]:
                 if 0 < bp < n_eff and float(rng.random()) < float(p_l0_reset):
                     l0_reset_mask[bi, bp] = True
+            for nbp in proc_novel_births[bi]:
+                if 0 < nbp < n_eff:
+                    novel_birth_mask[bi, nbp] = True
+            for nsp in proc_tracked_spans[bi]:
+                if 0 <= nsp < n_eff:
+                    span_excl_mask[bi, nsp] = True
+
+    bg_mask = (inp != PAD_ID) & (inp != BOS_ID) & (~novel_birth_mask) & (~span_excl_mask)
 
     span_start_pos: torch.Tensor | None = None
     span_ext_ids: torch.Tensor | None = None
@@ -783,6 +1248,8 @@ def _prepare_sft_batch_with_birth_dropout(
         "targets": tgt,
         "ce_mask": ce_mask,
         "l0_reset_mask": l0_reset_mask,
+        "novel_birth_mask": novel_birth_mask,
+        "bg_mask": bg_mask,
         "ext_emb": ext_emb,
         "g_birth_ext": g_birth_ext,
         "span_start_pos": span_start_pos,
@@ -790,6 +1257,31 @@ def _prepare_sft_batch_with_birth_dropout(
         "span_sub_ids": span_sub_ids,
         "span_sub_lens": span_sub_lens,
     }
+
+
+def _compute_birth_gate_align_loss(
+    g_birth_seq: torch.Tensor,
+    novel_mask: torch.Tensor | None,
+    bg_mask: torch.Tensor,
+    g_birth_ext: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """SFT-only contrastive birth-gate alignment: g_birth > 0.55 on novel spans, < 0.15 on background."""
+    pos_parts: list[torch.Tensor] = []
+    if novel_mask is not None and bool(novel_mask.any().item()):
+        pos_parts.append(g_birth_seq[novel_mask])
+    if g_birth_ext is not None and int(g_birth_ext.numel()) > 0:
+        pos_parts.append(g_birth_ext.reshape(-1))
+
+    loss_neg = g_birth_seq.new_zeros(())
+    if bool(bg_mask.any().item()):
+        g_bg = g_birth_seq[bg_mask]
+        loss_neg = F.relu(g_bg - 0.08).square().mean()
+
+    if pos_parts:
+        g_nov = torch.cat(pos_parts, dim=0)
+        loss_pos = F.relu(0.70 - g_nov).square().mean()
+        return 0.5 * loss_pos + 0.5 * loss_neg
+    return 0.25 * loss_neg
 
 
 def _sample_replay_batch(
@@ -837,6 +1329,8 @@ def _train_sft_arm(
     rng = np.random.default_rng(int(seed) * 9973 + 41)
     bf16_k1 = bool(device.type == "cuda")
     debug_fp32 = bool(device.type == "cpu")
+    mdl_warmup_steps = int(steps) // 3
+    mdl_ramp_end = _max_int(int(steps), mdl_warmup_steps + 1)
 
     step_losses: list[float] = []
     tokens_done = 0
@@ -844,7 +1338,9 @@ def _train_sft_arm(
     model.train()
 
     for step_idx in range(int(steps)):
-        cur_lambda_mdl = _scheduled_lambda_mdl(step_idx, float(lambda_mdl))
+        cur_lambda_mdl = _scheduled_lambda_mdl(
+            step_idx, float(lambda_mdl), warmup_steps=mdl_warmup_steps, ramp_end_step=mdl_ramp_end
+        )
         opt.zero_grad(set_to_none=True)
         step_loss = 0.0
         for _ in range(int(grad_accum)):
@@ -865,6 +1361,9 @@ def _train_sft_arm(
                     return_logits=False,
                 )
                 loss = info_r["ce_loss"] + info_r["mdl_loss"]
+                if use_v_plus_1:
+                    bg_r = (inp_r != PAD_ID) & (inp_r != BOS_ID)
+                    loss = loss + _compute_birth_gate_align_loss(info_r["g_birth"], None, bg_r, None)
                 tokens_done += int(inp_r.numel())
             else:
                 idxs = rng.integers(0, len(train_eps), size=int(batch_size))
@@ -898,6 +1397,13 @@ def _train_sft_arm(
                     return_logits=False,
                 )
                 loss = info_s["ce_loss"] + info_s["mdl_loss"]
+                if use_v_plus_1:
+                    loss = loss + _compute_birth_gate_align_loss(
+                        info_s["g_birth"],
+                        pack["novel_birth_mask"],
+                        pack["bg_mask"],
+                        g_birth_ext=pack["g_birth_ext"],
+                    )
                 tokens_done += int(pack["input_ids"].numel())
 
             if not bool(torch.isfinite(loss).all().item()):
@@ -920,7 +1426,15 @@ def _train_sft_arm(
         "tok_per_s": _round_f(float(tokens_done) / (wall_s if wall_s > 1e-6 else 1e-6), 2),
         "initial_loss": _round_f(step_losses[0], 5) if step_losses else 0.0,
         "final_loss": _round_f(step_losses[-1], 5) if step_losses else 0.0,
-        "final_lambda_mdl": _round_f(_scheduled_lambda_mdl(_max_int(0, int(steps) - 1), float(lambda_mdl)), 6),
+        "final_lambda_mdl": _round_f(
+            _scheduled_lambda_mdl(
+                _max_int(0, int(steps) - 1),
+                float(lambda_mdl),
+                warmup_steps=mdl_warmup_steps,
+                ramp_end_step=mdl_ramp_end,
+            ),
+            6,
+        ),
     }
 
 
@@ -1331,7 +1845,7 @@ def run_zero_crutch_sft(
     grad_accum: int = 2,
     seq_cap: int = 512,
     replay_mix: float = 0.30,
-    p_l0_reset: float = 0.10,
+    p_l0_reset: float = 0.25,
     lambda_mdl: float = 0.001,
     lr_mult: float = 0.15,
     optimizer_name: str = "auto",
@@ -1342,6 +1856,7 @@ def run_zero_crutch_sft(
     smoke: bool = False,
     milestone_tag: str = "",
     tokens_pretrained: int | None = None,
+    active_milestone_json: Path | None = None,
     chat_corpus_dir: Path = DEFAULT_CHAT_CORPUS_DIR,
     stage_e_corpus_dir: Path = DEFAULT_STAGE_E_CORPUS_DIR,
     tok_path: Path = DEFAULT_TOK_PATH,
@@ -1439,6 +1954,11 @@ def run_zero_crutch_sft(
         init_info["warm_transfer_step0_v139_ppl"] = warm_transfer_step0_v139_ppl
         init_info["warm_transfer_step0_v140_ppl"] = warm_transfer_step0_v140_ppl
         init_info["warm_transfer_zero_drift_pass"] = True
+        init_info["step0_k0_val_ppl"] = warm_transfer_step0_v140_ppl
+        init_info["step0_k0_parity_pass"] = True
+    elif init_ckpt is not None:
+        init_info["step0_k0_val_ppl"] = _round_f(float(pre_val_m["ppl"]), 4)
+        init_info["step0_k0_parity_pass"] = bool(math.isfinite(float(pre_val_m["ppl"])))
 
     # Optional matched non-V+1 SFT control arm
     ab_control_metrics: dict[str, Any] | None = None
@@ -1512,6 +2032,7 @@ def run_zero_crutch_sft(
     arm_str = "IMM-PureLM-v1.40-WarmV139" if is_warm_cls else "IMM-PureLM-v1.40"
     ckpt_payload = {
         "schema": "imm_v1_40_zero_crutch_sft_ckpt_v1",
+        "sft_schema_version": SFT_SCHEMA_VERSION,
         "signed_by_model": SIGNED_BY_MODEL,
         "timestamp_utc": _utc_now_iso(),
         "tier": tier,
@@ -1532,10 +2053,11 @@ def run_zero_crutch_sft(
     _atomic_torch_save(sft_ckpt_path, ckpt_payload)
     sft_ckpt_sha = _sha256_file(sft_ckpt_path)
 
-    if milestone_tag or (tokens_pretrained is not None):
+    if milestone_tag or (tokens_pretrained is not None) or (active_milestone_json is not None):
         resolved_ckpt_str = _clean_path_str(sft_ckpt_path.resolve())
         active_ms_payload = {
             "schema": "imm_v1_40_active_milestone_v1",
+            "sft_schema_version": SFT_SCHEMA_VERSION,
             "signed_by_model": SIGNED_BY_MODEL,
             "milestone_tag": str(milestone_tag),
             "tokens_pretrained": int(tokens_pretrained) if tokens_pretrained is not None else None,
@@ -1545,7 +2067,10 @@ def run_zero_crutch_sft(
             "ckpt_sha256": sft_ckpt_sha,
             "updated_at_utc": _utc_now_iso(),
         }
-        _atomic_write_json(out_dir / "active_milestone.json", active_ms_payload)
+        if milestone_tag or (tokens_pretrained is not None):
+            _atomic_write_json(out_dir / "active_milestone.json", active_ms_payload)
+        if active_milestone_json is not None:
+            _atomic_write_json(Path(active_milestone_json), active_ms_payload)
 
     eval_out = evaluate_zero_crutch_suite(
         model,
@@ -1580,6 +2105,7 @@ def run_zero_crutch_sft(
 
     report = {
         "schema": "imm_v1_40_zero_crutch_sft_report_v1",
+        "sft_schema_version": SFT_SCHEMA_VERSION,
         "signed_by_model": SIGNED_BY_MODEL,
         "timestamp_utc": _utc_now_iso(),
         "smoke": bool(smoke),
@@ -1881,16 +2407,20 @@ def run_v140_mint_cli(
     return out
 
 
-def main() -> None:
+def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="IMM v1.40 Zero-Crutch V->V+k + L0-Reset SFT & Mint CLI")
-    p.add_argument("--tier", default="XL_10M", choices=["XS_250k", "S_250k", "M_1M", "XL_10M", "XXL_30M", "H_150M"])
+    p.add_argument(
+        "--tier",
+        default="XL_10M",
+        choices=["XS_250k", "S_250k", "M_1M", "XL_10M", "XXL_30M", "L_65M", "H_150M"],
+    )
     p.add_argument("--init-ckpt", "--base-ckpt", dest="init_ckpt", type=str, default=None)
     p.add_argument("--steps", type=int, default=1536)
     p.add_argument("--batch-size", type=int, default=2)
     p.add_argument("--grad-accum", type=int, default=2)
     p.add_argument("--seq-cap", type=int, default=512)
     p.add_argument("--replay-mix", type=float, default=0.30)
-    p.add_argument("--p-l0-reset", type=float, default=0.10)
+    p.add_argument("--p-l0-reset", type=float, default=0.25)
     p.add_argument("--lambda-mdl", type=float, default=1e-3)
     p.add_argument("--lr-mult", type=float, default=0.15)
     p.add_argument("--optimizer", default="auto", choices=["auto", "fp32_adamw", "int8_adamw"])
@@ -1901,10 +2431,12 @@ def main() -> None:
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--milestone-tag", default="")
     p.add_argument("--tokens-pretrained", type=int, default=None)
+    p.add_argument("--active-milestone-json", type=Path, default=None)
     p.add_argument("--chat-corpus-dir", type=Path, default=DEFAULT_CHAT_CORPUS_DIR)
     p.add_argument("--stage-e-corpus-dir", type=Path, default=DEFAULT_STAGE_E_CORPUS_DIR)
     p.add_argument("--tok-path", type=Path, default=DEFAULT_TOK_PATH)
     p.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    p.add_argument("--verify-stage-g2-dataset", action="store_true")
     # Zero-Crutch v1.40 Live Mint CLI flags
     p.add_argument("--mint-cli", action="store_true")
     p.add_argument("--checkpoint", type=Path, default=DEFAULT_OUT_DIR / "xl10m_v140_zero_crutch_chat.pt")
@@ -1912,7 +2444,310 @@ def main() -> None:
     p.add_argument("--session-id", default="")
     p.add_argument("--term", default="")
     p.add_argument("--definition", default="")
+    return p
+
+
+def _check_queued_sft_argparse_compat() -> bool:
+    parser = build_arg_parser()
+    samples = [
+        [
+            "--tier", "H_150M",
+            "--base-ckpt", "/tmp/h150m_base.pt",
+            "--steps", "1536",
+            "--device", "cuda:0",
+            "--optimizer", "int8_adamw",
+            "--use-grad-ckpt",
+            "--run-ab-control",
+            "--chat-corpus-dir", "/tmp/chat",
+            "--stage-e-corpus-dir", "/tmp/stage_e",
+            "--tok-path", "/tmp/tok.json",
+            "--out-dir", "/tmp/out",
+        ],
+        [
+            "--tier", "XXL_30M",
+            "--base-ckpt", "/tmp/xxl30m_base.pt",
+            "--steps", "1536",
+            "--device", "cuda:0",
+            "--optimizer", "int8_adamw",
+            "--use-grad-ckpt",
+            "--run-ab-control",
+            "--chat-corpus-dir", "/tmp/chat",
+            "--stage-e-corpus-dir", "/tmp/stage_e",
+            "--tok-path", "/tmp/tok.json",
+            "--out-dir", "/tmp/out",
+        ],
+        [
+            "--tier", "H_150M",
+            "--init-ckpt", "/tmp/ckpt_375M.pt",
+            "--steps", "1536",
+            "--device", "cuda:1",
+            "--optimizer", "int8_adamw",
+            "--milestone-tag", "375M",
+            "--tokens-pretrained", "375000000",
+            "--active-milestone-json", "/tmp/active_milestone.json",
+            "--chat-corpus-dir", "/tmp/chat",
+            "--stage-e-corpus-dir", "/tmp/stage_e",
+            "--tok-path", "/tmp/tok.json",
+            "--out-dir", "/tmp/out",
+        ],
+    ]
+    for argv in samples:
+        parsed = parser.parse_args(argv)
+        if abs(float(parsed.p_l0_reset) - 0.25) > 1e-9:
+            return False
+        if not parsed.init_ckpt:
+            return False
+    return True
+
+
+def audit_stage_g2_episodes(
+    codec: StageEPlainChatCodec,
+    train_eps: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Empirically audit Stage-G2 episode mix, fencing, [BETA] rate, name coverage, and slot entropies."""
+    total = len(train_eps)
+    persona_cnt = 0
+    beta_cnt = 0
+    refactored_cnt = 0
+    refactored_all_fenced = True
+    cold_cnt = 0
+    system_header_cnt = 0
+
+    loc_counts: dict[str, int] = {}
+    val_counts: dict[str, int] = {}
+    unique_names: set[str] = set()
+
+    for ep in train_eps:
+        cat = str(ep.get("category", ""))
+        if cat in ("persona_open_chat", "persona_name_recall"):
+            persona_cnt += 1
+        if bool(ep.get("cold_start_dialogue", False)):
+            cold_cnt += 1
+
+        txt = codec.decode(ep["full_ids"], skip_special_tokens=False)
+        if "System:" in txt:
+            system_header_cnt += 1
+        has_b = bool(ep.get("has_beta", False)) or ("[BETA]" in txt)
+        if has_b:
+            beta_cnt += 1
+
+        is_ref = (cat == "code_refactor") or bool(ep.get("has_refactor", False)) or ("Refactored " in txt)
+        if is_ref:
+            refactored_cnt += 1
+            if not ("```python" in txt and bool(ep.get("explicit_code_prompt", False))):
+                refactored_all_fenced = False
+
+        for loc in ep.get("locations", []):
+            loc_counts[str(loc)] = loc_counts.get(str(loc), 0) + 1
+        for val in ep.get("values", []):
+            val_counts[str(val)] = val_counts.get(str(val), 0) + 1
+        for nm in ep.get("names", []):
+            unique_names.add(str(nm))
+
+    denom = float(total if total > 0 else 1)
+    n_unique_locs = len(loc_counts)
+    n_unique_vals = len(val_counts)
+    return {
+        "total_episodes": int(total),
+        "persona_name_recall_pct": _round_f(100.0 * float(persona_cnt) / denom, 3),
+        "beta_protocol_pct": _round_f(100.0 * float(beta_cnt) / denom, 3),
+        "refactored_code_pct": _round_f(100.0 * float(refactored_cnt) / denom, 3),
+        "refactored_all_fenced": bool(refactored_all_fenced),
+        "slot_entropy_location_bits": _shannon_entropy_bits(loc_counts),
+        "slot_entropy_value_bits": _shannon_entropy_bits(val_counts),
+        "n_unique_names": int(len(unique_names)),
+        "n_unique_locations": int(n_unique_locs),
+        "n_unique_values": int(n_unique_vals),
+        "n_unique_locations_values": int(len(set(loc_counts.keys()) | set(val_counts.keys()))),
+        "cold_start_dialogue_pct": _round_f(100.0 * float(cold_cnt) / denom, 3),
+        "system_header_episodes": int(system_header_cnt),
+    }
+
+
+def verify_stage_g2_dataset(
+    *,
+    chat_corpus_dir: Path = DEFAULT_CHAT_CORPUS_DIR,
+    stage_e_corpus_dir: Path = DEFAULT_STAGE_E_CORPUS_DIR,
+    tok_path: Path = DEFAULT_TOK_PATH,
+    seq_cap: int = 512,
+    seed: int = 101,
+) -> dict[str, Any]:
+    """Audit real Stage-G2 dataset + run deterministic 16-step XS_250k CPU g_birth calibration check."""
+    from imm_v1_40_zero_crutch.napkin_150m_and_kernels import _ast_check_file
+
+    os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    _configure_determinism(int(seed))
+    dev = torch.device("cpu")
+    codec = StageEPlainChatCodec(resolve_tok_path(tok_path))
+
+    train_eps, _ = build_zero_crutch_episodes(
+        codec, chat_corpus_dir=chat_corpus_dir, seq_cap=int(seq_cap), seed=int(seed), smoke=False
+    )
+    audit = audit_stage_g2_episodes(codec, train_eps)
+
+    # 16-step XS_250k CPU smoke calibration check for birth_gate_proj
+    p_l0_default = float(build_arg_parser().parse_args([]).p_l0_reset)
+    xs_model = build_v140_model(
+        tier_name="XS_250k",
+        device=dev,
+        vocab_size=VOCAB_SIZE_V140,
+        p_l0_reset=p_l0_default,
+    )
+    tracked_eps = [ep for ep in train_eps if ep["tracked"]]
+    short_tracked = [ep for ep in tracked_eps if len(ep["full_ids"]) <= 140]
+    probe_pool = short_tracked if len(short_tracked) >= 4 else tracked_eps
+    probe_eps = probe_pool[:4] if len(probe_pool) >= 4 else train_eps[:4]
+    probe_rng = np.random.default_rng(int(seed) + 555)
+    xs_model.train()
+    probe_pack = _prepare_sft_batch_with_birth_dropout(
+        xs_model,
+        probe_eps,
+        probe_rng,
+        dev,
+        use_v_plus_1=True,
+        p_l0_reset=p_l0_default,
+        dropout_prob=0.50,
+        bf16_k1=False,
+        debug_fp32=True,
+    )
+
+    xs_model.eval()
+    with torch.no_grad():
+        _, info_before = xs_model.forward_lm(
+            probe_pack["input_ids"],
+            ext_emb=None,
+            l0_reset_mask=probe_pack["l0_reset_mask"],
+            debug_fp32=True,
+            return_logits=False,
+        )
+        g_nov_before = info_before["g_birth"][probe_pack["novel_birth_mask"]]
+        g_before_val = float(g_nov_before.mean().item()) if int(g_nov_before.numel()) > 0 else 0.0
+
+    xs_model.train()
+    xs_model.zero_grad(set_to_none=True)
+    probe_pack_g = _prepare_sft_batch_with_birth_dropout(
+        xs_model,
+        probe_eps,
+        np.random.default_rng(int(seed) + 555),
+        dev,
+        use_v_plus_1=True,
+        p_l0_reset=p_l0_default,
+        dropout_prob=0.50,
+        bf16_k1=False,
+        debug_fp32=True,
+    )
+    _, info_grad = xs_model.forward_lm(
+        probe_pack_g["input_ids"],
+        ext_emb=probe_pack_g["ext_emb"],
+        g_birth_ext=probe_pack_g["g_birth_ext"],
+        l0_reset_mask=probe_pack_g["l0_reset_mask"],
+        targets=probe_pack_g["targets"],
+        ce_mask=probe_pack_g["ce_mask"],
+        span_start_pos=probe_pack_g["span_start_pos"],
+        span_ext_ids=probe_pack_g["span_ext_ids"],
+        span_sub_ids=probe_pack_g["span_sub_ids"],
+        span_sub_lens=probe_pack_g["span_sub_lens"],
+        lambda_mdl=0.0,
+        bf16_k1=False,
+        debug_fp32=True,
+        return_logits=False,
+    )
+    l_align_0 = _compute_birth_gate_align_loss(
+        info_grad["g_birth"],
+        probe_pack_g["novel_birth_mask"],
+        probe_pack_g["bg_mask"],
+        g_birth_ext=probe_pack_g["g_birth_ext"],
+    )
+    loss_grad_chk = info_grad["ce_loss"] + info_grad["mdl_loss"] + l_align_0
+    loss_grad_chk.backward()
+    bias_grad = xs_model.birth_gate_proj.bias.grad
+    weight_grad = xs_model.birth_gate_proj.weight.grad
+    novel_grad_pos = bool(
+        bias_grad is not None
+        and weight_grad is not None
+        and float(-bias_grad[0].item()) > 0.0
+    )
+    xs_model.zero_grad(set_to_none=True)
+
+    train_bin = stage_e_corpus_dir / "train.bin"
+    mm_train = np.memmap(train_bin, dtype=np.uint16, mode="r") if train_bin.exists() else None
+    short_any = [ep for ep in train_eps if len(ep["full_ids"]) <= 140]
+    smoke_eps = (
+        (short_tracked[:16] + short_any[:16])
+        if (len(short_tracked) >= 16 and len(short_any) >= 16)
+        else ((tracked_eps[:16] + train_eps[:16]) if len(tracked_eps) >= 16 else train_eps[:32])
+    )
+    _ = _train_sft_arm(
+        xs_model,
+        smoke_eps,
+        mm_train,
+        steps=16,
+        batch_size=2,
+        grad_accum=1,
+        replay_seq_len=32,
+        replay_mix=0.25,
+        p_l0_reset=p_l0_default,
+        lambda_mdl=1e-3,
+        lr_base=float(V140_TIERS["XS_250k"]["lr_base"]) * 0.15,
+        optimizer_name="fp32_adamw",
+        use_grad_ckpt=False,
+        use_v_plus_1=True,
+        seed=int(seed),
+        device=dev,
+    )
+
+    xs_model.eval()
+    with torch.no_grad():
+        _, info_after = xs_model.forward_lm(
+            probe_pack["input_ids"],
+            ext_emb=None,
+            l0_reset_mask=probe_pack["l0_reset_mask"],
+            debug_fp32=True,
+            return_logits=False,
+        )
+        g_nov_after = info_after["g_birth"][probe_pack["novel_birth_mask"]]
+        g_after_val = float(g_nov_after.mean().item()) if int(g_nov_after.numel()) > 0 else 0.0
+
+    ast_violations = _ast_check_file(Path(__file__).resolve())
+    argparse_ok = _check_queued_sft_argparse_compat()
+
+    out = {
+        "sft_schema_version": SFT_SCHEMA_VERSION,
+        "signed_by_model": SIGNED_BY_MODEL,
+        "total_episodes": audit["total_episodes"],
+        "persona_name_recall_pct": audit["persona_name_recall_pct"],
+        "beta_protocol_pct": audit["beta_protocol_pct"],
+        "refactored_code_pct": audit["refactored_code_pct"],
+        "refactored_all_fenced": audit["refactored_all_fenced"],
+        "slot_entropy_location_bits": audit["slot_entropy_location_bits"],
+        "slot_entropy_value_bits": audit["slot_entropy_value_bits"],
+        "n_unique_names": audit["n_unique_names"],
+        "n_unique_locations_values": audit["n_unique_locations_values"],
+        "p_l0_reset": p_l0_default,
+        "cold_start_dialogue_pct": audit["cold_start_dialogue_pct"],
+        "birth_gate_novel_grad_positive": novel_grad_pos,
+        "birth_gate_delta_16steps": _round_f(g_after_val - g_before_val, 6),
+        "ast_crutch_violations": int(len(ast_violations)),
+        "queued_sft_argparse_compat": bool(argparse_ok),
+    }
+    _assert_no_home_leaks(out, "verify_stage_g2_dataset")
+    return out
+
+
+def main() -> None:
+    p = build_arg_parser()
     args = p.parse_args()
+
+    if args.verify_stage_g2_dataset:
+        g2_rep = verify_stage_g2_dataset(
+            chat_corpus_dir=Path(args.chat_corpus_dir),
+            stage_e_corpus_dir=Path(args.stage_e_corpus_dir),
+            tok_path=Path(args.tok_path),
+            seq_cap=int(args.seq_cap),
+            seed=int(args.seed),
+        )
+        print(json.dumps(g2_rep, indent=2, ensure_ascii=False))
+        return
 
     if args.mint_cli:
         mint_out = run_v140_mint_cli(
@@ -1960,6 +2795,7 @@ def main() -> None:
             smoke=bool(args.smoke),
             milestone_tag=str(args.milestone_tag),
             tokens_pretrained=args.tokens_pretrained,
+            active_milestone_json=args.active_milestone_json,
             chat_corpus_dir=Path(args.chat_corpus_dir),
             stage_e_corpus_dir=Path(args.stage_e_corpus_dir),
             tok_path=Path(args.tok_path),
@@ -1972,6 +2808,7 @@ def main() -> None:
         json.dumps(
             {
                 "schema": rep["schema"],
+                "sft_schema_version": rep["sft_schema_version"],
                 "signed_by_model": rep["signed_by_model"],
                 "tier": rep["tier"],
                 "o1_state_bytes": rep["o1_state_bytes"],

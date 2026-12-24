@@ -462,6 +462,7 @@ class SPD8CabinetL1BlockV140(nn.Module):
         self._last_booth_readout: torch.Tensor | None = None
         self._last_delta_logdet: torch.Tensor | None = None
         self._last_mahal_innov: torch.Tensor | None = None
+        self._last_a_mean: torch.Tensor | None = None
 
     def post_init_l1(self) -> None:
         inv_sqrt_d = 1.0 / math.sqrt(float(self.d_model))
@@ -537,6 +538,12 @@ class SPD8CabinetL1BlockV140(nn.Module):
         self._last_booth_readout = booth_ro
         self._last_delta_logdet = delta_ld
         self._last_mahal_innov = mahal_innov
+        with torch.no_grad():
+            v_rw = valid_tok.view(b, t_len, 1).to(dtype=torch.float32)
+            peak_write = r_write.amax(dim=-1)
+            self._last_a_mean = (peak_write * v_rw).sum() / (
+                v_rw.sum() * float(self.h_l1) + 1e-6
+            )
 
         ro_flat = booth_ro.reshape(b, t_len, self.ro_dim)
         with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):

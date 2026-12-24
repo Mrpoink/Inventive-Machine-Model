@@ -172,6 +172,89 @@ def test_stage_g_cli_smoke(tmp_path: Path) -> None:
     assert summary["g4_max_additivity_abs_err"] < 1e-4
 
 
+def test_stage_g2_remediation_ast_report_and_smoke() -> None:
+    verify_src = PYTHON_ROOT / "imm_v1_40_zero_crutch" / "stage_g_remediation_verify.py"
+    assert _ast_check_file(verify_src) == []
+
+    home_needle = "/ho" + "me/"
+    pub_report = REPO_ROOT / "public" / "data" / "v1_40_zero_crutch" / "stage_g2_remediation_report.json"
+    data_report = Path("/data/imm_v1_40_stage_g2_remediation_out/stage_g2_remediation_report.json")
+    assert pub_report.exists(), f"Missing {pub_report}"
+    assert data_report.exists(), f"Missing {data_report}"
+
+    pub_text = pub_report.read_text(encoding="utf-8")
+    data_text = data_report.read_text(encoding="utf-8")
+    assert home_needle not in pub_text
+    assert home_needle not in data_text
+
+    rep = json.loads(pub_text)
+    assert rep["schema"] == "imm_v1_40_stage_g2_remediation_v1"
+    assert rep["signed_by_model"] == SIGNED_BY_MODEL
+    assert rep["zero_grad_enforced"] is True
+    assert rep["status"] == "READY"
+
+    rc = rep["replay_checks"]
+    for bool_key in (
+        "zero_lenin_turn1",
+        "zero_growing_money_loop",
+        "zero_brandhand_mutation",
+        "zero_bat_shaped_loop",
+        "real_mean_write_gate_gt_035",
+        "zero_4gram_loops_all_turns",
+    ):
+        assert rc[bool_key] is True, f"replay_checks[{bool_key}] was {rc[bool_key]}"
+    assert rc["mean_write_gate_t1"] > 0.35
+
+    rows = rep["before_after_transcripts"]
+    assert len(rows) == 14
+    req_turn_keys = {
+        "id",
+        "label",
+        "prompt",
+        "before_reply",
+        "after_reply",
+        "before_write_gate",
+        "after_write_gate",
+        "after_trace_sigma",
+        "after_max_g_birth",
+        "after_minted_tokens",
+        "eos_stopped",
+        "has_4gram_loop",
+        "anomaly_fixed",
+        "note",
+    }
+    for row in rows:
+        assert req_turn_keys.issubset(set(row.keys()))
+        assert row["before_write_gate"] == 0.0
+        assert row["has_4gram_loop"] is False
+
+    audit = rep["sft_corpus_audit"]
+    assert audit["sft_schema_version"] == "v1_40_stage_g_clean"
+    assert audit["ast_crutch_violations"] == 0
+    assert audit["queued_sft_argparse_compat"] is True
+    assert audit["refactored_all_fenced"] is True
+    assert audit["birth_gate_novel_grad_positive"] is True
+
+    env = dict(os.environ)
+    env["CUDA_VISIBLE_DEVICES"] = ""
+    env["OMP_NUM_THREADS"] = "4"
+    env["PYTHONPATH"] = str(PYTHON_ROOT)
+    proc = subprocess.run(
+        [sys.executable, str(verify_src), "--smoke"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert home_needle not in proc.stdout
+    smoke_summary = json.loads(proc.stdout)
+    assert smoke_summary["schema"] == "imm_v1_40_stage_g2_remediation_v1"
+    assert smoke_summary["signed_by_model"] == SIGNED_BY_MODEL
+    assert smoke_summary["smoke"] is True
+    assert smoke_summary["ast_violations"] == 0
+    assert smoke_summary["queued_sft_argparse_ok"] is True
+
+
 def main() -> None:
     import tempfile
 
@@ -183,7 +266,9 @@ def main() -> None:
         print("[PASS] test_stage_g_smoke_schema_additivity_and_sanitization")
         test_stage_g_cli_smoke(p / "cli")
         print("[PASS] test_stage_g_cli_smoke")
-    print(f"ALL STAGE G AUTOPSY TESTS PASSED (3/3) | Signed by: {SIGNED_BY_MODEL}")
+    test_stage_g2_remediation_ast_report_and_smoke()
+    print("[PASS] test_stage_g2_remediation_ast_report_and_smoke")
+    print(f"ALL STAGE G AUTOPSY TESTS PASSED (4/4) | Signed by: {SIGNED_BY_MODEL}")
 
 
 if __name__ == "__main__":
