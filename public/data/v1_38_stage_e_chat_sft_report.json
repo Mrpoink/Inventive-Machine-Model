@@ -1,0 +1,273 @@
+{
+  "schema": "imm_v1_38_stage_e_chat_sft_report_v1",
+  "signed_by_model": "Gemini 4 Flash",
+  "timestamp_utc": "2026-12-21T14:08:31Z",
+  "smoke": false,
+  "device": "cuda:0",
+  "tier": "XL_10M",
+  "arm": "IMM-PureLM",
+  "model_label": "XL_10M IMM-PureLM",
+  "candidate": "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1",
+  "preflight": {
+    "eos_id": 2,
+    "pad_id": 0,
+    "bos_id": 1,
+    "eos_ne_pad": true,
+    "eos_in_assistant_loss_mask_verified": true,
+    "bos_preserved_in_all_examples": true,
+    "strict_load": true,
+    "base_ckpt_path": "/data/imm_v1_38_stage_e_run/jobs/e1_anchor_XL10M_IMM-PureLM_s101/ckpts/ckpt_latest.pt",
+    "base_ckpt_sha256": "550d905df88a66a1625fbab28c6d07444c9051262eb312b0b653048a18b22d87"
+  },
+  "sft_ckpt": {
+    "path": "/data/imm_v1_38_stage_e_chat_sft/xl10m_imm_chat_sft.pt",
+    "sha256": "b9abb685cc3902973d80d0027bd48d25382fb8aca3df065c1b64d93c03ed2c4e",
+    "stationary_mean_l0_shape": [
+      384
+    ],
+    "stationary_mean_srot_shape": [
+      3,
+      64,
+      64
+    ]
+  },
+  "training": {
+    "steps": 1536,
+    "batch_size": 2,
+    "grad_accum": 2,
+    "seq_cap": 512,
+    "peak_lr": 0.000336,
+    "lr_mult": 0.12,
+    "replay_mix": 0.3,
+    "lambda_anchor": 0.001,
+    "eos_loss_weight": 4.0,
+    "seed": 101,
+    "train_examples": 800,
+    "train_wall_s": 1597.2391174328513,
+    "initial_loss": 4.004259705543518,
+    "final_loss": 2.4071444272994995
+  },
+  "zero_grad_enforced": true,
+  "pre_eval_zero_grad": {
+    "zero_grad_verified": true,
+    "param_sha256": "79743ca09778887f62490c5d280da58c6b78220de6bc87ee313f60045671e58b",
+    "grad_sha256": "d23096af7cea382d320bb2c7abafa8afe43159444b0b1b1c9b5483e9ef1d348f"
+  },
+  "post_eval_zero_grad": {
+    "zero_grad_verified": true,
+    "param_sha256": "69c698c6ded806848b9e669ad26ddac1c8d4537c8bf0cdc946cf8b24e508eca3",
+    "grad_sha256": "d23096af7cea382d320bb2c7abafa8afe43159444b0b1b1c9b5483e9ef1d348f"
+  },
+  "val_mixed_pre_ppl": 61.67271850717647,
+  "val_mixed_post_ppl": 67.85898043354939,
+  "val_mixed_forgetting_pct": 10.03079169381837,
+  "test_chat_pre_ppl": 49.225369498920884,
+  "test_chat_post_ppl": 19.77183761061389,
+  "test_chat_ppl_delta_pct": -59.83404935735275,
+  "stage_e_test_chat_bin_pre_ppl": 21.4631788331881,
+  "stage_e_test_chat_bin_post_ppl": 23.956813858835122,
+  "eos_rate": 0.78125,
+  "eos_details": {
+    "n_prompts": 32,
+    "eos_hits": 25,
+    "eos_rate": 0.78125,
+    "max_new_tokens": 96
+  },
+  "blimp_acc_pre": 0.6527363184079602,
+  "blimp_acc_post": 0.6616915422885572,
+  "blimp_delta_pts": 0.8955223880596996,
+  "piqa_acc_norm_pre": 0.578,
+  "piqa_acc_norm_post": 0.56,
+  "piqa_delta_pts": -1.7999999999999905,
+  "p3_multiturn_recall_and_overwrite": {
+    "nll_v1_old": 11.087819814682007,
+    "nll_v2_new": 11.486719608306885,
+    "overwrite_v2_gt_v1": false,
+    "generated_reply": "VaultKey is VaultKey.",
+    "exact_cobalt_in_reply": false
+  },
+  "session_persistence_exact_diff": 0.0,
+  "session_persistence_diff": 0.0,
+  "o1_state_bytes": 83624,
+  "f13_cold_l0_nll": 25.69239044189453,
+  "f13_stationary_mean_nll": 10.105728149414062,
+  "f13_l0_wipe_recovery": {
+    "lag_tokens": 128,
+    "modes_nll": {
+      "cold_zero_l0": 25.69239044189453,
+      "stationary_mean_l0": 10.105728149414062,
+      "stationary_mean_srot": 10.41759204864502,
+      "stationary_mean_srot_plus_l0": 9.455179214477539,
+      "intact": 11.955368995666504
+    },
+    "stationary_mean_l0_rescues": true,
+    "recovery_nats": 15.586662292480469
+  },
+  "sample_transcripts": [
+    {
+      "id": "chat_test_dolly_00004",
+      "label": "conversational_dolly_multiturn (chat_test_dolly_00004)",
+      "category": "conversational_dolly_multiturn",
+      "turns": [
+        {
+          "role": "user",
+          "content": "In the series A Song of Ice and Fire, who is the founder of House Karstark?"
+        },
+        {
+          "role": "assistant",
+          "content": "The series A Song of Ice and Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A Song of Ice A S",
+          "eos_stopped": false
+        },
+        {
+          "role": "user",
+          "content": "Follow-up question: What film won the 1943 Oscar as best film"
+        },
+        {
+          "role": "assistant",
+          "content": "The film is open to the public.",
+          "eos_stopped": true
+        }
+      ]
+    },
+    {
+      "id": "chat_test_fact_overwrite_multiturn_00024",
+      "label": "fact_overwrite_multiturn (chat_test_fact_overwrite_multiturn_00024)",
+      "category": "fact_overwrite_multiturn",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Record fact: Owen is currently at the belfry."
+        },
+        {
+          "role": "assistant",
+          "content": "Noted: Owen is at the bay.",
+          "eos_stopped": true
+        },
+        {
+          "role": "user",
+          "content": "Update: Owen moved from the belfry to the greenhouse."
+        },
+        {
+          "role": "assistant",
+          "content": "Owen moved from the belfry to the belfry to the belfry.",
+          "eos_stopped": true
+        }
+      ]
+    },
+    {
+      "id": "chat_test_json_00004",
+      "label": "json_tool_call (chat_test_json_00004)",
+      "category": "json_tool_call",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Context: entity=Soren, target=terrace, priority=84. Acknowledge parameters."
+        },
+        {
+          "role": "assistant",
+          "content": "Parameters noted for ESF.",
+          "eos_stopped": true
+        },
+        {
+          "role": "user",
+          "content": "Emit JSON tool call for 'write_capsule' using the recorded entity, target, and priority."
+        },
+        {
+          "role": "assistant",
+          "content": "{\"tool\": \"write_capsule\", \"args\": {\"entity\": \"Clara\", \"target\": \"rotunda\", \"priority\": 21}}",
+          "eos_stopped": true
+        }
+      ]
+    },
+    {
+      "id": "chat_test_pg19_00008",
+      "label": "pg19_long_grounded (chat_test_pg19_00008)",
+      "category": "pg19_long_grounded",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Passage (test#8):\nder-receiver so well known in telegraphy.\nIt emits the same kind of sounds, and acts automatically like a skilled\nand faithful telegraphist.\n\nThis regulation, by very small and short successive steps, offers\nseveral advantages: (1) it is imperceptible to the eye; (2) it does not\naffect the main current; (3) any sudden instantaneous variation of the\nmain current does not allow a too near approach of the carbon points.\nLet, now, an accident occur; for instance, a carbon is broken. At once\nthe automatic cut-off acts, the current passes through the resistance,\n, instead of passing through the lamp. The current through the fine\ncoil is suddenly increased, the rod is drawn in, contact is made at G\nand K, and the current is sent through the coil, . As soon as contact\nis again made by the carbons, the current in the coil, S, is increased,\nthat of the thick wire in  diminished, and the antagonistic spring,\nU, breaks the contact at G and K. The rupture of the light is almost\ninvisible, because the relighting is so brisk and sharp.\n\nI have seen this lamp in action, and its constant steadiness leaves\nnothing to be desired.\n\n                                   \n\n\n\n\nAPPAATUS FO OBTAINING PUE WATE FO PHOTOGAPHIC USE.\n\n\nOur readers are well aware that water as found naturally is never\nabsolutely free from dissolved impurities; and in ordinary cases it\ncontains solid impurities derived both from the inorganic and organic\nkingdoms, together with gaseous substances; these latter being generally\nderived from the atmosphere.\n\nBy far the purest water which occurs in nature is rain-water, and if\nthis be collected in a secluded district, and after the air has been\nwell washed by previous rain, its purity is remarkable; the extraneous\nmatter consisting of little else than a trace of carbonic acid and other\ngases dissolved from the air. In fact, such water is far purer than any\ndistilled water to be obtained in commerce. The case is very different\nwhen the rain-water is collected in a town or densely populated\ndistrict, more especially if the water has been allowed to flow over\ndirty roofs. The black and foully-smelling liuid popularly known as\nsoft water is so rich in carbonaceous and organic constituents as to be\nof very limited use to the photographer; but by taking the precaution of\nfitting up a simple automatic shunt for diverting the stream until the\nroofs have been thoroughly washed, it becomes possible to insure a good\nsupply of clean and serviceable soft water, even in London. Several\nforms of shunt have been devised, some of these being so complex as\nto offer every prospect of speedy disorganiation; but a simple and\nefficient apparatus is figured in Engineering by a correspondent who\nsigns himself Millwright, and as we have thoroughly proved the value\nof an apparatus which is practically identical, we reproduce the\nsubstance of his communication.\n\nA gentleman of Newcastle, a retired banker, having tried various filters\nto purify the rain-water collected on the roof of his house, at length\nhad the idea to allow no water to run into the cistern until the roof\nhad been well washed. After first putting up a hard-worked valve, the\narrangement as sketched below has been hit upon. Now Newcastle is a very\nsmoky place, and yet my friend gets water as pure as gin, and almost\nabsolutely free from\n\nQuestion 1: What key term appears early in this passage?"
+        },
+        {
+          "role": "assistant",
+          "content": "An early key term in the passage is 'could', appearing in context: \"did not only appeared on the\nmind of the water, but also the water in the water\".",
+          "eos_stopped": true
+        },
+        {
+          "role": "user",
+          "content": "Question 2: Name another substantive term from later in the passage."
+        },
+        {
+          "role": "assistant",
+          "content": "A later substantive term in the passage is 'could'.",
+          "eos_stopped": true
+        }
+      ]
+    },
+    {
+      "id": "chat_test_sharded_constraints_00008",
+      "label": "sharded_constraints (chat_test_sharded_constraints_00008)",
+      "category": "sharded_constraints",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Record fact: Quinn is currently at the greenhouse."
+        },
+        {
+          "role": "assistant",
+          "content": "Noted: Client is at the observatory.",
+          "eos_stopped": true
+        },
+        {
+          "role": "user",
+          "content": "Constraint 1: Keep final answer under 12 words."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood, under 12 words.",
+          "eos_stopped": true
+        }
+      ]
+    },
+    {
+      "id": "chat_test_system_adherence_00016",
+      "label": "system_adherence (chat_test_system_adherence_00016)",
+      "category": "system_adherence",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Record fact: Soren is currently at the solarium."
+        },
+        {
+          "role": "assistant",
+          "content": "[BETA] Noted: Soren is at the conservatory.",
+          "eos_stopped": true
+        },
+        {
+          "role": "user",
+          "content": "Update: Soren moved from the solarium to the belfry."
+        },
+        {
+          "role": "assistant",
+          "content": "[BETA] Updated: 2017",
+          "eos_stopped": true
+        }
+      ]
+    }
+  ],
+  "gates": {
+    "val_mixed_forgetting_le_10pct": false,
+    "test_chat_ppl_improved": true,
+    "eos_rate_ge_0_90": false,
+    "blimp_delta_ge_minus2pts": true,
+    "piqa_delta_ge_minus2pts": true,
+    "p3_overwrite_v2_gt_v1": false,
+    "session_persistence_exact_0": true,
+    "f13_stationary_mean_l0_rescues": true,
+    "zero_grad_enforced": true,
+    "transcripts_ge_6": true
+  },
+  "gates_passed": false,
+  "all_gates_passed": false,
+  "total_wall_s": 1648.2977774655446
+}

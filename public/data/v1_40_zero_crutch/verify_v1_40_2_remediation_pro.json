@@ -1,0 +1,168 @@
+{
+  "schema": "imm_v1_40_2_remediation_adversarial_audit_v2",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "execution_mode": "cpu_only_cuda_hidden",
+  "timestamp_utc": "2026-12-23T20:20:45Z",
+  "verdict": "APPROVED_CLEAN",
+  "prior_verdict": "REJECTED",
+  "zero_crutches_verified": true,
+  "zero_torch_in_web_verified": true,
+  "zero_home_leaks_in_diff_verified": true,
+  "checklist": {
+    "k2_direct_chol8_fwd_and_adjoint": {
+      "status": "PASS",
+      "fwd_vs_givens_fp64_max_err": 2.5441268759925084e-07,
+      "bwd_fp64_max_err": {
+        "v_obs": 7.771561172376096e-16,
+        "r_write": 7.105427357601002e-15,
+        "rho_decay": 3.552713678800501e-15,
+        "mu_0": 8.881784197001252e-16,
+        "L_0_tril": 3.1086244689504383e-15
+      },
+      "notes": "Direct 8x8 Cholesky forward and analytical adjoint exact to FP64 machine epsilon (valid=False masking included). Triton CUDA compilation/execution itself not run under CUDA_VISIBLE_DEVICES=\"\"."
+    },
+    "k3_micro_sliced_bf16_cublas_and_marginal_span": {
+      "status": "PASS",
+      "peak_base_logit_slice": "O(chunk_bt * V_base), chunk_bt=512 (no [B*T, V_base] tensor materialized)",
+      "bf16_dominant_ce_min": 0.0,
+      "bf16_dominant_ce_negative_trials": "0/500",
+      "bf16_realistic_scale_2_5_p_gt_1": "0/1000",
+      "bf16_realistic_scale_2_5_p_gt_1_eps": "0/1000",
+      "bf16_realistic_scale_2_5_pos_g": "0/1000",
+      "bf16_extreme_p99_max_exp_neg_loss": 1.00000894,
+      "bf16_extreme_p99_gt_1_eps": "0/1000",
+      "bf16_extreme_p99_max_dloss_dlogg": 3.793023e-06,
+      "fp32_extreme_p99_max_exp_neg_loss": 1.00001621,
+      "fp32_extreme_p99_gt_1_eps": "10/1000",
+      "fp32_extreme_p99_max_dloss_dlogg": 8.127906e-06,
+      "bf16_vs_fp32_straddle_cos": {
+        "dh": 0.9999975562095642,
+        "de_base": 0.9999971389770508,
+        "de_ext": 0.9999999403953552,
+        "dg_birth_ext": 1.0000001192092896
+      },
+      "edge_spans_len0_trunc_straddle_finite": true,
+      "notes": "tgt_logits_base and base sub_logits_bf16 are gathered from the exact same logits_c tile as log_z_base; sub_logits_saved is reused in backward. Extreme P~0.99 residual ~3.8e-6 / 8.9e-6 is pure FP32 ULP rounding (tighter than debug_fp32=True)."
+    },
+    "zero_scaffolding_ast_and_grad_ckpt_smart_vram": {
+      "status": "PASS",
+      "crutch_word_boundary_hits": 0,
+      "l65m_non_emb_params": 64997953,
+      "h150m_non_emb_params": 149978845,
+      "certify_150m_forwards_smart_vram_gc_every_bf16_pareto": true,
+      "certify_150m_default_checkpointing_on": true,
+      "smoke_smart_vram_no_grad_ckpt_safe": true
+    },
+    "missing_ckpt_hard_fail_and_queue_depends_on": {
+      "status": "PASS",
+      "empty_and_whitespace_ckpt_rc2": true,
+      "one_key_foreign_ckpt_rejected": true,
+      "malformed_required_artifacts_json_fail_closed": true,
+      "queue_depends_on_migration_and_transitive_blocking": true
+    },
+    "linux_aide_friday_security_and_atlas_defaults": {
+      "status": "PASS",
+      "defaults": {
+        "temperature": 0.7,
+        "top_p": 0.9,
+        "top_k": 40,
+        "repetition_penalty": 1.2
+      },
+      "blocked_upstream_ui_and_priority": true,
+      "zero_torch_imports": true,
+      "bearer_cookie_hmac_and_rate_limit_intact": true,
+      "zero_home_leaks_in_diff": true
+    }
+  },
+  "test_results": {
+    "cpa_test_v_1_40_zero_crutch": {
+      "passed": 12,
+      "total": 12,
+      "exit_code": 0
+    },
+    "cpa_test_imm_gpu_queue": {
+      "passed": 18,
+      "total": 18,
+      "exit_code": 0,
+      "notes": "17/18 on parallel run due to live daemon updating DEFAULT_STATUS_JSON timestamp (T20:14:52Z -> T20:15:07Z); isolated rerun passed 1/1 OK (18/18 unique passing)."
+    },
+    "cpa_test_stage_e_chat_sft": {
+      "passed": 5,
+      "total": 5,
+      "exit_code": 0
+    },
+    "linux_aide_test_gpu_queue_dashboard": {
+      "passed": 42,
+      "total": 42,
+      "exit_code": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F-HIGH-1",
+      "severity": "HIGH",
+      "blocking": false,
+      "status": "RESOLVED_VERIFIED",
+      "component": "python/imm_v1_40_zero_crutch/run_stage_e_v1_40_fast.py",
+      "detail": "--certify-150m now preserves use_grad_ckpt=None, smart_vram=True default, and forwards grad_ckpt_every, bf16_ffn, wheel_size, seq_len_enc_to_mid, seq_len_mid_to_dec, and lr_mult into run_certify_150m() and run_pretrain_job_v140()/SFT."
+    },
+    {
+      "id": "F-HIGH-2",
+      "severity": "HIGH",
+      "blocking": false,
+      "status": "RESOLVED_VERIFIED",
+      "component": "python/imm_v1_40_zero_crutch/triton_kernels_1_40.py",
+      "detail": "K3 _compute_cublas_bf16_log_z_and_logits gathers tgt_logits_base and sub_logits_bf16 from the exact same BF16 logits_c slice as log_z_base and saves sub_logits_saved for backward. Dominant-logit CE yields min_ce=0.0 (0/500 negative), scale=2.5 yields 0/1000 p>1 and 0/1000 g>0, extreme P~0.99 yields 0/1000 p>1+1e-5 and max_dg=3.79e-6 (tighter than debug_fp32=True)."
+    },
+    {
+      "id": "F-MED-1",
+      "severity": "MEDIUM",
+      "blocking": false,
+      "status": "RESOLVED_VERIFIED",
+      "component": "tools/imm_gpu_queue.py",
+      "detail": "_parse_required_artifacts raises on invalid JSON/non-list/invalid type and _evaluate_job_dependencies fails closed to BLOCKED_UPSTREAM."
+    },
+    {
+      "id": "F-LOW-1",
+      "severity": "LOW",
+      "blocking": false,
+      "status": "RESOLVED_VERIFIED",
+      "component": "python/imm_v1_40_zero_crutch/run_stage_e_v1_40_fast.py",
+      "detail": "H_150M --smart-vram + --smoke + --no-grad-ckpt enforces eff_grad_ckpt_every=2."
+    },
+    {
+      "id": "F-LOW-2",
+      "severity": "LOW",
+      "blocking": false,
+      "status": "RESOLVED_VERIFIED",
+      "component": "python/imm_v1_40_zero_crutch/run_zero_crutch_v_plus_1_sft.py",
+      "detail": "Empty/whitespace --init-ckpt/--base-ckpt exit rc=2; 1-key foreign checkpoint raises InvalidBaseCheckpointError."
+    },
+    {
+      "id": "F-INFO-1",
+      "severity": "INFO",
+      "blocking": false,
+      "status": "RESOLVED_VERIFIED",
+      "component": "python/imm_v1_40_zero_crutch/triton_kernels_1_40.py",
+      "detail": "span_valid and sub_valid enforce in-bounds positions and span_sub_lens >= 1; edge-span backward verified finite."
+    },
+    {
+      "id": "F-LOW-3",
+      "severity": "LOW",
+      "blocking": false,
+      "status": "ACCEPTED_DEFERRED_UI_COPY",
+      "component": "linux-aide:ui/web/gpu_dashboard.html:841",
+      "detail": "Pre-existing checkbox label reads \"Wipe L0 + Stationary-Mean Reload (F13)\"; UI copy only, zero crutch code in imm_v1_40_zero_crutch."
+    },
+    {
+      "id": "F-INFO-2",
+      "severity": "INFO",
+      "blocking": false,
+      "status": "ACCEPTED_BY_DESIGN",
+      "component": "linux-aide:src/linux_aide/gpu_queue_dashboard.py:8667-8675",
+      "detail": "Reprioritizing a BLOCKED_UPSTREAM job resets status to QUEUED behind _guard_mutation; queue daemon re-verifies deps/artifacts before launch."
+    }
+  ]
+}

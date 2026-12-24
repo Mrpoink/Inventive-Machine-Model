@@ -1,0 +1,115 @@
+{
+  "schema": "gate_v1_phase3a_token_birth_cert_v1",
+  "gate": "Gate V1 Contextual Adversarial Verification (Re-Audit)",
+  "scope": "IMM Phase 3A (V -> V+k Dynamic Token-Birth Suite + Friday Compact UX, Live V+1 Minting & Zero-Torch ckpt Step/ETA Sync)",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "verdict": "APPROVED_CLEAN",
+  "timestamp_utc": "2026-12-21T22:41:15Z",
+  "cpu_only_enforced": true,
+  "blockers": [],
+  "resolved_blockers": [
+    "B1: Replaced hardcoded stopword list and asymmetric trigger with zero-oracle symmetric _evaluate_trigger_symmetric (tau_innov calibrated on neutral warm text median) + logged trigger_ablation_no_fertility.",
+    "B2: Fixed _chain_rule_prob BPE trailing-space merge via LCP alignment + decoded target assertion (0% drops across 32 items, max rel err 3.11e-6 vs forward_lm).",
+    "B3: Fixed v4_backward_compat_fixed_vocab_bytes integer handling (40276 M_1M / 83624 XL_10M); live snapshot & Node v24 render '40,276 B / 516 B'.",
+    "B4: Added n.piece to formatNeighborChip; live Node v24 renders '<code>Ġnode</code> (0.369)' with zero blank chips.",
+    "B5: Unified session_id regex ^[A-Za-z0-9_-]{1,64}$ across Mint, Chat, CLI, and HTML maxlength='64'.",
+    "B6: Added cross-process fcntl.flock session_file_lock and <ASST>/special-token + role-header injection guards (HTTP 400 / CLI rc=2)."
+  ],
+  "checks": {
+    "b1_symmetric_trigger_zero_oracle": {
+      "passed": true,
+      "s_is_stop_present": false,
+      "tau_innov_neutral": 0.45060160756111145,
+      "full_32_items": { "tp": 32, "fp": 0, "fn": 0, "tn": 32, "precision": 1.0, "recall": 1.0 },
+      "ablation_no_fertility_32": { "tp": 32, "fp": 25, "fn": 0, "tn": 7, "precision": 0.5614035087719298, "recall": 1.0 },
+      "smoke_m1m_ablation_no_fertility": { "tp": 8, "fp": 6, "fn": 0, "tn": 2, "precision": 0.5714285714285714, "recall": 1.0 },
+      "smoke_xl10m_ablation_no_fertility": { "tp": 8, "fp": 7, "fn": 0, "tn": 1, "precision": 0.5333333333333333, "recall": 1.0 }
+    },
+    "b2_chain_rule_bpe_boundary_parity": {
+      "passed": true,
+      "items_checked": 32,
+      "bpe_drops": 0,
+      "max_rel_err_vs_forward_lm": 3.1060925571395e-06,
+      "worst_item": "cayley_v4"
+    },
+    "b3_b4_cross_repo_schema_and_node_v24_dom": {
+      "passed": true,
+      "v4_backward_compat_fixed_vocab_bytes": 40276,
+      "v4_bytes_per_minted_token": 516,
+      "v4_renders_40276_and_516": true,
+      "nn_renders_piece": true,
+      "static_onclick_in_html": false,
+      "dom_issues": [],
+      "crowding_has_1024": true,
+      "models_rendered": true,
+      "session_input_maxlength_64": true,
+      "fmtNum_anti_spoof": true
+    },
+    "b5_unified_64_char_session_id": {
+      "passed": true,
+      "api_mint_64": 200,
+      "api_chat_64": 200,
+      "api_mint_65": 400,
+      "api_chat_65": 400,
+      "cli_mint_64_rc": 0,
+      "cli_chat_64_rc": 0,
+      "cli_chat_64_total_minted": 1
+    },
+    "b6_flock_concurrency_and_injection_guards": {
+      "passed": true,
+      "concurrent_cli_flock_rc": [0, 0],
+      "concurrent_persisted_pieces": ["Vaelkor", "Zentharix"],
+      "concurrent_persisted_token_ids": [16384, 16385],
+      "api_injection_statuses": {
+        "special_ASST_term": 400,
+        "special_asst_lower_def": 400,
+        "special_EOS_term": 400,
+        "role_User_term": 400,
+        "role_Assistant_def": 400,
+        "role_System_def": 400,
+        "role_inline_User_def": 400,
+        "role_inline_Human_def": 400,
+        "newline_term": 400
+      },
+      "cli_injection_rc": {
+        "special_ASST_term": 2,
+        "special_ASST_def": 2,
+        "special_EOS_term": 2,
+        "role_User_term": 2,
+        "role_Assistant_def": 2,
+        "role_System_def": 2,
+        "newline_term": 2
+      }
+    },
+    "zero_torch_ckpt_step_eta_reader": {
+      "passed": true,
+      "torch_imports_in_gpu_queue_dashboard": 0,
+      "pickle_load_calls_in_gpu_queue_dashboard": 0,
+      "torch_in_sys_modules": false,
+      "implementation": "stdlib zipfile + pickletools.genops only",
+      "ground_truth_parity": {
+        "M1M_s101": { "reader": 2442, "torch_load": 2442 },
+        "M1M_s102": { "reader": 2442, "torch_load": 2442 },
+        "M1M_s103": { "reader": 2442, "torch_load": 2442 },
+        "XL10M_s101": { "reader": 5500, "torch_load": 5500 },
+        "XL10M_s102": { "reader": 2750, "torch_load": 2750 }
+      },
+      "live_running_jobs_enriched_count": 2
+    },
+    "test_suites": {
+      "linux_aide_pytest": "35 passed, 2 warnings",
+      "cpa_test_token_birth_v_plus_1": "5/5 passed",
+      "cpa_test_stage_e_chat_sft": "4/4 passed"
+    },
+    "zero_home_leaks_smoke_report": { "passed": true },
+    "zero_home_leaks_dashboard_tb_snapshot": { "passed": true },
+    "zero_home_leaks_cert": { "passed": true }
+  },
+  "non_blocking_notes": [
+    "Optional key-alias polish: token_birth_v_plus_1.py:1732 emits 'v4_backward_compat_by_tier' while gpu_queue_dashboard.py:6922 sets 'v4_backward_compat_fixed_vocab_bytes_by_model' (currently null; scalar 40,276 B renders cleanly).",
+    "Optional regex parity polish: align CPA _ROLE_INJECT_RE (token_birth_v_plus_1.py:93) with linux-aide _IMM_ROLE_HEADER_RE (gpu_queue_dashboard.py:143) so inline 'foo User:' / 'Human:' are also rejected rc=2 on direct CLI.",
+    "Optional defense-in-depth: add an uncompressed data.pkl size cap in _read_ckpt_step_zero_torch and note that repeated 'step' keys inside optimizer dicts could overwrite top-level 'step' in future checkpoints."
+  ]
+}

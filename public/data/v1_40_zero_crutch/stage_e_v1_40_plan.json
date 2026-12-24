@@ -1,0 +1,53 @@
+{
+  "schema": "imm_v1_40_stage_e_plan_v1",
+  "signed_by_model": "Gemini 4 Flash",
+  "timestamp_utc": "2026-12-22T14:55:30Z",
+  "vocab_size": 16384,
+  "jobs": [
+    {
+      "job_id": "sft_v140_XL10M_zero_crutch",
+      "wave": "Track2-ZeroCrutch-SFT",
+      "arm": "IMM-PureLM-v1.40",
+      "tier": "XL_10M",
+      "seed": 101,
+      "total_steps": 1536,
+      "optimizer": "fp32_adamw",
+      "use_grad_ckpt": true,
+      "p_l0_reset": 0.1,
+      "cmd": "PYTHONPATH=python .venv/bin/python -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft --tier XL_10M --init-ckpt /data/imm_v1_39_stage_e_run/jobs/e1_v139_XL10M_s101/ckpts/ckpt_latest.pt --steps 1536 --device cuda:0 --use-grad-ckpt --run-ab-control --chat-corpus-dir /data/imm_v1_38_stage_d_chat_corpus --stage-e-corpus-dir /data/imm_v1_38_stage_e_general_corpus --tok-path public/data/v1_38_stage_e/tokenizer_1_38_bpe16k.json --out-dir /data/imm_v1_40_zero_crutch_sft"
+    },
+    {
+      "job_id": "e1_v140_H150M_pretrain",
+      "wave": "Track3-H150M-Pretrain",
+      "arm": "IMM-PureLM-v1.40",
+      "tier": "H_150M",
+      "seed": 101,
+      "total_steps": 91553,
+      "tokens_budget": 3000000000,
+      "chinchilla_tok_per_param": 20,
+      "milestones": [
+        375000000,
+        750000000,
+        1500000000,
+        3000000000
+      ],
+      "optimizer": "int8_adamw",
+      "use_grad_ckpt": true,
+      "p_l0_reset": 0.1,
+      "cmd": "PYTHONPATH=python .venv/bin/python -m imm_v1_40_zero_crutch.run_stage_e_v1_40_fast --job-id e1_v140_H150M_pretrain --tier H_150M --seed 101 --device cuda:0 --optimizer int8_adamw --use-grad-ckpt --p-l0-reset 0.10 --total-steps 91553 --seq-len 2048 --micro-batch 4 --grad-accum 4 --ckpt-every 250 --resume --milestone-tokens 375000000 750000000 1500000000 3000000000 --corpus-dir /data/imm_v1_38_stage_e_general_corpus --e2-dir /data/imm_v1_38_stage_e_general_corpus/benchmarks_e2 --tok-path public/data/v1_38_stage_e/tokenizer_1_38_bpe16k.json --run-dir /data/imm_v1_40_h150m_run"
+    },
+    {
+      "job_id": "sft_v140_H150M_zero_crutch_chat",
+      "wave": "Track3-H150M-SFT",
+      "arm": "IMM-PureLM-v1.40",
+      "tier": "H_150M",
+      "seed": 101,
+      "depends_on": "e1_v140_H150M_pretrain",
+      "total_steps": 1536,
+      "optimizer": "int8_adamw",
+      "use_grad_ckpt": true,
+      "p_l0_reset": 0.1,
+      "cmd": "PYTHONPATH=python .venv/bin/python -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft --tier H_150M --init-ckpt /data/imm_v1_40_h150m_run/jobs/e1_v140_H150M_pretrain/ckpts/ckpt_latest.pt --steps 1536 --device cuda:0 --optimizer int8_adamw --use-grad-ckpt --run-ab-control --chat-corpus-dir /data/imm_v1_38_stage_d_chat_corpus --stage-e-corpus-dir /data/imm_v1_38_stage_e_general_corpus --tok-path public/data/v1_38_stage_e/tokenizer_1_38_bpe16k.json --out-dir /data/imm_v1_40_h150m_chat_sft"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "imm_v1_40_1_holiday_gate_v1_cert",
+  "gate": "V1_CONTEXTUAL_ADVERSARIAL",
+  "round": 2,
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "verdict": "APPROVED_CLEAN",
+  "revisions_verified": {
+    "cpa_head": "bd41f2a (working tree fixes verified)",
+    "linux_aide_head": "34263f9 (working tree fixes verified)",
+    "note": "Referenced commits edea26bc/106e1098 were not present in local git object DB; verification ran directly against the live patched worktrees."
+  },
+  "blockers": [],
+  "cleared_blockers": [
+    "B1_non_ascii_hmac_compare_digest_401",
+    "B2_cmdline_home_path_redaction",
+    "B3_k1_triton_pow2_dhead_ge_32_guard",
+    "W1_active_milestone_dual_key_ckpt_path_checkpoint_path",
+    "V2_warm_v139_autocast_disabled_fp32_guard",
+    "V2_auth_logout_rate_limited_429",
+    "V2_enqueue_milestone_resolve_absolute_paths"
+  ],
+  "warnings": [
+    {
+      "id": "W2",
+      "repo": "linux-aide",
+      "file": "ui/web/gpu_dashboard.html",
+      "summary": "Minor UI polish: ATLAS_STANDARD_METRICS lacks alias 'blimp_acc_pct' (duplicate dropdown entries) and formatAtlasVal() returns '[object Object]' for nested dicts."
+    },
+    {
+      "id": "W3",
+      "repo": "linux-aide",
+      "file": "src/linux_aide/gpu_queue_dashboard.py:8350",
+      "summary": "TokenBucketRateLimiter._buckets has no eviction/size bound."
+    },
+    {
+      "id": "W4",
+      "repo": "linux-aide",
+      "file": "src/linux_aide/daemon/server.py",
+      "summary": "Legacy unmodified chat server exposes unauthenticated /api/approvals and /api/control; keep strictly bound to 127.0.0.1."
+    }
+  ],
+  "checks": {
+    "non_ascii_auth_401": {
+      "status": "PASS",
+      "details": "Non-ASCII JSON login token, Latin-1 Bearer header, and Latin-1 Cookie header all return HTTP 401 (0 HTTP 500s); _verify_friday_session_cookie returns False on non-ASCII."
+    },
+    "auth_logout_rate_limit": {
+      "status": "PASS",
+      "details": "POST /api/gpu-dashboard/auth/logout enforces TokenBucketRateLimiter ([200, 200, 200, 429, 429, 429] at rate_limit_per_min=3)."
+    },
+    "zero_home_leaks_and_zero_torch": {
+      "status": "PASS",
+      "details": "0 home-dir leaks in both live and synthetic build_dashboard_snapshot() (including redacted gpus[].pids[].cmdline); 0 torch imported."
+    },
+    "active_milestone_dual_key": {
+      "status": "PASS",
+      "details": "CPA run_zero_crutch_v_plus_1_sft.py:1508-1509 emits both ckpt_path and checkpoint_path; linux-aide parses either into checkpoint_path."
+    },
+    "k1_triton_cuda_pow2_guard": {
+      "status": "PASS",
+      "details": "triton_kernels_1_40.py forward (lines 1694-1703) and backward (lines 1851-1860) enforce c_sz in {16,32,64} and d_head in {32,64,128} power-of-2 guards; wheel_size=16 fwd/bwd finite on CPU."
+    },
+    "warm_v139_autocast_fp32_guard": {
+      "status": "PASS",
+      "details": "V140ZeroCrutchWarmV139.forward_lm wraps stem, l0, l1, and _compute_h_comb in autocast(enabled=False); all logits, losses, and recurrent states verified FP32 under bf16 autocast."
+    },
+    "k3_dL_dg_sign_and_conservation_1000": {
+      "status": "PASS",
+      "details": "1000 random trials at span len=3, lm_scale=2.5: pos_dL_dg=0/1000, exp(-L_span)>1.0 violations=0/1000."
+    },
+    "enqueue_milestone_resolve_abs_paths": {
+      "status": "PASS",
+      "details": "enqueue_milestone_chat_sft_job calls .resolve() for py_root, py_exe, --init-ckpt, --chat-corpus-dir, --stage-e-corpus-dir, --tok-path, and --out-dir; all verified absolute."
+    },
+    "unit_and_integration_suites": {
+      "status": "PASS",
+      "details": "test_v_1_40_zero_crutch 7/7 PASS (isolated tempdir); test_stage_e_chat_sft 4/4 PASS; pytest tests/test_gpu_queue_dashboard.py 41/41 PASS."
+    }
+  }
+}

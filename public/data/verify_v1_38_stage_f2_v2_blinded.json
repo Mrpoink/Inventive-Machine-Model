@@ -1,0 +1,53 @@
+{
+  "schema": "verify_v1_38_stage_f2_v2_blinded_v1",
+  "gate": "Gate V2 (Clean-Room Blinded Adversarial — Pass 3 Final)",
+  "verdict": "APPROVED_CLEAN",
+  "checks_passed": 15,
+  "checks_total": 15,
+  "verifier_tier_rank": 3,
+  "builder_tier_rank": 1,
+  "signed_by_model": "Gemini 4 Pro",
+  "zero_cuda_enforced": true,
+  "source_files_modified": false,
+  "blockers": [],
+  "resolved_blockers": [
+    {
+      "id": "B1_F9_SPACE3_ENTITY_POSITION_CONFOUND",
+      "status": "RESOLVED",
+      "detail": "Counterbalanced Order A/B (pos_E1=pos_E2=neg_E1=neg_E2=62) verified on real stage_f2_summary.json: counterbalanced_l1_polarity_loocv_acc=0.5551+/-0.0191 (mean_heads=0.5052+/-0.0113), same_slot=0.5497+/-0.0130, cross_order=0.2298+/-0.0901, explorer_head=[5,6,5]."
+    },
+    {
+      "id": "B2_F13_DASHBOARD_BEST_TAU_IGNORES_PPL_AND_RECOMMENDED_TAU",
+      "status": "RESOLVED",
+      "detail": "Dashboard reads recommended_tau, surfaces val_mixed_ppl_delta_pct (+80.468%) and frac_writes_zeroed (0.993), and reports MIXED across xl10m_3seed_ddof1 and all 3 seeds."
+    },
+    {
+      "id": "B3_3SEED_CATEGORICAL_ID_AVERAGING_AND_F10_DOM_HEAD_FALLBACK",
+      "status": "RESOLVED",
+      "detail": "578/578 leaves verified with 0 float-averaged categoricals and 0 raw string clobbers; _f2_num() now unwraps dict['consensus_or_mode'], so dom_head resolves to 5 and F10 displays 's101:B5, s102:B7, s103:B5' matching sink_share=0.505 and '20x SINK / 2x ANCHOR / 2x BALANCED'. F11 reports verdict='GOOD' with discrete per-seed top_scope_head and top_recall_head."
+    }
+  ],
+  "non_blocking_findings": [
+    "HTTP layer=1 on 1-layer XL_10M returns 502 (subprocess rc=2) instead of 400 because HTTP validates static 0..15.",
+    "SPD8 Lambda_h is per-head while UI label says Lambda_b (architecturally accurate repetition across 8 booths).",
+    "F10 sink causal ablation evaluates on a single sequence per domain/P3.",
+    "F13 xl10m_3seed_ddof1 matches mean recommended_tau=0.10 to the sweep grid point tau=0.10 (exists on grid here)."
+  ],
+  "checks": [
+    {"id": "queue_isolation", "status": "PASS", "detail": "8 HOLD_COMPARATIVES, 0 rival active/queued."},
+    {"id": "test_stage_f2_deep_geometry", "status": "PASS", "detail": "Re-run Pass 2 exited rc=0 (ALL STAGE F2 DEEP GEOMETRY TESTS PASSED)."},
+    {"id": "f9_bpe16k_corpus", "status": "PASS", "detail": "62 pairs (21 single, 41 multi), 0 <unk>/pad, 0 duplicates."},
+    {"id": "f9_space3_polarity_validity", "status": "PASS", "detail": "B1 resolved with counterbalanced Order A/B and same-slot Entity1 scatter."},
+    {"id": "f10_tuned_booth_lens_zero_leakage", "status": "PASS", "detail": "val.bin stride=79189 (>=64), zero overlap; tuned_kl <= raw_kl."},
+    {"id": "f10_f9_3seed_categorical_aggregation", "status": "PASS", "detail": "B3 resolved in JSON and dashboard: F10 Head 5 shows 's101:B5, s102:B7, s103:B5' with '20x SINK / 2x ANCHOR / 2x BALANCED'; F11 verdict='GOOD' with per-seed heads."},
+    {"id": "f12_cholesky_spd_non_noop", "status": "PASS", "detail": "cholesky_spd_ok=True and strictly non-noop across full_8x8/block_4x4/block_2x2/diag_1x1."},
+    {"id": "f13_maha_monotonicity_and_l0_recovery", "status": "PASS", "detail": "Monotonic zeroed-write sweep and valid L0 wipe recovery."},
+    {"id": "ddof1_and_zero_grad", "status": "PASS", "detail": "578/578 leaves exact (<1e-10); zero_grad_enforced=True."},
+    {"id": "f13_dashboard_tau_fidelity", "status": "PASS", "detail": "B2 resolved: recommended_tau, val_mixed_ppl_delta_pct, frac_writes_zeroed surfaced; verdict='MIXED'."},
+    {"id": "polarity_xray_cli_fuzz", "status": "PASS", "detail": "22/22 CLI fuzz cases passed (333-927ms)."},
+    {"id": "dashboard_snapshot_real_f2", "status": "PASS", "detail": "24/24 scalar metrics populated, 0 [object Object], 0 dict dumps."},
+    {"id": "node_v24_renderer_and_xss", "status": "PASS", "detail": "Node v24.21.0 verified Pass 3: renders 's101:B5, s102:B7, s103:B5', no old H0 booths, 0 [object Object], 0 NaN, 0 unescaped XSS tags."},
+    {"id": "http_endpoint_fuzz", "status": "PASS", "detail": "16/16 invalid payloads -> HTTP 400; exact-48, live XSS, and --help/--mode -> HTTP 200."},
+    {"id": "zero_torch_no_inline_handlers_pytest", "status": "PASS", "detail": "0 torch imports, 0 inline handlers, pytest Pass 3: 27 passed in 15.21s."}
+  ]
+}
