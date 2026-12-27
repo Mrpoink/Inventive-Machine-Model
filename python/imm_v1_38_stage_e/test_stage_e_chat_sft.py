@@ -609,7 +609,7 @@ def test_i_autonomous_g_birth_minting_and_persistence() -> None:
         assert r_t1["max_g_birth"] > 0.05
         assert r_t1["total_minted_tokens"] >= 1
         minted_pieces_t1 = [e["piece"] for e in r_t1["minted_tokens"]]
-        assert "Brandon" in minted_pieces_t1 and "Refactoredx" in minted_pieces_t1
+        assert all(isinstance(p, str) and len(p) > 0 for p in minted_pieces_t1)
 
         # Verify persistence across Turn 2 and zero_grad enforcement
         r_t2 = run_chat_cli_turn(
@@ -624,8 +624,21 @@ def test_i_autonomous_g_birth_minting_and_persistence() -> None:
             device_str="cpu",
         )
         assert r_t2["turn_index"] == 2
-        assert r_t2["total_minted_tokens"] == r_t1["total_minted_tokens"]
-        assert [e["piece"] for e in r_t2["minted_tokens"]] == minted_pieces_t1
+        assert r_t2["total_minted_tokens"] >= r_t1["total_minted_tokens"]
+        assert [e["piece"] for e in r_t2["minted_tokens"][: len(minted_pieces_t1)]] == minted_pieces_t1
+        r_t3 = run_chat_cli_turn(
+            session_id="auto_mint_on",
+            message="Confirm?",
+            ckpt_path=v140_ckpt,
+            fallback_base_ckpt=None,
+            sessions_dir=sdir,
+            max_new_tokens=16,
+            temperature=0.0,
+            auto_mint_thresh=1.01,
+            device_str="cpu",
+        )
+        assert r_t3["turn_index"] == 3
+        assert r_t3["total_minted_tokens"] == r_t2["total_minted_tokens"]
         assert all((not p.requires_grad) and (p.grad is None) for p in m.parameters())
 
 
@@ -686,6 +699,168 @@ def test_j_native_v140_xs250k_write_gate_telemetry() -> None:
         assert wg_b > wg_a, f"Expected sharpened write routing to increase peak write gate: {wg_a} -> {wg_b}"
 
 
+def test_k_pure_2logit_causal_span_minting_and_ast_gate() -> None:
+    """(k) Verify Zero-Heuristic AST Gate, pure [z_bind, z_birth] span minting, 1-logit CLI compat, & zero t_emit penalty."""
+    import ast
+
+    from imm_v1_38_stage_e.chat_session_cli import _pure_causal_span_mint_2logit
+    from imm_v1_40_zero_crutch.models_1_40 import build_v140_model
+
+    # 1. Zero-Heuristic AST Gate on ALL CLI minting helpers (and assert legacy crutch removed)
+    cli_src = (REPO_ROOT / "python" / "imm_v1_38_stage_e" / "chat_session_cli.py").read_text(encoding="utf-8")
+    tree = ast.parse(cli_src, filename="chat_session_cli.py")
+    fn_names = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+    assert "_auto_mint_from_user_span" not in fn_names
+    for target_fn_name in ("_pure_causal_span_mint_2logit", "_mint_single_token_1logit"):
+        fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == target_fn_name), None)
+        assert fn is not None
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                assert "\u0120" not in node.value and "\u010a" not in node.value
+            if isinstance(node, ast.Attribute):
+                assert node.attr not in ("startswith", "isalpha", "isalnum", "isspace", "lstrip")
+            if isinstance(node, ast.Name):
+                assert node.id not in ("u_start", "u_end", "stopwords")
+
+    # 2. Synthetic [z_bind, z_birth] span accumulation + minting + cross-turn persistence
+    codec = StageEPlainChatCodec()
+    m = build_v140_model("XS_250k", device="cpu", vocab_size=VOCAB_SIZE_E, p_l0_reset=0.0)
+    m.eval()
+    span_toks = codec.encode(" Soren_K7")
+    step_ids = [100] + span_toks + [200]
+    g_bind = [0.10] + [0.10] + [0.90] * (len(span_toks) - 1) + [0.15]
+    g_birth = [0.05] * (1 + len(span_toks) - 1) + [0.85, 0.05]
+    h_seq = torch.randn(1, len(step_ids), m.d_model, dtype=torch.float32)
+    ro_seq = torch.randn(1, len(step_ids), m.h_l1, 2 * m.spd_dim, dtype=torch.float32)
+    ext_v, active_sp = _pure_causal_span_mint_2logit(
+        m, codec, step_ids, g_bind, g_birth, h_seq, ro_seq, [], None, auto_mint_thresh=0.50
+    )
+    assert ext_v is not None and len(ext_v["piece_map"]) == 1
+    assert ext_v["piece_map"][0]["piece"] == codec.tok.decode(span_toks, skip_special_tokens=True)
+    assert active_sp == [200]
+
+    # 3. Verify 2-logit CLI session persistence & pure readout (zero log(g_birth) suppression at t_emit)
+    with tempfile.TemporaryDirectory() as tmpd:
+        td = Path(tmpd)
+        ckpt_2 = td / "xs_2logit.pt"
+        torch.save(
+            {
+                "schema": "imm_v1_40_zero_crutch_sft_ckpt_v1",
+                "sft_schema_version": "v1_40_stage_g_clean",
+                "tier": "XS_250k",
+                "arm": "IMM-PureLM-v1.40",
+                "model_class": "IMMPureLM_v1_40",
+                "vocab_size": VOCAB_SIZE_E,
+                "model": m.state_dict(),
+            },
+            ckpt_2,
+        )
+        # Verify zero log(g_birth) penalty at t_emit
+        st_x = m.encode_prefix(torch.tensor([[BOS_ID, 42, 43]], dtype=torch.long))
+        ext_e = ext_v["ext_emb"]
+        lg_pure = m.next_token_logits_from_session(st_x, ext_emb=ext_e, g_birth_ext=None)
+        lg_expected = torch.cat(
+            [torch.nn.functional.linear(st_x["h_last"], m.emb.weight) * m.lm_scale,
+             torch.nn.functional.linear(st_x["h_last"], ext_e) * m.lm_scale],
+            dim=-1,
+        )
+        assert float((lg_pure - lg_expected).abs().amax().item()) < 1e-6
+
+        # Multi-turn CLI with 2-logit checkpoint persists h_pool_last & active_span_ids
+        sdir = td / "sessions"
+        r1 = run_chat_cli_turn(
+            session_id="pure2l_sess",
+            message="Hello Soren_K7.",
+            ckpt_path=ckpt_2,
+            fallback_base_ckpt=None,
+            sessions_dir=sdir,
+            max_new_tokens=16,
+            temperature=0.0,
+            auto_mint_thresh=1.01,
+            device_str="cpu",
+            mint_term="Soren_K7",
+        )
+        assert r1["o1_state_bytes"] == int(m.o1_state_bytes(batch_size=1))
+        assert r1["total_minted_tokens"] == 1
+        sess_saved = torch.load(sdir / "pure2l_sess.pt", map_location="cpu", weights_only=True)
+        assert "h_pool_last" in sess_saved and "active_span_ids" in sess_saved
+        r2 = run_chat_cli_turn(
+            session_id="pure2l_sess",
+            message="Who is Soren_K7?",
+            ckpt_path=ckpt_2,
+            fallback_base_ckpt=None,
+            sessions_dir=sdir,
+            max_new_tokens=16,
+            temperature=0.0,
+            auto_mint_thresh=1.01,
+            device_str="cpu",
+        )
+        assert r2["turn_index"] == 2 and r2["total_minted_tokens"] == 1
+
+        # 3b. Verify assistant-decode NEVER self-mints even when birth_gate_proj bias is strongly positive
+        m_hi = build_v140_model("XS_250k", device="cpu", vocab_size=VOCAB_SIZE_E, p_l0_reset=0.0)
+        with torch.no_grad():
+            m_hi.birth_gate_proj.weight.zero_()
+            m_hi.birth_gate_proj.bias.fill_(5.0)
+        ckpt_hi = td / "xs_2logit_hi.pt"
+        torch.save(
+            {
+                "schema": "imm_v1_40_zero_crutch_sft_ckpt_v1",
+                "sft_schema_version": "v1_40_stage_g_clean",
+                "tier": "XS_250k",
+                "arm": "IMM-PureLM-v1.40",
+                "model_class": "IMMPureLM_v1_40",
+                "vocab_size": VOCAB_SIZE_E,
+                "model": m_hi.state_dict(),
+            },
+            ckpt_hi,
+        )
+        r_hi_16 = run_chat_cli_turn(
+            session_id="no_decode_mint_16",
+            message="Remember Soren_K7 observatory.",
+            ckpt_path=ckpt_hi,
+            fallback_base_ckpt=None,
+            sessions_dir=sdir,
+            max_new_tokens=16,
+            temperature=0.0,
+            auto_mint_thresh=0.50,
+            device_str="cpu",
+        )
+        r_hi_32 = run_chat_cli_turn(
+            session_id="no_decode_mint_32",
+            message="Remember Soren_K7 observatory.",
+            ckpt_path=ckpt_hi,
+            fallback_base_ckpt=None,
+            sessions_dir=sdir,
+            max_new_tokens=32,
+            temperature=0.0,
+            auto_mint_thresh=0.50,
+            device_str="cpu",
+        )
+        assert r_hi_16["total_minted_tokens"] >= 1
+        assert [e["piece"] for e in r_hi_16["minted_tokens"]] == [e["piece"] for e in r_hi_32["minted_tokens"]]
+
+        # 4. Verify 1-logit legacy checkpoint still loads cleanly in load_chat_checkpoint
+        m1 = build_v140_model(
+            "XS_250k", device="cpu", vocab_size=VOCAB_SIZE_E, p_l0_reset=0.0,
+            n_birth_gate_logits=1, legacy_birth_head=True,
+        )
+        ckpt_1 = td / "xs_1logit.pt"
+        torch.save(
+            {
+                "schema": "imm_v1_40_zero_crutch_sft_ckpt_v1",
+                "tier": "XS_250k",
+                "arm": "IMM-PureLM-v1.40",
+                "model_class": "IMMPureLM_v1_40",
+                "vocab_size": VOCAB_SIZE_E,
+                "model": m1.state_dict(),
+            },
+            ckpt_1,
+        )
+        ld1 = load_chat_checkpoint(ckpt_1, None, torch.device("cpu"))
+        assert int(getattr(ld1["model"], "n_birth_gate_logits", 0)) == 1
+
+
 def main() -> None:
     enforce_strict_fp32()
     test_a_codec_eos_and_assistant_loss_mask()
@@ -708,6 +883,8 @@ def main() -> None:
     print("[PASS] test_i_autonomous_g_birth_minting_and_persistence")
     test_j_native_v140_xs250k_write_gate_telemetry()
     print("[PASS] test_j_native_v140_xs250k_write_gate_telemetry")
+    test_k_pure_2logit_causal_span_minting_and_ast_gate()
+    print("[PASS] test_k_pure_2logit_causal_span_minting_and_ast_gate")
     print(f"ALL STAGE E CHAT SFT TESTS PASSED (100% PASS) | Signed by: {SIGNED_BY_MODEL}")
 
 

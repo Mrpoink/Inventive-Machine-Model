@@ -75,6 +75,7 @@ from imm_v1_40_zero_crutch.models_1_40 import (
     build_v140_warm_v139_model,
     enforce_strict_fp32_v140,
 )
+from imm_v1_40_zero_crutch.triton_kernels_1_40 import fused_linear_marginal_ce
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_CHAT_CORPUS_DIR = Path("/data/imm_v1_38_stage_d_chat_corpus")
@@ -304,11 +305,85 @@ def load_init_ckpt_v140(
     ckpt_sha = _sha256_file(init_ckpt)
 
     if is_native_v140:
+        w_gate = sd.get("birth_gate_proj.weight")
+        b_gate = sd.get("birth_gate_proj.bias")
+        is_legacy_1logit = isinstance(w_gate, torch.Tensor) and w_gate.dim() == 2 and int(w_gate.shape[0]) == 1
+        has_new_birth_head = ("birth_head.out_ln.weight" in sd) and ("birth_head.log_scale" in sd)
+        if (not is_legacy_1logit) and has_new_birth_head:
+            try:
+                incompat = model.load_state_dict(sd, strict=True)
+            except Exception as exc:
+                raise InvalidBaseCheckpointError(
+                    f"Native v1.40 state_dict validation failed for {init_ckpt}: {exc}"
+                ) from exc
+            missing_k = list(incompat.missing_keys)
+            unexpected_k = list(incompat.unexpected_keys)
+            unmapped_l1 = [
+                k for k in (missing_k + unexpected_k)
+                if any(tok in k for tok in ("layers.", "l1.", "spd", "booth", "chol"))
+            ]
+            if missing_k or unexpected_k or unmapped_l1:
+                raise InvalidBaseCheckpointError(
+                    f"Native v1.40 checkpoint key mismatch for {init_ckpt}: "
+                    f"missing={missing_k}, unexpected={unexpected_k}, unmapped_l1={unmapped_l1}"
+                )
+            return {
+                "format": "native_v1_40",
+                "strict_load": True,
+                "adapted_from_1logit": False,
+                "ckpt_path": _clean_path_str(init_ckpt),
+                "ckpt_sha256": ckpt_sha,
+                "transferred_keys": len(sd),
+                "missing_keys_count": 0,
+                "unexpected_keys_count": 0,
+                "unmapped_l1_keys_count": 0,
+            }
+
+        # Adapt legacy 1-logit v1.40 checkpoint (e.g. H_150M pretrain or XL_10M) into 2-logit + upgraded BirthHead
+        model_sd = model.state_dict()
+        sd_adapt: dict[str, torch.Tensor] = {}
+        for k, v in sd.items():
+            if k in ("birth_gate_proj.weight", "birth_gate_proj.bias"):
+                continue
+            sd_adapt[k] = v
+
+        if is_legacy_1logit and isinstance(w_gate, torch.Tensor):
+            expected_in = int(model.birth_gate_proj.in_features)
+            if int(w_gate.shape[1]) != expected_in:
+                raise InvalidBaseCheckpointError(
+                    f"1-logit birth_gate_proj.weight shape {tuple(w_gate.shape)} incompatible with in_features={expected_in}"
+                )
+            w_exp = torch.zeros((2, expected_in), dtype=w_gate.dtype)
+            w_exp[1].copy_(w_gate[0])
+            sd_adapt["birth_gate_proj.weight"] = w_exp
+            if isinstance(b_gate, torch.Tensor) and b_gate.numel() == 1:
+                b_exp = torch.tensor([-1.0, float(b_gate.reshape(-1)[0].item())], dtype=b_gate.dtype)
+                sd_adapt["birth_gate_proj.bias"] = b_exp
+
+        if not has_new_birth_head:
+            emb_src = sd.get("emb.weight")
+            emb_rms = (
+                float(emb_src[12:].float().pow(2).mean().sqrt().item())
+                if isinstance(emb_src, torch.Tensor) and int(emb_src.shape[0]) > 12
+                else 0.08
+            )
+            for bh_k in (
+                "birth_head.out_ln.weight",
+                "birth_head.out_ln.bias",
+                "birth_head.log_scale",
+                "birth_head.base_scale",
+            ):
+                if bh_k in model_sd and bh_k not in sd_adapt:
+                    if bh_k == "birth_head.base_scale":
+                        sd_adapt[bh_k] = torch.tensor(emb_rms, dtype=torch.float32)
+                    else:
+                        sd_adapt[bh_k] = model_sd[bh_k].clone()
+
         try:
-            incompat = model.load_state_dict(sd, strict=True)
+            incompat = model.load_state_dict(sd_adapt, strict=False)
         except Exception as exc:
             raise InvalidBaseCheckpointError(
-                f"Native v1.40 state_dict validation failed for {init_ckpt}: {exc}"
+                f"Legacy 1-logit v1.40 adaptation failed for {init_ckpt}: {exc}"
             ) from exc
         missing_k = list(incompat.missing_keys)
         unexpected_k = list(incompat.unexpected_keys)
@@ -318,12 +393,13 @@ def load_init_ckpt_v140(
         ]
         if missing_k or unexpected_k or unmapped_l1:
             raise InvalidBaseCheckpointError(
-                f"Native v1.40 checkpoint key mismatch for {init_ckpt}: "
+                f"Legacy 1-logit v1.40 checkpoint key mismatch for {init_ckpt}: "
                 f"missing={missing_k}, unexpected={unexpected_k}, unmapped_l1={unmapped_l1}"
             )
         return {
-            "format": "native_v1_40",
-            "strict_load": True,
+            "format": "native_v1_40_1logit_adapted",
+            "strict_load": False,
+            "adapted_from_1logit": True,
             "ckpt_path": _clean_path_str(init_ckpt),
             "ckpt_sha256": ckpt_sha,
             "transferred_keys": len(sd),
@@ -1063,6 +1139,7 @@ def _prepare_sft_batch_with_birth_dropout(
     bsz = len(batch_eps)
     ext_vecs: list[torch.Tensor] = []
     g_vecs: list[torch.Tensor] = []
+    g_logit_vecs: list[torch.Tensor] = []
     ep_ext_ids: list[dict[str, int]] = [{} for _ in range(bsz)]
 
     if use_v_plus_1:
@@ -1088,6 +1165,7 @@ def _prepare_sft_batch_with_birth_dropout(
             )
             born_emb = intro_info["born_emb"]
             g_birth = intro_info["g_birth"]
+            g_birth_logits = intro_info["g_birth_logits"]
             for bi, ep in enumerate(batch_eps):
                 for tr in ep["tracked"]:
                     bp = int(tr["birth_pos"])
@@ -1095,10 +1173,12 @@ def _prepare_sft_batch_with_birth_dropout(
                         ext_idx = VOCAB_SIZE_V140 + len(ext_vecs)
                         ext_vecs.append(born_emb[bi, bp])
                         g_vecs.append(g_birth[bi, bp])
+                        g_logit_vecs.append(g_birth_logits[bi, bp])
                         ep_ext_ids[bi][str(tr["term"])] = ext_idx
 
     ext_emb = torch.stack(ext_vecs, dim=0) if ext_vecs else None
     g_birth_ext = torch.stack(g_vecs, dim=0) if g_vecs else None
+    g_birth_ext_logits = torch.stack(g_logit_vecs, dim=0) if g_logit_vecs else None
 
     # Build Pass 2 sequences with 50% input birth-dropout and K3 span targets
     proc_seqs: list[list[int]] = []
@@ -1106,6 +1186,8 @@ def _prepare_sft_batch_with_birth_dropout(
     proc_bounds: list[list[int]] = []
     proc_novel_births: list[list[int]] = []
     proc_tracked_spans: list[list[int]] = []
+    proc_span_starts: list[list[int]] = []
+    proc_span_conts: list[list[int]] = []
     raw_span_records: list[tuple[int, int, int, list[int]]] = []  # (bi, start_pos_in_seq, ext_id, sub_ids)
 
     for bi, ep in enumerate(batch_eps):
@@ -1116,13 +1198,18 @@ def _prepare_sft_batch_with_birth_dropout(
         # Track intro birth sites and all span positions in orig_seq so novel spans & background stay disjoint
         orig_birth_set: set[int] = set()
         orig_span_set: set[int] = set()
+        orig_span_start_set: set[int] = set()
+        orig_span_cont_set: set[int] = set()
         for tr in ep["tracked"]:
             m_len = len(tr["sub_ids"])
             fp = int(tr["first_pos"])
             bp_tr = int(tr["birth_pos"])
             orig_birth_set.add(bp_tr)
+            orig_span_start_set.add(fp)
             for k in range(m_len):
                 orig_span_set.add(fp + k)
+                if k >= 1:
+                    orig_span_cont_set.add(fp + k)
             for p_sub in tr["subsequent_positions"]:
                 for k in range(m_len):
                     orig_span_set.add(int(p_sub) + k)
@@ -1145,6 +1232,8 @@ def _prepare_sft_batch_with_birth_dropout(
         new_bounds: list[int] = []
         new_births: list[int] = []
         new_spans: list[int] = []
+        new_span_starts: list[int] = []
+        new_span_conts: list[int] = []
         i = 0
         while i < len(orig_seq):
             if i in b_set:
@@ -1161,7 +1250,12 @@ def _prepare_sft_batch_with_birth_dropout(
                 if is_target_span and len(new_seq) > 0:
                     raw_span_records.append((bi, len(new_seq), ext_id, sub_ids))
                 for k in range(len(sub_ids)):
-                    new_spans.append(len(new_seq))
+                    cur_pos = len(new_seq)
+                    if k == 0:
+                        new_span_starts.append(cur_pos)
+                    else:
+                        new_span_conts.append(cur_pos)
+                    new_spans.append(cur_pos)
                     new_seq.append(orig_seq[i + k])
                     new_msk.append(orig_msk[i + k])
                 i += len(sub_ids)
@@ -1171,6 +1265,10 @@ def _prepare_sft_batch_with_birth_dropout(
                     new_births.append(cur_new_pos)
                 if i in orig_span_set:
                     new_spans.append(cur_new_pos)
+                if i in orig_span_start_set:
+                    new_span_starts.append(cur_new_pos)
+                if i in orig_span_cont_set:
+                    new_span_conts.append(cur_new_pos)
                 new_seq.append(orig_seq[i])
                 new_msk.append(orig_msk[i])
                 i += 1
@@ -1179,6 +1277,8 @@ def _prepare_sft_batch_with_birth_dropout(
         proc_bounds.append(new_bounds)
         proc_novel_births.append(new_births)
         proc_tracked_spans.append(new_spans)
+        proc_span_starts.append(new_span_starts)
+        proc_span_conts.append(new_span_conts)
 
     max_len = 2
     for s in proc_seqs:
@@ -1192,6 +1292,8 @@ def _prepare_sft_batch_with_birth_dropout(
     l0_reset_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
     novel_birth_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
     span_excl_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
+    span_start_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
+    bind_pos_mask = torch.zeros((bsz, t_seq), dtype=torch.bool, device=device)
 
     for bi in range(bsz):
         s = proc_seqs[bi]
@@ -1212,8 +1314,15 @@ def _prepare_sft_batch_with_birth_dropout(
             for nsp in proc_tracked_spans[bi]:
                 if 0 <= nsp < n_eff:
                     span_excl_mask[bi, nsp] = True
+            for sp_s in proc_span_starts[bi]:
+                if 0 < sp_s < n_eff:
+                    span_start_mask[bi, sp_s] = True
+            for sp_c in proc_span_conts[bi]:
+                if 0 < sp_c < n_eff:
+                    bind_pos_mask[bi, sp_c] = True
 
     bg_mask = (inp != PAD_ID) & (inp != BOS_ID) & (~novel_birth_mask) & (~span_excl_mask)
+    bind_neg_mask = (inp != PAD_ID) & (inp != BOS_ID) & (~bind_pos_mask) & (span_start_mask | bg_mask)
 
     span_start_pos: torch.Tensor | None = None
     span_ext_ids: torch.Tensor | None = None
@@ -1250,8 +1359,12 @@ def _prepare_sft_batch_with_birth_dropout(
         "l0_reset_mask": l0_reset_mask,
         "novel_birth_mask": novel_birth_mask,
         "bg_mask": bg_mask,
+        "span_start_mask": span_start_mask,
+        "bind_pos_mask": bind_pos_mask,
+        "bind_neg_mask": bind_neg_mask,
         "ext_emb": ext_emb,
         "g_birth_ext": g_birth_ext,
+        "g_birth_ext_logits": g_birth_ext_logits,
         "span_start_pos": span_start_pos,
         "span_ext_ids": span_ext_ids,
         "span_sub_ids": span_sub_ids,
@@ -1260,28 +1373,99 @@ def _prepare_sft_batch_with_birth_dropout(
 
 
 def _compute_birth_gate_align_loss(
-    g_birth_seq: torch.Tensor,
+    z_gate_seq: torch.Tensor,
     novel_mask: torch.Tensor | None,
     bg_mask: torch.Tensor,
-    g_birth_ext: torch.Tensor | None = None,
+    z_gate_ext: torch.Tensor | None = None,
+    *,
+    z_bind_seq: torch.Tensor | None = None,
+    bind_pos_mask: torch.Tensor | None = None,
+    bind_neg_mask: torch.Tensor | None = None,
+    span_start_mask: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """SFT-only contrastive birth-gate alignment: g_birth > 0.55 on novel spans, < 0.15 on background."""
+    """SFT-only contrastive alignment on raw unclamped FP32 logits [z_bind, z_birth]."""
     pos_parts: list[torch.Tensor] = []
     if novel_mask is not None and bool(novel_mask.any().item()):
-        pos_parts.append(g_birth_seq[novel_mask])
-    if g_birth_ext is not None and int(g_birth_ext.numel()) > 0:
-        pos_parts.append(g_birth_ext.reshape(-1))
+        pos_parts.append(z_gate_seq[novel_mask].float())
+    if z_gate_ext is not None and int(z_gate_ext.numel()) > 0:
+        pos_parts.append(z_gate_ext.reshape(-1).float())
 
-    loss_neg = g_birth_seq.new_zeros(())
+    loss_neg = z_gate_seq.new_zeros((), dtype=torch.float32)
     if bool(bg_mask.any().item()):
-        g_bg = g_birth_seq[bg_mask]
-        loss_neg = F.relu(g_bg - 0.08).square().mean()
+        z_bg = z_gate_seq[bg_mask].float()
+        bg_active = (z_bg > -2.2).to(dtype=torch.float32)
+        tgt_bg = torch.full_like(z_bg, 0.05)
+        loss_neg = (F.binary_cross_entropy_with_logits(z_bg, tgt_bg, reduction="none") * bg_active).mean()
 
     if pos_parts:
-        g_nov = torch.cat(pos_parts, dim=0)
-        loss_pos = F.relu(0.70 - g_nov).square().mean()
-        return 0.5 * loss_pos + 0.5 * loss_neg
-    return 0.25 * loss_neg
+        z_nov = torch.cat(pos_parts, dim=0).float()
+        loss_pos = -F.logsigmoid(z_nov).mean()
+        birth_loss = 2.0 * loss_pos + 2.5 * loss_neg
+    else:
+        birth_loss = 0.50 * loss_neg
+
+    if z_bind_seq is None:
+        return birth_loss
+
+    bind_loss = z_bind_seq.new_zeros((), dtype=torch.float32)
+    has_bind_pos = bind_pos_mask is not None and bool(bind_pos_mask.any().item())
+    if has_bind_pos:
+        assert bind_pos_mask is not None
+        loss_b_pos = -F.logsigmoid(z_bind_seq[bind_pos_mask].float()).mean()
+        bind_loss = bind_loss + 1.5 * loss_b_pos
+
+    if span_start_mask is not None and bool(span_start_mask.any().item()):
+        z_start = z_bind_seq[span_start_mask].float()
+        loss_b_start = F.binary_cross_entropy_with_logits(z_start, torch.zeros_like(z_start), reduction="mean")
+        bind_loss = bind_loss + 1.5 * loss_b_start
+
+    bg_bind_m = bind_neg_mask if bind_neg_mask is not None else bg_mask
+    if span_start_mask is not None:
+        bg_bind_m = bg_bind_m & (~span_start_mask)
+    if bool(bg_bind_m.any().item()):
+        z_b_bg = z_bind_seq[bg_bind_m].float()
+        b_active = (z_b_bg > -2.2).to(dtype=torch.float32)
+        loss_b_bg = (
+            F.binary_cross_entropy_with_logits(z_b_bg, torch.zeros_like(z_b_bg), reduction="none") * b_active
+        ).mean()
+        bind_loss = bind_loss + (2.0 if has_bind_pos else 0.25) * loss_b_bg
+
+    return birth_loss + bind_loss
+
+
+def _apply_sft_head_lr_multipliers(
+    opt: torch.optim.Optimizer,
+    model: nn.Module,
+    *,
+    gate_lr_mult: float = 10.0,
+    head_lr_mult: float = 10.0,
+    sft_lr_base: float | None = None,
+) -> None:
+    """Isolate birth_gate_proj (10x) and birth_head (10x) into dedicated width-invariant LR groups."""
+    name_by_id = {id(p): pname for pname, p in model.named_parameters()}
+    new_groups: list[dict[str, Any]] = []
+    for pg in opt.param_groups:
+        trunk_ps: list[nn.Parameter] = []
+        gate_ps: list[nn.Parameter] = []
+        head_ps: list[nn.Parameter] = []
+        for p in pg["params"]:
+            pname = name_by_id.get(id(p), "")
+            if pname.startswith("birth_gate_proj."):
+                gate_ps.append(p)
+            elif pname.startswith("birth_head."):
+                head_ps.append(p)
+            else:
+                trunk_ps.append(p)
+        base_meta = {k: v for k, v in pg.items() if k != "params"}
+        base_lr = float(pg["lr"])
+        ref_lr = float(sft_lr_base) if sft_lr_base is not None else base_lr
+        if trunk_ps:
+            new_groups.append({**base_meta, "params": trunk_ps, "lr": base_lr})
+        if gate_ps:
+            new_groups.append({**base_meta, "params": gate_ps, "lr": ref_lr * float(gate_lr_mult)})
+        if head_ps:
+            new_groups.append({**base_meta, "params": head_ps, "lr": ref_lr * float(head_lr_mult)})
+    opt.param_groups = new_groups
 
 
 def _sample_replay_batch(
@@ -1318,6 +1502,7 @@ def _train_sft_arm(
     use_v_plus_1: bool,
     seed: int,
     device: torch.device,
+    l2_anchor: float = 1e-3,
 ) -> dict[str, Any]:
     opt = build_mup_optimizer_v1_40(
         model,
@@ -1325,11 +1510,38 @@ def _train_sft_arm(
         weight_decay=0.01,
         quantized_int8=(optimizer_name == "int8_adamw"),
     )
+    _apply_sft_head_lr_multipliers(
+        opt,
+        model,
+        gate_lr_mult=10.0,
+        head_lr_mult=10.0,
+        sft_lr_base=float(lr_base),
+    )
     sched = _build_warmup_cosine_scheduler(opt, total_steps=steps, warmup_frac=0.10, min_lr_ratio=0.10)
+
+    l2_anchor_excluded_prefixes = ["birth_gate_proj", "birth_head"]
+    gate_head_ids = {
+        id(p)
+        for pname, p in model.named_parameters()
+        if any(pname.startswith(f"{pfx}.") for pfx in l2_anchor_excluded_prefixes)
+    }
+    trunk_anchor_groups: list[tuple[dict[str, Any], list[tuple[nn.Parameter, torch.Tensor]]]] = []
+    if float(l2_anchor) > 0.0:
+        with torch.no_grad():
+            for pg in opt.param_groups:
+                pg_anchors: list[tuple[nn.Parameter, torch.Tensor]] = []
+                for p in pg["params"]:
+                    if p.requires_grad and id(p) not in gate_head_ids:
+                        pg_anchors.append((p, p.to(dtype=torch.bfloat16).clone()))
+                if pg_anchors:
+                    trunk_anchor_groups.append((pg, pg_anchors))
+        anchor_param_ids = {id(p) for _, pg_anchors in trunk_anchor_groups for p, _ in pg_anchors}
+        assert gate_head_ids.isdisjoint(anchor_param_ids), "birth_gate_proj/birth_head leaked into L2 trunk anchor!"
+
     rng = np.random.default_rng(int(seed) * 9973 + 41)
     bf16_k1 = bool(device.type == "cuda")
     debug_fp32 = bool(device.type == "cpu")
-    mdl_warmup_steps = int(steps) // 3
+    mdl_warmup_steps = int(steps) // 2
     mdl_ramp_end = _max_int(int(steps), mdl_warmup_steps + 1)
 
     step_losses: list[float] = []
@@ -1354,16 +1566,55 @@ def _train_sft_arm(
                     ext_emb=None,
                     g_birth_ext=None,
                     use_grad_ckpt=use_grad_ckpt,
-                    targets=tgt_r,
+                    targets=(None if use_v_plus_1 else tgt_r),
                     lambda_mdl=cur_lambda_mdl,
                     bf16_k1=bf16_k1,
                     debug_fp32=debug_fp32,
                     return_logits=False,
                 )
-                loss = info_r["ce_loss"] + info_r["mdl_loss"]
                 if use_v_plus_1:
+                    ce_mask_r = tgt_r != PAD_ID
+                    ce_base = fused_linear_marginal_ce(
+                        info_r["h_ln"],
+                        model.emb.weight,
+                        tgt_r,
+                        ce_mask_r,
+                        emb_ext=None,
+                        g_birth_ext=None,
+                        lm_scale=model.lm_scale,
+                        debug_fp32=debug_fp32,
+                    )
+                    t_r = int(inp_r.shape[1])
+                    stride_r = _max_int(1, t_r // 2)
+                    ext_dist = info_r["born_emb"][:, stride_r - 1 :: stride_r, :].reshape(-1, model.d_model)[:2]
+                    ce_dist = fused_linear_marginal_ce(
+                        info_r["h_ln"],
+                        model.emb.weight,
+                        tgt_r,
+                        ce_mask_r,
+                        emb_ext=ext_dist,
+                        g_birth_ext=None,
+                        lm_scale=model.lm_scale,
+                        debug_fp32=debug_fp32,
+                    )
                     bg_r = (inp_r != PAD_ID) & (inp_r != BOS_ID)
-                    loss = loss + _compute_birth_gate_align_loss(info_r["g_birth"], None, bg_r, None)
+                    loss = (
+                        0.80 * ce_base
+                        + 0.20 * ce_dist
+                        + info_r["mdl_loss"]
+                        + _compute_birth_gate_align_loss(
+                            info_r["g_birth_logits"],
+                            None,
+                            bg_r,
+                            None,
+                            z_bind_seq=info_r["g_bind_logits"],
+                            bind_pos_mask=None,
+                            bind_neg_mask=bg_r,
+                            span_start_mask=None,
+                        )
+                    )
+                else:
+                    loss = info_r["ce_loss"] + info_r["mdl_loss"]
                 tokens_done += int(inp_r.numel())
             else:
                 idxs = rng.integers(0, len(train_eps), size=int(batch_size))
@@ -1382,7 +1633,7 @@ def _train_sft_arm(
                 _, info_s = model.forward_lm(
                     pack["input_ids"],
                     ext_emb=pack["ext_emb"],
-                    g_birth_ext=pack["g_birth_ext"],
+                    g_birth_ext=None,
                     l0_reset_mask=pack["l0_reset_mask"],
                     use_grad_ckpt=use_grad_ckpt,
                     targets=pack["targets"],
@@ -1399,10 +1650,14 @@ def _train_sft_arm(
                 loss = info_s["ce_loss"] + info_s["mdl_loss"]
                 if use_v_plus_1:
                     loss = loss + _compute_birth_gate_align_loss(
-                        info_s["g_birth"],
+                        info_s["g_birth_logits"],
                         pack["novel_birth_mask"],
                         pack["bg_mask"],
-                        g_birth_ext=pack["g_birth_ext"],
+                        z_gate_ext=pack["g_birth_ext_logits"],
+                        z_bind_seq=info_s["g_bind_logits"],
+                        bind_pos_mask=pack["bind_pos_mask"],
+                        bind_neg_mask=pack["bind_neg_mask"],
+                        span_start_mask=pack["span_start_mask"],
                     )
                 tokens_done += int(pack["input_ids"].numel())
 
@@ -1413,6 +1668,13 @@ def _train_sft_arm(
 
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
+        if float(l2_anchor) > 0.0 and trunk_anchor_groups:
+            with torch.no_grad():
+                for pg, pg_anchors in trunk_anchor_groups:
+                    alpha_a = float(pg["lr"]) * float(l2_anchor)
+                    if alpha_a > 0.0:
+                        for p, p0 in pg_anchors:
+                            p.add_(p0.to(dtype=p.dtype) - p, alpha=alpha_a)
         sched.step()
         step_losses.append(step_loss)
 
@@ -1435,6 +1697,7 @@ def _train_sft_arm(
             ),
             6,
         ),
+        "l2_anchor_excluded_prefixes": l2_anchor_excluded_prefixes,
     }
 
 
@@ -1494,12 +1757,9 @@ def _eval_val_mixed_logits(
     ext_emb: torch.Tensor | None,
     g_birth_ext: torch.Tensor | None = None,
 ) -> dict[str, Any]:
+    del g_birth_ext  # Write/birth gating occurs at birth time only; zero read-time E_ext penalty.
     if ext_emb is not None and int(ext_emb.shape[0]) > 0:
         logits_ext = F.linear(h_ln, ext_emb) * mod.lm_scale
-        if g_birth_ext is not None:
-            g_f = g_birth_ext.to(device=logits_ext.device, dtype=torch.float32)
-            g_safe = torch.minimum(torch.maximum(g_f, g_f.new_full((), 1e-6)), g_f.new_ones(()))
-            logits_ext = logits_ext + torch.log(g_safe)
         lg = torch.cat([logits_base, logits_ext], dim=-1)
     else:
         lg = logits_base
@@ -1600,9 +1860,8 @@ def evaluate_zero_crutch_suite(
         worst_fp_rate = float(base_m["fp_rate"])
         for k_val in k_schedule:
             ek = e_ext_256[:k_val]
-            gk = g_birth_256[:k_val]
             km = _eval_val_mixed_logits(
-                mod, lg_base_v, info_v["h_ln"], info_v["g_birth"], tgt_v, ext_emb=ek, g_birth_ext=gk
+                mod, lg_base_v, info_v["h_ln"], info_v["g_birth"], tgt_v, ext_emb=ek, g_birth_ext=None
             )
             drift_pct = abs(float(km["ppl"]) - base_ppl) / (base_ppl + 1e-8) * 100.0
             if drift_pct > max_drift_pct:
@@ -1632,11 +1891,11 @@ def evaluate_zero_crutch_suite(
             info_v["g_birth"],
             tgt_v,
             ext_emb=e_ext_256[:16],
-            g_birth_ext=g_birth_256[:16],
+            g_birth_ext=None,
         )
         k_gt_0_val_ppl = float(k_gt_0_val_m["ppl"])
         k_gt_0_chat_m = _eval_test_chat_ppl(
-            mod, test_eps, device, ext_emb=e_ext_256[:16], g_birth_ext=g_birth_256[:16]
+            mod, test_eps, device, ext_emb=e_ext_256[:16], g_birth_ext=None
         )
         k_gt_0_chat_ppl = float(k_gt_0_chat_m["ppl"])
 
@@ -1656,26 +1915,40 @@ def evaluate_zero_crutch_suite(
             chat_swd_delta_pct = (k_gt_0_chat_ppl - k0_chat_ppl) / (k0_chat_ppl + 1e-8) * 100.0
             swd_pass = bool(k0_vs_kgt0_delta_pct <= 1.0)
 
-        # V1 Top-1 / Top-5 emission via learned log P(mint) + log P(emit | mint)
+        # V1 Top-1 / Top-5 emission: mint e_{V+j} = BirthHead(booth_ro[t_birth], h_pool[t_birth]), ZERO t_emit penalty
         n_v1 = 2 if smoke else 16
         top1_hits = 0
         top5_hits = 0
         ranks: list[float] = []
         v1_g_scores: list[float] = []
+        v1_g_bind_cont_scores: list[float] = []
         for idx in range(n_v1):
             item = novel_terms[idx % len(novel_terms)]
             term = str(item["term"])
             desc = str(item["desc"])
             def_txt = f"Definition: {term} is {desc}."
-            vec, g_tensor, g_val = _mint_via_birth_head(mod, codec, def_txt, device)
+            term_sub = codec.encode(" " + term)
+            birth_pfx_ids = [BOS_ID] + codec.encode(f"Definition: {term}")
+            _, info_b = mod.forward_lm(
+                torch.tensor([birth_pfx_ids], dtype=torch.long, device=device),
+                ext_emb=None,
+                debug_fp32=(device.type == "cpu"),
+                return_logits=False,
+            )
+            vec = info_b["born_emb"][0, -1].clone()
+            g_val = float(info_b["g_birth"][0, -1].item())
             v1_g_scores.append(g_val)
+            if len(term_sub) >= 2 and "g_bind" in info_b:
+                cont_len = len(term_sub) - 1
+                v1_g_bind_cont_scores.extend(
+                    float(x) for x in info_b["g_bind"][0, -cont_len:].tolist()
+                )
             ext_one = vec.unsqueeze(0)
-            g_one = g_tensor.unsqueeze(0)
             q_ids = [BOS_ID] + codec.encode(f"{def_txt}\nQuestion: What is {desc}?\nAnswer:")
             st_q = mod.encode_prefix(
-                torch.tensor([q_ids], dtype=torch.long, device=device), ext_emb=ext_one, g_birth_ext=g_one
+                torch.tensor([q_ids], dtype=torch.long, device=device), ext_emb=ext_one, g_birth_ext=None
             )
-            lg = mod.next_token_logits_from_session(st_q, ext_emb=ext_one, g_birth_ext=g_one)[0]
+            lg = mod.next_token_logits_from_session(st_q, ext_emb=ext_one, g_birth_ext=None)[0]
             tgt_id = int(mod.vocab_size)
             tgt_logit = float(lg[tgt_id].item())
             rank = 1 + int((lg > tgt_logit).sum().item())
@@ -1690,11 +1963,14 @@ def evaluate_zero_crutch_suite(
         v1_passed = bool(v1_top5 >= v1_threshold)
         joint_v1_v3_pass = bool(v1_passed and v3_pass)
         v1_g_mean = _round_f(float(np.mean(v1_g_scores)) if v1_g_scores else 0.0, 6)
+        v1_g_bind_cont_mean = _round_f(
+            float(np.mean(v1_g_bind_cont_scores)) if v1_g_bind_cont_scores else 0.0, 6
+        )
         v1_g_active = _round_f(
             float(sum(1 for g in v1_g_scores if g > 0.5)) / float(_max_int(1, len(v1_g_scores))), 6
         )
 
-        # P3 (Soren -> Clara) Multi-Turn Overwrite (disjoint eval entity IDs, g_birth-gated)
+        # P3 (Soren -> Clara) Multi-Turn Overwrite (disjoint eval entity IDs, pure readout at t_emit)
         n_p3 = 2 if smoke else 8
         p3_hits = 0
         p3_margins: list[float] = []
@@ -1702,11 +1978,10 @@ def evaluate_zero_crutch_suite(
         for idx in range(n_p3):
             ent_a = f"Soren_Eval{idx}"
             ent_b = f"Clara_Eval{idx}"
-            va, gta, ga = _mint_via_birth_head(mod, codec, f"Entity {ent_a} assigned.", device)
-            vb, gtb, gb = _mint_via_birth_head(mod, codec, f"Entity {ent_b} assigned.", device)
+            va, _, ga = _mint_via_birth_head(mod, codec, f"Entity {ent_a} assigned.", device)
+            vb, _, gb = _mint_via_birth_head(mod, codec, f"Entity {ent_b} assigned.", device)
             p3_g_scores.extend([ga, gb])
             ext_pair = torch.stack([va, vb], dim=0)
-            g_pair = torch.stack([gta, gtb], dim=0)
             id_a = mod.vocab_size
             id_b = mod.vocab_size + 1
 
@@ -1714,9 +1989,9 @@ def evaluate_zero_crutch_suite(
             ov = codec.encode("\nUser: Reassign lead from ") + [id_a] + codec.encode(" to ") + [id_b] + codec.encode(".\nAssistant: Updated to ") + [id_b] + [EOS_ID]
             q_p = codec.encode("\nUser: Who is the lead now?\nAssistant:")
             st_p3 = mod.encode_prefix(
-                torch.tensor([p1 + ov + q_p], dtype=torch.long, device=device), ext_emb=ext_pair, g_birth_ext=g_pair
+                torch.tensor([p1 + ov + q_p], dtype=torch.long, device=device), ext_emb=ext_pair, g_birth_ext=None
             )
-            lg_p3 = mod.next_token_logits_from_session(st_p3, ext_emb=ext_pair, g_birth_ext=g_pair)
+            lg_p3 = mod.next_token_logits_from_session(st_p3, ext_emb=ext_pair, g_birth_ext=None)
             lp_p3 = F.log_softmax(lg_p3, dim=-1)
             nll_a = float(-lp_p3[0, id_a].item())
             nll_b = float(-lp_p3[0, id_b].item())
@@ -1808,6 +2083,8 @@ def evaluate_zero_crutch_suite(
                 "top5_threshold": float(v1_threshold),
                 "mean_rank": _round_f(float(np.mean(ranks)), 2),
                 "g_birth_mean": v1_g_mean,
+                "g_birth_at_birth_mean": v1_g_mean,
+                "g_bind_at_cont_mean": v1_g_bind_cont_mean,
                 "g_birth_active_rate": v1_g_active,
                 "passed": v1_passed,
                 "passed_top5_ge_85pct": bool(v1_top5 >= 0.85),
@@ -1844,10 +2121,11 @@ def run_zero_crutch_sft(
     batch_size: int = 2,
     grad_accum: int = 2,
     seq_cap: int = 512,
-    replay_mix: float = 0.30,
+    replay_mix: float = 0.45,
     p_l0_reset: float = 0.25,
-    lambda_mdl: float = 0.001,
-    lr_mult: float = 0.15,
+    lambda_mdl: float = 1e-4,
+    lr_mult: float = 0.06,
+    l2_anchor: float = 1e-3,
     optimizer_name: str = "auto",
     use_grad_ckpt: bool = False,
     run_ab_control: bool = False,
@@ -1981,6 +2259,7 @@ def run_zero_crutch_sft(
             use_v_plus_1=False,
             seed=int(seed),
             device=dev,
+            l2_anchor=float(l2_anchor),
         )
 
         def _eval_ctrl(mod: IMMPureLM_v1_40 | V140ZeroCrutchWarmV139) -> dict[str, Any]:
@@ -1997,6 +2276,17 @@ def run_zero_crutch_sft(
         ab_control_metrics, _ = assert_zero_grad_eval(ctrl_model, _eval_ctrl)
         del ctrl_model
         gc.collect()
+
+    with torch.no_grad():
+        model.birth_gate_proj.weight.zero_()
+        if model.birth_gate_proj.bias is not None:
+            model.birth_gate_proj.bias.fill_(-1.0)
+    birth_gate_reinit_step0 = {
+        "weight": "zeros",
+        "bias": -1.0,
+        "g_bind_step0": _round_f(float(torch.sigmoid(torch.tensor(-1.0, dtype=torch.float32)).item()), 6),
+        "g_birth_step0": _round_f(float(torch.sigmoid(torch.tensor(-1.0, dtype=torch.float32)).item()), 6),
+    }
 
     lr_base = float(tcfg_lr) * float(lr_mult)
     train_stats = _train_sft_arm(
@@ -2016,6 +2306,7 @@ def run_zero_crutch_sft(
         use_v_plus_1=True,
         seed=int(seed),
         device=dev,
+        l2_anchor=float(l2_anchor),
     )
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2122,6 +2413,8 @@ def run_zero_crutch_sft(
         "warm_transfer_step0_v139_ppl": warm_transfer_step0_v139_ppl,
         "warm_transfer_step0_v140_ppl": warm_transfer_step0_v140_ppl,
         "warm_transfer_zero_drift_pass": warm_transfer_zero_drift_pass,
+        "birth_gate_reinit_step0": birth_gate_reinit_step0,
+        "l2_anchor_excluded_prefixes": list(train_stats["l2_anchor_excluded_prefixes"]),
         "sft_ckpt": {
             "path": _clean_path_str(sft_ckpt_path),
             "sha256": sft_ckpt_sha,
@@ -2133,6 +2426,9 @@ def run_zero_crutch_sft(
             "replay_mix": float(replay_mix),
             "lambda_mdl": float(lambda_mdl),
             "lr_base": lr_base,
+            "lr_mult": float(lr_mult),
+            "l2_anchor": float(l2_anchor),
+            "birth_gate_reinit_step0": birth_gate_reinit_step0,
             "episode_tracking_stats": {
                 "total_episodes": int(len(train_eps)),
                 "ge_2_tracked": int(ge_2_tracked),
@@ -2284,13 +2580,13 @@ def run_v140_mint_cli(
                 else None
             )
             def_prompt_ids = [BOS_ID] + _v140_encode_with_ext(
-                codec, f"Definition: {clean_term} is {clean_def}.", ext_vocab
+                codec, f"Definition: {clean_term}", ext_vocab
             )
             def_t = torch.tensor([def_prompt_ids], dtype=torch.long, device=dev)
             _, info_d = mod.forward_lm(
                 def_t,
                 ext_emb=prev_ext,
-                g_birth_ext=prev_g,
+                g_birth_ext=None,
                 debug_fp32=(dev.type == "cpu"),
                 return_logits=False,
             )
@@ -2363,7 +2659,7 @@ def run_v140_mint_cli(
                 cur_bundle,
                 torch.tensor([adv_ids], dtype=torch.long, device=dev),
                 ext_emb=new_ext_vocab["ext_emb"],
-                g_birth_ext=new_g_ext,
+                g_birth_ext=None,
             )
             return {
                 "token_id": new_tok_id,
@@ -2419,10 +2715,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--batch-size", type=int, default=2)
     p.add_argument("--grad-accum", type=int, default=2)
     p.add_argument("--seq-cap", type=int, default=512)
-    p.add_argument("--replay-mix", type=float, default=0.30)
+    p.add_argument("--replay-mix", type=float, default=0.45)
     p.add_argument("--p-l0-reset", type=float, default=0.25)
-    p.add_argument("--lambda-mdl", type=float, default=1e-3)
-    p.add_argument("--lr-mult", type=float, default=0.15)
+    p.add_argument("--lambda-mdl", type=float, default=1e-4)
+    p.add_argument("--lr-mult", type=float, default=0.06)
+    p.add_argument("--l2-anchor", type=float, default=1e-3)
     p.add_argument("--optimizer", default="auto", choices=["auto", "fp32_adamw", "int8_adamw"])
     p.add_argument("--use-grad-ckpt", action="store_true")
     p.add_argument("--run-ab-control", action="store_true")
@@ -2639,7 +2936,7 @@ def verify_stage_g2_dataset(
     _, info_grad = xs_model.forward_lm(
         probe_pack_g["input_ids"],
         ext_emb=probe_pack_g["ext_emb"],
-        g_birth_ext=probe_pack_g["g_birth_ext"],
+        g_birth_ext=None,
         l0_reset_mask=probe_pack_g["l0_reset_mask"],
         targets=probe_pack_g["targets"],
         ce_mask=probe_pack_g["ce_mask"],
@@ -2653,10 +2950,14 @@ def verify_stage_g2_dataset(
         return_logits=False,
     )
     l_align_0 = _compute_birth_gate_align_loss(
-        info_grad["g_birth"],
+        info_grad["g_birth_logits"],
         probe_pack_g["novel_birth_mask"],
         probe_pack_g["bg_mask"],
-        g_birth_ext=probe_pack_g["g_birth_ext"],
+        z_gate_ext=probe_pack_g["g_birth_ext_logits"],
+        z_bind_seq=info_grad["g_bind_logits"],
+        bind_pos_mask=probe_pack_g["bind_pos_mask"],
+        bind_neg_mask=probe_pack_g["bind_neg_mask"],
+        span_start_mask=probe_pack_g["span_start_mask"],
     )
     loss_grad_chk = info_grad["ce_loss"] + info_grad["mdl_loss"] + l_align_0
     loss_grad_chk.backward()
@@ -2666,6 +2967,7 @@ def verify_stage_g2_dataset(
         bias_grad is not None
         and weight_grad is not None
         and float(-bias_grad[0].item()) > 0.0
+        and float(-bias_grad[1].item()) > 0.0
     )
     xs_model.zero_grad(set_to_none=True)
 
@@ -2685,15 +2987,16 @@ def verify_stage_g2_dataset(
         batch_size=2,
         grad_accum=1,
         replay_seq_len=32,
-        replay_mix=0.25,
+        replay_mix=0.45,
         p_l0_reset=p_l0_default,
-        lambda_mdl=1e-3,
-        lr_base=float(V140_TIERS["XS_250k"]["lr_base"]) * 0.15,
+        lambda_mdl=1e-4,
+        lr_base=float(V140_TIERS["XS_250k"]["lr_base"]) * 0.06,
         optimizer_name="fp32_adamw",
         use_grad_ckpt=False,
         use_v_plus_1=True,
         seed=int(seed),
         device=dev,
+        l2_anchor=1e-3,
     )
 
     xs_model.eval()
@@ -2787,6 +3090,7 @@ def main() -> None:
             p_l0_reset=float(args.p_l0_reset),
             lambda_mdl=float(args.lambda_mdl),
             lr_mult=float(args.lr_mult),
+            l2_anchor=float(args.l2_anchor),
             optimizer_name=str(args.optimizer),
             use_grad_ckpt=bool(args.use_grad_ckpt),
             run_ab_control=bool(args.run_ab_control),

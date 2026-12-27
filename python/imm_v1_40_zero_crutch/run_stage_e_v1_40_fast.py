@@ -494,7 +494,7 @@ def enqueue_milestone_chat_sft_job(
     target_gpu = "cuda:1" if is_gpu0_pretrain else "cuda:0"
     job_id = f"sft_v140_H150M_milestone_chat_{milestone_tag}"
     py_root = (REPO_ROOT / "python").resolve()
-    py_exe = Path(sys.executable).resolve()
+    py_exe = Path(os.path.abspath(sys.executable))
     ckpt_abs = Path(ckpt_path).resolve()
     chat_abs = Path(chat_corpus_dir).resolve()
     corpus_abs = Path(corpus_dir).resolve()
@@ -510,10 +510,11 @@ def enqueue_milestone_chat_sft_job(
         art_list = [art_str] if art_str else []
     required_artifacts_json = json.dumps(art_list) if art_list else None
     cmd = (
-        f"CUBLAS_WORKSPACE_CONFIG=:4096:8 TRITON_DEFAULT_FP_FUSION=1 PYTHONHASHSEED=0 "
+        f"PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUBLAS_WORKSPACE_CONFIG=:4096:8 "
+        f"TRITON_DEFAULT_FP_FUSION=1 PYTHONHASHSEED=0 "
         f"PYTHONPATH={py_root} {py_exe} -u -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
-        f"--tier H_150M --init-ckpt {ckpt_abs} --steps 1536 --device {target_gpu} "
-        f"--optimizer int8_adamw --milestone-tag {milestone_tag} --tokens-pretrained {int(m_tok)} "
+        f"--tier H_150M --init-ckpt {ckpt_abs} --steps 1536 --device cuda:0 "
+        f"--optimizer int8_adamw --use-grad-ckpt --milestone-tag {milestone_tag} --tokens-pretrained {int(m_tok)} "
         f"--seed {int(seed)} --chat-corpus-dir {chat_abs} "
         f"--stage-e-corpus-dir {corpus_abs} --tok-path {tok_abs} --out-dir {sft_out_abs}"
     )
@@ -586,7 +587,7 @@ def enqueue_milestone_chat_sft_job(
             (
                 job_id,
                 int(priority),
-                8800,
+                6500,
                 7200,
                 target_gpu,
                 cmd,
@@ -1232,7 +1233,7 @@ def run_certify_150m(
     cpu_smoke_gates = {
         "checkpoint_reload_exact_0": bool(ckpt_reload_diff == 0.0),
         "sigkill_resume_exact_0": bool(sig_res["resume_loss_diff"] == 0.0),
-        "o1_constant_bytes": bool(int(pre_res["o1_state_bytes"]) == 2_515_968),
+        "o1_constant_bytes": bool(int(pre_res["o1_state_bytes"]) == 2_519_040),
         "zero_grad_enforced": bool(e2.get("zero_grad_guard", {}).get("zero_grad_verified", False)),
     }
     gates: dict[str, bool | None] = {

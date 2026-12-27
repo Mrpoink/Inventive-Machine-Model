@@ -1044,6 +1044,135 @@ class ImmGpuQueueTests(unittest.TestCase):
             self.assertEqual(row["status"], "BLOCKED_UPSTREAM")
             self.assertIn("malformed required_artifacts_json", str(row["reason"]))
 
+    def test_normalize_queued_milestone_sft_jobs_idempotent_and_cli(self) -> None:
+        broken_cmd = (
+            "CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONPATH=/tmp/py "
+            "/usr/local/bin/python3.12 -u -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
+            "--tier H_150M --device cuda:1 --optimizer int8_adamw --milestone-tag 1500M"
+        )
+        cancelled_cmd = (
+            "PYTHONPATH=/tmp/py /usr/bin/python3 -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft "
+            "--device cuda:1 --milestone-tag 375M"
+        )
+        unrelated_cmd = "/usr/bin/python3 -c 'print(1)' --device cuda:1"
+
+        self.conn.execute(
+            """
+            INSERT INTO jobs (job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at)
+            VALUES
+              ('sft_v140_H150M_milestone_chat_1500M', 88, 8800, 1800, 'opposite-or-idle', ?, 'QUEUED', '2026-12-25T00:00:00Z'),
+              ('sft_v140_H150M_milestone_chat_375M', 88, 8800, 1800, 'opposite-or-idle', ?, 'CANCELLED', '2026-12-25T00:00:01Z'),
+              ('unrelated_queued_job', 50, 9000, 60, 'any', ?, 'QUEUED', '2026-12-25T00:00:02Z')
+            """,
+            (broken_cmd, cancelled_cmd, unrelated_cmd),
+        )
+        self.conn.commit()
+
+        res1 = q.normalize_queued_milestone_sft_jobs(self.conn)
+        self.assertEqual(res1["normalized_count"], 1)
+        self.assertEqual(res1["job_ids"], ["sft_v140_H150M_milestone_chat_1500M"])
+
+        row_1500 = self.conn.execute(
+            "SELECT cmd, vram_mib FROM jobs WHERE job_id = 'sft_v140_H150M_milestone_chat_1500M'"
+        ).fetchone()
+        cmd_1500 = str(row_1500["cmd"])
+        self.assertTrue(cmd_1500.startswith("PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True "))
+        self.assertIn("/home/mrpoink/Projects/CPA/.venv/bin/python ", cmd_1500)
+        self.assertNotIn("/usr/local/bin/python3.12", cmd_1500)
+        self.assertIn("--device cuda:0", cmd_1500)
+        self.assertNotIn("--device cuda:1", cmd_1500)
+        self.assertIn("--use-grad-ckpt", cmd_1500)
+        self.assertEqual(int(row_1500["vram_mib"]), 6500)
+
+        # Non-QUEUED milestone job and unrelated QUEUED job must remain untouched
+        row_375 = self.conn.execute(
+            "SELECT cmd, vram_mib FROM jobs WHERE job_id = 'sft_v140_H150M_milestone_chat_375M'"
+        ).fetchone()
+        self.assertEqual(str(row_375["cmd"]), cancelled_cmd)
+        self.assertEqual(int(row_375["vram_mib"]), 8800)
+
+        row_unrel = self.conn.execute(
+            "SELECT cmd, vram_mib FROM jobs WHERE job_id = 'unrelated_queued_job'"
+        ).fetchone()
+        self.assertEqual(str(row_unrel["cmd"]), unrelated_cmd)
+        self.assertEqual(int(row_unrel["vram_mib"]), 9000)
+
+        # Second pass must be an exact no-op with zero SQLite writes
+        changes_before = self.conn.total_changes
+        res2 = q.normalize_queued_milestone_sft_jobs(self.conn)
+        self.assertEqual(res2, {"normalized_count": 0, "job_ids": []})
+        self.assertEqual(self.conn.total_changes, changes_before)
+
+        # CLI subcommand test with --db flag
+        self.conn.execute(
+            """
+            INSERT INTO jobs (job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at)
+            VALUES (
+                'sft_v140_H150M_milestone_chat_2250M', 88, 9200, 1800, 'opposite-or-idle',
+                '/usr/bin/python3 -m imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft --device cuda:1',
+                'QUEUED', '2026-12-25T00:00:03Z'
+            )
+            """
+        )
+        self.conn.commit()
+        cli_res = subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).resolve().parent / "imm_gpu_queue.py"),
+                "normalize-milestone-sft",
+                "--db",
+                str(self.db_path),
+            ],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(cli_res.returncode, 0, cli_res.stdout + cli_res.stderr)
+        payload = json.loads(cli_res.stdout.strip())
+        self.assertEqual(
+            payload,
+            {"normalized_count": 1, "job_ids": ["sft_v140_H150M_milestone_chat_2250M"]},
+        )
+        row_2250 = self.conn.execute(
+            "SELECT cmd, vram_mib FROM jobs WHERE job_id = 'sft_v140_H150M_milestone_chat_2250M'"
+        ).fetchone()
+        self.assertTrue(str(row_2250["cmd"]).startswith("PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True "))
+        self.assertIn("/home/mrpoink/Projects/CPA/.venv/bin/python", str(row_2250["cmd"]))
+        self.assertIn("--device cuda:0", str(row_2250["cmd"]))
+        self.assertIn("--use-grad-ckpt", str(row_2250["cmd"]))
+        self.assertEqual(int(row_2250["vram_mib"]), 6500)
+
+        # Verify drain automatically normalizes QUEUED milestone SFT jobs before dequeue
+        self.conn.execute("DELETE FROM jobs")
+        drain_broken_cmd = (
+            "/usr/bin/python3 -c "
+            "\"import sys; assert sys.argv[1:] == ['--device', 'cuda:0', '--use-grad-ckpt']\" "
+            "--device cuda:1"
+        )
+        self.conn.execute(
+            """
+            INSERT INTO jobs (job_id, priority, vram_mib, est_sec, gpu_pref, cmd, status, created_at)
+            VALUES (
+                'sft_v140_H150M_milestone_chat_3000M', 88, 8800, 5, 'opposite-or-idle',
+                ?, 'QUEUED', '2026-12-25T00:00:04Z'
+            )
+            """,
+            (drain_broken_cmd,),
+        )
+        self.conn.commit()
+        drain_res = self._run_cli("drain", "--timeout-s", "10", "--poll-sec", "0.25", mock_payload=MOCK_IDLE_GPUS)
+        self.assertEqual(drain_res.returncode, 0, drain_res.stdout + drain_res.stderr)
+        row_3000 = self.conn.execute(
+            "SELECT status, exit_code, vram_mib, cmd FROM jobs WHERE job_id = 'sft_v140_H150M_milestone_chat_3000M'"
+        ).fetchone()
+        self.assertEqual(row_3000["status"], "DONE")
+        self.assertEqual(int(row_3000["exit_code"]), 0)
+        self.assertEqual(int(row_3000["vram_mib"]), 6500)
+        self.assertTrue(str(row_3000["cmd"]).startswith("PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True "))
+        self.assertIn("/home/mrpoink/Projects/CPA/.venv/bin/python", str(row_3000["cmd"]))
+        self.assertIn("--device cuda:0", str(row_3000["cmd"]))
+        self.assertIn("--use-grad-ckpt", str(row_3000["cmd"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -3045,14 +3045,8 @@ def fused_linear_marginal_ce(
     h_flat = h.reshape(-1, int(orig_shape[-1]))
     t_flat = targets.reshape(-1)
     m_flat = ce_mask.reshape(-1)
+    del g_birth_ext  # Write/birth gating occurs at birth time only; zero read-time E_ext suppression.
     ext_log_offset: torch.Tensor | None = None
-    if emb_ext is not None and int(emb_ext.shape[0]) > 0 and g_birth_ext is not None:
-        g_f = g_birth_ext.to(dtype=torch.float32)
-        g_safe = torch.minimum(
-            torch.maximum(g_f, g_f.new_full((), 1e-6)),
-            g_f.new_ones(()),
-        )
-        ext_log_offset = torch.log(g_safe)
     return _FusedLinearMarginalCEFn.apply(
         h_flat,
         emb_base,

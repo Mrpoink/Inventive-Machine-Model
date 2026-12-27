@@ -552,28 +552,157 @@ class SPD8CabinetL1BlockV140(nn.Module):
         return h_out.to(dtype=torch.float32), mu_final, L_final, booth_ro, delta_ld, mahal_innov
 
 
-class BirthHeadV140(nn.Module):
-    """Differentiable Zero-Crutch BirthHead (< 0.15% params): e_{V+j} = W_birth [booth_readout; ln_f(h_t)]."""
+def _causal_span_accumulate(
+    h_seq: torch.Tensor,
+    g_bind: torch.Tensor,
+    valid_tok: torch.Tensor,
+    reset_mask: torch.Tensor | None = None,
+    h_pool_init: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Exact FP32 recurrent causal span accumulator: h_pool(t) = g_bind(t)*h_pool(t-1) + (1-g_bind(t))*h_t."""
+    b, t_len, d_dim = h_seq.shape
+    h_f = h_seq.to(dtype=torch.float32)
+    gb_f = g_bind.to(dtype=torch.float32)
+    v_f = valid_tok.to(dtype=torch.float32)
+    h0 = (
+        h_f.new_zeros((b, d_dim))
+        if h_pool_init is None
+        else h_pool_init.to(device=h_f.device, dtype=torch.float32)
+    )
+    if t_len == 0:
+        return h_f
 
-    def __init__(self, d_model: int, h_l1: int, r_birth: int, spd_dim: int = 8) -> None:
+    keep_prev = (1.0 - reset_mask.to(dtype=torch.float32)) if reset_mask is not None else torch.ones_like(gb_f)
+    a_eff = torch.where(valid_tok, gb_f * keep_prev, gb_f.new_ones(()))
+    b_eff = ((1.0 - gb_f) * v_f).unsqueeze(-1) * h_f
+
+    if t_len == 1:
+        return (a_eff.unsqueeze(-1) * h0.unsqueeze(1) + b_eff).contiguous()
+
+    chunk_sz = 32
+    if t_len <= chunk_sz:
+        a = a_eff.unsqueeze(-1)
+        b_cur = b_eff
+        stride = 1
+        while stride < t_len:
+            a_s = a[:, stride:, :]
+            b_cur = torch.cat(
+                [b_cur[:, :stride, :], a_s * b_cur[:, :-stride, :] + b_cur[:, stride:, :]], dim=1
+            )
+            a = torch.cat([a[:, :stride, :], a_s * a[:, :-stride, :]], dim=1)
+            stride *= 2
+        return (a * h0.unsqueeze(1) + b_cur).contiguous()
+
+    rem = t_len % chunk_sz
+    pad = (chunk_sz - rem) % chunk_sz
+    if pad > 0:
+        a_pad = F.pad(a_eff, (0, pad), value=1.0)
+        b_pad = F.pad(b_eff, (0, 0, 0, pad), value=0.0)
+    else:
+        a_pad = a_eff
+        b_pad = b_eff
+    n_c = int(a_pad.shape[1]) // chunk_sz
+    a_blk = a_pad.view(b, n_c, chunk_sz, 1)
+    b_blk = b_pad.view(b, n_c, chunk_sz, d_dim)
+    stride = 1
+    while stride < chunk_sz:
+        a_s = a_blk[:, :, stride:, :]
+        b_blk = torch.cat(
+            [b_blk[:, :, :stride, :], a_s * b_blk[:, :, :-stride, :] + b_blk[:, :, stride:, :]], dim=2
+        )
+        a_blk = torch.cat([a_blk[:, :, :stride, :], a_s * a_blk[:, :, :-stride, :]], dim=2)
+        stride *= 2
+    hp = h0
+    chunks: list[torch.Tensor] = []
+    for ci in range(n_c):
+        hc = a_blk[:, ci] * hp.unsqueeze(1) + b_blk[:, ci]
+        chunks.append(hc)
+        hp = hc[:, -1, :]
+    out = torch.cat(chunks, dim=1)
+    return out[:, :t_len, :].contiguous()
+
+
+def _compute_birth_gates_and_pool(
+    birth_gate_proj: nn.Linear,
+    n_birth_gate_logits: int,
+    delta_ld: torch.Tensor,
+    mahal_innov: torch.Tensor,
+    h_seq: torch.Tensor,
+    valid_tok: torch.Tensor,
+    *,
+    reset_mask: torch.Tensor | None = None,
+    h_pool_init: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Compute unclamped FP32 [z_bind, z_birth], sigmoids, and recurrent causal span accumulator h_pool."""
+    v_f = valid_tok.to(dtype=torch.float32)
+    h_f = h_seq.to(dtype=torch.float32)
+    gate_in = torch.cat(
+        [delta_ld.to(dtype=torch.float32), mahal_innov.to(dtype=torch.float32), h_f], dim=-1
+    )
+    z_all = birth_gate_proj(gate_in).float()
+    if int(n_birth_gate_logits) == 1:
+        z_birth = z_all.squeeze(-1)
+        g_birth = torch.sigmoid(z_birth) * v_f
+        z_bind = torch.zeros_like(z_birth)
+        g_bind = torch.zeros_like(g_birth)
+        h_pool = h_f
+    else:
+        z_bind = z_all[..., 0]
+        z_birth = z_all[..., 1]
+        g_bind = torch.sigmoid(z_bind) * v_f
+        g_birth = torch.sigmoid(z_birth) * v_f
+        h_pool = _causal_span_accumulate(
+            h_f, g_bind, valid_tok, reset_mask=reset_mask, h_pool_init=h_pool_init
+        )
+    return z_bind, g_bind, z_birth, g_birth, h_pool
+
+
+class BirthHeadV140(nn.Module):
+    """Differentiable Zero-Crutch BirthHead (< 0.15% params): e_{V+j} = LN(W_up W_down [ro; h_pool]) * scale."""
+
+    def __init__(
+        self,
+        d_model: int,
+        h_l1: int,
+        r_birth: int,
+        spd_dim: int = 8,
+        legacy_unscaled: bool = False,
+        init_base_scale: float = 0.08,
+    ) -> None:
         super().__init__()
         self.d_model = int(d_model)
         self.h_l1 = int(h_l1)
         self.r_birth = int(r_birth)
         self.spd_dim = int(spd_dim)
+        self.legacy_unscaled = bool(legacy_unscaled)
         self.ro_dim = self.h_l1 * 2 * self.spd_dim
         self.in_dim = self.ro_dim + self.d_model
         self.w_down = nn.Linear(self.in_dim, self.r_birth, bias=False)
         self.w_up = nn.Linear(self.r_birth, self.d_model, bias=False)
+        if not self.legacy_unscaled:
+            self.out_ln = nn.LayerNorm(self.d_model, elementwise_affine=True)
+            self.log_scale = nn.Parameter(torch.zeros((), dtype=torch.float32))
+            self.register_buffer("base_scale", torch.tensor(float(init_base_scale), dtype=torch.float32))
 
-    def post_init_birth(self) -> None:
+    def post_init_birth(self, target_rms: float | None = None) -> None:
         with torch.no_grad():
             nn.init.normal_(self.w_down.weight, mean=0.0, std=1.0 / math.sqrt(float(self.in_dim)))
             nn.init.normal_(self.w_up.weight, mean=0.0, std=0.08 / math.sqrt(float(self.r_birth)))
+            if not self.legacy_unscaled:
+                self.out_ln.weight.fill_(1.0)
+                self.out_ln.bias.zero_()
+                self.log_scale.zero_()
+                if target_rms is not None and float(target_rms) > 0.0:
+                    self.base_scale.fill_(float(target_rms))
 
-    def forward(self, booth_readout: torch.Tensor, h_ln: torch.Tensor) -> torch.Tensor:
-        b_flat = booth_readout.reshape(*h_ln.shape[:-1], self.ro_dim)
-        return self.w_up(self.w_down(torch.cat([b_flat, h_ln], dim=-1)))
+    def forward(self, booth_readout: torch.Tensor, h_pool: torch.Tensor) -> torch.Tensor:
+        b_flat = booth_readout.reshape(*h_pool.shape[:-1], self.ro_dim)
+        raw = self.w_up(self.w_down(torch.cat([b_flat, h_pool], dim=-1)))
+        if self.legacy_unscaled:
+            return raw
+        normed = self.out_ln(raw)
+        out_scale = torch.exp(4.0 * torch.tanh(self.log_scale * 0.25)) * self.base_scale
+        return normed * out_scale
 
 
 class IMMPureLM_v1_40(nn.Module):
@@ -592,6 +721,8 @@ class IMMPureLM_v1_40(nn.Module):
         seq_len_mid_to_dec: int | None = None,
         n_booths: int | None = None,
         spd_dim: int | None = None,
+        n_birth_gate_logits: int = 2,
+        legacy_birth_head: bool = False,
     ) -> None:
         super().__init__()
         self.tier_name = str(tier_name)
@@ -676,13 +807,26 @@ class IMMPureLM_v1_40(nn.Module):
         self.layers = nn.ModuleList(layers_list)
         self.ln_f = nn.LayerNorm(self.d_model)
 
-        # Learned scalar birth gate g_birth(t) = sigmoid(w_g^T [delta_logdet, mahal_innov, h_t])
-        self.birth_gate_proj = nn.Linear(2 * self.h_l1 + self.d_model, 1, bias=True)
+        # Learned 2-logit causal span gates [z_bind, z_birth] = W_g [delta_logdet, mahal_innov, h_t]
+        self.n_birth_gate_logits = int(n_birth_gate_logits)
+        if self.n_birth_gate_logits not in (1, 2):
+            raise ValueError(f"n_birth_gate_logits must be 1 or 2, got {n_birth_gate_logits}")
+        self.legacy_birth_head = bool(legacy_birth_head)
+        self.birth_gate_proj = nn.Linear(2 * self.h_l1 + self.d_model, self.n_birth_gate_logits, bias=True)
         # Differentiable BirthHead (< 0.15% non_emb params)
-        self.birth_head = BirthHeadV140(self.d_model, self.h_l1, self.r_birth, spd_dim=self.spd_dim)
+        self.birth_head = BirthHeadV140(
+            self.d_model,
+            self.h_l1,
+            self.r_birth,
+            spd_dim=self.spd_dim,
+            legacy_unscaled=self.legacy_birth_head,
+        )
 
+        self._last_g_bind: torch.Tensor | None = None
         self._last_g_birth: torch.Tensor | None = None
+        self._last_h_pool: torch.Tensor | None = None
         self._last_born_emb: torch.Tensor | None = None
+        self._last_infer_telemetry: dict[str, torch.Tensor | None] | None = None
         self._init_v140_weights()
 
     def _init_v140_weights(self) -> None:
@@ -697,7 +841,8 @@ class IMMPureLM_v1_40(nn.Module):
                     mod.post_init_l1()
             nn.init.normal_(self.birth_gate_proj.weight, mean=0.0, std=0.05 / math.sqrt(float(self.d_model)))
             self.birth_gate_proj.bias.fill_(-2.0)
-            self.birth_head.post_init_birth()
+            emb_rms = float(self.emb.weight[12:].pow(2).mean().sqrt().item()) if int(self.emb.weight.shape[0]) > 12 else 0.08
+            self.birth_head.post_init_birth(target_rms=emb_rms)
 
     def compile_ffn(self) -> None:
         """Optionally compile FFN blocks with torch.compile for Tensor Core GEMM fusion."""
@@ -767,16 +912,10 @@ class IMMPureLM_v1_40(nn.Module):
         ext_emb: torch.Tensor | None = None,
         g_birth_ext: torch.Tensor | None = None,
     ) -> torch.Tensor:
+        del g_birth_ext  # Write/birth gating occurs at birth time only; zero read-time E_ext penalty.
         logits_base = F.linear(h_ln, self.emb.weight) * self.lm_scale
         if ext_emb is not None and int(ext_emb.shape[0]) > 0:
             logits_ext = F.linear(h_ln, ext_emb) * self.lm_scale
-            if g_birth_ext is not None:
-                g_f = g_birth_ext.to(device=logits_ext.device, dtype=torch.float32)
-                g_safe = torch.minimum(
-                    torch.maximum(g_f, g_f.new_full((), 1e-6)),
-                    g_f.new_ones(()),
-                )
-                logits_ext = logits_ext + torch.log(g_safe)
             return torch.cat([logits_base, logits_ext], dim=-1)
         return logits_base
 
@@ -846,13 +985,23 @@ class IMMPureLM_v1_40(nn.Module):
             h_ln = self.ln_f(h.to(dtype=torch.float32))
             assert last_ro is not None and last_dl is not None and last_mh is not None
 
-            gate_in = torch.cat([last_dl, last_mh, h_ln], dim=-1)
-            g_birth = torch.sigmoid(self.birth_gate_proj(gate_in)).squeeze(-1) * valid_tok.to(dtype=torch.float32)
+            z_bind, g_bind, z_birth, g_birth, h_pool = _compute_birth_gates_and_pool(
+                self.birth_gate_proj,
+                self.n_birth_gate_logits,
+                last_dl,
+                last_mh,
+                h_ln,
+                valid_tok,
+                reset_mask=reset_eff,
+                h_pool_init=None,
+            )
             v_sum = valid_tok.to(dtype=torch.float32).sum() + 1e-6
             mdl_loss = float(lambda_mdl) * g_birth.sum() / v_sum
 
-            born_emb = self.birth_head(last_ro, h_ln)
+            born_emb = self.birth_head(last_ro, h_pool)
+            self._last_g_bind = g_bind
             self._last_g_birth = g_birth
+            self._last_h_pool = h_pool
             self._last_born_emb = born_emb
 
             ce_loss: torch.Tensor | None = None
@@ -877,9 +1026,14 @@ class IMMPureLM_v1_40(nn.Module):
 
         return logits, {
             "h_ln": h_ln,
+            "h_pool": h_pool,
+            "h_pool_final": h_pool[:, -1, :],
             "conv_ring": conv_ring,
             "layer_states": tuple(next_states),
+            "g_bind": g_bind,
+            "g_bind_logits": z_bind,
             "g_birth": g_birth,
+            "g_birth_logits": z_birth,
             "mdl_loss": mdl_loss,
             "ce_loss": ce_loss,
             "born_emb": born_emb,
@@ -902,13 +1056,31 @@ class IMMPureLM_v1_40(nn.Module):
         h, conv_ring = self.stem.forward_with_state(emb_seq, valid_tok)
         layer_states: list[tuple[torch.Tensor, ...]] = []
         last_ro: torch.Tensor | None = None
+        last_dl: torch.Tensor | None = None
+        last_mh: torch.Tensor | None = None
         for li in range(self.n_layers):
-            h, st_o, ro_o, _, _ = self._run_layer(li, h, valid_tok, None, None, False, False, True)
+            h, st_o, ro_o, dl_o, mh_o = self._run_layer(li, h, valid_tok, None, None, False, False, True)
             layer_states.append(st_o)
             if ro_o is not None:
-                last_ro = ro_o
+                last_ro, last_dl, last_mh = ro_o, dl_o, mh_o
         h_ln = self.ln_f(h)
-        return {
+        assert last_ro is not None and last_dl is not None and last_mh is not None
+        _, g_bind, _, g_birth, h_pool = _compute_birth_gates_and_pool(
+            self.birth_gate_proj,
+            self.n_birth_gate_logits,
+            last_dl,
+            last_mh,
+            h_ln,
+            valid_tok,
+        )
+        self._last_infer_telemetry = {
+            "g_bind": g_bind.clone(),
+            "g_birth": g_birth.clone(),
+            "h_pool": h_pool.clone(),
+            "h_ln": h_ln.clone(),
+            "booth_readout": last_ro.clone(),
+        }
+        st_out: dict[str, Any] = {
             "arm": "IMM-PureLM-v1.40",
             "tier_name": self.tier_name,
             "batch_size": int(prefix_ids.shape[0]),
@@ -916,8 +1088,11 @@ class IMMPureLM_v1_40(nn.Module):
             "conv_ring": conv_ring.clone(),
             "layer_states": tuple(tuple(t.clone() for t in ls) for ls in layer_states),
             "h_last": h_ln[:, -1, :].clone(),
-            "booth_readout_last": None if last_ro is None else last_ro[:, -1, :].clone(),
+            "booth_readout_last": last_ro[:, -1, :].clone(),
         }
+        if self.n_birth_gate_logits == 2:
+            st_out["h_pool_last"] = h_pool[:, -1, :].clone()
+        return st_out
 
     @torch.no_grad()
     def advance_session(
@@ -934,16 +1109,35 @@ class IMMPureLM_v1_40(nn.Module):
         h, conv_ring = self.stem.forward_with_state(emb_seq, valid_tok, conv_ring_init=state["conv_ring"])
         new_states: list[tuple[torch.Tensor, ...]] = []
         last_ro: torch.Tensor | None = None
+        last_dl: torch.Tensor | None = None
+        last_mh: torch.Tensor | None = None
         for li in range(self.n_layers):
-            h, st_o, ro_o, _, _ = self._run_layer(
+            h, st_o, ro_o, dl_o, mh_o = self._run_layer(
                 li, h, valid_tok, state["layer_states"][li], None, False, False, True
             )
             new_states.append(st_o)
             if ro_o is not None:
-                last_ro = ro_o
+                last_ro, last_dl, last_mh = ro_o, dl_o, mh_o
         h_ln = self.ln_f(h)
+        assert last_ro is not None and last_dl is not None and last_mh is not None
+        _, g_bind, _, g_birth, h_pool = _compute_birth_gates_and_pool(
+            self.birth_gate_proj,
+            self.n_birth_gate_logits,
+            last_dl,
+            last_mh,
+            h_ln,
+            valid_tok,
+            h_pool_init=state.get("h_pool_last"),
+        )
+        self._last_infer_telemetry = {
+            "g_bind": g_bind.clone(),
+            "g_birth": g_birth.clone(),
+            "h_pool": h_pool.clone(),
+            "h_ln": h_ln.clone(),
+            "booth_readout": last_ro.clone(),
+        }
         logits = self.compute_logits(h_ln, ext_emb=ext_emb, g_birth_ext=g_birth_ext)
-        next_state = {
+        next_state: dict[str, Any] = {
             "arm": "IMM-PureLM-v1.40",
             "tier_name": self.tier_name,
             "batch_size": int(b),
@@ -951,8 +1145,10 @@ class IMMPureLM_v1_40(nn.Module):
             "conv_ring": conv_ring.clone(),
             "layer_states": tuple(tuple(t.clone() for t in ls) for ls in new_states),
             "h_last": h_ln[:, -1, :].clone(),
-            "booth_readout_last": None if last_ro is None else last_ro[:, -1, :].clone(),
+            "booth_readout_last": last_ro[:, -1, :].clone(),
         }
+        if self.n_birth_gate_logits == 2:
+            next_state["h_pool_last"] = h_pool[:, -1, :].clone()
         return logits, next_state
 
     @torch.no_grad()
@@ -973,7 +1169,7 @@ class IMMPureLM_v1_40(nn.Module):
                 new_layers.append(tuple(t.clone() for t in ls))
             else:
                 new_layers.append(tuple(torch.zeros_like(t) for t in ls))
-        return {
+        out_st: dict[str, Any] = {
             "arm": state.get("arm", "IMM-PureLM-v1.40"),
             "tier_name": state.get("tier_name", self.tier_name),
             "batch_size": int(state["batch_size"]),
@@ -985,11 +1181,18 @@ class IMMPureLM_v1_40(nn.Module):
                 None if state.get("booth_readout_last") is None else state["booth_readout_last"].clone()
             ),
         }
+        if "h_pool_last" in state and state["h_pool_last"] is not None:
+            out_st["h_pool_last"] = torch.zeros_like(state["h_pool_last"])
+        elif self.n_birth_gate_logits == 2:
+            out_st["h_pool_last"] = torch.zeros_like(state["h_last"])
+        return out_st
 
     @torch.no_grad()
     def o1_state_tensors(self, prefix_ids: torch.Tensor) -> list[torch.Tensor]:
         st = self.encode_prefix(prefix_ids)
         tensors: list[torch.Tensor] = [st["conv_ring"], st["h_last"]]
+        if self.n_birth_gate_logits == 2 and "h_pool_last" in st:
+            tensors.append(st["h_pool_last"])
         for ls in st["layer_states"]:
             for t in ls:
                 tensors.append(t)
@@ -999,12 +1202,13 @@ class IMMPureLM_v1_40(nn.Module):
         b = int(batch_size)
         conv_bytes = b * self.d_model * 6 * 4
         h_last_bytes = b * self.d_model * 4
+        h_pool_bytes = (b * self.d_model * 4) if self.n_birth_gate_logits == 2 else 0
         l0_count = self.n_layers - len(self.l1_indices)
         l1_count = len(self.l1_indices)
         l0_per_layer = b * (self.h_rot + self.h_delta) * self.d_head * self.d_head * 4
         tril_dim = self.spd_dim * (self.spd_dim + 1) // 2
         l1_per_layer = b * self.h_l1 * self.n_booths * (self.spd_dim + tril_dim) * 4
-        return conv_bytes + h_last_bytes + l0_count * l0_per_layer + l1_count * l1_per_layer
+        return conv_bytes + h_last_bytes + h_pool_bytes + l0_count * l0_per_layer + l1_count * l1_per_layer
 
     @torch.no_grad()
     def generate(
@@ -1067,6 +1271,8 @@ class V140ZeroCrutchWarmV139(nn.Module):
         p_l0_reset: float = 0.10,
         gates: dict[str, Any] | None = None,
         l1_scale: float = 0.50,
+        n_birth_gate_logits: int = 2,
+        legacy_birth_head: bool = False,
     ) -> None:
         super().__init__()
         from imm_v1_36_scaling.models_1_36 import D_KEY, D_VAL, K_CAB, K_STAGES
@@ -1144,20 +1350,33 @@ class V140ZeroCrutchWarmV139(nn.Module):
         self.l0_proj = nn.Linear(self.d_model, self.d_model, bias=False)
         self.stem_proj = nn.Linear(self.d_model, self.d_model, bias=False)
 
-        # Zero-Crutch BirthGate + BirthHead (< 0.15% non-emb params)
-        self.birth_gate_proj = nn.Linear(2 * self.h_l1 + self.d_model, 1, bias=True)
-        self.birth_head = BirthHeadV140(self.d_model, self.h_l1, self.r_birth, spd_dim=8)
+        # Zero-Crutch 2-Logit Causal Span Gates [z_bind, z_birth] + BirthHead (< 0.15% non-emb params)
+        self.n_birth_gate_logits = int(n_birth_gate_logits)
+        if self.n_birth_gate_logits not in (1, 2):
+            raise ValueError(f"n_birth_gate_logits must be 1 or 2, got {n_birth_gate_logits}")
+        self.legacy_birth_head = bool(legacy_birth_head)
+        self.birth_gate_proj = nn.Linear(2 * self.h_l1 + self.d_model, self.n_birth_gate_logits, bias=True)
+        self.birth_head = BirthHeadV140(
+            self.d_model,
+            self.h_l1,
+            self.r_birth,
+            spd_dim=8,
+            legacy_unscaled=self.legacy_birth_head,
+        )
 
+        self._last_g_bind: torch.Tensor | None = None
         self._last_g_birth: torch.Tensor | None = None
+        self._last_h_pool: torch.Tensor | None = None
         self._last_born_emb: torch.Tensor | None = None
         self._last_delta_logdet: torch.Tensor | None = None
         self._last_mahal_innov: torch.Tensor | None = None
         self._last_L_b: torch.Tensor | None = None
+        self._last_infer_telemetry: dict[str, torch.Tensor | None] | None = None
 
         with torch.no_grad():
             nn.init.normal_(self.birth_gate_proj.weight, mean=0.0, std=0.05 / math.sqrt(float(self.d_model)))
             self.birth_gate_proj.bias.fill_(-2.0)
-            self.birth_head.post_init_birth()
+            self.birth_head.post_init_birth(target_rms=0.08)
 
     def load_v139_state_dict(self, sd: dict[str, Any]) -> dict[str, Any]:
         """Load ALL trained v1.39 weights while stripping F13 stationary buffers."""
@@ -1177,6 +1396,9 @@ class V140ZeroCrutchWarmV139(nn.Module):
             raise RuntimeError(f"v1.39 warm-transfer missing backbone keys: {missing_backbone}")
         if incompatible.unexpected_keys:
             raise RuntimeError(f"v1.39 warm-transfer unexpected keys: {incompatible.unexpected_keys}")
+        with torch.no_grad():
+            emb_rms = float(self.emb.weight[12:].pow(2).mean().sqrt().item()) if int(self.emb.weight.shape[0]) > 12 else 0.08
+            self.birth_head.post_init_birth(target_rms=emb_rms)
         return {
             "transferred_keys": len(filtered),
             "stripped_crutch_keys": sorted(stripped_keys),
@@ -1323,16 +1545,10 @@ class V140ZeroCrutchWarmV139(nn.Module):
         ext_emb: torch.Tensor | None = None,
         g_birth_ext: torch.Tensor | None = None,
     ) -> torch.Tensor:
+        del g_birth_ext  # Write/birth gating occurs at birth time only; zero read-time E_ext penalty.
         logits_base = F.linear(h_comb, self.emb.weight) * self.lm_scale
         if ext_emb is not None and int(ext_emb.shape[0]) > 0:
             logits_ext = F.linear(h_comb, ext_emb) * self.lm_scale
-            if g_birth_ext is not None:
-                g_f = g_birth_ext.to(device=logits_ext.device, dtype=torch.float32)
-                g_safe = torch.minimum(
-                    torch.maximum(g_f, g_f.new_full((), 1e-6)),
-                    g_f.new_ones(()),
-                )
-                logits_ext = logits_ext + torch.log(g_safe)
             return torch.cat([logits_base, logits_ext], dim=-1)
         return logits_base
 
@@ -1374,13 +1590,23 @@ class V140ZeroCrutchWarmV139(nn.Module):
             h_comb = self._compute_h_comb(h_l1, h_l0, h_stem)
 
         with torch.amp.autocast(dev.type, enabled=False):
-            gate_in = torch.cat([delta_ld, mahal_innov, h_comb], dim=-1)
-            g_birth = torch.sigmoid(self.birth_gate_proj(gate_in)).squeeze(-1) * valid_tok.to(dtype=torch.float32)
+            z_bind, g_bind, z_birth, g_birth, h_pool = _compute_birth_gates_and_pool(
+                self.birth_gate_proj,
+                self.n_birth_gate_logits,
+                delta_ld,
+                mahal_innov,
+                h_comb,
+                valid_tok,
+                reset_mask=reset_eff,
+                h_pool_init=None,
+            )
             v_sum = valid_tok.to(dtype=torch.float32).sum() + 1e-6
             mdl_loss = float(lambda_mdl) * g_birth.sum() / v_sum
 
-            born_emb = self.birth_head(booth_ro, h_comb)
+            born_emb = self.birth_head(booth_ro, h_pool)
+            self._last_g_bind = g_bind
             self._last_g_birth = g_birth
+            self._last_h_pool = h_pool
             self._last_born_emb = born_emb
 
             ce_loss: torch.Tensor | None = None
@@ -1405,10 +1631,15 @@ class V140ZeroCrutchWarmV139(nn.Module):
 
         return logits, {
             "h_ln": h_comb,
+            "h_pool": h_pool,
+            "h_pool_final": h_pool[:, -1, :],
             "s_rot": s_rot,
             "s_delta": s_delta,
             "layer_states": tuple(next_states),
+            "g_bind": g_bind,
+            "g_bind_logits": z_bind,
             "g_birth": g_birth,
+            "g_birth_logits": z_birth,
             "mdl_loss": mdl_loss,
             "ce_loss": ce_loss,
             "born_emb": born_emb,
@@ -1430,11 +1661,26 @@ class V140ZeroCrutchWarmV139(nn.Module):
         emb_seq = self.embed_tokens(prefix_ids, ext_emb=ext_emb) * valid_tok.unsqueeze(-1).to(dtype=self.emb.weight.dtype)
         h_stem, conv_ring = self.stem.forward_with_state(emb_seq, valid_tok)
         h_l0, s_rot, s_delta = self.l0(h_stem, valid_tok, s_rot_init=None, s_delta_init=None, eager_reference=False)
-        h_l1, next_states, booth_ro, _, _ = self._run_l1_and_extract_spd8(
+        h_l1, next_states, booth_ro, delta_ld, mahal_innov = self._run_l1_and_extract_spd8(
             h_stem, valid_tok, prefix_states=None, eager_reference=False
         )
         h_comb = self._compute_h_comb(h_l1, h_l0, h_stem)
-        return {
+        _, g_bind, _, g_birth, h_pool = _compute_birth_gates_and_pool(
+            self.birth_gate_proj,
+            self.n_birth_gate_logits,
+            delta_ld,
+            mahal_innov,
+            h_comb,
+            valid_tok,
+        )
+        self._last_infer_telemetry = {
+            "g_bind": g_bind.clone(),
+            "g_birth": g_birth.clone(),
+            "h_pool": h_pool.clone(),
+            "h_ln": h_comb.clone(),
+            "booth_readout": booth_ro.clone(),
+        }
+        st_out: dict[str, Any] = {
             "arm": "IMM-PureLM-v1.40-WarmV139",
             "tier_name": self.tier_name,
             "batch_size": int(prefix_ids.shape[0]),
@@ -1449,6 +1695,9 @@ class V140ZeroCrutchWarmV139(nn.Module):
             "h_last": h_comb[:, -1, :].clone(),
             "booth_readout_last": booth_ro[:, -1, :].clone(),
         }
+        if self.n_birth_gate_logits == 2:
+            st_out["h_pool_last"] = h_pool[:, -1, :].clone()
+        return st_out
 
     @torch.no_grad()
     def advance_session(
@@ -1477,12 +1726,28 @@ class V140ZeroCrutchWarmV139(nn.Module):
         h_l0, new_s_rot, new_s_delta = self.l0(
             h_stem, valid_tok, s_rot_init=state["s_rot"], s_delta_init=state["s_delta"]
         )
-        h_l1, new_states, booth_ro, _, _ = self._run_l1_and_extract_spd8(
+        h_l1, new_states, booth_ro, delta_ld, mahal_innov = self._run_l1_and_extract_spd8(
             h_stem, valid_tok, prefix_states=list(state["layer_states"]), eager_reference=False
         )
         h_comb = self._compute_h_comb(h_l1, h_l0, h_stem)
+        _, g_bind, _, g_birth, h_pool = _compute_birth_gates_and_pool(
+            self.birth_gate_proj,
+            self.n_birth_gate_logits,
+            delta_ld,
+            mahal_innov,
+            h_comb,
+            valid_tok,
+            h_pool_init=state.get("h_pool_last"),
+        )
+        self._last_infer_telemetry = {
+            "g_bind": g_bind.clone(),
+            "g_birth": g_birth.clone(),
+            "h_pool": h_pool.clone(),
+            "h_ln": h_comb.clone(),
+            "booth_readout": booth_ro.clone(),
+        }
         logits = self.compute_logits(h_comb, ext_emb=ext_emb, g_birth_ext=g_birth_ext)
-        next_state = {
+        next_state: dict[str, Any] = {
             "arm": "IMM-PureLM-v1.40-WarmV139",
             "tier_name": self.tier_name,
             "batch_size": int(b),
@@ -1497,6 +1762,8 @@ class V140ZeroCrutchWarmV139(nn.Module):
             "h_last": h_comb[:, -1, :].clone(),
             "booth_readout_last": booth_ro[:, -1, :].clone(),
         }
+        if self.n_birth_gate_logits == 2:
+            next_state["h_pool_last"] = h_pool[:, -1, :].clone()
         return logits, next_state
 
     @torch.no_grad()
@@ -1513,7 +1780,7 @@ class V140ZeroCrutchWarmV139(nn.Module):
         """Crutch-free cold start: zero conv_ring and L0 (s_rot, s_delta, h_l0, h_stem) while retaining L1 SPD8."""
         h_l1_last = state["h_l1_last"].clone()
         h_l1_only = self.l1_scale * self.ln_out(h_l1_last.to(dtype=torch.float32))
-        return {
+        out_st: dict[str, Any] = {
             "arm": state.get("arm", "IMM-PureLM-v1.40-WarmV139"),
             "tier_name": state.get("tier_name", self.tier_name),
             "batch_size": int(state["batch_size"]),
@@ -1528,6 +1795,11 @@ class V140ZeroCrutchWarmV139(nn.Module):
             "h_last": h_l1_only,
             "booth_readout_last": state["booth_readout_last"].clone(),
         }
+        if "h_pool_last" in state and state["h_pool_last"] is not None:
+            out_st["h_pool_last"] = torch.zeros_like(state["h_pool_last"])
+        elif self.n_birth_gate_logits == 2:
+            out_st["h_pool_last"] = torch.zeros_like(state["h_last"])
+        return out_st
 
     @torch.no_grad()
     def o1_state_tensors(self, prefix_ids: torch.Tensor) -> list[torch.Tensor]:
@@ -1536,6 +1808,8 @@ class V140ZeroCrutchWarmV139(nn.Module):
             st["conv_ring"], st["s_rot"], st["s_delta"],
             st["h_l1_last"], st["h_l0_last"], st["h_stem_last"],
         ]
+        if self.n_birth_gate_logits == 2 and "h_pool_last" in st:
+            tensors.append(st["h_pool_last"])
         for ls in st["layer_states"]:
             for t in ls:
                 tensors.append(t)
@@ -1547,6 +1821,7 @@ class V140ZeroCrutchWarmV139(nn.Module):
         s_rot_bytes = b * self.h_rot * self.d_rot_head * self.d_rot_head * 4
         s_delta_bytes = b * self.h_delta * self.d_k_delta * self.d_k_delta * 4
         h_vec_bytes = 3 * b * self.d_model * 4
+        h_pool_bytes = (b * self.d_model * 4) if self.n_birth_gate_logits == 2 else 0
         l1_layer = self.layers[0]
         k_cab = int(getattr(l1_layer, "k_cab", 8))
         d_key = int(getattr(l1_layer, "d_key", 16))
@@ -1563,7 +1838,7 @@ class V140ZeroCrutchWarmV139(nn.Module):
             + b * self.h_cab * 32 * 8 * 4  # jac_prev_T
             + b * self.h_cab * 1  # started_T (bool)
         )
-        return conv_bytes + s_rot_bytes + s_delta_bytes + h_vec_bytes + l1_bytes
+        return conv_bytes + s_rot_bytes + s_delta_bytes + h_vec_bytes + h_pool_bytes + l1_bytes
 
     @torch.no_grad()
     def generate(
@@ -1753,7 +2028,7 @@ def build_mup_optimizer_v1_40(
     lr_mff = ((lr_b / m_ff) if d_model > 64 else lr_b) * depth_scale
     lr_emb = lr_b / math.sqrt(m_d)
 
-    no_decay_tokens = ("bias", "ln", "mu_0", "L_raw_0", "rot_k_bias", "gate_bias", "rms_")
+    no_decay_tokens = ("bias", "ln", "mu_0", "L_raw_0", "rot_k_bias", "gate_bias", "rms_", "log_scale")
     groups: dict[tuple[float, float], list[nn.Parameter]] = {}
 
     def _add(lr_v: float, wd_v: float, p: nn.Parameter) -> None:
@@ -1779,8 +2054,6 @@ def build_mup_optimizer_v1_40(
             or "ff1.weight" in pname
             or "pw_proj.weight" in pname
             or "pw_gate.weight" in pname
-            or "birth_head" in pname
-            or "birth_gate_proj.weight" in pname
         ):
             _add(lr_md, wd_v, p)
         elif "layers." in pname:
@@ -1810,6 +2083,8 @@ def build_v140_model(
     seq_len_mid_to_dec: int | None = None,
     n_booths: int | None = None,
     spd_dim: int | None = None,
+    n_birth_gate_logits: int = 2,
+    legacy_birth_head: bool = False,
 ) -> IMMPureLM_v1_40:
     enforce_strict_fp32_v140()
     return IMMPureLM_v1_40(
@@ -1823,6 +2098,8 @@ def build_v140_model(
         seq_len_mid_to_dec=seq_len_mid_to_dec,
         n_booths=n_booths,
         spd_dim=spd_dim,
+        n_birth_gate_logits=n_birth_gate_logits,
+        legacy_birth_head=legacy_birth_head,
     ).to(device)
 
 
@@ -1831,12 +2108,16 @@ def build_v140_warm_v139_model(
     device: torch.device | str = "cpu",
     vocab_size: int = VOCAB_SIZE_V140,
     p_l0_reset: float = 0.10,
+    n_birth_gate_logits: int = 2,
+    legacy_birth_head: bool = False,
 ) -> V140ZeroCrutchWarmV139:
     enforce_strict_fp32_v140()
     return V140ZeroCrutchWarmV139(
         tier_name=tier_name,
         vocab_size=vocab_size,
         p_l0_reset=p_l0_reset,
+        n_birth_gate_logits=n_birth_gate_logits,
+        legacy_birth_head=legacy_birth_head,
     ).to(device)
 
 

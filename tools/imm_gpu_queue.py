@@ -16,6 +16,7 @@ import hmac
 import json
 import math
 import os
+import re
 import select
 import shlex
 import signal
@@ -31,6 +32,21 @@ from pathlib import Path
 from typing import Any
 
 SIGNED_BY_MODEL = "Gemini 4 Flash"
+
+
+def _find_repo_root() -> Path:
+    """Locate the CPA repository root containing .venv without following symlinks."""
+    here = Path(os.path.abspath(__file__))
+    for parent in here.parents:
+        venv_py = parent / ".venv" / "bin" / "python"
+        if venv_py.exists() or venv_py.is_symlink():
+            return parent
+    return here.parent.parent
+
+
+REPO_ROOT = _find_repo_root()
+MILESTONE_SFT_JOB_PREFIX = "sft_v140_H150M_milestone_chat_"
+MILESTONE_SFT_MAX_VRAM_MIB = 6500
 
 DEFAULT_DB_PATH = Path(
     os.environ.get("IMM_QUEUE_DB_PATH", "/tmp/imm_lab_queue/queue.db")
@@ -1737,6 +1753,138 @@ def _evaluate_job_dependencies(
     return "READY"
 
 
+def _is_env_assignment(token: str) -> bool:
+    if "=" not in token:
+        return False
+    key = token.split("=", 1)[0]
+    return bool(key) and key.isidentifier()
+
+
+def _normalize_milestone_sft_cmd(orig_cmd: str, target_py: str) -> str:
+    """Idempotently normalize a milestone SFT shell command for single-GPU queue execution."""
+    try:
+        tokens = shlex.split(orig_cmd)
+    except ValueError:
+        tokens = orig_cmd.split()
+    if not tokens:
+        return orig_cmd
+
+    changed = False
+    exe_idx = 0
+    while exe_idx < len(tokens) and _is_env_assignment(tokens[exe_idx]):
+        exe_idx += 1
+
+    has_alloc_conf = any(
+        tok.startswith("PYTORCH_CUDA_ALLOC_CONF=") and "expandable_segments:True" in tok
+        for tok in tokens[:exe_idx]
+    )
+    if not has_alloc_conf:
+        tokens.insert(0, "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
+        exe_idx += 1
+        changed = True
+
+    if exe_idx < len(tokens):
+        exe_tok = tokens[exe_idx]
+        exe_base = os.path.basename(exe_tok).lower()
+        if exe_base.startswith("python") and exe_tok != target_py:
+            tokens[exe_idx] = target_py
+            changed = True
+        elif (
+            exe_base == "env"
+            and exe_idx + 1 < len(tokens)
+            and os.path.basename(tokens[exe_idx + 1]).lower().startswith("python")
+            and tokens[exe_idx + 1] != target_py
+        ):
+            tokens[exe_idx + 1] = target_py
+            changed = True
+
+    for idx in range(exe_idx + 1, len(tokens)):
+        if tokens[idx] == "--device" and idx + 1 < len(tokens) and tokens[idx + 1] == "cuda:1":
+            tokens[idx + 1] = "cuda:0"
+            changed = True
+        elif tokens[idx] == "--device=cuda:1":
+            tokens[idx] = "--device=cuda:0"
+            changed = True
+
+    if "--use-grad-ckpt" not in tokens:
+        if "--optimizer" in tokens:
+            opt_idx = tokens.index("--optimizer")
+            insert_at = min(opt_idx + 2, len(tokens))
+            tokens.insert(insert_at, "--use-grad-ckpt")
+        else:
+            tokens.append("--use-grad-ckpt")
+        changed = True
+
+    return shlex.join(tokens) if changed else orig_cmd
+
+
+def normalize_queued_milestone_sft_jobs(
+    conn: sqlite3.Connection,
+    *,
+    venv_python: str | Path | None = None,
+) -> dict[str, Any]:
+    """Idempotently normalize QUEUED milestone chat SFT jobs prior to dequeue.
+
+    Performs zero SQLite writes when all matching QUEUED rows are already normalized.
+    """
+    target_py = (
+        os.path.abspath(str(venv_python))
+        if venv_python is not None
+        else os.path.abspath(str(REPO_ROOT / ".venv" / "bin" / "python"))
+    )
+    rows = conn.execute(
+        """
+        SELECT job_id, cmd, vram_mib
+        FROM jobs
+        WHERE status = 'QUEUED'
+          AND job_id LIKE ?
+        ORDER BY rowid ASC
+        """,
+        (f"{MILESTONE_SFT_JOB_PREFIX}%",),
+    ).fetchall()
+
+    updates: list[tuple[str, int, str]] = []
+    for row in rows:
+        job_id = str(row["job_id"])
+        orig_cmd = str(row["cmd"])
+        orig_vram = int(row["vram_mib"])
+        new_cmd = _normalize_milestone_sft_cmd(orig_cmd, target_py)
+        if job_id.endswith(("_3.0B", "_3000M")):
+            new_cmd = re.sub(
+                r"--out-dir\s+/data/imm_v1_40_h150m_chat_sft(?=\s|$)",
+                "--out-dir /data/imm_v1_40_h150m_chat_sft_3000m",
+                new_cmd,
+            )
+        new_vram = (
+            min(orig_vram, MILESTONE_SFT_MAX_VRAM_MIB)
+            if orig_vram > MILESTONE_SFT_MAX_VRAM_MIB
+            else orig_vram
+        )
+        if new_cmd != orig_cmd or new_vram != orig_vram:
+            updates.append((new_cmd, new_vram, job_id))
+
+    normalized_ids: list[str] = []
+    if updates:
+        for new_cmd, new_vram, job_id in updates:
+            cur = conn.execute(
+                """
+                UPDATE jobs
+                SET cmd = ?, vram_mib = ?
+                WHERE job_id = ? AND status = 'QUEUED'
+                """,
+                (new_cmd, new_vram, job_id),
+            )
+            if cur.rowcount > 0:
+                normalized_ids.append(job_id)
+        if normalized_ids:
+            conn.commit()
+
+    return {
+        "normalized_count": len(normalized_ids),
+        "job_ids": normalized_ids,
+    }
+
+
 def _next_runnable_jobs(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     """Return QUEUED jobs whose upstream dependencies and required artifacts are satisfied."""
     while True:
@@ -1876,6 +2024,7 @@ def run_next(
         write_status_mirror(conn, status_json_path, gpus, None)
         return "NO_QUEUED_JOBS"
 
+    normalize_queued_milestone_sft_jobs(conn)
     queued = _next_runnable_jobs(conn)
     if not queued:
         write_status_mirror(conn, status_json_path, gpus, None)
@@ -2034,6 +2183,7 @@ def cmd_drain(
             time.sleep(min(0.25 if active else 15.0, remaining))
             continue
 
+        normalize_queued_milestone_sft_jobs(conn)
         queued = _next_runnable_jobs(conn)
 
         # 2. Try to launch eligible jobs on free GPUs
@@ -2208,14 +2358,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_exp = sub.add_parser("export-state-json", parents=[common], help="Export full queue.db v2 state JSON")
     p_exp.add_argument("--out", type=Path, default=None)
 
+    p_norm = sub.add_parser(
+        "normalize-milestone-sft",
+        parents=[common],
+        help="Idempotently normalize QUEUED milestone chat SFT jobs",
+    )
+    p_norm.add_argument("--db", dest="db_override", type=Path, default=None)
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    status_json = _resolve_status_json_path(args.db_path, args.status_json)
-    conn = init_db(args.db_path)
+    db_path = getattr(args, "db_override", None) or args.db_path
+    status_json = _resolve_status_json_path(db_path, args.status_json)
+    conn = init_db(db_path)
     try:
         if args.subcommand == "enqueue":
             return cmd_enqueue(conn, status_json, args)
@@ -2342,6 +2500,10 @@ def main(argv: list[str] | None = None) -> int:
                 args.out.write_text(txt, encoding="utf-8")
             else:
                 print(txt, end="")
+            return 0
+        if args.subcommand == "normalize-milestone-sft":
+            res = normalize_queued_milestone_sft_jobs(conn)
+            print(json.dumps(res))
             return 0
         return 2
     finally:
