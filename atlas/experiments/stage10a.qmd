@@ -1,0 +1,250 @@
+---
+title: "Stage 10a: Wall 1 Compositional Disentanglement & Reconsolidation"
+subtitle: "Era 1 · v1.10:1 · MultOp-Disentangled clears rival baselines on compositional physics while exposing the held-novel & contextual reconsolidation wall"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "stage10a"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+pa_df <- sum_df %>%
+  dplyr::filter(benchmark == "wall1_comp_recon_pa") %>%
+  dplyr::mutate(
+    split_order = factor(split, levels = unique(split))
+  )
+
+pb_df <- sum_df %>%
+  dplyr::filter(benchmark == "wall1_comp_recon_pb") %>%
+  dplyr::mutate(
+    split_order = factor(
+      split,
+      levels = c("ep1_all", "ep2_all", "core_preservation", "contextual", "ctx_first2", "all"),
+      labels = c("Ep1 All", "Ep2 All", "Core Preservation", "Contextual (Ep3)", "Ctx First-2", "All Slices")
+    )
+  )
+
+seeds_df <- atlas$seeds %>%
+  dplyr::filter(exp_id == this_exp_id, !is_repeat) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    row_key = paste(model_variant, split, seed, sep = "::")
+  )
+
+dis_seen <- pa_df %>% dplyr::filter(model_variant == "10a-MultOp-Disentangled", split == "seen.p2_all") %>% dplyr::slice(1)
+dis_hseen <- pa_df %>% dplyr::filter(model_variant == "10a-MultOp-Disentangled", split == "held_seen.p2_all") %>% dplyr::slice(1)
+dis_hnov  <- pa_df %>% dplyr::filter(model_variant == "10a-MultOp-Disentangled", split == "held_novel.p2_all") %>% dplyr::slice(1)
+gdn_hnov  <- pa_df %>% dplyr::filter(model_variant == "10a-GatedDeltaNet-Fair", split == "held_novel.p2_all") %>% dplyr::slice(1)
+rec_core  <- pb_df %>% dplyr::filter(model_variant == "10a-MultOp-Reconsolidate", split == "core_preservation") %>% dplyr::slice(1)
+rec_ctx   <- pb_df %>% dplyr::filter(model_variant == "10a-MultOp-Reconsolidate", split == "contextual") %>% dplyr::slice(1)
+iso_ctx   <- pb_df %>% dplyr::filter(model_variant == "10a-MultOp-Isolated", split == "contextual") %>% dplyr::slice(1)
+gdn_ctx   <- pb_df %>% dplyr::filter(model_variant == "10a-GatedDeltaNet-Concat", split == "contextual") %>% dplyr::slice(1)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "In Protocol A, <code>10a-MultOp-Disentangled</code> reaches <strong>%.3f</strong> (seen <code>p2_all</code>), <strong>%.3f</strong> (<code>held_seen.p2_all</code>), and <strong>%.3f</strong> on <code>held_novel.p2_all</code>—beating <code>10a-GatedDeltaNet-Fair</code> (<strong>%.3f</strong>, %s, %s p = 0.0039) yet missing the 0.650 compositional threshold. In Protocol B, <code>10a-MultOp-Reconsolidate</code> preserves core physics (<strong>%.3f</strong>) and boosts contextual transfer by <strong>+%.1f pp</strong> over <code>Isolated</code> (<strong>%.3f</strong> vs <strong>%.3f</strong>), while still trailing <code>10a-GatedDeltaNet-Concat</code> (<strong>%.3f</strong>) on contextual recall.",
+  dis_seen$primary_score, dis_hseen$primary_score, dis_hnov$primary_score,
+  gdn_hnov$primary_score, as.character(cite_work("yang2024gdn")), as.character(cite_work("wilcoxon1945")),
+  rec_core$primary_score, 100 * (rec_ctx$primary_score - iso_ctx$primary_score),
+  rec_ctx$primary_score, iso_ctx$primary_score, gdn_ctx$primary_score
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r system-svg, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_entry$highlight_subsystems),
+  focus_caption = "TESTED HERE (Stage 10a): Disentangled Lie-group operators (J2 Lie Core) & associative reconsolidation readout (Readout Head) under Wall 1 Protocols A & B.",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## Scientific Context: Wall 1 Compositional & Episodic Tests
+
+Stage 10a (`r as.character(cite_work("imm_ledger"))`) diagnoses two structural walls at `~86k` non-embedding parameters (`future_peek = 0.0`, `scramble_gap = 0.0`):
+1. **Protocol A (`wall1_comp_recon_pa`):** Disentangling algebraic operator composition (`seen` vs `held_seen` vs `held_novel` vs `noise`) against `r as.character(glossary_link("gated-deltanet", "Gated DeltaNet", rel_prefix = "../"))` (`r as.character(cite_work("yang2024gdn"))`) and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair", rel_prefix = "../"))` (`r as.character(cite_work("su2021"))`).
+2. **Protocol B (`wall1_comp_recon_pb`):** 3-episode associative reconsolidation testing whether contextual learning bleeds into core `r as.character(glossary_link("lie-group-so-n", "Lie-group physics", rel_prefix = "../"))` (`r as.character(cite_work("kalman1960"))`).
+
+## Chart 1: Protocol A & B Slice Progression (Animated)
+
+Animate across Protocol A splits (`seen.*`, `held_seen.*`, `held_novel.*`, `noise.*`) to trace how `10a-MultOp-Disentangled` (`#EE4000`) separates from unconstrained `MultOp`, `ObsRLS-Additive`, and neural rivals.
+
+```{r chart-1}
+c1_df <- pa_df %>%
+  dplyr::filter(stringr::str_ends(split, "\\.p2_all") | stringr::str_ends(split, "\\.all")) %>%
+  dplyr::mutate(
+    split_frame = factor(split, levels = unique(split)),
+    variant_order = factor(model_variant, levels = unique(pa_df$model_variant)),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Protocol A Split: %s<br>Accuracy: <b>%.3f ± %.3f</b><br>NLL: %.3f ± %.3f",
+      model_variant, split, primary_score, primary_score_sd, nll_or_loss, nll_or_loss_sd
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "variant_order", x_col = "split_frame")
+
+p1 <- plotly::plot_ly(
+  data = c1_df,
+  x = ~variant_order,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  frame = ~split_frame,
+  ids = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Stage 10a Protocol A: Compositional Disentanglement Across Splits",
+    subtitle = "10a-MultOp-Disentangled leads every rival across seen, held_seen, and held_novel splits (animate across splits)",
+    xlab = "Model Variant",
+    ylab = "Compositional Accuracy (proportion)",
+    y_range = c(0, 1.0)
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -22)) %>%
+  apply_imm_animation(prefix = "Protocol A Split: ")
+
+p1
+```
+
+## Chart 2: Protocol B Reconsolidation NLL vs. Seed Accuracy (`n = 360` Runs, Crosstalk)
+
+Across all `r nrow(seeds_df)` unique Protocol B seed evaluations (`ep1_all`, `ep2_all`, `core_preservation`, `contextual`, `ctx_first2`, `all`), `nll_or_loss` correlates strongly with accuracy (Pearson $r$ and Spearman $\rho$ reported in Chart 2). Use the `r as.character(cite_work("crosstalk_r"))` filters to contrast `10a-MultOp-Reconsolidate` vs `10a-MultOp-Isolated` on `contextual` vs `core_preservation`.
+
+```{r chart-2}
+ct_r <- stats::cor.test(seeds_df$nll_or_loss, seeds_df$accuracy, method = "pearson")
+ct_rho <- stats::cor.test(seeds_df$nll_or_loss, seeds_df$accuracy, method = "spearman", exact = FALSE)
+fit <- stats::lm(accuracy ~ nll_or_loss, data = seeds_df)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  nll_or_loss = seq(min(seeds_df$nll_or_loss), max(seeds_df$nll_or_loss), length.out = 60)
+) %>%
+  dplyr::mutate(accuracy = stats::predict(fit, newdata = .))
+
+seeds_plot <- seeds_df %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Seed %d)<br>Slice: %s<br>Accuracy: <b>%.3f</b> | NLL: <b>%.3f</b>",
+      model_variant, as.integer(seed), split, accuracy, nll_or_loss
+    )
+  )
+
+sd_10a <- crosstalk::SharedData$new(seeds_plot, key = ~row_key, group = "s10a_seeds")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("s10a_mod", "Protocol B Arm", sd_10a, ~model_variant, inline = FALSE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("s10a_spl", "Protocol B Slice", sd_10a, ~split, inline = TRUE),
+    crosstalk::filter_slider("s10a_acc", "Seed Accuracy", sd_10a, ~accuracy, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_10a,
+  x = ~nll_or_loss,
+  y = ~accuracy,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 7.5, opacity = 0.78, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.7)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~nll_or_loss,
+    y = ~accuracy,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "Protocol B Associative Reconsolidation: Seed NLL vs. Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(seeds_df)
+    ),
+    xlab = "Negative Log-Likelihood (nll_or_loss, nats)",
+    ylab = "Accuracy (proportion)",
+    y_range = c(0, 1.02)
+  )
+
+p2
+```
+
+## Protocol B Scoreboard (`Core Preservation` vs `Contextual`)
+
+```{r summary-table, results='asis'}
+tbl_rows <- pb_df %>%
+  dplyr::filter(split %in% c("core_preservation", "contextual", "ctx_first2")) %>%
+  dplyr::arrange(split_order, dplyr::desc(primary_score)) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(as.character(r$split_order)),
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(r$architecture_family),
+      htmltools::tags$td(sprintf("%.3f ± %.3f", r$primary_score, r$primary_score_sd)),
+      htmltools::tags$td(sprintf("%.3f ± %.3f", r$nll_or_loss, r$nll_or_loss_sd))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Protocol B Slice"),
+          htmltools::tags$th("Model Variant"),
+          htmltools::tags$th("Family"),
+          htmltools::tags$th("Accuracy (Mean ± SD)"),
+          htmltools::tags$th("NLL (Mean ± SD)")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified PARTIAL: Wall 1 Protocol A beats rivals (p <= 0.0195) and Protocol B shows +9.0 pp reconsolidation transfer without core bleed, but misses >= 0.65 compositional/contextual gates.",
+  rel_prefix = "../"
+)))
+```

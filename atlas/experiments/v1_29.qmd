@@ -1,0 +1,217 @@
+---
+title: "v1.29: Fire-Marshal Occupancy Clicker & VIP Shielding"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — Occupancy Backpressure & VIP Gates"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_29"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id)
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+d8_c88 <- sum_exp %>% dplyr::filter(split == "Core_88k_val") %>% dplyr::slice(1)
+d8_s250 <- sum_exp %>% dplyr::filter(split == "S_250k_val") %>% dplyr::slice(1)
+val0k <- sum_exp %>% dplyr::filter(split == "val_0k") %>% dplyr::slice(1)
+f_5b <- for_exp %>% dplyr::filter(probe_id == "5b", !is.na(err_slot_collision_smear_frac)) %>% dplyr::slice(1)
+dyn_final <- dyn_exp %>% dplyr::filter(is_final_epoch, model_variant == "IMM-v129") %>% dplyr::slice(1)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Introduces the `r as.character(glossary_link("fire-marshal-clicker", "Fire-Marshal occupancy clicker"))` and `r as.character(glossary_link("vip-booth-shield", "VIP guest shielding"))` (`r nrow(for_exp)` forensics rows, `r nrow(dyn_exp)` dynamics checkpoints, `r nrow(kern_exp)` CUDA parity rows). Terminated at Stage-0 Hard Stop.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Adding the Fire-Marshal occupancy clicker and VIP shielding passes Probe <code>1A</code>, <code>1B</code>, and <code>3</code> cleanly and drives <em>unwritten/evicted fact errors</em> on Probe <code>5b</code> down from <code>17.2%%</code> (<code>v1.28</code>) to <strong>%.1f%%</strong>, lifting <code>S_250k</code> dense 8-hop to <strong>%.1f%%</strong> (<code>Core_88k</code>: <strong>%.1f%%</strong>, <code>val_0k</code>: <strong>%.1f%%</strong>). Yet <strong>%.1f%%</strong> of Probe <code>5b</code> errors remain <em>slot-collision smear</em> because distractor writes lack a dedicated overflow sink.",
+  100 * f_5b$err_unwritten_or_evicted_frac,
+  100 * d8_s250$primary_score,
+  100 * d8_c88$primary_score,
+  100 * val0k$primary_score,
+  100 * f_5b$err_slot_collision_smear_frac
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Fire-Marshal occupancy clicker & VIP shielding (write_marshal) protecting KV booths (kv_booths).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Fire-Marshal Occupancy & Accuracy (`Epoch 0 -> 24`)
+
+Watch how `val_acc` and `r as.character(glossary_link("fire-marshal-clicker", "occ_total_mean"))` evolve across `Epoch 0 -> 24` on `S_250k` (`IMM-v129`) and `Core_88k` (`IMM-v129-Core`).
+
+```{r chart-dyn-v129}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>Occ Total: %s | Backpressure: %s<br>a_diff: %+.3f",
+        model_variant, tier, epoch, val_acc, fmt_na_num(occ_total_mean, 2), fmt_na_num(backpressure_p_mean, 3), a_diff
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = c("IMM-v129" = IMM_PALETTE$IMM, "IMM-v129-Core" = IMM_PALETTE$GatedDeltaNet),
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.4),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.29 Training Accuracy Under Fire-Marshal Occupancy Control (Ep 0 → 24)",
+    subtitle = sprintf(
+      "Final S_250k occ_total_mean = %s | backpressure_p_mean = %s%s",
+      fmt_na_num(dyn_final$occ_total_mean, 2),
+      fmt_na_num(dyn_final$backpressure_p_mean, 3),
+      ifelse(is.na(dyn_final$eta_vip_mean), "", sprintf(" | eta_vip_mean = %.2f", dyn_final$eta_vip_mean))
+    ),
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0.10, 0.60)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated Occupancy Backpressure vs. Validation Accuracy
+
+Across `r nrow(dyn_exp)` training checkpoints, we correlate `r as.character(glossary_link("write-hazard-gate", "write selectivity (a_diff)"))` with `val_acc` to confirm whether VIP shielding preserves fact-over-distractor separation.
+
+```{r chart-corr-v129}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+dyn_plot <- dyn_exp %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Ep %d)<br>a_diff: <b>%+.3f</b> | Val Acc: <b>%.3f</b><br>Backpressure p: %s | VIP Fact: %s",
+      model_variant, epoch, a_diff, val_acc, fmt_na_num(backpressure_p_mean, 3), fmt_na_num(vip_score_fact_mean, 2)
+    )
+  )
+
+plotly::plot_ly(
+  data = dyn_plot,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = c("IMM-v129" = IMM_PALETTE$IMM, "IMM-v129-Core" = IMM_PALETTE$GatedDeltaNet),
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+```
+
+## 3. 3-Bucket Error Redistribution & Probe Gates (`Crosstalk`)
+
+With unwritten/evicted errors collapsed to `0.0%`, `97.7%` of remaining errors shift into **slot-collision smear**—directly prompting the 9th standing-room bar sink in [v1.30](v1_30.html) (filter Stage-0 gate outcomes via `r as.character(cite_work("crosstalk_r"))`).
+
+```{r chart-3bucket-v129}
+b3_df <- tibble::tibble(
+  bucket = c("Slot Collision Smear", "Isolated Readout Miss", "Unwritten / Evicted Fact"),
+  frac = c(f_5b$err_slot_collision_smear_frac, f_5b$err_isolated_readout_miss_frac, f_5b$err_unwritten_or_evicted_frac)
+)
+
+p_b3 <- plotly::plot_ly(
+  data = b3_df,
+  x = ~bucket,
+  y = ~frac,
+  color = ~bucket,
+  colors = c(
+    "Slot Collision Smear" = IMM_PALETTE$IMM,
+    "Isolated Readout Miss" = IMM_PALETTE$CausalTF,
+    "Unwritten / Evicted Fact" = IMM_PALETTE$GatedDeltaNet
+  ),
+  type = "bar",
+  text = ~sprintf("<b>%s</b><br>Share: <b>%.2f%%</b>", bucket, 100 * frac),
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Probe 5b 3-Bucket Error Share (0.0% Unwritten)",
+    xlab = "Error Bucket",
+    ylab = "Fraction of Total Errors",
+    y_range = c(0, 1.05),
+    show_legend = FALSE
+  )
+
+for_tbl <- prepare_normalized_forensics(for_exp, use_variant_x = FALSE)
+sd_f <- crosstalk::SharedData$new(for_tbl, key = ~row_key, group = "v129_f")
+
+p_for <- plot_normalized_forensics(
+  sd_f,
+  title = "Stage-0 Gate Ratio (1A, 1B, 4B PASS)",
+  subtitle = "1.0 = pass/fail boundary (native units in table below)",
+  xlab = "Probe ID"
+)
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  p_b3,
+  htmltools::tagList(
+    htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v129_g", "Gate Verdict", sd_f, ~gate_label, inline = TRUE)),
+    p_for
+  )
+)
+```
+
+```{r table-forensics-v129-html, results='asis'}
+emit_forensics_table(for_tbl, "v129_f", "v129-forensics-table")
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Fire-Marshal occupancy clicker and VIP shielding telemetry verified across 25 forensic and 13 dynamics rows.",
+  rel_prefix = "../"
+)))
+```

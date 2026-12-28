@@ -1,0 +1,272 @@
+---
+title: "v1.15: Exact Bayes-Oracle Ceiling, Long Horizon & Dead-Zone X-Ray"
+subtitle: "Era 2 · v1.15 · U1+F0 captures 50.8% of Bayes-Oracle headroom on S3_hop8; T4+N7 hits 0.434 at T=2048 (O(1) 22,374 B) vs GatedDeltaNet 0.336"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "v1_15"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+ceiling_df <- sum_df %>%
+  dplyr::filter(
+    benchmark == "bayes_ceiling_scoreboard",
+    !model_variant %in% c("Headroom_Captured_Pct", "Solvable_Headroom_Remaining")
+  ) %>%
+  dplyr::mutate(row_key = paste(split, model_variant, sep = "::"))
+
+headroom_df <- sum_df %>%
+  dplyr::filter(
+    benchmark == "bayes_ceiling_scoreboard",
+    model_variant %in% c("Headroom_Captured_Pct", "Solvable_Headroom_Remaining")
+  )
+
+horizon_df <- sum_df %>%
+  dplyr::filter(benchmark == "long_horizon_2A") %>%
+  dplyr::mutate(
+    T_num = as.integer(stringr::str_remove(split, "^T_")),
+    horizon_label = factor(paste0("T = ", T_num), levels = paste0("T = ", c(32, 128, 512, 2048))),
+    row_key = paste(split, model_variant, sep = "::")
+  )
+
+u1_s2   <- ceiling_df %>% dplyr::filter(split == "S2_abelian", model_variant == "U1+F0") %>% dplyr::slice(1)
+hc_hop8 <- headroom_df %>% dplyr::filter(split == "S3_hop8", model_variant == "Headroom_Captured_Pct") %>% dplyr::slice(1)
+bo_2048 <- horizon_df %>% dplyr::filter(T_num == 2048, model_variant == "Bayes-Oracle") %>% dplyr::slice(1)
+t4_2048 <- horizon_df %>% dplyr::filter(T_num == 2048, model_variant == "T4+N7") %>% dplyr::slice(1)
+gdn_2048 <- horizon_df %>% dplyr::filter(T_num == 2048, model_variant == "GatedDeltaNet-Fair") %>% dplyr::slice(1)
+tf_2048 <- horizon_df %>% dplyr::filter(T_num == 2048, model_variant == "CausalTF-RoPE-Fair") %>% dplyr::slice(1)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Benchmarking native trunks against an exact causal <code>Bayes-Oracle</code> ceiling (%s) verifies that <code>U1+F0</code> captures <strong>%.1f%%</strong> of solvable headroom on <code>S3_hop8</code> and reaches <strong>%.3f &plusmn; %.3f</strong> on <code>S2_abelian</code>. Across continuous streaming horizons (<code>T = 32 &rarr; 2048</code>, %s), <code>T4+N7</code> sustains <strong>%.3f</strong> overall at <code>T = 2048</code> (vs <code>GatedDeltaNet-Fair</code> <strong>%.3f</strong>, %s, and <code>CausalTF-RoPE-Fair</code> <strong>%.3f</strong>, %s; <code>Bayes-Oracle</code> <strong>%.3f</strong>), while isolating a -2.68 pp final-quarter hump and <code>S4</code> silent-rollout drift.",
+  as.character(cite_work("kalman1960")),
+  hc_hop8$primary_score,
+  u1_s2$primary_score, u1_s2$primary_score_sd,
+  as.character(glossary_link("o1-state", "O(1) 22,374 B/stream", rel_prefix = "../")),
+  t4_2048$primary_score,
+  gdn_2048$primary_score, as.character(cite_work("yang2024gdn")),
+  tf_2048$primary_score, as.character(cite_work("su2021")),
+  bo_2048$primary_score
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r system-svg, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_entry$highlight_subsystems),
+  focus_caption = "TESTED HERE (v1.15): Exact Bayes-Oracle headroom audit & T=2048 long-horizon O(1) stream stability across J2 Lie Core and Readout Head.",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## Scientific Context: Exact Bayes Ceiling & Horizon Scaling
+
+`v1.15` (`r as.character(cite_work("imm_ledger"))`) locks an exact causal `Bayes-Oracle` (`Bayes_8Drawer` vs `Bayes_Unbounded`, `future_peek = 0.0`) across all 10 stress slices (`S1..S5@B=3`) and sweeps continuous sequence length `T = 32, 128, 512, 2048` at constant `O(1)` memory (`22,374 B`, `nan_inf_count = 0`, `min_eig_lambda = 0.3000`). Significance is audited via `r as.character(glossary_link("wilcoxon-signed-rank", "paired Wilcoxon signed-rank", rel_prefix = "../"))` (`r as.character(cite_work("wilcoxon1945"))`).
+
+## Chart 1: Long-Horizon `T = 32 → 2048` Accuracy Curve (Animated)
+
+Animate across `T = 32 → 128 → 512 → 2048` to compare `T4+N7` (`#EE4000`) against `Bayes-Oracle` (`#009E73`), `GatedDeltaNet-Fair` (`#1874CD`), `CausalTF-RoPE-Fair` (`#737373`), and `0p` floors (`#333333`).
+
+```{r chart-1}
+t_levels <- c(32, 128, 512, 2048)
+cum_hor_df <- purrr::map_dfr(seq_along(t_levels), function(k) {
+  allowed <- t_levels[1:k]
+  horizon_df %>%
+    dplyr::filter(T_num %in% allowed) %>%
+    dplyr::mutate(
+      frame_t = factor(paste0("Up to T = ", t_levels[k]), levels = paste0("Up to T = ", t_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b><br>Horizon: T = %d<br>Overall Acc: <b>%.3f ± %.3f</b><br>Final-Qtr Acc: <b>%.3f ± %.3f</b>",
+        model_variant, T_num, primary_score, primary_score_sd, secondary_score, secondary_score_sd
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "T_num")
+
+p1 <- plotly::plot_ly(
+  data = cum_hor_df,
+  x = ~T_num,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  split = ~model_variant,
+  frame = ~frame_t,
+  ids = ~paste(model_variant, T_num, sep = "::"),
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.4),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Long-Horizon 2A Stream Accuracy (T = 32 → 2,048 Tokens at O(1) 22,374 B)",
+    subtitle = "T4+N7 sustains ~10 pp over GatedDeltaNet-Fair & +15 pp over CausalTF-RoPE-Fair across 2,048 steps",
+    xlab = "Stream Length T (tokens, log2 scale)",
+    ylab = "Overall Stream Accuracy (proportion)",
+    y_range = c(0.08, 0.85)
+  ) %>%
+  plotly::layout(xaxis = list(type = "log", tickvals = t_levels, ticktext = as.character(t_levels))) %>%
+  apply_imm_animation(prefix = "Horizon: ")
+
+p1 <- dedupe_plotly_legend(p1, keep_after_br = TRUE)
+p1
+```
+
+## Chart 2: Overall vs. Final-Quarter Retention & Bayes-Ceiling Gap (`Crosstalk`)
+
+Across all `r nrow(horizon_df)` horizon-model pairs (`T = 32..2048`), `overall` accuracy (`primary_score`) and `final_qtr` accuracy (`secondary_score`) correlate linearly (Pearson $r$ and Spearman $\rho$ reported in Chart 2), exposing where `T4+N7` shows a mild late-stream decay while `Bayes-Oracle` keeps climbing. Filter horizons and architectures via `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-2}
+ct_r <- stats::cor.test(horizon_df$primary_score, horizon_df$secondary_score, method = "pearson")
+ct_rho <- stats::cor.test(horizon_df$primary_score, horizon_df$secondary_score, method = "spearman", exact = FALSE)
+fit <- stats::lm(secondary_score ~ primary_score, data = horizon_df)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  primary_score = seq(min(horizon_df$primary_score), max(horizon_df$primary_score), length.out = 50)
+) %>%
+  dplyr::mutate(secondary_score = stats::predict(fit, newdata = .))
+
+hor_plot <- horizon_df %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (T = %d)<br>Overall Acc: <b>%.3f</b><br>Final-Qtr Acc: <b>%.3f</b><br>Late-Stream Delta: %+.3f",
+      model_variant, T_num, primary_score, secondary_score, secondary_score - primary_score
+    )
+  )
+
+sd_15 <- crosstalk::SharedData$new(hor_plot, key = ~row_key, group = "v15_hor")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v15_mod", "Model / Oracle", sd_15, ~model_variant, inline = FALSE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v15_t", "Horizon T", sd_15, ~horizon_label, inline = TRUE),
+    crosstalk::filter_slider("v15_acc", "Final-Qtr Accuracy", sd_15, ~secondary_score, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_15,
+  x = ~primary_score,
+  y = ~secondary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  symbol = ~horizon_label,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 10, opacity = 0.88, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~primary_score,
+    y = ~secondary_score,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "Overall vs. Final-Quarter Stream Accuracy Across T = 32..2048",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d horizon cells)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(horizon_df)
+    ),
+    xlab = "Overall Stream Accuracy (primary_score)",
+    ylab = "Final-Quarter Stream Accuracy (secondary_score)",
+    y_range = c(0.08, 0.82)
+  )
+
+p2 <- dedupe_plotly_legend(p2)
+p2
+```
+
+## Bayes-Ceiling Headroom Table (`S1..S5`)
+
+```{r summary-table, results='asis'}
+headroom_wide <- ceiling_df %>%
+  dplyr::filter(model_variant %in% c("0p-floor", "GatedDeltaNet-Fair", "T4+N7", "U1+F0", "Bayes_Unbounded")) %>%
+  dplyr::select(split, model_variant, primary_score) %>%
+  tidyr::pivot_wider(names_from = model_variant, values_from = primary_score) %>%
+  dplyr::left_join(
+    headroom_df %>%
+      dplyr::filter(model_variant == "Headroom_Captured_Pct") %>%
+      dplyr::select(split, headroom_pct = primary_score),
+    by = "split"
+  ) %>%
+  dplyr::arrange(dplyr::desc(headroom_pct))
+
+tbl_rows <- headroom_wide %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(htmltools::tags$code(r$split)),
+      htmltools::tags$td(sprintf("%.3f", r$`0p-floor`)),
+      htmltools::tags$td(sprintf("%.3f", r$`GatedDeltaNet-Fair`)),
+      htmltools::tags$td(sprintf("%.3f", r$`T4+N7`)),
+      htmltools::tags$td(sprintf("%.3f", r$`U1+F0`)),
+      htmltools::tags$td(sprintf("%.3f", r$Bayes_Unbounded)),
+      htmltools::tags$td(sprintf("%.1f%%", r$headroom_pct))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Slice"),
+          htmltools::tags$th("0p-Floor"),
+          htmltools::tags$th("GatedDeltaNet-Fair"),
+          htmltools::tags$th("T4+N7"),
+          htmltools::tags$th("U1+F0"),
+          htmltools::tags$th("Bayes-Unbounded"),
+          htmltools::tags$th("Headroom Captured")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified ceiling & horizon audit: Bayes_Unbounded strictly dominates across all 10 slices and O(1) 22,374 B state remains invariant at T=2048.",
+  rel_prefix = "../"
+)))
+```

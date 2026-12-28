@@ -1,0 +1,348 @@
+---
+title: "v1.38 Precursor: 5x10 Pure-Token LM Architecture Tree, Gate V1 & Gate V2"
+subtitle: "Era 5: Modern Breakthroughs & Precursor LM — Strictly Precursor Wave 0..8, Gate V1 & Blinded Gate V2"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_38_precursor"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+prec <- atlas$v138
+
+# Flatten the 21 verified Wave 0..Wave 8 tree nodes cleanly from JSON
+tree_df <- purrr::map_dfr(prec$wave0_to_wave8_tree, function(nd) {
+  p1 <- nd$probes$P1
+  p2 <- nd$probes$P2
+  p3 <- nd$probes$P3
+  p4 <- nd$probes$P4
+  tibble::tibble(
+    wave = as.integer(nd$wave),
+    wave_label = paste0("Wave ", nd$wave),
+    node_id = nd$node_id,
+    candidate = nd$candidate,
+    pass_count = as.integer(nd$pass_count),
+    o1_bytes = as.integer(nd$o1_state_bytes_runtime),
+    p1_passed = isTRUE(p1$passed),
+    p1_acc = as.numeric(p1$acc),
+    p1_min_lag_acc = as.numeric(p1$min_lag_acc),
+    p1_cal_nll = as.numeric(p1$cal_nll),
+    p2_passed = isTRUE(p2$passed),
+    p2_logit_diff = as.numeric(p2$gen_vs_parallel_max_logit_diff),
+    p2_peek_max = as.numeric(p2$future_token_peek_max),
+    p2_tok_s = as.numeric(p2$decode_tok_s),
+    p3_passed = isTRUE(p3$passed),
+    p3_em = as.numeric(p3$free_gen_exact_match),
+    p3_a_diff = as.numeric(p3$a_diff_L1),
+    p4_passed = isTRUE(p4$passed),
+    p4_ppl_xs125k = as.numeric(p4$tok_ppl_xs125k),
+    p4_ppl_s250k = as.numeric(p4$tok_ppl_s250k),
+    p4_ppl_gdn = as.numeric(p4$tok_ppl_gdn_s250k %||% NA_real_),
+    p4_ppl_tf = as.numeric(p4$tok_ppl_tf_rope_s250k %||% NA_real_)
+  )
+}) %>%
+  dplyr::mutate(
+    node_order = dplyr::row_number(),
+    node_role = dplyr::case_when(
+      node_id == "STRUCT_5_9_patch1" ~ "Winner (STRUCT_5_9_patch1)",
+      wave == 0 ~ "Wave 0 Baseline (Node 0)",
+      stringr::str_starts(candidate, "arch5_dft64") ~ "Wave 8 DFT-64 Family",
+      TRUE ~ "Waves 1–7 Structural Probes"
+    )
+  )
+
+w0 <- tree_df %>% dplyr::filter(node_id == "Node 0") %>% dplyr::slice(1)
+win <- tree_df %>% dplyr::filter(node_id == "STRUCT_5_9_patch1") %>% dplyr::slice(1)
+s73 <- prec$wave8_verification$eval_seed73_confirmation$probes
+gv1 <- prec$gate_v1
+gv2 <- prec$gate_v2_blinded_angry
+
+node_colors <- c(
+  "Winner (STRUCT_5_9_patch1)" = IMM_PALETTE$IMM,
+  "Wave 8 DFT-64 Family" = IMM_PALETTE$IMM_Secondary,
+  "Waves 1–7 Structural Probes" = IMM_PALETTE$GatedDeltaNet,
+  "Wave 0 Baseline (Node 0)" = IMM_PALETTE$ZeroParam
+)
+```
+
+::: {.governance-banner}
+**Strictly Precursor Scope (`is_general_model = false` · `public_beat_claim = false`):**
+`r prec$scope_notice` This page reports **exclusively** the `r nrow(tree_df)` verified Wave 0..Wave 8 architecture-tree nodes, `Gate V1`, and Blinded `Gate V2` pre-launch checks (`prelaunch_verdict = ` `r prec$prelaunch_verdict`). Live multi-day Stage-C training runs are **strictly excluded**.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Replacing ill-conditioned geometric rotary angles with an orthonormal <code>DFT-64</code> token stem (%s), a 2-rotary + 1-static monoid (%s), parallel permanent <code>L1</code>, and an FP64 %s scan inside <code>STRUCT_5_9_patch1</code> (<code>%s</code>) collapses %s <code>S_250k</code> perplexity from <strong>%s</strong> (<code>Node 0</code>) to <strong>%.2f</strong>—outperforming <code>GatedDeltaNet-Fair</code> (<strong>%.2f</strong>) and <code>CausalTF-RoPE-Fair</code> (<strong>%.2f</strong>). It hits <strong>%s</strong> (<strong>%.2f%%</strong>) on <code>P3</code> free-generation exact match, <strong>1.000</strong> across all <code>P1</code> lags, and clears <strong>6/6 Blinded Gate V2</strong> checks (<code>future_token_peek_max = %.1f</code>, <code>gen_vs_parallel_max_logit_diff = %.2e</code>, <code>o1_byte_diff = %d</code>, <code>XXL_30M</code> VRAM <strong>%.1f MiB</strong> &lt; %.0f MiB cap).",
+  as.character(cite_work("cooley1965")),
+  as.character(glossary_link("rotary-monoid", "rotary monoid")),
+  as.character(cite_work("bischof1987")),
+  win$candidate,
+  as.character(glossary_link("pg19-corpus", "PG-19")),
+  scales::comma(round(w0$p4_ppl_s250k, 2)),
+  win$p4_ppl_s250k,
+  win$p4_ppl_gdn,
+  win$p4_ppl_tf,
+  prec$wave8_verification$p3_exact_matches_total,
+  100 * prec$wave8_verification$p3_free_gen_exact_match_mean,
+  gv2$checks[["1_prime_causality"]]$future_token_peek_max,
+  gv2$checks[["2_generate_vs_parallel_parity"]]$max_logit_diff,
+  gv2$checks[["3_o1_bytes_and_xxl_vram"]]$max_o1_byte_diff,
+  gv2$checks[["3_o1_bytes_and_xxl_vram"]]$worst_xxl_30m_vram_mib,
+  gv2$checks[["3_o1_bytes_and_xxl_vram"]]$vram_cap_mib
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Orthonormal DFT-64 stem (input_stem), 2-rotary+1-static L0 buffer (l0_fast), parallel L1 Lie core (j2_lie_core), and FP64 WY tied readout (readout_head).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Wave 0 -> Wave 8 Diagnosis Tree (`21` Verified Nodes)
+
+Step smoothly across `Wave 0 -> Wave 8` (moving beyond the `r as.character(glossary_link("dualspeed-notebook", "DualSpeed L0_fast / L1_slow", rel_prefix = "../"))` topology to parallel permanent `L1`) to watch `P1` recall (`0.15 -> 1.000`), `P3` free-generation exact match (`0.145 -> 0.9975`), and `r as.character(glossary_link("pg19-corpus", "PG-19"))` `S_250k` perplexity (`15,172 -> 21.03`, log scale) evolve across the 21 diagnosis-tree candidates (`r as.character(cite_work("rae2019"))`).
+
+```{r chart-wave-anim}
+wave_levels <- sort(unique(tree_df$wave))
+cum_wave <- purrr::map_dfr(seq_along(wave_levels), function(k) {
+  tree_df %>%
+    dplyr::filter(wave <= wave_levels[k]) %>%
+    dplyr::mutate(
+      node_role_f = factor(node_role, levels = c(
+        "Wave 0 Baseline (Node 0)",
+        "Waves 1–7 Structural Probes",
+        "Wave 8 DFT-64 Family",
+        "Winner (STRUCT_5_9_patch1)"
+      )),
+      frame_wave = factor(paste0("Wave ", wave_levels[k]), levels = paste0("Wave ", wave_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br><code>%s</code><br>P1 Acc: <b>%.3f</b> (min lag %.3f)<br>P3 Free-Gen EM: <b>%.4f</b><br>PG-19 S_250k PPL: <b>%.2f</b><br>O(1) State: %s B",
+        node_id, wave_label, candidate, p1_acc, p1_min_lag_acc, p3_em, p4_ppl_s250k, scales::comma(o1_bytes)
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "node_role_f", x_col = "node_order")
+
+build_clean_animated_scatter(
+  df = cum_wave,
+  x_col = "node_order",
+  y_col = "p4_ppl_s250k",
+  frame_col = "frame_wave",
+  series_col = "node_role_f",
+  color_col = "node_role_f",
+  colors_map = node_colors,
+  sd_col = NULL,
+  text_col = "hover_txt",
+  mode = "markers",
+  marker_size = 11,
+  prefix = "Diagnosis Wave: ",
+  title = "Wave 0 → Wave 8 Architecture Tree: PG-19 S_250k Perplexity Collapse (Log Scale)",
+  subtitle = "From Node 0 (15,172.36 PPL) to STRUCT_5_9_patch1 (21.03 PPL), beating GatedDeltaNet (23.10) & CausalTF-RoPE (31.52)",
+  xlab = "Chronological Diagnosis Tree Node (1 = Node 0 → 21 = STRUCT_5_9_patch1)",
+  ylab = "PG-19 S_250k Token Perplexity (log scale, lower is better)",
+  xaxis_extra = list(tickmode = "array", tickvals = tree_df$node_order, ticktext = tree_df$node_id, tickangle = -35),
+  yaxis_extra = list(type = "log"),
+  shapes = list(
+    list(type = "line", x0 = 0, x1 = 1, xref = "paper", y0 = win$p4_ppl_gdn, y1 = win$p4_ppl_gdn,
+         line = list(color = IMM_PALETTE$GatedDeltaNet, width = 1.4, dash = "dash")),
+    list(type = "line", x0 = 0, x1 = 1, xref = "paper", y0 = win$p4_ppl_tf, y1 = win$p4_ppl_tf,
+         line = list(color = IMM_PALETTE$CausalTF, width = 1.4, dash = "dot"))
+  )
+)
+```
+
+## 2. Correlated `P1` Recall vs. `P3` Free-Gen Exact Match (`Crosstalk` Tree Explorer)
+
+Filter all `21` diagnosis nodes by Wave and `P1`/`P3` gate outcome (`r as.character(cite_work("crosstalk_r"))`). Across the tree, `P1` recall accuracy strongly correlates with `P3` free-generation exact match and lower log-perplexity.
+
+```{r chart-corr-crosstalk-v138}
+ct_r <- stats::cor.test(tree_df$p1_acc, tree_df$p3_em, method = "pearson")
+ct_rho <- stats::cor.test(tree_df$p1_acc, tree_df$p3_em, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(p3_em ~ p1_acc, data = tree_df))
+
+tree_plot <- tree_df %>%
+  dplyr::mutate(
+    p1_pass_lbl = dplyr::if_else(p1_passed, "P1 PASS", "P1 FAIL"),
+    row_key = node_id,
+    hover_txt = sprintf(
+      "<b>%s</b> (%s)<br><code>%s</code><br>P1 Acc: <b>%.3f</b> | P3 EM: <b>%.4f</b><br>PG-19 PPL: <b>%.2f</b> | Decode: %.1f tok/s",
+      node_id, wave_label, candidate, p1_acc, p3_em, p4_ppl_s250k, p2_tok_s
+    )
+  )
+
+sd_tree <- crosstalk::SharedData$new(tree_plot, key = ~row_key, group = "v138_tree")
+
+p_corr <- plotly::plot_ly(
+  data = sd_tree,
+  x = ~p1_acc,
+  y = ~p3_em,
+  color = ~node_role,
+  colors = node_colors,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 11, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "P1 Associative Recall vs. P3 Free-Generation Exact Match (All 21 Nodes)",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "P1 Recall Accuracy",
+    ylab = "P3 Free-Generation Exact Match",
+    y_range = c(0, 1.08)
+  )
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v138_p1", "P1 Probe Gate", sd_tree, ~p1_pass_lbl, inline = TRUE)),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_slider("v138_w", "Diagnosis Wave", sd_tree, ~wave, step = 1))
+)
+
+p_corr
+```
+
+```{r table-v138, results='asis'}
+tbl_rows <- purrr::pmap(tree_plot, function(wave_label, node_id, candidate, pass_count, o1_bytes, p1_acc, p3_em, p4_ppl_s250k, p1_passed, row_key, ...) {
+  badge_cls <- if (node_id == "STRUCT_5_9_patch1") "audit-pill audit-pill-pass" else "audit-pill"
+  htmltools::tags$tr(
+    `data-key` = row_key,
+    htmltools::tags$td(wave_label),
+    htmltools::tags$td(htmltools::span(class = badge_cls, node_id)),
+    htmltools::tags$td(htmltools::tags$code(candidate)),
+    htmltools::tags$td(sprintf("%.3f", p1_acc)),
+    htmltools::tags$td(sprintf("%.4f", p3_em)),
+    htmltools::tags$td(sprintf("%.2f", p4_ppl_s250k)),
+    htmltools::tags$td(scales::comma(o1_bytes)),
+    htmltools::tags$td(sprintf("%d/4", pass_count))
+  )
+})
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      id = "v138-tree-table",
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Wave"),
+          htmltools::tags$th("Node"),
+          htmltools::tags$th("Architecture Candidate"),
+          htmltools::tags$th("P1 Acc"),
+          htmltools::tags$th("P3 EM"),
+          htmltools::tags$th("PG-19 S_250k PPL"),
+          htmltools::tags$th("O(1) Bytes"),
+          htmltools::tags$th("Probes Passed")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  if (window.crosstalk) {
+    var fh = new crosstalk.FilterHandle("v138_tree");
+    var tbl = document.getElementById("v138-tree-table");
+    if (tbl) {
+      fh.on("change", function(e) {
+        var allowed = e.value ? new Set(e.value) : null;
+        tbl.querySelectorAll("tbody tr").forEach(function(tr) {
+          tr.style.display = (!allowed || allowed.has(tr.getAttribute("data-key"))) ? "" : "none";
+        });
+      });
+    }
+  }
+});
+</script>
+
+## 3. PG-19 Perplexity Comparison & Gate V1 / Blinded Gate V2 Verification
+
+In addition to `Wave 8` dev seeds (`71`, `72`) and untouched confirmation seed `73` (`P1 = 1.000`, `P4 S_250k PPL = ` `r sprintf("%.2f", s73$P4$tok_ppl_s250k)`), `STRUCT_5_9_patch1` outperforms `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair"))` (`r as.character(cite_work("yang2024gdn"))`) and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair"))` (`r as.character(cite_work("vaswani2017"))`; `r as.character(cite_work("su2021"))`) and clears **all** `Gate V1` (`20/20` frozen SHA-256 locks, `0` PG-19 train/val/test overlap, `0.0` SIGKILL resume loss diff) and **6/6 Blinded Gate V2** checks (`r sprintf("%.1fs", gv2$total_wall_s)` total audit runtime).
+
+```{r chart-pg19-gatev2}
+pg_cmp <- tibble::tibble(
+  model = c("IMM STRUCT_5_9_patch1 (Wave 8)", "GatedDeltaNet-Fair (S_250k)", "CausalTF-RoPE-Fair (S_250k)"),
+  ppl = c(win$p4_ppl_s250k, win$p4_ppl_gdn, win$p4_ppl_tf),
+  role = c("IMM", "GatedDeltaNet", "CausalTF")
+) %>%
+  dplyr::mutate(hover_txt = sprintf("<b>%s</b><br>PG-19 S_250k PPL: <b>%.2f</b>", model, ppl))
+
+p_pg <- plotly::plot_ly(
+  data = pg_cmp,
+  x = ~model,
+  y = ~ppl,
+  color = ~role,
+  colors = c("IMM" = IMM_PALETTE$IMM, "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet, "CausalTF" = IMM_PALETTE$CausalTF),
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "PG-19 S_250k Token Perplexity (Precursor Verification)",
+    subtitle = "STRUCT_5_9_patch1 outperforms both GatedDeltaNet-Fair & CausalTF-RoPE-Fair",
+    xlab = "Architecture",
+    ylab = "Token Perplexity (lower is better)",
+    show_legend = FALSE
+  )
+
+gv2_df <- purrr::imap_dfr(gv2$checks, function(chk, nm) {
+  tibble::tibble(
+    check_name = nm,
+    wall_s = as.numeric(chk$wall_s),
+    passed = isTRUE(chk$passed)
+  )
+}) %>%
+  dplyr::mutate(hover_txt = sprintf("<b>%s</b><br>Passed: %s<br>Wall Clock: %.2f s", check_name, passed, wall_s))
+
+p_g2 <- plotly::plot_ly(
+  data = gv2_df,
+  x = ~check_name,
+  y = ~wall_s,
+  color = ~passed,
+  colors = c("TRUE" = IMM_PALETTE$BayesOracle, "FALSE" = IMM_PALETTE$IMM),
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Blinded Gate V2 Audit Checks (6/6 APPROVED_CLEAN)",
+    subtitle = sprintf("924 causality cases (0.0 leak) | 333 parity cases (max diff %.2e) | 0 byte diff",
+                       gv2$checks[["2_generate_vs_parallel_parity"]]$max_logit_diff),
+    xlab = "Blinded Gate V2 Check",
+    ylab = "Audit Wall Clock (s)",
+    show_legend = FALSE
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -20))
+
+crosstalk::bscols(widths = c(5, 7), p_pg, p_g2)
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Strictly Precursor Wave 0..8 (21 nodes), Gate V1, and Blinded Gate V2 receipts verified from v1_38_precursor_verified.json; zero live Stage-C data included.",
+  rel_prefix = "../"
+)))
+```

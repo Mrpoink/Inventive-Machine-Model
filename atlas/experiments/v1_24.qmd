@@ -1,0 +1,245 @@
+---
+title: "v1.24: Ringless Gated-Decay Stack & N=10 BABILong/Core Micro-Pools"
+subtitle: "Era 3: External Benchmarks & CUDA Scaling — 3-Plot Interactive Verified Dashboard"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_24"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+l4m_32k_imm <- sum_exp %>% dplyr::filter(benchmark == "babilong_1B_L_4M", split == "32k", model_variant == "IMM-v124") %>% dplyr::slice(1)
+l4m_32k_gdn <- sum_exp %>% dplyr::filter(benchmark == "babilong_1B_L_4M", split == "32k", model_variant == "GatedDeltaNet-Fair") %>% dplyr::slice(1)
+l4m_32k_tf  <- sum_exp %>% dplyr::filter(benchmark == "babilong_1B_L_4M", split == "32k", model_variant == "CausalTF-RoPE-Fair") %>% dplyr::slice(1)
+l4m_32k_fl  <- sum_exp %>% dplyr::filter(benchmark == "babilong_1B_L_4M", split == "32k", model_variant == "0p-LastMention") %>% dplyr::slice(1)
+s250_0k_imm <- sum_exp %>% dplyr::filter(benchmark == "babilong_1A_S_250k", split == "0k", model_variant == "IMM-v124") %>% dplyr::slice(1)
+core_comp_imm <- sum_exp %>% dplyr::filter(benchmark == "core_4slice_1C_Core_88k", split == "test_composite", model_variant == "IMM-v124-Core") %>% dplyr::slice(1)
+core_comp_gdn <- sum_exp %>% dplyr::filter(benchmark == "core_4slice_1C_Core_88k", split == "test_composite", model_variant == "GatedDeltaNetCoreSnapModel") %>% dplyr::slice(1)
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam,
+  "BayesOracle" = IMM_PALETTE$BayesOracle
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Evaluates ringless stacked cabinets (`ring_slots = 0`, `r scales::comma(s250_0k_imm$o1_state_bytes)` bytes at `S_250k`) across `N=10` Pools `1A (S_250k)`, `1B (L_4M)`, and `1C (Core_88k)` (`r nrow(sum_exp)` summary rows; `r nrow(kern_exp)` strict FP32 CUDA parity & 32k latency rows).
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Deleting the ring buffer (<code>ring_slots = 0</code>) and introducing stacked gated-decay cabinets cuts <code>S_250k</code> state bytes from <code>12,705 B</code> (<code>v1.23</code>) to <strong>%s B</strong> while keeping <code>L_4M</code> (Pool <code>1B</code>) above the <code>0p-LastMention</code> empirical floor at <code>32k</code>: <code>IMM-v124</code> achieves <strong>%.1f%% &plusmn; %.1f%%</strong> (vs <code>0p-LastMention</code> <strong>%.1f%%</strong>, <code>GatedDeltaNet-Fair</code> <strong>%.1f%%</strong>, <code>CausalTF-RoPE-Fair</code> <strong>%.1f%%</strong>) with calibrated NLL <strong>%.2f &lt; %.2f</strong> floor. On <code>S_250k 0k</code>, <code>IMM-v124</code> reaches <strong>%.1f%%</strong>, while <code>Core_88k test_composite</code> trails <code>GatedDeltaNet</code> (<strong>%.1f%%</strong> vs <strong>%.1f%%</strong>).",
+  scales::comma(s250_0k_imm$o1_state_bytes),
+  100 * l4m_32k_imm$primary_score, 100 * l4m_32k_imm$primary_score_sd,
+  100 * l4m_32k_fl$primary_score,
+  100 * l4m_32k_gdn$primary_score,
+  100 * l4m_32k_tf$primary_score,
+  l4m_32k_imm$cal_nll, l4m_32k_fl$cal_nll,
+  100 * s250_0k_imm$primary_score,
+  100 * core_comp_imm$primary_score, 100 * core_comp_gdn$primary_score
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r scope-badge, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  is_full_model = TRUE,
+  rel_prefix = "../"
+)))
+```
+
+## Plot 1 — Animated Horizon Trajectory (`0k -> 32k`) Across Pools `1A (S_250k)` & `1B (L_4M)`
+
+Use the **Pool / Horizon** animation below on `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`) to watch `IMM-v124` (`#EE4000`) hold **above** `0p-LastMention` (`#333333`), `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair"))` (`#1874CD`, `r as.character(cite_work("yang2024gdn"))`), and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair"))` (`#737373`, `r as.character(cite_work("vaswani2017"))`; `r as.character(cite_work("su2021"))`) across the entire `32k` horizon on `L_4M` (`r sprintf("%.1f%%", 100 * l4m_32k_imm$primary_score)` vs `r sprintf("%.1f%%", 100 * l4m_32k_fl$primary_score)` floor).
+
+```{r plot1-horizon}
+split_levels <- c("0k", "1k", "4k", "16k", "32k")
+babi_df <- sum_exp %>%
+  dplyr::filter(benchmark %in% c("babilong_1A_S_250k", "babilong_1B_L_4M"), split %in% split_levels) %>%
+  dplyr::mutate(
+    pool_label = dplyr::if_else(benchmark == "babilong_1B_L_4M", "Pool 1B (L_4M)", "Pool 1A (S_250k)"),
+    split_ord = match(split, split_levels),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    series_id = paste(pool_label, model_variant, sep = " · "),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s)<br>Horizon: %s<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Cal NLL: <b>%.3f</b><br>Wilcoxon p: %s",
+      model_variant, pool_label, split, 100 * primary_score, 100 * sd_clean, cal_nll,
+      ifelse(is.na(p_value_wilcoxon), "Ref", sprintf("%.4f", p_value_wilcoxon))
+    )
+  )
+
+cum_l4m <- purrr::map_dfr(seq_along(split_levels), function(k) {
+  babi_df %>%
+    dplyr::filter(benchmark == "babilong_1B_L_4M", split_ord <= k) %>%
+    dplyr::mutate(frame_split = factor(split_levels[k], levels = split_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split_ord")
+
+build_clean_animated_scatter(
+  df = cum_l4m,
+  x_col = "split_ord",
+  y_col = "primary_score",
+  frame_col = "frame_split",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = "sd_clean",
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 9,
+  line_width = 2.6,
+  prefix = "Horizon: ",
+  title = "Pool 1B (L_4M) BABILong Horizon Trajectory: Ringless IMM-v124 vs. Baselines",
+  subtitle = sprintf("At 32k, IMM-v124 (%.1f%%) clears 0p-LastMention (%.1f%%), GatedDeltaNet (%.1f%%) & CausalTF (%.1f%%)",
+                     100 * l4m_32k_imm$primary_score, 100 * l4m_32k_fl$primary_score,
+                     100 * l4m_32k_gdn$primary_score, 100 * l4m_32k_tf$primary_score),
+  xlab = "BABILong Context Horizon (Tokens)",
+  ylab = "Exact-Answer Accuracy (±1 SD)",
+  y_range = c(0.12, 0.56),
+  xaxis_extra = list(tickmode = "array", tickvals = 1:5, ticktext = split_levels)
+)
+```
+
+## Plot 2 — Calibration vs. Accuracy Frontier (`Crosstalk` Linked Dashboard)
+
+Filter across **Pool 1A (`S_250k`)**, **Pool 1B (`L_4M`)**, and **Pool 1C (`Core_88k`)** to examine the inverse correlation between `r as.character(glossary_link("cal-nll-ece", "Calibrated NLL"))` (`r as.character(cite_work("guo2017"))`) and accuracy. The vertical dashed marker highlights the `0p-LastMention` `32k` calibration floor (`r sprintf("%.2f", l4m_32k_fl$cal_nll)` nats), which `IMM-v124` (`L_4M 32k`: `r sprintf("%.2f", l4m_32k_imm$cal_nll)` nats) beats cleanly.
+
+```{r plot2-calibration-crosstalk}
+corr_df <- sum_exp %>%
+  dplyr::filter(!is.na(cal_nll), !is.na(primary_score)) %>%
+  dplyr::mutate(
+    row_key = paste(benchmark, split, model_variant, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s · %s<br>Accuracy: <b>%.3f</b> | Cal NLL: <b>%.3f</b><br>ECE-15: %s",
+      model_variant, benchmark, split, primary_score, cal_nll,
+      ifelse(is.na(ece_15), "—", sprintf("%.3f", ece_15))
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "cal_nll")
+
+ct_r <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(primary_score ~ cal_nll, data = corr_df))
+
+sd_v124 <- crosstalk::SharedData$new(corr_df, key = ~row_key, group = "v124_dash")
+
+p_cal <- plotly::plot_ly(
+  data = sd_v124,
+  x = ~cal_nll,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  symbol = ~benchmark,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 10, opacity = 0.88, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Calibration-Accuracy Frontier Across Pools 1A, 1B & 1C",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s) | Dashed line = 0p 32k NLL floor (%.2f)",
+      ct_r$estimate, ct_rho$estimate,
+      lm_fit$coefficients["cal_nll", "Estimate"],
+      format_p_clause(lm_fit$coefficients["cal_nll", "Pr(>|t|)"]),
+      l4m_32k_fl$cal_nll
+    ),
+    xlab = "Calibrated NLL (nats, lower is better)",
+    ylab = "Exact-Answer Accuracy"
+  ) %>%
+  plotly::layout(
+    shapes = list(list(
+      type = "line", x0 = l4m_32k_fl$cal_nll, x1 = l4m_32k_fl$cal_nll, y0 = 0, y1 = 1,
+      yref = "paper", line = list(color = IMM_PALETTE$ZeroParam, width = 1.4, dash = "dash")
+    ))
+  )
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v124_bench", "Micro-Pool", sd_v124, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v124_var", "Model Variant", sd_v124, ~model_variant, multiple = TRUE)
+  )
+)
+
+p_cal <- dedupe_plotly_legend(p_cal)
+p_cal
+```
+
+## Plot 3 — `Core_88k` Diagnostic Profile & Strict FP32 CUDA Parity
+
+While ringless `IMM-v124` succeeds on `L_4M` BABILong and clears all `r sum(kern_exp$parity_pass, na.rm = TRUE)`/`r nrow(kern_exp)` strict IEEE FP32 `r as.character(cite_work("imm_kernels"))` CUDA parity checks, Pool `1C` (`Core_88k`) exposes remaining algebraic deficits against `GatedDeltaNetCoreSnapModel` and `J2-Ref`—directly motivating Era 4's unified Lie-homotopy and `r as.character(glossary_link("fire-marshal-clicker", "Fire-Marshal"))` diagnostics ([v1.25](v1_25.html)–[v1.30](v1_30.html)).
+
+```{r plot3-core-1c}
+core_df <- sum_exp %>%
+  dplyr::filter(benchmark == "core_4slice_1C_Core_88k") %>%
+  dplyr::mutate(
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Core Slice: %s<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%",
+      model_variant, split, 100 * primary_score, 100 * sd_clean
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split")
+
+plotly::plot_ly(
+  data = core_df,
+  x = ~split,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "bar",
+  error_y = list(array = ~sd_clean, visible = TRUE, thickness = 1.2, width = 3),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Pool 1C (Core_88k) Algebraic Stress Breakdown",
+    subtitle = "IMM-v124-Core vs. GatedDeltaNetCoreSnapModel & J2-Ref across all 13 Core slices",
+    xlab = "Core Algebraic Slice",
+    ylab = "Accuracy (±1 SD)",
+    y_range = c(0, 0.85)
+  ) %>%
+  plotly::layout(barmode = "group", xaxis = list(tickangle = -28))
+```
+
+*Interactive dashboard rendered with `r as.character(cite_work("quarto_docs", "Quarto"))`, `r as.character(cite_work("plotly_r", "Plotly"))`, and `r as.character(cite_work("crosstalk_r", "Crosstalk"))`.*
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "3-plot interactive dashboard verified against 116 summary rows and 36 CUDA kernel telemetry rows.",
+  rel_prefix = "../"
+)))
+```

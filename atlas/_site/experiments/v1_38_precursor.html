@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>v1.38 Precursor: 5x10 Pure-Token LM Architecture Tree, Gate V1 &amp; Gate V2 – IMM Verified Scientific Atlas</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../experiments/v1_37_1.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4a1de4136fff769a99d37b0a8d30a4b0.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<link href="../site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="../site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="../site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="../site_libs/typedarray-0.1/typedarray.min.js"></script>
+<script src="../site_libs/jquery-3.5.1/jquery.min.js"></script>
+<link href="../site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="../site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="../site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="../site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+<script src="../site_libs/ionrangeslider-javascript-2.3.1/js/ion.rangeSlider.min.js"></script>
+<script src="../site_libs/strftime-0.9.2/strftime-min.js"></script>
+<link href="../site_libs/ionrangeslider-css-2.3.1/css/ion.rangeSlider.css" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="../site_libs/bootstrap-grid-3.4.1/bootstrap-grid.min.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">IMM Verified Scientific Atlas</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../glossary.html"> 
+<span class="menu-text">Glossary</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../references.html"> 
+<span class="menu-text">References</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/Mrpoink/Inventive-Machine-Model"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text">GitHub Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/v1_35.html">Era 5: Breakthroughs &amp; Precursor (5)</a></li><li class="breadcrumb-item"><a href="../experiments/v1_38_precursor.html">v1.38 Precursor: Wave 0..8 LM</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Atlas Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glossary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Glossary &amp; Metaphors</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References &amp; Provenance</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 1: Foundations &amp; Hostile Audits (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R1: Non-Multiset &amp; Fair TF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R2: ProPara Next-State</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R3: Latent Physics (4a–4d)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r4.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R4: Inductive FB15k-237</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R5: Held Template JSON</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6A: Fair MQ-NIAH</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/repaired_r6b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">R6B: Drift CUSUM &amp; EM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10a.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10a: Wall 1 Comp</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/stage10b.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stage 10b: Wall 2 Qwen3</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 2: Native Lie-Group Core (8)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.11: Stress &amp; Prose</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_12.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.12: 17-Config Knockout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_13.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.13: Core &amp; W_U Sidecar</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_14.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.14: Native U0/U1 &amp; S5</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_15.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.15: Bayes Ceiling &amp; T=2048</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_16.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.16: Endomorphic Riccati</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_17.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.17: Zero-Scaffold CUDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_18.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.18: Bilinear &amp; T=4096</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 3: External &amp; CUDA Scaling (6)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_19.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.19: StateBench &amp; BABILong</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_20.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.20: CUDA Autograd &amp; Grok</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_21.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.21: Cayley-Schur &amp; Snap</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_22.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.22: 10M Scaling Gates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_23.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.23: N=10 Stat Funnel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_24.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.24: Ringless Gated-Decay</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Era 4: Single-Kernel &amp; Marshal (9)</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_25.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.25: Unified Lie-Homotopy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_26.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.26: J2-Lie-KV Micro-Ring</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_27.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.27: Single-Kernel J2+KV</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_28.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.28: Serial KV-&gt;W-&gt;J2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_29.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.29: Fire-Marshal Clicker</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_30.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.30: Headcount &amp; Bar Sink</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_31.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.31: DualSpeed &amp; muP Fix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_32.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.32: L0 Skip-Drop &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_33.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.33: Around-L1 2x2 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Era 5: Breakthroughs &amp; Precursor (5)</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_35.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.35: Linear Key-Write &amp; C3</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_36.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.36: Lossless 2,004B SPD8</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37: Fused 4-Bank &amp; 135-GEMM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_37_1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">v1.37.1: Verified 10M Campaign</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../experiments/v1_38_precursor.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">v1.38 Precursor: Wave 0..8 LM</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#animated-wave-0---wave-8-diagnosis-tree-21-verified-nodes" id="toc-animated-wave-0---wave-8-diagnosis-tree-21-verified-nodes" class="nav-link active" data-scroll-target="#animated-wave-0---wave-8-diagnosis-tree-21-verified-nodes">1. Animated Wave 0 -&gt; Wave 8 Diagnosis Tree (<code>21</code> Verified Nodes)</a></li>
+  <li><a href="#correlated-p1-recall-vs.-p3-free-gen-exact-match-crosstalk-tree-explorer" id="toc-correlated-p1-recall-vs.-p3-free-gen-exact-match-crosstalk-tree-explorer" class="nav-link" data-scroll-target="#correlated-p1-recall-vs.-p3-free-gen-exact-match-crosstalk-tree-explorer">2. Correlated <code>P1</code> Recall vs.&nbsp;<code>P3</code> Free-Gen Exact Match (<code>Crosstalk</code> Tree Explorer)</a></li>
+  <li><a href="#pg-19-perplexity-comparison-gate-v1-blinded-gate-v2-verification" id="toc-pg-19-perplexity-comparison-gate-v1-blinded-gate-v2-verification" class="nav-link" data-scroll-target="#pg-19-perplexity-comparison-gate-v1-blinded-gate-v2-verification">3. PG-19 Perplexity Comparison &amp; Gate V1 / Blinded Gate V2 Verification</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-body" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../experiments/v1_35.html">Era 5: Breakthroughs &amp; Precursor (5)</a></li><li class="breadcrumb-item"><a href="../experiments/v1_38_precursor.html">v1.38 Precursor: Wave 0..8 LM</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">v1.38 Precursor: 5x10 Pure-Token LM Architecture Tree, Gate V1 &amp; Gate V2</h1>
+<p class="subtitle lead">Era 5: Modern Breakthroughs &amp; Precursor LM — Strictly Precursor Wave 0..8, Gate V1 &amp; Blinded Gate V2</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-body">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="governance-banner">
+<p><strong>Strictly Precursor Scope (<code>is_general_model = false</code> · <code>public_beat_claim = false</code>):</strong> Strictly v1.38 precursor Wave 0..8, Gate V1, and Gate V2 verification receipts only; zero Stage-C multiday live training data. This page reports <strong>exclusively</strong> the 21 verified Wave 0..Wave 8 architecture-tree nodes, <code>Gate V1</code>, and Blinded <code>Gate V2</code> pre-launch checks (<code>prelaunch_verdict =</code> APPROVED_CLEAN). Live multi-day Stage-C training runs are <strong>strictly excluded</strong>.</p>
+</div>
+<div class="big-idea-callout big-idea-breakthrough">
+<div class="big-idea-header">
+<span class="big-idea-badge badge-breakthrough">Verified Breakthrough</span>
+<span class="outcome-badge badge-pass" title="Gate Basis: atlas/data/v1_38_precursor_verified.json (Wave 8 4/4 + Gate V1 6/6 + Blinded Gate V2 6/6 APPROVED_CLEAN) | Historical Raw Status: APPROVED_CLEAN">Pass (16/16 gates · 100.0%)</span>
+<span class="raw-status-pill" title="Preserved historical audit label">Raw Status: APPROVED_CLEAN</span>
+</div>
+<div class="big-idea-headline">APPROVED_CLEAN Precursor: STRUCT_5_9_patch1 (arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1) cuts PG-19 PPL from 15,172 to 21.03 (beating GDN 23.10 &amp; CausalTF 31.52), hits 399/400 P3 EM, and clears Gate V1 &amp; Gate V2 (0.0 causality leak, 4.95e-6 parity).</div>
+<div class="big-idea-body">Replacing ill-conditioned geometric rotary angles with an orthonormal <code>DFT-64</code> token stem (<a class="cite-ref" href="https://doi.org/10.1090/S0025-5718-1965-0178586-1" target="_blank" rel="noopener noreferrer" title="An Algorithm for the Machine Calculation of Complex Fourier Series (Mathematics of Computation, 19(90), 297-301) — Cooley, J. W., &amp; Tukey, J. W.">Cooley &amp; Tukey, 1965 (FFT)</a>), a 2-rotary + 1-static monoid (<a class="glossary-ref" href="../glossary.html#rotary-monoid">rotary monoid</a>), parallel permanent <code>L1</code>, and an FP64 <a class="cite-ref" href="https://doi.org/10.1137/0908009" target="_blank" rel="noopener noreferrer" title="The WY Representation for Products of Householder Matrices (SIAM Journal on Scientific and Statistical Computing, 8(1), s2-s13) — Bischof, C., &amp; Van Loan, C.">Bischof &amp; Van Loan, 1987 (WY)</a> scan inside <code>STRUCT_5_9_patch1</code> (<code>arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1</code>) collapses <a class="glossary-ref" href="../glossary.html#pg19-corpus">PG-19</a> <code>S_250k</code> perplexity from <strong>15,172</strong> (<code>Node 0</code>) to <strong>21.03</strong>—outperforming <code>GatedDeltaNet-Fair</code> (<strong>23.10</strong>) and <code>CausalTF-RoPE-Fair</code> (<strong>31.52</strong>). It hits <strong>399/400</strong> (<strong>99.75%</strong>) on <code>P3</code> free-generation exact match, <strong>1.000</strong> across all <code>P1</code> lags, and clears <strong>6/6 Blinded Gate V2</strong> checks (<code>future_token_peek_max = 0.0</code>, <code>gen_vs_parallel_max_logit_diff = 4.95e-06</code>, <code>o1_byte_diff = 0</code>, <code>XXL_30M</code> VRAM <strong>980.8 MiB</strong> &lt; 10752 MiB cap).</div>
+<div class="big-idea-rubric-line">
+<a href="../glossary.html#outcome-rating-rubric">Outcome Rating Rubric</a>
+: 
+<strong>Pass</strong>
+(100%) · 
+<strong>Positive</strong>
+(&gt;60% &amp; &lt;100%) · 
+<strong>Negative</strong>
+(&gt;0% &amp; ≤60%) · 
+<strong>Fail</strong>
+(0%) — all Atlas campaigns passed independent integrity audits (0 leaks, deterministic seeds).
+</div>
+</div>
+<div class="lineage-bar">
+<div class="lineage-group">
+<span class="lineage-label">Builds Upon:</span>
+<a class="lineage-pill" href="../experiments/v1_37_1.html">v1.37.1 (v1_37_1)</a>
+</div>
+<div class="lineage-group">
+<span class="lineage-label">Superseded By:</span>
+<span class="text-muted">Frontier Precursor (Latest Verified)</span>
+</div>
+</div>
+<div class="imm-svg-panel">
+<svg viewbox="0 0 1040 140" width="100%" style="max-width:1040px;height:auto;display:block;margin:0 auto;" role="img" aria-label="Unified IMM 7-Subsystem Pipeline"><rect x="33" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="79" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="74,36 84,36 79,47" fill="#EE4000"></polygon><a href="../glossary.html#dft64-spectrum"><rect x="18" y="58" width="122" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="79" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">Input Stem</text><text x="79" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">Embed / DFT-64 / Norms</text></a><line x1="142" y1="90" x2="158" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="161,90 154,86 154,94" fill="#999999"></polygon><rect x="177" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="223" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="218,36 228,36 223,47" fill="#EE4000"></polygon><a href="../glossary.html#rotary-monoid"><rect x="162" y="58" width="122" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="223" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">L0 Fast Buffer</text><text x="223" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">Tau=48 Fade / Rotary</text></a><line x1="286" y1="90" x2="302" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="305,90 298,86 298,94" fill="#999999"></polygon><a href="../glossary.html#fire-marshal-clicker"><rect x="306" y="58" width="128" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="370" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">Write Marshal</text><text x="370" y="103" text-anchor="middle" font-size="10.5" fill="#666666">Clicker / VIP / Bar Sink</text></a><line x1="436" y1="90" x2="452" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="455,90 448,86 448,94" fill="#999999"></polygon><a href="../glossary.html#bar-overflow-sink"><rect x="456" y="58" width="122" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="517" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">KV Booths (L1)</text><text x="517" y="103" text-anchor="middle" font-size="10.5" fill="#666666">8 Slots + 9th Bar</text></a><line x1="580" y1="90" x2="596" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="599,90 592,86 592,94" fill="#999999"></polygon><rect x="618" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="664" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="659,36 669,36 664,47" fill="#EE4000"></polygon><a href="../glossary.html#lie-group-so-n"><rect x="600" y="58" width="128" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="664" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">J2 Lie Core</text><text x="664" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">SO(n) / IEKF / SPD8</text></a><line x1="730" y1="90" x2="746" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="749,90 742,86 742,94" fill="#999999"></polygon><a href="../glossary.html#spd8-packing"><rect x="750" y="58" width="128" height="64" rx="8" fill="#FAFAFA" stroke="#8C8C8C" stroke-width="1.3"></rect><text x="814" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#333333">CUDA Engine</text><text x="814" y="103" text-anchor="middle" font-size="10.5" fill="#666666">FP32 Persistent / 4-Bank</text></a><line x1="880" y1="90" x2="896" y2="90" stroke="#999999" stroke-width="1.6"></line><polygon points="899,90 892,86 892,94" fill="#999999"></polygon><rect x="915" y="14" width="92" height="20" rx="10" fill="#EE4000"></rect><text x="961" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">TESTED HERE</text><polygon points="956,36 966,36 961,47" fill="#EE4000"></polygon><a href="../glossary.html#wy-representation"><rect x="900" y="58" width="122" height="64" rx="8" fill="#FFF5F0" stroke="#EE4000" stroke-width="2.6"></rect><text x="961" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B43200">Readout Head</text><text x="961" y="103" text-anchor="middle" font-size="10.5" fill="#7A2300">WY / Tied Unembed</text></a></svg>
+<div class="imm-svg-caption">
+<span>TESTED HERE: Orthonormal DFT-64 stem (input_stem), 2-rotary+1-static L0 buffer (l0_fast), parallel L1 Lie core (j2_lie_core), and FP64 WY tied readout (readout_head).</span>
+<span>
+<a href="../glossary.html#iekf-riccati">IEKF Riccati →</a>
+· 
+<a href="../glossary.html#o1-state">O(1) State Contract →</a>
+</span>
+</div>
+</div>
+<section id="animated-wave-0---wave-8-diagnosis-tree-21-verified-nodes" class="level2">
+<h2 class="anchored" data-anchor-id="animated-wave-0---wave-8-diagnosis-tree-21-verified-nodes">1. Animated Wave 0 -&gt; Wave 8 Diagnosis Tree (<code>21</code> Verified Nodes)</h2>
+<p>Step smoothly across <code>Wave 0 -&gt; Wave 8</code> (moving beyond the <a class="glossary-ref" href="../glossary.html#dualspeed-notebook">DualSpeed L0_fast / L1_slow</a> topology to parallel permanent <code>L1</code>) to watch <code>P1</code> recall (<code>0.15 -&gt; 1.000</code>), <code>P3</code> free-generation exact match (<code>0.145 -&gt; 0.9975</code>), and <a class="glossary-ref" href="../glossary.html#pg19-corpus">PG-19</a> <code>S_250k</code> perplexity (<code>15,172 -&gt; 21.03</code>, log scale) evolve across the 21 diagnosis-tree candidates (<a class="cite-ref" href="https://arxiv.org/abs/1911.05507" target="_blank" rel="noopener noreferrer" title="Compressive Transformers for Long-Range Sequence Modelling (ICLR 2020 (arXiv:1911.05507)) — Rae, J. W., Potapenko, A., Jayakumar, S. M., &amp; Lillicrap, T. P.">Rae et al., 2019 (PG-19)</a>).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-272f541b9919837d18ef" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-272f541b9919837d18ef">{"x":{"visdat":{"5d3585b5dc244":["function () ","plotlyVisDat"]},"cur_data":"5d3585b5dc244","attrs":{"5d3585b5dc244":{"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"],"type":"scatter","mode":"markers","name":"Wave 0 Baseline (Node 0)","legendgroup":"Wave 0 Baseline (Node 0)","showlegend":true,"marker":{"size":11,"color":"#333333","line":{"color":"#262626","width":1}},"hoverinfo":"text","inherit":true},"5d3585b5dc244.1":{"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"x":[],"y":[],"text":[],"type":"scatter","mode":"markers","name":"Waves 1–7 Structural Probes","legendgroup":"Waves 1–7 Structural Probes","showlegend":true,"marker":{"size":11,"color":"#1874CD","line":{"color":"#262626","width":1}},"hoverinfo":"text","inherit":true},"5d3585b5dc244.2":{"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"x":[],"y":[],"text":[],"type":"scatter","mode":"markers","name":"Wave 8 DFT-64 Family","legendgroup":"Wave 8 DFT-64 Family","showlegend":true,"marker":{"size":11,"color":"#E69F00","line":{"color":"#262626","width":1}},"hoverinfo":"text","inherit":true},"5d3585b5dc244.3":{"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"x":[],"y":[],"text":[],"type":"scatter","mode":"markers","name":"Winner (STRUCT_5_9_patch1)","legendgroup":"Winner (STRUCT_5_9_patch1)","showlegend":true,"marker":{"size":11,"color":"#EE4000","line":{"color":"#262626","width":1}},"hoverinfo":"text","inherit":true}},"layout":{"margin":{"b":88,"l":62,"t":68,"r":160},"title":{"text":"<b>Wave 0 → Wave 8 Architecture Tree: PG-19 S_250k Perplexity Collapse (Log Scale)<\/b><br><span style='font-size:12px;color:#555555;'>From Node 0 (15,172.36 PPL) to STRUCT_5_9_patch1 (21.03 PPL), beating GatedDeltaNet (23.10) & CausalTF-RoPE (31.52)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Chronological Diagnosis Tree Node (1 = Node 0 → 21 = STRUCT_5_9_patch1)","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"tickmode":"array","tickvals":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21],"ticktext":["Node 0","STRUCT_1_1","STRUCT_1_2","STRUCT_2_1","STRUCT_2_2","STRUCT_3_1","STRUCT_3_2","STRUCT_4_1","STRUCT_4_2","STRUCT_4_3","STRUCT_5_1","STRUCT_5_2","STRUCT_5_3","STRUCT_5_4","STRUCT_5_5","STRUCT_5_6","STRUCT_5_7","STRUCT_5_8","STRUCT_5_10","STRUCT_5_9","STRUCT_5_9_patch1"],"tickangle":-35},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"PG-19 S_250k Token Perplexity (log scale, lower is better)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"type":"log"},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"shapes":[{"type":"line","x0":0,"x1":1,"xref":"paper","y0":23.10006891712683,"y1":23.10006891712683,"line":{"color":"#1874CD","width":1.3999999999999999,"dash":"dash"}},{"type":"line","x0":0,"x1":1,"xref":"paper","y0":31.51739329892288,"y1":31.51739329892288,"line":{"color":"#737373","width":1.3999999999999999,"dash":"dot"}}],"hovermode":"closest","updatemenus":[{"type":"buttons","direction":"right","showactive":false,"y":0,"x":0,"yanchor":"top","xanchor":"right","pad":{"t":60,"r":5},"buttons":[{"label":"Play","method":"animate","args":[null,{"fromcurrent":true,"mode":"immediate","transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false}}]}],"visible":true}],"sliders":[{"currentvalue":{"prefix":"Diagnosis Wave: ","xanchor":"right","font":{"size":12,"color":"#333333"}},"steps":[{"method":"animate","args":[["Wave 0"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 0","value":"Wave 0"},{"method":"animate","args":[["Wave 1"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 1","value":"Wave 1"},{"method":"animate","args":[["Wave 2"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 2","value":"Wave 2"},{"method":"animate","args":[["Wave 3"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 3","value":"Wave 3"},{"method":"animate","args":[["Wave 4"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 4","value":"Wave 4"},{"method":"animate","args":[["Wave 5"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 5","value":"Wave 5"},{"method":"animate","args":[["Wave 6"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 6","value":"Wave 6"},{"method":"animate","args":[["Wave 7"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 7","value":"Wave 7"},{"method":"animate","args":[["Wave 8"],{"transition":{"duration":450,"easing":"cubic-in-out"},"frame":{"duration":750,"redraw":false},"mode":"immediate"}],"label":"Wave 8","value":"Wave 8"}],"visible":true,"pad":{"t":40}}]},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"],"type":"scatter","mode":"markers","name":"Wave 0 Baseline (Node 0)","legendgroup":"Wave 0 Baseline (Node 0)","showlegend":true,"marker":{"color":"#333333","size":11,"line":{"color":"#262626","width":1}},"hoverinfo":"text","error_y":{"color":"rgba(31,119,180,1)"},"error_x":{"color":"rgba(31,119,180,1)"},"line":{"color":"rgba(31,119,180,1)"},"xaxis":"x","yaxis":"y","frame":null},{"type":"scatter","mode":"markers","name":"Waves 1–7 Structural Probes","legendgroup":"Waves 1–7 Structural Probes","showlegend":true,"marker":{"color":"#1874CD","size":11,"line":{"color":"#262626","width":1}},"hoverinfo":"text","error_y":{"color":"rgba(255,127,14,1)"},"error_x":{"color":"rgba(255,127,14,1)"},"line":{"color":"rgba(255,127,14,1)"},"xaxis":"x","yaxis":"y","frame":null},{"type":"scatter","mode":"markers","name":"Wave 8 DFT-64 Family","legendgroup":"Wave 8 DFT-64 Family","showlegend":true,"marker":{"color":"#E69F00","size":11,"line":{"color":"#262626","width":1}},"hoverinfo":"text","error_y":{"color":"rgba(44,160,44,1)"},"error_x":{"color":"rgba(44,160,44,1)"},"line":{"color":"rgba(44,160,44,1)"},"xaxis":"x","yaxis":"y","frame":null},{"type":"scatter","mode":"markers","name":"Winner (STRUCT_5_9_patch1)","legendgroup":"Winner (STRUCT_5_9_patch1)","showlegend":true,"marker":{"color":"#EE4000","size":11,"line":{"color":"#262626","width":1}},"hoverinfo":"text","error_y":{"color":"rgba(214,39,40,1)"},"error_x":{"color":"rgba(214,39,40,1)"},"line":{"color":"rgba(214,39,40,1)"},"xaxis":"x","yaxis":"y","frame":null}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly","frames":[{"name":"Wave 0","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[],"y":[],"text":[]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 1","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3],"y":[85.52465250466804,38.779763454990359],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B"]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 2","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3,4,5],"y":[85.52465250466804,38.779763454990359,45.0573498546742,35.887566230368279],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> (min lag 0.070)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.06<\/b><br>O(1) State: 15,530 B","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> (min lag 0.590)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>35.89<\/b><br>O(1) State: 15,530 B"]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 3","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3,4,5,6,7],"y":[85.52465250466804,38.779763454990359,45.0573498546742,35.887566230368279,43.42356285424664,26.998626964927745],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> (min lag 0.070)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.06<\/b><br>O(1) State: 15,530 B","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> (min lag 0.590)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>35.89<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_1<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_tied<\/code><br>P1 Acc: <b>0.587<\/b> (min lag 0.090)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>43.42<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_2<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_normed<\/code><br>P1 Acc: <b>0.683<\/b> (min lag 0.200)<br>P3 Free-Gen EM: <b>0.1775<\/b><br>PG-19 S_250k PPL: <b>27.00<\/b><br>O(1) State: 15,530 B"]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 4","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3,4,5,6,7,8,9,10],"y":[85.52465250466804,38.779763454990359,45.0573498546742,35.887566230368279,43.42356285424664,26.998626964927745,25.289513355563802,45.650639961066219,44.946152662473722],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> (min lag 0.070)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.06<\/b><br>O(1) State: 15,530 B","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> (min lag 0.590)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>35.89<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_1<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_tied<\/code><br>P1 Acc: <b>0.587<\/b> (min lag 0.090)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>43.42<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_2<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_normed<\/code><br>P1 Acc: <b>0.683<\/b> (min lag 0.200)<br>P3 Free-Gen EM: <b>0.1775<\/b><br>PG-19 S_250k PPL: <b>27.00<\/b><br>O(1) State: 15,530 B","<b>STRUCT_4_1<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_tied<\/code><br>P1 Acc: <b>0.953<\/b> (min lag 0.550)<br>P3 Free-Gen EM: <b>0.1800<\/b><br>PG-19 S_250k PPL: <b>25.29<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_2<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_normed<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.510)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.65<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_3<\/b> (Wave 4)<br><code>arch4_split4_dk32_par_l1_normed<\/code><br>P1 Acc: <b>0.962<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>44.95<\/b><br>O(1) State: 24,234 B"]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 5","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3,4,5,6,7,8,9,10,11,12],"y":[85.52465250466804,38.779763454990359,45.0573498546742,35.887566230368279,43.42356285424664,26.998626964927745,25.289513355563802,45.650639961066219,44.946152662473722,22.056786660394433,22.019372971254803],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> (min lag 0.070)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.06<\/b><br>O(1) State: 15,530 B","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> (min lag 0.590)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>35.89<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_1<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_tied<\/code><br>P1 Acc: <b>0.587<\/b> (min lag 0.090)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>43.42<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_2<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_normed<\/code><br>P1 Acc: <b>0.683<\/b> (min lag 0.200)<br>P3 Free-Gen EM: <b>0.1775<\/b><br>PG-19 S_250k PPL: <b>27.00<\/b><br>O(1) State: 15,530 B","<b>STRUCT_4_1<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_tied<\/code><br>P1 Acc: <b>0.953<\/b> (min lag 0.550)<br>P3 Free-Gen EM: <b>0.1800<\/b><br>PG-19 S_250k PPL: <b>25.29<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_2<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_normed<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.510)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.65<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_3<\/b> (Wave 4)<br><code>arch4_split4_dk32_par_l1_normed<\/code><br>P1 Acc: <b>0.962<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>44.95<\/b><br>O(1) State: 24,234 B","<b>STRUCT_5_1<\/b> (Wave 5)<br><code>arch5_nodrop_3h_dk64_dv24_par_l1_tied<\/code><br>P1 Acc: <b>0.710<\/b> (min lag 0.210)<br>P3 Free-Gen EM: <b>0.6575<\/b><br>PG-19 S_250k PPL: <b>22.06<\/b><br>O(1) State: 26,282 B","<b>STRUCT_5_2<\/b> (Wave 5)<br><code>arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied<\/code><br>P1 Acc: <b>0.788<\/b> (min lag 0.290)<br>P3 Free-Gen EM: <b>0.9350<\/b><br>PG-19 S_250k PPL: <b>22.02<\/b><br>O(1) State: 24,234 B"]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 6","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3,4,5,6,7,8,9,10,11,12,13,14,15],"y":[85.52465250466804,38.779763454990359,45.0573498546742,35.887566230368279,43.42356285424664,26.998626964927745,25.289513355563802,45.650639961066219,44.946152662473722,22.056786660394433,22.019372971254803,21.792720418386999,21.910427954564895,21.578374705072218],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> (min lag 0.070)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.06<\/b><br>O(1) State: 15,530 B","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> (min lag 0.590)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>35.89<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_1<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_tied<\/code><br>P1 Acc: <b>0.587<\/b> (min lag 0.090)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>43.42<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_2<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_normed<\/code><br>P1 Acc: <b>0.683<\/b> (min lag 0.200)<br>P3 Free-Gen EM: <b>0.1775<\/b><br>PG-19 S_250k PPL: <b>27.00<\/b><br>O(1) State: 15,530 B","<b>STRUCT_4_1<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_tied<\/code><br>P1 Acc: <b>0.953<\/b> (min lag 0.550)<br>P3 Free-Gen EM: <b>0.1800<\/b><br>PG-19 S_250k PPL: <b>25.29<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_2<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_normed<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.510)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.65<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_3<\/b> (Wave 4)<br><code>arch4_split4_dk32_par_l1_normed<\/code><br>P1 Acc: <b>0.962<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>44.95<\/b><br>O(1) State: 24,234 B","<b>STRUCT_5_1<\/b> (Wave 5)<br><code>arch5_nodrop_3h_dk64_dv24_par_l1_tied<\/code><br>P1 Acc: <b>0.710<\/b> (min lag 0.210)<br>P3 Free-Gen EM: <b>0.6575<\/b><br>PG-19 S_250k PPL: <b>22.06<\/b><br>O(1) State: 26,282 B","<b>STRUCT_5_2<\/b> (Wave 5)<br><code>arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied<\/code><br>P1 Acc: <b>0.788<\/b> (min lag 0.290)<br>P3 Free-Gen EM: <b>0.9350<\/b><br>PG-19 S_250k PPL: <b>22.02<\/b><br>O(1) State: 24,234 B","<b>STRUCT_5_3<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_id_par_l1_tied<\/code><br>P1 Acc: <b>0.957<\/b> (min lag 0.660)<br>P3 Free-Gen EM: <b>0.9800<\/b><br>PG-19 S_250k PPL: <b>21.79<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_4<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied<\/code><br>P1 Acc: <b>0.952<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.9900<\/b><br>PG-19 S_250k PPL: <b>21.91<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_5<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.570)<br>P3 Free-Gen EM: <b>0.9825<\/b><br>PG-19 S_250k PPL: <b>21.58<\/b><br>O(1) State: 32,426 B"]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 7","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"y":[85.52465250466804,38.779763454990359,45.0573498546742,35.887566230368279,43.42356285424664,26.998626964927745,25.289513355563802,45.650639961066219,44.946152662473722,22.056786660394433,22.019372971254803,21.792720418386999,21.910427954564895,21.578374705072218,23.467888989701681,23.546314780813482,23.578034445578886],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> (min lag 0.070)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.06<\/b><br>O(1) State: 15,530 B","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> (min lag 0.590)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>35.89<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_1<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_tied<\/code><br>P1 Acc: <b>0.587<\/b> (min lag 0.090)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>43.42<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_2<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_normed<\/code><br>P1 Acc: <b>0.683<\/b> (min lag 0.200)<br>P3 Free-Gen EM: <b>0.1775<\/b><br>PG-19 S_250k PPL: <b>27.00<\/b><br>O(1) State: 15,530 B","<b>STRUCT_4_1<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_tied<\/code><br>P1 Acc: <b>0.953<\/b> (min lag 0.550)<br>P3 Free-Gen EM: <b>0.1800<\/b><br>PG-19 S_250k PPL: <b>25.29<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_2<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_normed<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.510)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.65<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_3<\/b> (Wave 4)<br><code>arch4_split4_dk32_par_l1_normed<\/code><br>P1 Acc: <b>0.962<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>44.95<\/b><br>O(1) State: 24,234 B","<b>STRUCT_5_1<\/b> (Wave 5)<br><code>arch5_nodrop_3h_dk64_dv24_par_l1_tied<\/code><br>P1 Acc: <b>0.710<\/b> (min lag 0.210)<br>P3 Free-Gen EM: <b>0.6575<\/b><br>PG-19 S_250k PPL: <b>22.06<\/b><br>O(1) State: 26,282 B","<b>STRUCT_5_2<\/b> (Wave 5)<br><code>arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied<\/code><br>P1 Acc: <b>0.788<\/b> (min lag 0.290)<br>P3 Free-Gen EM: <b>0.9350<\/b><br>PG-19 S_250k PPL: <b>22.02<\/b><br>O(1) State: 24,234 B","<b>STRUCT_5_3<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_id_par_l1_tied<\/code><br>P1 Acc: <b>0.957<\/b> (min lag 0.660)<br>P3 Free-Gen EM: <b>0.9800<\/b><br>PG-19 S_250k PPL: <b>21.79<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_4<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied<\/code><br>P1 Acc: <b>0.952<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.9900<\/b><br>PG-19 S_250k PPL: <b>21.91<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_5<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.570)<br>P3 Free-Gen EM: <b>0.9825<\/b><br>PG-19 S_250k PPL: <b>21.58<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_6<\/b> (Wave 7)<br><code>arch5_w7_trunk_l1s20_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>0.971<\/b> (min lag 0.690)<br>P3 Free-Gen EM: <b>0.9300<\/b><br>PG-19 S_250k PPL: <b>23.47<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_7<\/b> (Wave 7)<br><code>arch5_w7_trunk_lowbeta_l1s20_par_l1_tied<\/code><br>P1 Acc: <b>0.969<\/b> (min lag 0.690)<br>P3 Free-Gen EM: <b>0.9925<\/b><br>PG-19 S_250k PPL: <b>23.55<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_8<\/b> (Wave 7)<br><code>arch5_w7_trunk_2rot_l1s15_par_l1_tied<\/code><br>P1 Acc: <b>0.971<\/b> (min lag 0.700)<br>P3 Free-Gen EM: <b>0.9800<\/b><br>PG-19 S_250k PPL: <b>23.58<\/b><br>O(1) State: 32,426 B"]},{"name":"Wave 8 DFT-64 Family","x":[],"y":[],"text":[]},{"name":"Winner (STRUCT_5_9_patch1)","x":[],"y":[],"text":[]}],"traces":[0,1,2,3]},{"name":"Wave 8","data":[{"name":"Wave 0 Baseline (Node 0)","x":[1],"y":[15172.360737785022],"text":["<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> (min lag 0.000)<br>P3 Free-Gen EM: <b>0.1450<\/b><br>PG-19 S_250k PPL: <b>15172.36<\/b><br>O(1) State: 12,628 B"]},{"name":"Waves 1–7 Structural Probes","x":[2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"y":[85.52465250466804,38.779763454990359,45.0573498546742,35.887566230368279,43.42356285424664,26.998626964927745,25.289513355563802,45.650639961066219,44.946152662473722,22.056786660394433,22.019372971254803,21.792720418386999,21.910427954564895,21.578374705072218,23.467888989701681,23.546314780813482,23.578034445578886],"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1575<\/b><br>PG-19 S_250k PPL: <b>85.52<\/b><br>O(1) State: 13,396 B","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> (min lag 0.009)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>38.78<\/b><br>O(1) State: 13,652 B","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> (min lag 0.070)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.06<\/b><br>O(1) State: 15,530 B","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> (min lag 0.590)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>35.89<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_1<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_tied<\/code><br>P1 Acc: <b>0.587<\/b> (min lag 0.090)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>43.42<\/b><br>O(1) State: 15,530 B","<b>STRUCT_3_2<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_normed<\/code><br>P1 Acc: <b>0.683<\/b> (min lag 0.200)<br>P3 Free-Gen EM: <b>0.1775<\/b><br>PG-19 S_250k PPL: <b>27.00<\/b><br>O(1) State: 15,530 B","<b>STRUCT_4_1<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_tied<\/code><br>P1 Acc: <b>0.953<\/b> (min lag 0.550)<br>P3 Free-Gen EM: <b>0.1800<\/b><br>PG-19 S_250k PPL: <b>25.29<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_2<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_normed<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.510)<br>P3 Free-Gen EM: <b>0.1550<\/b><br>PG-19 S_250k PPL: <b>45.65<\/b><br>O(1) State: 24,234 B","<b>STRUCT_4_3<\/b> (Wave 4)<br><code>arch4_split4_dk32_par_l1_normed<\/code><br>P1 Acc: <b>0.962<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.1525<\/b><br>PG-19 S_250k PPL: <b>44.95<\/b><br>O(1) State: 24,234 B","<b>STRUCT_5_1<\/b> (Wave 5)<br><code>arch5_nodrop_3h_dk64_dv24_par_l1_tied<\/code><br>P1 Acc: <b>0.710<\/b> (min lag 0.210)<br>P3 Free-Gen EM: <b>0.6575<\/b><br>PG-19 S_250k PPL: <b>22.06<\/b><br>O(1) State: 26,282 B","<b>STRUCT_5_2<\/b> (Wave 5)<br><code>arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied<\/code><br>P1 Acc: <b>0.788<\/b> (min lag 0.290)<br>P3 Free-Gen EM: <b>0.9350<\/b><br>PG-19 S_250k PPL: <b>22.02<\/b><br>O(1) State: 24,234 B","<b>STRUCT_5_3<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_id_par_l1_tied<\/code><br>P1 Acc: <b>0.957<\/b> (min lag 0.660)<br>P3 Free-Gen EM: <b>0.9800<\/b><br>PG-19 S_250k PPL: <b>21.79<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_4<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied<\/code><br>P1 Acc: <b>0.952<\/b> (min lag 0.680)<br>P3 Free-Gen EM: <b>0.9900<\/b><br>PG-19 S_250k PPL: <b>21.91<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_5<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>0.946<\/b> (min lag 0.570)<br>P3 Free-Gen EM: <b>0.9825<\/b><br>PG-19 S_250k PPL: <b>21.58<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_6<\/b> (Wave 7)<br><code>arch5_w7_trunk_l1s20_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>0.971<\/b> (min lag 0.690)<br>P3 Free-Gen EM: <b>0.9300<\/b><br>PG-19 S_250k PPL: <b>23.47<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_7<\/b> (Wave 7)<br><code>arch5_w7_trunk_lowbeta_l1s20_par_l1_tied<\/code><br>P1 Acc: <b>0.969<\/b> (min lag 0.690)<br>P3 Free-Gen EM: <b>0.9925<\/b><br>PG-19 S_250k PPL: <b>23.55<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_8<\/b> (Wave 7)<br><code>arch5_w7_trunk_2rot_l1s15_par_l1_tied<\/code><br>P1 Acc: <b>0.971<\/b> (min lag 0.700)<br>P3 Free-Gen EM: <b>0.9800<\/b><br>PG-19 S_250k PPL: <b>23.58<\/b><br>O(1) State: 32,426 B"]},{"name":"Wave 8 DFT-64 Family","x":[19,20],"y":[21.618705830527063,21.398832242718203],"text":["<b>STRUCT_5_10<\/b> (Wave 8)<br><code>arch5_dft64_hybrid_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>1.000<\/b> (min lag 1.000)<br>P3 Free-Gen EM: <b>0.8225<\/b><br>PG-19 S_250k PPL: <b>21.62<\/b><br>O(1) State: 32,426 B","<b>STRUCT_5_9<\/b> (Wave 8)<br><code>arch5_dft64_2rot1stat_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>1.000<\/b> (min lag 1.000)<br>P3 Free-Gen EM: <b>0.7300<\/b><br>PG-19 S_250k PPL: <b>21.40<\/b><br>O(1) State: 32,426 B"]},{"name":"Winner (STRUCT_5_9_patch1)","x":[21],"y":[21.026134800025616],"text":["<b>STRUCT_5_9_patch1<\/b> (Wave 8)<br><code>arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1<\/code><br>P1 Acc: <b>1.000<\/b> (min lag 1.000)<br>P3 Free-Gen EM: <b>0.9975<\/b><br>PG-19 S_250k PPL: <b>21.03<\/b><br>O(1) State: 32,426 B"]}],"traces":[0,1,2,3]}]},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="correlated-p1-recall-vs.-p3-free-gen-exact-match-crosstalk-tree-explorer" class="level2">
+<h2 class="anchored" data-anchor-id="correlated-p1-recall-vs.-p3-free-gen-exact-match-crosstalk-tree-explorer">2. Correlated <code>P1</code> Recall vs.&nbsp;<code>P3</code> Free-Gen Exact Match (<code>Crosstalk</code> Tree Explorer)</h2>
+<p>Filter all <code>21</code> diagnosis nodes by Wave and <code>P1</code>/<code>P3</code> gate outcome (<a class="cite-ref" href="https://rstudio.github.io/crosstalk/" target="_blank" rel="noopener noreferrer" title="Crosstalk: Inter-Widget Interactivity for HTML Widgets (RStudio / Posit Official Documentation) — Cheng, J.">crosstalk (R)</a>). Across the tree, <code>P1</code> recall accuracy strongly correlates with <code>P3</code> free-generation exact match and lower log-perplexity.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="container-fluid crosstalk-bscols">
+<div class="row">
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div id="v138_p1" class="form-group crosstalk-input-checkboxgroup crosstalk-input">
+<label class="control-label" for="v138_p1">P1 Probe Gate</label>
+<div class="crosstalk-options-group">
+<label class="checkbox-inline">
+<input type="checkbox" name="v138_p1" value="P1 FAIL">
+<span>P1 FAIL</span>
+</label>
+<label class="checkbox-inline">
+<input type="checkbox" name="v138_p1" value="P1 PASS">
+<span>P1 PASS</span>
+</label>
+</div>
+<script type="application/json" data-for="v138_p1">{
+  "map": {
+    "P1 FAIL": ["Node 0", "STRUCT_1_1", "STRUCT_1_2", "STRUCT_2_1", "STRUCT_2_2", "STRUCT_3_1", "STRUCT_3_2", "STRUCT_4_1", "STRUCT_4_2", "STRUCT_4_3", "STRUCT_5_1", "STRUCT_5_2", "STRUCT_5_3", "STRUCT_5_4", "STRUCT_5_5", "STRUCT_5_6", "STRUCT_5_7", "STRUCT_5_8"],
+    "P1 PASS": ["STRUCT_5_10", "STRUCT_5_9", "STRUCT_5_9_patch1"]
+  },
+  "group": ["v138_tree"]
+}</script>
+</div>
+</div>
+</div>
+<div class="col-xs-6">
+<div class="crosstalk-filter-bar">
+<div class="form-group crosstalk-input crosstalk-input-slider js-range-slider" id="v138_w">
+<label class="control-label" for="v138_w">Diagnosis Wave</label>
+<input data-skin="shiny" data-type="double" data-min="0" data-max="8" data-from="0" data-to="8" data-step="1" data-grid="true" data-grid-num="8" data-grid-snap="false" data-prettify-separator="," data-keyboard="true" data-keyboard-step="12.5" data-drag-interval="true" data-data-type="number">
+<script type="application/json" data-for="v138_w">{
+  "values": [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8],
+  "keys": ["Node 0", "STRUCT_1_1", "STRUCT_1_2", "STRUCT_2_1", "STRUCT_2_2", "STRUCT_3_1", "STRUCT_3_2", "STRUCT_4_1", "STRUCT_4_2", "STRUCT_4_3", "STRUCT_5_1", "STRUCT_5_2", "STRUCT_5_3", "STRUCT_5_4", "STRUCT_5_5", "STRUCT_5_6", "STRUCT_5_7", "STRUCT_5_8", "STRUCT_5_10", "STRUCT_5_9", "STRUCT_5_9_patch1"],
+  "group": ["v138_tree"]
+}</script>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-de2f5972cce5bb0a09ec" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-de2f5972cce5bb0a09ec">{"x":{"visdat":{"5d35826e86f72":["function () ","plotlyVisDat"]},"cur_data":"5d35826e86f72","attrs":{"5d35826e86f72":{"x":{},"y":{},"mode":"markers","marker":{"size":11,"line":{"color":"#262626","width":1}},"text":{},"hoverinfo":"text","color":{},"colors":["#EE4000","#E69F00","#1874CD","#333333"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"scatter"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>P1 Associative Recall vs. P3 Free-Generation Exact Match (All 21 Nodes)<\/b><br><span style='font-size:12px;color:#555555;'>Pearson r = 0.575 | Spearman ρ = 0.585 | OLS slope = 0.794 (p = 6.44e-03)<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"P1 Recall Accuracy","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"}},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"P3 Free-Generation Exact Match","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"},"range":[0,1.0800000000000001]},"showlegend":true,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"dragmode":"zoom","hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":[0.15000000000000002],"y":[0.14500000000000002],"mode":"markers","marker":{"color":"rgba(51,51,51,1)","size":11,"line":{"color":"#262626","width":1}},"text":"<b>Node 0<\/b> (Wave 0)<br><code>baseline_v136_dual_speed<\/code><br>P1 Acc: <b>0.150<\/b> | P3 EM: <b>0.1450<\/b><br>PG-19 PPL: <b>15172.36<\/b> | Decode: 3453.4 tok/s","hoverinfo":"text","type":"scatter","key":["Node 0"],"set":"v138_tree","name":"Wave 0 Baseline (Node 0)","textfont":{"color":"rgba(51,51,51,1)"},"error_y":{"color":"rgba(51,51,51,1)"},"error_x":{"color":"rgba(51,51,51,1)"},"line":{"color":"rgba(51,51,51,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null},{"x":[1,1],"y":[0.82250000000000001,0.72999999999999998],"mode":"markers","marker":{"color":"rgba(230,159,0,1)","size":11,"line":{"color":"#262626","width":1}},"text":["<b>STRUCT_5_10<\/b> (Wave 8)<br><code>arch5_dft64_hybrid_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>1.000<\/b> | P3 EM: <b>0.8225<\/b><br>PG-19 PPL: <b>21.62<\/b> | Decode: 813.0 tok/s","<b>STRUCT_5_9<\/b> (Wave 8)<br><code>arch5_dft64_2rot1stat_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>1.000<\/b> | P3 EM: <b>0.7300<\/b><br>PG-19 PPL: <b>21.40<\/b> | Decode: 381.2 tok/s"],"hoverinfo":["text","text"],"type":"scatter","key":["STRUCT_5_10","STRUCT_5_9"],"set":"v138_tree","name":"Wave 8 DFT-64 Family","textfont":{"color":"rgba(230,159,0,1)"},"error_y":{"color":"rgba(230,159,0,1)"},"error_x":{"color":"rgba(230,159,0,1)"},"line":{"color":"rgba(230,159,0,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[0.14732142857142855,0.26875000000000004,0.56517857142857142,0.9598214285714286,0.58749999999999991,0.68303571428571419,0.95267857142857149,0.94553571428571426,0.96249999999999991,0.7098214285714286,0.78839285714285712,0.95714285714285707,0.95178571428571423,0.9464285714285714,0.97053571428571428,0.96875,0.97053571428571428],"y":[0.1575,0.1525,0.155,0.155,0.1525,0.17749999999999999,0.17999999999999999,0.155,0.1525,0.65749999999999997,0.93500000000000005,0.97999999999999998,0.98999999999999999,0.98249999999999993,0.92999999999999994,0.99249999999999994,0.97999999999999998],"mode":"markers","marker":{"color":"rgba(24,116,205,1)","size":11,"line":{"color":"#262626","width":1}},"text":["<b>STRUCT_1_1<\/b> (Wave 1)<br><code>token_step_immd_conv_ring<\/code><br>P1 Acc: <b>0.147<\/b> | P3 EM: <b>0.1575<\/b><br>PG-19 PPL: <b>85.52<\/b> | Decode: 571.2 tok/s","<b>STRUCT_1_2<\/b> (Wave 1)<br><code>token_step_immd_ms_conv_normhead<\/code><br>P1 Acc: <b>0.269<\/b> | P3 EM: <b>0.1525<\/b><br>PG-19 PPL: <b>38.78<\/b> | Decode: 254.7 tok/s","<b>STRUCT_2_1<\/b> (Wave 2)<br><code>rotary_monoid_gated_lin_plus_v136_l1<\/code><br>P1 Acc: <b>0.565<\/b> | P3 EM: <b>0.1550<\/b><br>PG-19 PPL: <b>45.06<\/b> | Decode: 630.5 tok/s","<b>STRUCT_2_2<\/b> (Wave 2)<br><code>rotary_monoid_gated_delta_plus_v136_l1<\/code><br>P1 Acc: <b>0.960<\/b> | P3 EM: <b>0.1550<\/b><br>PG-19 PPL: <b>35.89<\/b> | Decode: 822.4 tok/s","<b>STRUCT_3_1<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_tied<\/code><br>P1 Acc: <b>0.587<\/b> | P3 EM: <b>0.1525<\/b><br>PG-19 PPL: <b>43.42<\/b> | Decode: 828.7 tok/s","<b>STRUCT_3_2<\/b> (Wave 3)<br><code>arch3_rotary_delta_open_l1_normed<\/code><br>P1 Acc: <b>0.683<\/b> | P3 EM: <b>0.1775<\/b><br>PG-19 PPL: <b>27.00<\/b> | Decode: 388.4 tok/s","<b>STRUCT_4_1<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_tied<\/code><br>P1 Acc: <b>0.953<\/b> | P3 EM: <b>0.1800<\/b><br>PG-19 PPL: <b>25.29<\/b> | Decode: 623.3 tok/s","<b>STRUCT_4_2<\/b> (Wave 4)<br><code>arch4_split2_dk64_par_l1_normed<\/code><br>P1 Acc: <b>0.946<\/b> | P3 EM: <b>0.1550<\/b><br>PG-19 PPL: <b>45.65<\/b> | Decode: 616.6 tok/s","<b>STRUCT_4_3<\/b> (Wave 4)<br><code>arch4_split4_dk32_par_l1_normed<\/code><br>P1 Acc: <b>0.962<\/b> | P3 EM: <b>0.1525<\/b><br>PG-19 PPL: <b>44.95<\/b> | Decode: 820.0 tok/s","<b>STRUCT_5_1<\/b> (Wave 5)<br><code>arch5_nodrop_3h_dk64_dv24_par_l1_tied<\/code><br>P1 Acc: <b>0.710<\/b> | P3 EM: <b>0.6575<\/b><br>PG-19 PPL: <b>22.06<\/b> | Decode: 678.5 tok/s","<b>STRUCT_5_2<\/b> (Wave 5)<br><code>arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied<\/code><br>P1 Acc: <b>0.788<\/b> | P3 EM: <b>0.9350<\/b><br>PG-19 PPL: <b>22.02<\/b> | Decode: 586.6 tok/s","<b>STRUCT_5_3<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_id_par_l1_tied<\/code><br>P1 Acc: <b>0.957<\/b> | P3 EM: <b>0.9800<\/b><br>PG-19 PPL: <b>21.79<\/b> | Decode: 592.0 tok/s","<b>STRUCT_5_4<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied<\/code><br>P1 Acc: <b>0.952<\/b> | P3 EM: <b>0.9900<\/b><br>PG-19 PPL: <b>21.91<\/b> | Decode: 369.7 tok/s","<b>STRUCT_5_5<\/b> (Wave 6)<br><code>arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>0.946<\/b> | P3 EM: <b>0.9825<\/b><br>PG-19 PPL: <b>21.58<\/b> | Decode: 845.5 tok/s","<b>STRUCT_5_6<\/b> (Wave 7)<br><code>arch5_w7_trunk_l1s20_bbarneg_par_l1_tied<\/code><br>P1 Acc: <b>0.971<\/b> | P3 EM: <b>0.9300<\/b><br>PG-19 PPL: <b>23.47<\/b> | Decode: 630.8 tok/s","<b>STRUCT_5_7<\/b> (Wave 7)<br><code>arch5_w7_trunk_lowbeta_l1s20_par_l1_tied<\/code><br>P1 Acc: <b>0.969<\/b> | P3 EM: <b>0.9925<\/b><br>PG-19 PPL: <b>23.55<\/b> | Decode: 882.9 tok/s","<b>STRUCT_5_8<\/b> (Wave 7)<br><code>arch5_w7_trunk_2rot_l1s15_par_l1_tied<\/code><br>P1 Acc: <b>0.971<\/b> | P3 EM: <b>0.9800<\/b><br>PG-19 PPL: <b>23.58<\/b> | Decode: 824.3 tok/s"],"hoverinfo":["text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text","text"],"type":"scatter","key":["STRUCT_1_1","STRUCT_1_2","STRUCT_2_1","STRUCT_2_2","STRUCT_3_1","STRUCT_3_2","STRUCT_4_1","STRUCT_4_2","STRUCT_4_3","STRUCT_5_1","STRUCT_5_2","STRUCT_5_3","STRUCT_5_4","STRUCT_5_5","STRUCT_5_6","STRUCT_5_7","STRUCT_5_8"],"set":"v138_tree","name":"Waves 1–7 Structural Probes","textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"line":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","_isNestedKey":false,"frame":null},{"x":[1],"y":[0.99750000000000005],"mode":"markers","marker":{"color":"rgba(238,64,0,1)","size":11,"line":{"color":"#262626","width":1}},"text":"<b>STRUCT_5_9_patch1<\/b> (Wave 8)<br><code>arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1<\/code><br>P1 Acc: <b>1.000<\/b> | P3 EM: <b>0.9975<\/b><br>PG-19 PPL: <b>21.03<\/b> | Decode: 290.8 tok/s","hoverinfo":"text","type":"scatter","key":["STRUCT_5_9_patch1"],"set":"v138_tree","name":"Winner (STRUCT_5_9_patch1)","textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"line":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","_isSimpleKey":true,"_isNestedKey":false,"frame":null}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0,"ctGroups":["v138_tree"]},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<div class="atlas-table-wrap">
+
+<table id="v138-tree-table" class="atlas-table caption-top table">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Wave</th>
+<th data-quarto-table-cell-role="th">Node</th>
+<th data-quarto-table-cell-role="th">Architecture Candidate</th>
+<th data-quarto-table-cell-role="th">P1 Acc</th>
+<th data-quarto-table-cell-role="th">P3 EM</th>
+<th data-quarto-table-cell-role="th">PG-19 S_250k PPL</th>
+<th data-quarto-table-cell-role="th">O(1) Bytes</th>
+<th data-quarto-table-cell-role="th">Probes Passed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd" data-key="Node 0">
+<td>Wave 0</td>
+<td><span class="audit-pill">Node 0</span></td>
+<td><code>baseline_v136_dual_speed</code></td>
+<td>0.150</td>
+<td>0.1450</td>
+<td>15172.36</td>
+<td>12,628</td>
+<td>0/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_1_1">
+<td>Wave 1</td>
+<td><span class="audit-pill">STRUCT_1_1</span></td>
+<td><code>token_step_immd_conv_ring</code></td>
+<td>0.147</td>
+<td>0.1575</td>
+<td>85.52</td>
+<td>13,396</td>
+<td>2/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_1_2">
+<td>Wave 1</td>
+<td><span class="audit-pill">STRUCT_1_2</span></td>
+<td><code>token_step_immd_ms_conv_normhead</code></td>
+<td>0.269</td>
+<td>0.1525</td>
+<td>38.78</td>
+<td>13,652</td>
+<td>1/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_2_1">
+<td>Wave 2</td>
+<td><span class="audit-pill">STRUCT_2_1</span></td>
+<td><code>rotary_monoid_gated_lin_plus_v136_l1</code></td>
+<td>0.565</td>
+<td>0.1550</td>
+<td>45.06</td>
+<td>15,530</td>
+<td>1/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_2_2">
+<td>Wave 2</td>
+<td><span class="audit-pill">STRUCT_2_2</span></td>
+<td><code>rotary_monoid_gated_delta_plus_v136_l1</code></td>
+<td>0.960</td>
+<td>0.1550</td>
+<td>35.89</td>
+<td>15,530</td>
+<td>2/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_3_1">
+<td>Wave 3</td>
+<td><span class="audit-pill">STRUCT_3_1</span></td>
+<td><code>arch3_rotary_delta_open_l1_tied</code></td>
+<td>0.587</td>
+<td>0.1525</td>
+<td>43.42</td>
+<td>15,530</td>
+<td>1/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_3_2">
+<td>Wave 3</td>
+<td><span class="audit-pill">STRUCT_3_2</span></td>
+<td><code>arch3_rotary_delta_open_l1_normed</code></td>
+<td>0.683</td>
+<td>0.1775</td>
+<td>27.00</td>
+<td>15,530</td>
+<td>2/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_4_1">
+<td>Wave 4</td>
+<td><span class="audit-pill">STRUCT_4_1</span></td>
+<td><code>arch4_split2_dk64_par_l1_tied</code></td>
+<td>0.953</td>
+<td>0.1800</td>
+<td>25.29</td>
+<td>24,234</td>
+<td>2/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_4_2">
+<td>Wave 4</td>
+<td><span class="audit-pill">STRUCT_4_2</span></td>
+<td><code>arch4_split2_dk64_par_l1_normed</code></td>
+<td>0.946</td>
+<td>0.1550</td>
+<td>45.65</td>
+<td>24,234</td>
+<td>2/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_4_3">
+<td>Wave 4</td>
+<td><span class="audit-pill">STRUCT_4_3</span></td>
+<td><code>arch4_split4_dk32_par_l1_normed</code></td>
+<td>0.962</td>
+<td>0.1525</td>
+<td>44.95</td>
+<td>24,234</td>
+<td>2/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_5_1">
+<td>Wave 5</td>
+<td><span class="audit-pill">STRUCT_5_1</span></td>
+<td><code>arch5_nodrop_3h_dk64_dv24_par_l1_tied</code></td>
+<td>0.710</td>
+<td>0.6575</td>
+<td>22.06</td>
+<td>26,282</td>
+<td>3/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_5_2">
+<td>Wave 5</td>
+<td><span class="audit-pill">STRUCT_5_2</span></td>
+<td><code>arch5_nodrop_4h_dk64_dv16_par_l1_sel_tied</code></td>
+<td>0.788</td>
+<td>0.9350</td>
+<td>22.02</td>
+<td>24,234</td>
+<td>2/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_5_3">
+<td>Wave 6</td>
+<td><span class="audit-pill">STRUCT_5_3</span></td>
+<td><code>arch5_nodrop_3h_dk64_dv32_id_par_l1_tied</code></td>
+<td>0.957</td>
+<td>0.9800</td>
+<td>21.79</td>
+<td>32,426</td>
+<td>2/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_5_4">
+<td>Wave 6</td>
+<td><span class="audit-pill">STRUCT_5_4</span></td>
+<td><code>arch5_nodrop_3h_dk64_dv32_slowrot_par_l1_tied</code></td>
+<td>0.952</td>
+<td>0.9900</td>
+<td>21.91</td>
+<td>32,426</td>
+<td>2/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_5_5">
+<td>Wave 6</td>
+<td><span class="audit-pill">STRUCT_5_5</span></td>
+<td><code>arch5_nodrop_3h_dk64_dv32_bbarneg_par_l1_tied</code></td>
+<td>0.946</td>
+<td>0.9825</td>
+<td>21.58</td>
+<td>32,426</td>
+<td>3/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_5_6">
+<td>Wave 7</td>
+<td><span class="audit-pill">STRUCT_5_6</span></td>
+<td><code>arch5_w7_trunk_l1s20_bbarneg_par_l1_tied</code></td>
+<td>0.971</td>
+<td>0.9300</td>
+<td>23.47</td>
+<td>32,426</td>
+<td>2/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_5_7">
+<td>Wave 7</td>
+<td><span class="audit-pill">STRUCT_5_7</span></td>
+<td><code>arch5_w7_trunk_lowbeta_l1s20_par_l1_tied</code></td>
+<td>0.969</td>
+<td>0.9925</td>
+<td>23.55</td>
+<td>32,426</td>
+<td>2/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_5_8">
+<td>Wave 7</td>
+<td><span class="audit-pill">STRUCT_5_8</span></td>
+<td><code>arch5_w7_trunk_2rot_l1s15_par_l1_tied</code></td>
+<td>0.971</td>
+<td>0.9800</td>
+<td>23.58</td>
+<td>32,426</td>
+<td>2/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_5_10">
+<td>Wave 8</td>
+<td><span class="audit-pill">STRUCT_5_10</span></td>
+<td><code>arch5_dft64_hybrid_bbarneg_par_l1_tied</code></td>
+<td>1.000</td>
+<td>0.8225</td>
+<td>21.62</td>
+<td>32,426</td>
+<td>3/4</td>
+</tr>
+<tr class="even" data-key="STRUCT_5_9">
+<td>Wave 8</td>
+<td><span class="audit-pill">STRUCT_5_9</span></td>
+<td><code>arch5_dft64_2rot1stat_bbarneg_par_l1_tied</code></td>
+<td>1.000</td>
+<td>0.7300</td>
+<td>21.40</td>
+<td>32,426</td>
+<td>3/4</td>
+</tr>
+<tr class="odd" data-key="STRUCT_5_9_patch1">
+<td>Wave 8</td>
+<td><span class="audit-pill audit-pill-pass">STRUCT_5_9_patch1</span></td>
+<td><code>arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1</code></td>
+<td>1.000</td>
+<td>0.9975</td>
+<td>21.03</td>
+<td>32,426</td>
+<td>3/4</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  if (window.crosstalk) {
+    var fh = new crosstalk.FilterHandle("v138_tree");
+    var tbl = document.getElementById("v138-tree-table");
+    if (tbl) {
+      fh.on("change", function(e) {
+        var allowed = e.value ? new Set(e.value) : null;
+        tbl.querySelectorAll("tbody tr").forEach(function(tr) {
+          tr.style.display = (!allowed || allowed.has(tr.getAttribute("data-key"))) ? "" : "none";
+        });
+      });
+    }
+  }
+});
+</script>
+</section>
+<section id="pg-19-perplexity-comparison-gate-v1-blinded-gate-v2-verification" class="level2">
+<h2 class="anchored" data-anchor-id="pg-19-perplexity-comparison-gate-v1-blinded-gate-v2-verification">3. PG-19 Perplexity Comparison &amp; Gate V1 / Blinded Gate V2 Verification</h2>
+<p>In addition to <code>Wave 8</code> dev seeds (<code>71</code>, <code>72</code>) and untouched confirmation seed <code>73</code> (<code>P1 = 1.000</code>, <code>P4 S_250k PPL =</code> 21.08), <code>STRUCT_5_9_patch1</code> outperforms <a class="glossary-ref" href="../glossary.html#gated-deltanet">GatedDeltaNet-Fair</a> (<a class="cite-ref" href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener noreferrer" title="Gated Delta Networks: Improving Mamba2 with Delta Rule (ICLR 2025 / arXiv:2412.06464) — Yang, S., Kautz, J., &amp; Hatamizadeh, A.">Yang et al., 2024 (Gated DeltaNet)</a>) and <a class="glossary-ref" href="../glossary.html#rope-transformer">CausalTF-RoPE-Fair</a> (<a class="cite-ref" href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer" title="Attention Is All You Need (Advances in Neural Information Processing Systems (NeurIPS 2017)) — Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., &amp; Polosukhin, I.">Vaswani et al., 2017</a>; <a class="cite-ref" href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener noreferrer" title="RoFormer: Enhanced Transformer with Rotary Position Embedding (arXiv:2104.09864 / Neurocomputing) — Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., &amp; Liu, Y.">Su et al., 2021 (RoPE)</a>) and clears <strong>all</strong> <code>Gate V1</code> (<code>20/20</code> frozen SHA-256 locks, <code>0</code> PG-19 train/val/test overlap, <code>0.0</code> SIGKILL resume loss diff) and <strong>6/6 Blinded Gate V2</strong> checks (351.3s total audit runtime).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="container-fluid crosstalk-bscols">
+<div class="row">
+<div class="col-xs-5">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-ca51bee9f7720f109d40" style="width:100%;height:400px;"></div>
+<script type="application/json" data-for="htmlwidget-ca51bee9f7720f109d40">{"x":{"visdat":{"5d35813db0a70":["function () ","plotlyVisDat"]},"cur_data":"5d35813db0a70","attrs":{"5d35813db0a70":{"x":{},"y":{},"text":{},"hoverinfo":"text","color":{},"colors":["#EE4000","#1874CD","#737373"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"bar"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>PG-19 S_250k Token Perplexity (Precursor Verification)<\/b><br><span style='font-size:12px;color:#555555;'>STRUCT_5_9_patch1 outperforms both GatedDeltaNet-Fair & CausalTF-RoPE-Fair<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Architecture","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"type":"category","categoryorder":"array","categoryarray":["CausalTF-RoPE-Fair (S_250k)","GatedDeltaNet-Fair (S_250k)","IMM STRUCT_5_9_patch1 (Wave 8)"]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Token Perplexity (lower is better)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"}},"showlegend":false,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":["CausalTF-RoPE-Fair (S_250k)"],"y":[31.51739329892288],"text":"<b>CausalTF-RoPE-Fair (S_250k)<\/b><br>PG-19 S_250k PPL: <b>31.52<\/b>","hoverinfo":"text","type":"bar","name":"CausalTF","marker":{"color":"rgba(115,115,115,1)","line":{"color":"rgba(115,115,115,1)"}},"textfont":{"color":"rgba(115,115,115,1)"},"error_y":{"color":"rgba(115,115,115,1)"},"error_x":{"color":"rgba(115,115,115,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":["GatedDeltaNet-Fair (S_250k)"],"y":[23.10006891712683],"text":"<b>GatedDeltaNet-Fair (S_250k)<\/b><br>PG-19 S_250k PPL: <b>23.10<\/b>","hoverinfo":"text","type":"bar","name":"GatedDeltaNet","marker":{"color":"rgba(24,116,205,1)","line":{"color":"rgba(24,116,205,1)"}},"textfont":{"color":"rgba(24,116,205,1)"},"error_y":{"color":"rgba(24,116,205,1)"},"error_x":{"color":"rgba(24,116,205,1)"},"xaxis":"x","yaxis":"y","frame":null},{"x":["IMM STRUCT_5_9_patch1 (Wave 8)"],"y":[21.026134800025616],"text":"<b>IMM STRUCT_5_9_patch1 (Wave 8)<\/b><br>PG-19 S_250k PPL: <b>21.03<\/b>","hoverinfo":"text","type":"bar","name":"IMM","marker":{"color":"rgba(238,64,0,1)","line":{"color":"rgba(238,64,0,1)"}},"textfont":{"color":"rgba(238,64,0,1)"},"error_y":{"color":"rgba(238,64,0,1)"},"error_x":{"color":"rgba(238,64,0,1)"},"xaxis":"x","yaxis":"y","frame":null}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+<div class="col-xs-7">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-e2ae24ac607ae7506c11" style="width:100%;height:400px;"></div>
+<script type="application/json" data-for="htmlwidget-e2ae24ac607ae7506c11">{"x":{"visdat":{"5d35814174393":["function () ","plotlyVisDat"]},"cur_data":"5d35814174393","attrs":{"5d35814174393":{"x":{},"y":{},"text":{},"hoverinfo":"text","color":{},"colors":["#009E73","#EE4000"],"alpha_stroke":1,"sizes":[10,100],"spans":[1,20],"type":"bar"}},"layout":{"margin":{"b":55,"l":62,"t":68,"r":160},"title":{"text":"<b>Blinded Gate V2 Audit Checks (6/6 APPROVED_CLEAN)<\/b><br><span style='font-size:12px;color:#555555;'>924 causality cases (0.0 leak) | 333 parity cases (max diff 4.95e-06) | 0 byte diff<\/span>","x":0.01,"xanchor":"left","font":{"size":15,"color":"#1F2933"}},"plot_bgcolor":"#FFFFFF","paper_bgcolor":"#FFFFFF","font":{"family":"system-ui, -apple-system, Segoe UI, Roboto, sans-serif","color":"#222222"},"xaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Blinded Gate V2 Check","font":{"size":12,"color":"#333333"}},"showgrid":false,"zeroline":false,"showline":true,"linecolor":"#BFBFBF","tickfont":{"size":11,"color":"#444444"},"tickangle":-20,"type":"category","categoryorder":"array","categoryarray":["1_prime_causality","2_generate_vs_parallel_parity","3_o1_bytes_and_xxl_vram","4_vocab_permutation_equivariance","5_baseline_fairness_and_pg19_corpus","6_ast_determinism_multigpu_guards_disk_smoke"]},"yaxis":{"domain":[0,1],"automargin":true,"title":{"text":"Audit Wall Clock (s)","font":{"size":12,"color":"#333333"}},"showgrid":true,"gridcolor":"#EBEBEB","zeroline":false,"showline":false,"tickfont":{"size":11,"color":"#444444"}},"showlegend":false,"legend":{"orientation":"v","x":1.02,"y":1,"yanchor":"top","font":{"size":11,"color":"#333333"},"bgcolor":"rgba(255,255,255,0.85)"},"hoverlabel":{"bgcolor":"#FFFFFF","bordercolor":"#CCCCCC","font":{"size":12,"color":"#111111"}},"hovermode":"closest"},"source":"A","config":{"modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false,"displayModeBar":true,"displaylogo":false},"data":[{"x":["1_prime_causality","2_generate_vs_parallel_parity","3_o1_bytes_and_xxl_vram","4_vocab_permutation_equivariance","5_baseline_fairness_and_pg19_corpus","6_ast_determinism_multigpu_guards_disk_smoke"],"y":[19.74048373918049,199.80753917992115,14.363293520174921,10.952080196002498,4.0933109128382057,102.14320410299115],"text":["<b>1_prime_causality<\/b><br>Passed: TRUE<br>Wall Clock: 19.74 s","<b>2_generate_vs_parallel_parity<\/b><br>Passed: TRUE<br>Wall Clock: 199.81 s","<b>3_o1_bytes_and_xxl_vram<\/b><br>Passed: TRUE<br>Wall Clock: 14.36 s","<b>4_vocab_permutation_equivariance<\/b><br>Passed: TRUE<br>Wall Clock: 10.95 s","<b>5_baseline_fairness_and_pg19_corpus<\/b><br>Passed: TRUE<br>Wall Clock: 4.09 s","<b>6_ast_determinism_multigpu_guards_disk_smoke<\/b><br>Passed: TRUE<br>Wall Clock: 102.14 s"],"hoverinfo":["text","text","text","text","text","text"],"type":"bar","name":"TRUE","marker":{"color":"rgba(0,158,115,1)","line":{"color":"rgba(0,158,115,1)"}},"textfont":{"color":"rgba(0,158,115,1)"},"error_y":{"color":"rgba(0,158,115,1)"},"error_x":{"color":"rgba(0,158,115,1)"},"xaxis":"x","yaxis":"y","frame":null}],"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</div>
+</div>
+</div>
+<details class="reviewer-audit-drawer">
+<summary>Reviewer Audit Drawer &amp; Verification Receipts</summary>
+<div class="audit-drawer-body">
+<ul>
+<li>
+<strong>Experiment ID: </strong>
+v1_38_precursor
+</li>
+<li>
+<strong>Outcome Rating: </strong>
+Pass (16/16 gates · 100.0%) | Historical Raw Status: APPROVED_CLEAN
+</li>
+<li>
+<strong>Review Status: </strong>
+APPROVED_CLEAN
+— 
+Strictly precursor scope verified (21 Wave 0..8 nodes, Gate V1 &amp; 6/6 Blinded Gate V2 APPROVED_CLEAN; zero Stage-C data): STRUCT_5_9_patch1 PG-19 21.03 PPL &amp; 399/400 P3 EM plotted cleanly with mode='markers' and P1-vs-P3 correlation (r = 0.575, rho = 0.585); pending Gate R2. | Blinded Gate R2 (Gemini 4 Pro): APPROVED_CLEAN.
+</li>
+<li>
+<strong>CSV Stages Tracked: </strong>
+JSON-backed verification receipts (non-CSV stage)
+</li>
+<li>
+<strong>Verified Row Counts: </strong>
+0 CSV rows (verified JSON tree / clearance receipts)
+</li>
+<li>
+<strong>Source Artifacts: </strong>
+public/data/v1_38_precursor/PRELAUNCH_CLEARANCE.json, public/data/v1_38_precursor/verify_v1_38_wave8.json, public/data/v1_38_precursor/verify_v1_38_gate_v1.json, public/data/v1_38_precursor/verify_v1_38_blinded_angry.json, public/data/v1_38_precursor/diagnosis_solution_tree.json, public/data/v1_38_precursor/wave8_struct_5_9_patch1_results.json
+</li>
+<li>
+<strong>Claim Governance Invariants: </strong>
+<code>public_beat_claim = false</code>
+| 
+<code>is_general_model = false</code>
+| 
+Excludes 
+<code>stage8b / VOID</code>
+, 
+<code>v1.34</code>
+, and live 
+<code>v1.38 Stage-C</code>
+.
+</li>
+</ul>
+</div>
+</details>
+<div class="model-signatures-footer">
+<span>
+<strong>Author / Builder Model: </strong>
+Gemini 4 Flash
+</span>
+<span>
+<strong>Orchestrator Model: </strong>
+Gemini 4 Neon
+</span>
+<span>
+<strong>Reviewer Signature(s): </strong>
+Gemini 4 Pro (Gate R1 Contextual &amp; Gate R2 Clean-Room Blinded)
+</span>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation column-body">
+  <div class="nav-page nav-page-previous">
+      <a href="../experiments/v1_37_1.html" class="pagination-link" aria-label="v1.37.1: Verified 10M Campaign">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">v1.37.1: Verified 10M Campaign</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

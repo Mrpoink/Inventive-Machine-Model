@@ -1,0 +1,221 @@
+---
+title: "v1.26: J2-Lie-KV Micro-Ring Unification (Stage-0)"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — Stage-0 Component Gate"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_26"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+seeds_exp <- atlas$seeds %>%
+  dplyr::filter(exp_id == !!exp_id)
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+sp_val <- sum_exp %>% dplyr::filter(benchmark == "toy_sparse_2ent_50noise") %>% dplyr::slice(1)
+d8_s250 <- sum_exp %>% dplyr::filter(benchmark == "toy_dense_s3_8hop", split == "S_250k_val") %>% dplyr::slice(1)
+d8_c88 <- sum_exp %>% dplyr::filter(benchmark == "toy_dense_s3_8hop", split == "Core_88k_val") %>% dplyr::slice(1)
+b_0k <- sum_exp %>% dplyr::filter(benchmark == "babilong_stage0_val", split == "val_0k") %>% dplyr::slice(1)
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "Other" = IMM_PALETTE$Other
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Stage-0 diagnostic gate of the `J2-Lie-KV` micro-ring unification (`r nrow(sum_exp)` Stage-0 validation rows including `r as.character(glossary_link("babilong-benchmark", "BABILong"))` `r as.character(cite_work("kuratov2024"))`, `r nrow(seeds_exp)` seed rows, `r nrow(kern_exp)` operator `Op1`/`Op2`/`J2Limit` & `32k` kernel telemetry rows). Terminated at Stage-0 Hard Stop per `r as.character(cite_work("imm_ledger"))`.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Although <code>IMM-v126</code> hits <strong>%.1f%%</strong> on the sparse 2-entity 50-noise probe and <strong>%.1f%%</strong> on <code>val_0k</code> BABILong, and all <strong>%d/%d</strong> Stage-0 operator parity checks pass (<code>Op1</code> &amp; <code>Op2</code>), dense 8-hop recall collapses to <strong>%.1f%%</strong> (<code>S_250k</code>) and <strong>%.1f%%</strong> (<code>Core_88k</code>), triggering a Stage-0 Hard Stop before full training.",
+  100 * sp_val$primary_score,
+  100 * b_0k$primary_score,
+  sum(kern_exp$parity_pass, na.rm = TRUE), nrow(kern_exp),
+  100 * d8_s250$primary_score,
+  100 * d8_c88$primary_score
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Coupling J2 Lie transport (j2_lie_core) with micro-ring KV booths (kv_booths).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Stage-0 Validation Scorecard (`11` Diagnostic Splits)
+
+Compare `IMM-v126` (`S_250k`, `r scales::comma(b_0k$o1_state_bytes)` B state) and `IMM-v126-Core` (`Core_88k`, `r scales::comma(d8_c8 <- d8_c88$o1_state_bytes)` B state) across all four Stage-0 probe families (`babilong_stage0_val`, `core_4slice_stage0_val`, `toy_dense_s3_8hop`, `toy_sparse_2ent_50noise`).
+
+```{r chart-stage0-v126}
+s0_df <- sum_exp %>%
+  dplyr::mutate(
+    split_full = paste(benchmark, split, sep = " · "),
+    row_key = paste(benchmark, split, model_variant, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s · %s<br>Accuracy: <b>%.2f%%</b><br>O(1) State: %s B",
+      model_variant, benchmark, split, 100 * primary_score, scales::comma(o1_state_bytes)
+    )
+  )
+
+sd_s0 <- crosstalk::SharedData$new(s0_df, key = ~row_key, group = "v126_s0")
+
+p_s0 <- plotly::plot_ly(
+  data = sd_s0,
+  x = ~split_full,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.26 Stage-0 Validation Accuracy Across All 11 Diagnostic Splits",
+    subtitle = "Sparse 2-entity probe passes (95.3%), while dense 8-hop & Core slices fail unlock thresholds",
+    xlab = "Stage-0 Benchmark · Split",
+    ylab = "Validation Accuracy",
+    y_range = c(0, 1.05)
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -28))
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v126_b", "Benchmark", sd_s0, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v126_v", "Model Variant", sd_s0, ~model_variant, inline = TRUE)
+  )
+)
+
+p_s0
+```
+
+## 2. Animated `32k` Kernel Scaling Across Tiers (`S_250k -> XL_10M`)
+
+Inspect `probe3_32k` latency and memory across `S_250k`, `M_1M`, `L_4M`, and `XL_10M` (`B1` batch size) from `r nrow(kern_exp)` kernel rows (`r as.character(cite_work("imm_kernels"))`).
+
+```{r chart-tier-kern-v126}
+tier_levels <- c("S_250k", "M_1M", "L_4M", "XL_10M")
+k32 <- kern_exp %>%
+  dplyr::filter(stringr::str_starts(kernel_name, "probe3_32k_"), stringr::str_ends(kernel_name, "_B1")) %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    tier_ord = match(tier, tier_levels),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s · B1)<br>32k Latency: <b>%.1f ms</b><br>VRAM: %.1f MB",
+      model_variant, tier, latency_ms, memory_mb
+    )
+  )
+
+cum_k <- purrr::map_dfr(seq_along(tier_levels), function(k) {
+  k32 %>%
+    dplyr::filter(tier_ord <= k) %>%
+    dplyr::mutate(frame_tier = factor(tier_levels[k], levels = tier_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "tier_ord")
+
+build_clean_animated_scatter(
+  df = cum_k,
+  x_col = "tier_ord",
+  y_col = "latency_ms",
+  frame_col = "frame_tier",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = NULL,
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 9,
+  line_width = 2.3,
+  prefix = "Tier: ",
+  title = "Probe 3: 32k-Token Inference Latency Across Tiers (B=1)",
+  subtitle = "Multi-tier scaling of IMM-v126 vs. baselines before single-kernel fusion",
+  xlab = "Scale Tier",
+  ylab = "Latency (ms)",
+  xaxis_extra = list(tickmode = "array", tickvals = 1:4, ticktext = tier_levels)
+)
+```
+
+## 3. Operator `Op1` / `Op2` / `J2Limit` Forward vs. Gradient Parity Correlation
+
+Across all 28 operator parity tests, `Op2` achieves roughly one order of magnitude tighter `max_fwd_diff` and `max_rel_grad_err` than `Op1`.
+
+```{r chart-parity-v126}
+par_df <- kern_exp %>%
+  dplyr::filter(!is.na(max_fwd_diff), !is.na(max_rel_grad_err), max_fwd_diff > 0, max_rel_grad_err > 0) %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s)<br>Seq Len: %s<br>Max Fwd Diff: %.2e<br>Max Rel Grad Err: %.2e",
+      kernel_name, model_variant, ifelse(is.na(seq_len_tokens), "—", as.character(seq_len_tokens)),
+      max_fwd_diff, max_rel_grad_err
+    )
+  )
+
+ct_r <- stats::cor.test(log10(par_df$max_fwd_diff), log10(par_df$max_rel_grad_err), method = "pearson")
+ct_rho <- stats::cor.test(par_df$max_fwd_diff, par_df$max_rel_grad_err, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(log10(max_rel_grad_err) ~ log10(max_fwd_diff), data = par_df))
+
+plotly::plot_ly(
+  data = par_df,
+  x = ~max_fwd_diff,
+  y = ~max_rel_grad_err,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, opacity = 0.85, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Operator Op1 / Op2 / J2Limit FP32 Forward vs. Gradient Error",
+    subtitle = sprintf(
+      "log10 Pearson r = %.3f | Spearman ρ = %.3f | OLS slope %s (n = %d)",
+      ct_r$estimate, ct_rho$estimate, format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"]), nrow(par_df)
+    ),
+    xlab = "Max Forward Output Difference (log scale)",
+    ylab = "Max Relative Gradient Error (log scale)"
+  ) %>%
+  plotly::layout(xaxis = list(type = "log"), yaxis = list(type = "log"))
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Stage-0 Hard Stop and 42-row Op1/Op2/32k kernel telemetry verified.",
+  rel_prefix = "../"
+)))
+```

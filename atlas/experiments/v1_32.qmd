@@ -1,0 +1,193 @@
+---
+title: "v1.32: L0 Skip-Drop + Unnormalized aux_mse & C3 muP Audit"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — Live C3 Width-Invariance Trap"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_32"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id)
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+d8_s250 <- sum_exp %>% dplyr::filter(split == "S_250k_val") %>% dplyr::slice(1)
+c3_ds <- for_exp %>% dplyr::filter(probe_id == "C3_mup_live", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+c3_st <- for_exp %>% dplyr::filter(probe_id == "C3_mup_live", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+p2_ds <- for_exp %>% dplyr::filter(probe_id == "2", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+f5b_ds <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+
+var_colors <- c(
+  "IMM-DualSpeed" = IMM_PALETTE$IMM,
+  "IMM-Standard" = IMM_PALETTE$GatedDeltaNet,
+  "IMM-DualSpeed-Core" = IMM_PALETTE$IMM_Secondary,
+  "IMM-Standard-Core" = IMM_PALETTE$CausalTF
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Tests `r as.character(glossary_link("dualspeed-notebook", "DualSpeed L0_fast / L1_slow", rel_prefix = "../"))` skip-drop + unnormalized `aux_mse` and introduces the live `C3_mup_live` width-invariance audit (`r as.character(cite_work("yang2022mup"))`) across `r nrow(for_exp)` forensics rows, `r nrow(dyn_exp)` dynamics checkpoints, and `r nrow(kern_exp)` kernel rows.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Unnormalized <code>aux_mse</code> + <code>L0</code> skip-drop lifts <code>S_250k</code> dense 8-hop recall to <strong>%.1f%%</strong> and cuts <code>DualSpeed</code> Probe <code>5b</code> unwritten/evicted errors to <strong>%.1f%%</strong>. Yet adding the live <code>C3_mup_live</code> check exposes a hidden %s violation: while static Probe <code>2</code> passes at <strong>%.2f%%</strong>, live training width spread jumps to <strong>%.1f%%</strong> on <code>IMM-DualSpeed</code> (FAIL &gt; 12%%) vs <strong>%.2f%%</strong> on <code>IMM-Standard</code> (PASS).",
+  100 * d8_s250$primary_score,
+  100 * f5b_ds$err_unwritten_or_evicted_frac,
+  as.character(glossary_link("mup-scaling", "C3 muP width-invariance")),
+  p2_ds$metric_value,
+  c3_ds$metric_value,
+  c3_st$metric_value
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: L0 skip-drop buffer (l0_fast) and write-marshal dynamics (write_marshal) under live C3 muP audits.",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated `Epoch 0 -> 20` Dynamics (`DualSpeed` vs. `Standard`)
+
+Observe how `val_acc` and `a_diff` evolve across `Epoch 0 -> 20` on `S_250k` and `Core_88k`.
+
+```{r chart-dyn-v132}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>a_diff: %+.3f | Dead Slots: %.1f%%",
+        model_variant, tier, epoch, val_acc, a_diff, 100 * corpus_dead_slots_frac
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.3),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.32 Training Dynamics: L0 Skip-Drop (Epoch 0 → 20)",
+    subtitle = "DualSpeed & Standard reach ~0.50 on S_250k while Core_88k reaches 0.25–0.28",
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0.10, 0.58)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated `a_diff` Selectivity vs. Accuracy
+
+Across all `r nrow(dyn_exp)` dynamics checkpoints, we compute the Pearson and Spearman correlation between `r as.character(glossary_link("write-hazard-gate", "write-hazard selectivity (a_diff)", rel_prefix = "../"))` and `val_acc`.
+
+```{r chart-corr-v132}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+dyn_plot <- dyn_exp %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Ep %d)<br>a_diff: <b>%+.3f</b> | Val Acc: <b>%.3f</b><br>b_bar: %.2f | eta_vip: %.2f",
+      model_variant, epoch, a_diff, val_acc, b_bar_mean, eta_vip_mean
+    )
+  )
+
+plotly::plot_ly(
+  data = dyn_plot,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+```
+
+## 3. Static Probe 2 vs. Live `C3_mup_live` Width Spread (`Crosstalk`)
+
+Compare static initialization width spread (`Probe 2`) against live training `C3_mup_live` spread across `IMM-DualSpeed` and `IMM-Standard` (`r as.character(cite_work("yang2022mup"))`) using the `r as.character(cite_work("crosstalk_r"))` filter bar.
+
+```{r chart-mup-v132}
+for_tbl <- prepare_normalized_forensics(for_exp, use_variant_x = TRUE)
+sd_f <- crosstalk::SharedData$new(for_tbl, key = ~row_key, group = "v132_f")
+
+p_for <- plot_normalized_forensics(
+  sd_f,
+  title = "v1.32 Stage-0 & Live C3 muP Forensics (Normalized to Gate Threshold)",
+  subtitle = "C3_mup_live catches 15.3% width drift on DualSpeed (>12% cap = 1.27x) while Standard stays at 7.17% (0.60x)",
+  xlab = "Probe · Variant",
+  tickangle = -28
+)
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v132_g", "Gate Verdict", sd_f, ~gate_label, inline = TRUE)),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_select("v132_v", "Model Variant", sd_f, ~model_variant, multiple = TRUE))
+)
+
+p_for
+```
+
+```{r table-forensics-v132-html, results='asis'}
+emit_forensics_table(for_tbl, "v132_f", "v132-forensics-table")
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Live C3 muP falsification on DualSpeed and 83.6% S_250k dense 8-hop verified.",
+  rel_prefix = "../"
+)))
+```

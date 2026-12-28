@@ -1,0 +1,255 @@
+---
+title: "v1.20: Segment-Checkpointed CUDA Backward Autograd & 60-Ep External Grok"
+subtitle: "Era 3: External Benchmarks & CUDA Scaling — Fused Backward Kernel Test"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_20"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+seeds_exp <- atlas$seeds %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+# Cross-version verified delta vs v1_19
+v19_0k <- atlas$summary %>%
+  dplyr::filter(exp_id == "v1_19", benchmark == "babilong", split == "0k", model_variant == "IMM-ZeroScaffold") %>%
+  dplyr::slice(1)
+v20_0k <- sum_exp %>%
+  dplyr::filter(benchmark == "babilong", split == "0k", model_variant == "IMM-BilinearZeroScaffold") %>%
+  dplyr::slice(1)
+gdn_0k <- sum_exp %>%
+  dplyr::filter(benchmark == "babilong", split == "0k", model_variant == "GatedDeltaNet-Fair") %>%
+  dplyr::slice(1)
+tf_0k <- sum_exp %>%
+  dplyr::filter(benchmark == "babilong", split == "0k", model_variant == "CausalTF-RoPE-Fair") %>%
+  dplyr::slice(1)
+
+bwd_speedups <- kern_exp %>%
+  dplyr::filter(!is.na(speedup_vs_baseline))
+min_sp <- min(bwd_speedups$speedup_vs_baseline)
+max_sp <- max(bwd_speedups$speedup_vs_baseline)
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Evaluates segment-checkpointed `r as.character(cite_work("imm_kernels"))` CUDA backward autograd (`C=8/16/32`) on `RTX_3060` and `RTX_5070` (`r nrow(kern_exp)` telemetry rows) alongside 60-epoch external training across `r nrow(sum_exp)` summary rows and `r nrow(seeds_exp)` seed runs.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Replacing eager PyTorch autograd (%s) with a segment-checkpointed strict IEEE FP32 CUDA backward kernel achieves <strong>%.1f&times; to %.1f&times;</strong> backward speedup across dual-GPU sweeps (<code>RTX_3060</code> &amp; <code>RTX_5070</code>) with <code>max_fwd_diff = 0.0</code> and <code>max_rel_grad_err &le; %.2e</code>. Unthrottled 60-epoch training lifts <code>0k</code> BABILong accuracy from <strong>%.1f%%</strong> (<code>v1.19</code>) to <strong>%.1f%% &plusmn; %.1f%%</strong> (<strong>%+.1f pp</strong>), beating <code>GatedDeltaNet-Fair</code> (<strong>%.1f%%</strong>) and <code>CausalTF-RoPE-Fair</code> (<strong>%.1f%%</strong>) at <code>0k</code>.",
+  as.character(cite_work("pytorch_docs")),
+  min_sp, max_sp,
+  max(kern_exp$max_rel_grad_err, na.rm = TRUE),
+  100 * v19_0k$primary_score,
+  100 * v20_0k$primary_score, 100 * v20_0k$primary_score_sd,
+  100 * (v20_0k$primary_score - v19_0k$primary_score),
+  100 * gdn_0k$primary_score,
+  100 * tf_0k$primary_score
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Segment-checkpointed CUDA backward autograd kernel (cuda_engine) driving the bilinear J2 Lie core (j2_lie_core).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Dual-GPU CUDA vs. Eager Backward Speedup (`66.7x` – `192.4x`)
+
+Across `T=64..4096` tokens (`seq_len_tokens = 512..32,768` across batch), the segment-checkpointed CUDA backward kernel (`r as.character(cite_work("imm_kernels"))`) collapses per-step latency by two orders of magnitude relative to eager `r as.character(cite_work("pytorch_docs"))` autograd while holding `r as.character(glossary_link("o1-state", "O(1) state"))` at `r scales::comma(v20_0k$o1_state_bytes)` bytes.
+
+```{r chart-cuda-bwd}
+bwd_df <- kern_exp %>%
+  dplyr::filter(stringr::str_starts(kernel_name, "bwd_sweep_"), !is.na(seq_len_tokens)) %>%
+  dplyr::mutate(
+    impl_type = dplyr::case_when(
+      stringr::str_detect(model_variant, "_cuda$") ~ "IMM CUDA Backward (Fused)",
+      stringr::str_detect(model_variant, "_eager$") ~ "IMM Eager Autograd",
+      stringr::str_detect(model_variant, "GatedDeltaNet") ~ "GatedDeltaNet-Fair",
+      TRUE ~ "CausalTF-RoPE-Fair"
+    ),
+    row_key = paste(kernel_name, model_variant, device_label, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s)<br>Kernel: %s<br>Batch Tokens: %s<br>Latency: <b>%.1f ms</b><br>VRAM: %.1f MB%s",
+      model_variant, device_label, kernel_name, scales::comma(seq_len_tokens),
+      latency_ms, memory_mb,
+      ifelse(is.na(speedup_vs_baseline), "", sprintf("<br>Speedup vs Eager: <b>%.1fx</b>", speedup_vs_baseline))
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "seq_len_tokens")
+
+sd_kern <- crosstalk::SharedData$new(bwd_df, key = ~row_key, group = "v120_kern")
+
+p_bwd <- plotly::plot_ly(
+  data = sd_kern,
+  x = ~seq_len_tokens,
+  y = ~latency_ms,
+  color = ~impl_type,
+  colors = c(
+    "IMM CUDA Backward (Fused)" = IMM_PALETTE$IMM,
+    "IMM Eager Autograd" = IMM_PALETTE$IMM_Secondary,
+    "GatedDeltaNet-Fair" = IMM_PALETTE$GatedDeltaNet,
+    "CausalTF-RoPE-Fair" = IMM_PALETTE$CausalTF
+  ),
+  symbol = ~device_label,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.1),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "CUDA Backward Autograd vs. Eager Latency (Log Scale)",
+    subtitle = sprintf("Dual-GPU sweep (RTX_3060 & RTX_5070); verified %.1fx–%.1fx speedup over eager", min_sp, max_sp),
+    xlab = "Total Batch Sequence Tokens (B × T)",
+    ylab = "Backward + Forward Step Latency (ms, log scale)"
+  ) %>%
+  plotly::layout(yaxis = list(type = "log"), xaxis = list(type = "log"))
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v120_dev", "GPU Device", sd_kern, ~device_label, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v120_impl", "Kernel Implementation", sd_kern, ~impl_type, multiple = TRUE)
+  )
+)
+
+p_bwd <- dedupe_plotly_legend(p_bwd)
+p_bwd
+```
+
+## 2. Animated BABILong Horizon Trajectory (`0k -> 32k`)
+
+With unthrottled 60-epoch training unlocked by CUDA backward autograd on `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`) and `r as.character(glossary_link("statebench-benchmark", "StateBench"))` (`r as.character(cite_work("petty2026statebench"))`), `IMM-BilinearZeroScaffold` (`#EE4000`) leads at `0k` (`r sprintf("%.1f%%", 100 * v20_0k$primary_score)` vs `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair"))`, `r as.character(cite_work("yang2024gdn"))`, and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair"))`, `r as.character(cite_work("vaswani2017"))`; `r as.character(cite_work("su2021"))`), though horizon decay beyond `1k` highlights the need for congruent precision & ring-free updates in [v1.21](v1_21.html)–[v1.24](v1_24.html).
+
+```{r chart-babi-v120}
+split_levels <- c("0k", "1k", "4k", "16k", "32k")
+babi_df <- sum_exp %>%
+  dplyr::filter(benchmark == "babilong", split %in% split_levels) %>%
+  dplyr::mutate(
+    split_ord = match(split, split_levels),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Horizon: %s<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Cal NLL: %.3f | Latency: %.2f ms",
+      model_variant, split, 100 * primary_score, 100 * sd_clean, cal_nll, latency_ms
+    )
+  )
+
+cum_babi <- purrr::map_dfr(seq_along(split_levels), function(k) {
+  babi_df %>%
+    dplyr::filter(split_ord <= k) %>%
+    dplyr::mutate(frame_split = factor(split_levels[k], levels = split_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split_ord")
+
+build_clean_animated_scatter(
+  df = cum_babi,
+  x_col = "split_ord",
+  y_col = "primary_score",
+  frame_col = "frame_split",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = "sd_clean",
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 8,
+  line_width = 2.4,
+  prefix = "Horizon: ",
+  title = "v1.20 BABILong Horizon Trajectory After 60-Epoch CUDA Grok",
+  subtitle = "IMM-BilinearZeroScaffold lifts 0k to 39.2% before long-horizon decay sets in",
+  xlab = "BABILong Context Length (Tokens)",
+  ylab = "Exact-Answer Accuracy",
+  y_range = c(0, 0.50),
+  xaxis_extra = list(tickmode = "array", tickvals = seq_along(split_levels), ticktext = split_levels)
+)
+```
+
+## 3. Seed-Level Calibration Correlation (`n = 756` Runs)
+
+Across all `r nrow(seeds_exp)` seed runs (`r as.character(cite_work("guo2017"))`), `cal_nll` strongly predicts task accuracy across `BABILong` and `StateBench`.
+
+```{r chart-seeds-corr}
+ct_r <- stats::cor.test(seeds_exp$cal_nll, seeds_exp$accuracy, method = "pearson")
+ct_rho <- stats::cor.test(seeds_exp$cal_nll, seeds_exp$accuracy, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(accuracy ~ cal_nll, data = seeds_exp))
+
+seeds_plot <- seeds_exp %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (seed %s)<br>%s · %s<br>Accuracy: <b>%.3f</b> | Cal NLL: <b>%.3f</b><br>ECE-15: %s",
+      model_variant, seed, benchmark, split, accuracy, cal_nll, fmt_na_num(ece_15, 3)
+    )
+  )
+
+plotly::plot_ly(
+  data = seeds_plot,
+  x = ~cal_nll,
+  y = ~accuracy,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 7, opacity = 0.72, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.6)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Seed-Level Accuracy vs. Calibrated NLL (n = 756 Runs)",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate,
+      lm_fit$coefficients["cal_nll", "Estimate"],
+      format_p_clause(lm_fit$coefficients["cal_nll", "Pr(>|t|)"])
+    ),
+    xlab = "Calibrated NLL (nats)",
+    ylab = "Seed Accuracy"
+  )
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Dual-GPU CUDA backward speedup, FP32 gradient parity, and 60-epoch external results verified against 54 kernel & 756 seed rows.",
+  rel_prefix = "../"
+)))
+```

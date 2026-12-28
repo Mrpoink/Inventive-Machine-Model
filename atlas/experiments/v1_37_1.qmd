@@ -1,0 +1,310 @@
+---
+title: "v1.37.1: Verified 250k -> 10M Scaling Campaign (Pools 1A..2B, Exact 2^10 Wilcoxon)"
+subtitle: "Era 5: Modern Breakthroughs & Precursor LM — Full 55/55 Campaign & DualSpeed Falsification"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_37_1"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+seeds_exp <- atlas$seeds %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+wil <- atlas$wilcoxon
+
+# Extract exact paired Wilcoxon comparisons from v1_37_1_wilcoxon.json
+s250_32k_gdn <- wil$pools[["1A"]]$vs_rivals[["GatedDeltaNet-Fair"]]$by_split[["32k"]]$acc
+m1m_32k_gdn <- wil$pools[["2A"]]$vs_rivals[["GatedDeltaNet-Fair"]]$by_split[["32k"]]$acc
+m1m_32k_tf  <- wil$pools[["2A"]]$vs_rivals[["CausalTF-RoPE-Fair"]]$by_split[["32k"]]$acc
+m1m_32k_fl  <- wil$pools[["2A"]]$vs_rivals[["0p-LastMention"]]$by_split[["32k"]]$acc
+m1m_comp_ds <- wil$pools[["2A"]]$vs_rivals[["IMM-DualSpeed"]]$composite_acc
+l4m_32k_gdn <- wil$pools[["1B"]]$vs_rivals[["GatedDeltaNet-Fair"]]$by_split[["32k"]]$acc
+l4m_comp_ds <- wil$pools[["1B"]]$vs_rivals[["IMM-DualSpeed"]]$composite_acc
+xl_32k_ds   <- wil$pools[["2B"]]$vs_rivals[["IMM-DualSpeed"]]$by_split[["32k"]]$acc
+xl_comp_ds  <- wil$pools[["2B"]]$vs_rivals[["IMM-DualSpeed"]]$composite_acc
+xl_32k_gdn  <- wil$pools[["2B"]]$vs_rivals[["GatedDeltaNet-Fair"]]$by_split[["32k"]]$acc
+xl_32k_tf   <- wil$pools[["2B"]]$vs_rivals[["CausalTF-RoPE-Fair"]]$by_split[["32k"]]$acc
+xl_32k_fl   <- wil$pools[["2B"]]$vs_rivals[["0p-LastMention"]]$by_split[["32k"]]$acc
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam,
+  "BayesOracle" = IMM_PALETTE$BayesOracle
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Full `55/55` `N=10` matched-seed campaign across `S_250k -> XL_10M` BABILong (`1A`, `2A`, `1B`, `2B`) + `Core_88k` (`1C`), audited with exact `2^10 = 1,024` sign-flip `r as.character(glossary_link("wilcoxon-signed-rank", "Wilcoxon signed-rank"))` tests (`r as.character(cite_work("wilcoxon1945"))`) across `r nrow(sum_exp)` summary rows, `r scales::comma(nrow(seeds_exp))` seed rows, `r nrow(kern_exp)` kernel rows, `r nrow(dyn_exp)` dynamics rows, and `r nrow(for_exp)` forensics rows.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "At <code>M_1M 32k</code> (Pool <code>2A</code>), <code>IMM-Standard</code> reaches <strong>%.2f%%</strong>—decisively beating %s (<strong>%.2f%%</strong>, <code>p = %.6f</code>, <strong>%dW/%dL</strong>), <code>0p-LastMention</code> (<strong>%.2f%%</strong>, <code>p = %.6f</code>, <strong>%dW/%dL</strong>), and %s (<strong>%.2f%%</strong>, <code>p = %.6f</code>, <strong>%dW/%dL</strong>)—and leads <code>S_250k 32k</code> vs <code>GatedDeltaNet-Fair</code> (<strong>%.2f%%</strong> vs <strong>%.2f%%</strong>, <code>p = %.6f</code>). At <code>XL_10M 32k</code> (Pool <code>2B</code>), <code>IMM-Standard</code> reaches <strong>%.2f%%</strong> vs <code>0p-LastMention</code> (<strong>%.2f%%</strong>, non-significant <code>p = %.4f</code>), <code>GatedDeltaNet-Fair</code> (<strong>%.2f%%</strong>, non-significant <code>p = %.4f</code>), and <code>CausalTF-RoPE-Fair</code> (<strong>%.2f%%</strong>, non-significant <code>p = %.4f</code>; similarly <code>L_4M 32k</code> <strong>%.2f%%</strong> vs <strong>%.2f%%</strong>, <code>p = %.4f</code>) due to fixed 13,650-label saturation. Crucially, the campaign delivers a <strong>10W/0L</strong> falsification of <code>IMM-DualSpeed</code>'s serial <code>L0</code> decay on composite accuracy across <code>M_1M</code> (<strong>%.2f%%</strong> vs <strong>%.2f%%</strong>, <code>p = %.6f</code>), <code>L_4M</code> (<strong>%.2f%%</strong> vs <strong>%.2f%%</strong>, <code>p = %.6f</code>), and <code>XL_10M</code> (<strong>%.2f%%</strong> vs <strong>%.2f%%</strong>, <code>p = %.6f</code>, and <strong>%.2f%%</strong> vs <strong>%.2f%%</strong> at <code>XL_10M 32k</code>, <code>p = %.6f</code>).",
+  100 * m1m_32k_gdn$primary_mean,
+  as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair")),
+  100 * m1m_32k_gdn$rival_mean, m1m_32k_gdn$p_wilcoxon_2sided, m1m_32k_gdn$wins_for_imm_standard, m1m_32k_gdn$losses_for_imm_standard,
+  100 * m1m_32k_fl$rival_mean, m1m_32k_fl$p_wilcoxon_2sided, m1m_32k_fl$wins_for_imm_standard, m1m_32k_fl$losses_for_imm_standard,
+  as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair")),
+  100 * m1m_32k_tf$rival_mean, m1m_32k_tf$p_wilcoxon_2sided, m1m_32k_tf$wins_for_imm_standard, m1m_32k_tf$losses_for_imm_standard,
+  100 * s250_32k_gdn$primary_mean, 100 * s250_32k_gdn$rival_mean, s250_32k_gdn$p_wilcoxon_2sided,
+  100 * xl_32k_gdn$primary_mean,
+  100 * xl_32k_fl$rival_mean, xl_32k_fl$p_wilcoxon_2sided,
+  100 * xl_32k_gdn$rival_mean, xl_32k_gdn$p_wilcoxon_2sided,
+  100 * xl_32k_tf$rival_mean, xl_32k_tf$p_wilcoxon_2sided,
+  100 * l4m_32k_gdn$primary_mean, 100 * l4m_32k_gdn$rival_mean, l4m_32k_gdn$p_wilcoxon_2sided,
+  100 * m1m_comp_ds$primary_mean, 100 * m1m_comp_ds$rival_mean, m1m_comp_ds$p_wilcoxon_2sided,
+  100 * l4m_comp_ds$primary_mean, 100 * l4m_comp_ds$rival_mean, l4m_comp_ds$p_wilcoxon_2sided,
+  100 * xl_comp_ds$primary_mean, 100 * xl_comp_ds$rival_mean, xl_comp_ds$p_wilcoxon_2sided,
+  100 * xl_32k_ds$primary_mean, 100 * xl_32k_ds$rival_mean, xl_32k_ds$p_wilcoxon_2sided
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r scope-badge, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  is_full_model = TRUE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Multi-Tier BABILong Trajectory (`S_250k -> M_1M -> L_4M -> XL_10M`)
+
+Step smoothly across all four `r as.character(glossary_link("chinchilla-scaling", "Chinchilla-budgeted"))` parameter tiers (`r as.character(cite_work("hoffmann2022"))`) on `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`0k -> 32k`, `N=10` seeds) to watch `IMM-Standard` (`#EE4000`) separate from `r as.character(glossary_link("dualspeed-notebook", "IMM-DualSpeed", rel_prefix = "../"))` (`#E69F00`) and clear `GatedDeltaNet-Fair` (`#1874CD`) & `0p-LastMention` (`#333333`) at `32k` on `M_1M`.
+
+```{r chart-anim-tiers}
+tier_map <- c(
+  "babilong_1A_S_250k" = "1. S_250k (Pool 1A)",
+  "babilong_2A_M_1M"   = "2. M_1M (Pool 2A)",
+  "babilong_1B_L_4M"   = "3. L_4M (Pool 1B)",
+  "babilong_2B_XL_10M" = "4. XL_10M (Pool 2B)"
+)
+split_levels <- c("0k", "1k", "4k", "16k", "32k")
+
+babi_tiers <- sum_exp %>%
+  dplyr::filter(benchmark %in% names(tier_map), split %in% split_levels) %>%
+  dplyr::mutate(
+    tier_frame = factor(unname(tier_map[benchmark]), levels = unname(tier_map)),
+    split_ord = match(split, split_levels),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s · Horizon: %s<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Cal NLL: %.3f",
+      model_variant, tier_frame, split, 100 * primary_score, 100 * sd_clean, cal_nll
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split_ord")
+
+build_clean_animated_scatter(
+  df = babi_tiers,
+  x_col = "split_ord",
+  y_col = "primary_score",
+  frame_col = "tier_frame",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = "sd_clean",
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 8,
+  line_width = 2.5,
+  prefix = "Scale Tier: ",
+  title = "v1.37.1 Multi-Tier BABILong Horizon Curve (250k → 10M, N = 10 Seeds)",
+  subtitle = "IMM-Standard reaches 30.17% at M_1M 32k (10W/0L vs GatedDeltaNet & 0p-LastMention) while DualSpeed collapses",
+  xlab = "BABILong Context Horizon (Tokens)",
+  ylab = "Exact-Answer Accuracy (±1 SD)",
+  y_range = c(0.14, 0.58),
+  xaxis_extra = list(tickmode = "array", tickvals = 1:5, ticktext = split_levels)
+)
+```
+
+## 2. Exact `2^10` Paired Wilcoxon Advantage & `Crosstalk` Pool Explorer
+
+Every pair below is evaluated across the exact `1,024`-permutation two-sided `r as.character(glossary_link("wilcoxon-signed-rank", "Wilcoxon signed-rank"))` distribution (`r as.character(cite_work("wilcoxon1945"))`) loaded directly from `v1_37_1_wilcoxon.json` (`r as.character(cite_work("crosstalk_r"))` interactive filter; `r as.character(cite_work("yang2024gdn"))`, `r as.character(cite_work("vaswani2017"))`, `r as.character(cite_work("su2021"))`). Positive `Δ Accuracy` (`IMM-Standard − Rival`) indicates `IMM-Standard` outperforms the rival.
+
+```{r chart-wilcoxon-crosstalk}
+wil_rows <- purrr::map_dfr(c("1A", "2A", "1B", "2B"), function(pid) {
+  pool <- wil$pools[[pid]]
+  purrr::map_dfr(names(pool$vs_rivals), function(rv) {
+    vr <- pool$vs_rivals[[rv]]
+    comp <- vr$composite_acc
+    s32 <- vr$by_split[["32k"]]$acc
+    dplyr::bind_rows(
+      tibble::tibble(
+        pool_id = paste0(pid, " (", pool$tier, ")"),
+        tier = pool$tier,
+        rival = rv,
+        metric_scope = "Composite (All Splits)",
+        imm_mean = comp$primary_mean,
+        rival_mean = comp$rival_mean,
+        mean_diff = comp$mean_diff,
+        p_val = comp$p_wilcoxon_2sided,
+        wins = comp$wins_for_imm_standard,
+        losses = comp$losses_for_imm_standard
+      ),
+      tibble::tibble(
+        pool_id = paste0(pid, " (", pool$tier, ")"),
+        tier = pool$tier,
+        rival = rv,
+        metric_scope = "32k Horizon",
+        imm_mean = s32$primary_mean,
+        rival_mean = s32$rival_mean,
+        mean_diff = s32$mean_diff,
+        p_val = s32$p_wilcoxon_2sided,
+        wins = s32$wins_for_imm_standard,
+        losses = s32$losses_for_imm_standard
+      )
+    )
+  })
+}) %>%
+  dplyr::mutate(
+    sig_label = dplyr::if_else(p_val < 0.05 & mean_diff > 0, "Significant IMM-Standard Win (p < 0.05)",
+                  dplyr::if_else(mean_diff > 0, "IMM-Standard Numerical Lead", "Rival Lead / Tie")),
+    row_key = paste(pool_id, rival, metric_scope, sep = "::"),
+    hover_txt = sprintf(
+      "<b>IMM-Standard vs %s</b><br>Pool: %s | Scope: %s<br>IMM-Standard: %.2f%% vs Rival: %.2f%%<br>Δ: <b>%+.2f pp</b> | Exact Wilcoxon p = <b>%.6f</b> (%dW/%dL)",
+      rival, pool_id, metric_scope, 100 * imm_mean, 100 * rival_mean,
+      100 * mean_diff, p_val, wins, losses
+    )
+  )
+
+sd_wil <- crosstalk::SharedData$new(wil_rows, key = ~row_key, group = "v1371_wil")
+
+p_wil <- plotly::plot_ly(
+  data = sd_wil,
+  x = ~paste(pool_id, rival, sep = " · "),
+  y = ~100 * mean_diff,
+  color = ~sig_label,
+  colors = c(
+    "Significant IMM-Standard Win (p < 0.05)" = IMM_PALETTE$IMM,
+    "IMM-Standard Numerical Lead" = IMM_PALETTE$IMM_Secondary,
+    "Rival Lead / Tie" = IMM_PALETTE$GatedDeltaNet
+  ),
+  symbol = ~metric_scope,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 11, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Paired N=10 Difference (IMM-Standard − Rival, Percentage Points)",
+    subtitle = "Exact 2^10 Wilcoxon signed-rank audit across Pools 1A, 2A, 1B & 2B",
+    xlab = "Pool · Rival",
+    ylab = "Δ Accuracy (pp, > 0 favors IMM-Standard)"
+  ) %>%
+  plotly::layout(
+    xaxis = list(tickangle = -32),
+    shapes = list(list(type = "line", x0 = 0, x1 = 1, xref = "paper", y0 = 0, y1 = 0,
+                       line = list(color = IMM_PALETTE$ZeroParam, width = 1.2, dash = "dash")))
+  )
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v1371_scope", "Evaluation Scope", sd_wil, ~metric_scope, inline = TRUE)),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v1371_pool", "Pool / Tier", sd_wil, ~pool_id, inline = TRUE))
+)
+
+p_wil <- dedupe_plotly_legend(p_wil)
+p_wil
+```
+
+## 3. Seed-Level Calibration Correlation (`n = 2,365` Runs) & Fixed-Label Saturation
+
+Across all `r scales::comma(nrow(seeds_exp))` seed runs (`r as.character(cite_work("guo2017"))`), calibrated NLL correlates strongly with seed accuracy—while scaling from `M_1M` to `XL_10M` highlights fixed `13,650`-label BABILong ceiling saturation that motivated the move to pure-token `r as.character(glossary_link("pg19-corpus", "PG-19"))` (`r as.character(cite_work("rae2019"))`) language modeling in [v1.38 Precursor](v1_38_precursor.html).
+
+```{r chart-seeds-v1371}
+seed_clean <- seeds_exp %>%
+  dplyr::filter(!is.na(cal_nll), !is.na(accuracy))
+
+ct_r <- stats::cor.test(seed_clean$cal_nll, seed_clean$accuracy, method = "pearson")
+ct_rho <- stats::cor.test(seed_clean$cal_nll, seed_clean$accuracy, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(accuracy ~ cal_nll, data = seed_clean))
+
+# Summarize by (benchmark, split, model_variant) with exact seed count for crisp interactive plotting alongside correlation
+seed_agg <- seed_clean %>%
+  dplyr::group_by(benchmark, split, model_variant, role) %>%
+  dplyr::summarise(
+    n = dplyr::n(),
+    mean_acc = mean(accuracy),
+    mean_nll = mean(cal_nll),
+    sd_acc = stats::sd(accuracy),
+    .groups = "drop"
+  ) %>%
+  dplyr::mutate(
+    role_label = dplyr::recode(role,
+      "IMM" = "IMM",
+      "IMM_Secondary" = "IMM (Secondary Variant)",
+      "GatedDeltaNet" = "Gated DeltaNet",
+      "CausalTF" = "CausalTF (RoPE)",
+      "ZeroParam" = "Zero-Param Floor",
+      "BayesOracle" = "Bayes-Oracle"
+    ),
+    hover_txt = sprintf(
+      "<b>%s</b> (n=%d seeds)<br>%s · %s<br>Mean Acc: <b>%.3f</b> | Mean Cal NLL: <b>%.3f</b>",
+      model_variant, n, benchmark, split, mean_acc, mean_nll
+    )
+  )
+
+plotly::plot_ly(
+  data = seed_agg,
+  x = ~mean_nll,
+  y = ~mean_acc,
+  color = ~role_label,
+  colors = c(
+    "IMM" = IMM_PALETTE$IMM,
+    "IMM (Secondary Variant)" = IMM_PALETTE$IMM_Secondary,
+    "Gated DeltaNet" = IMM_PALETTE$GatedDeltaNet,
+    "CausalTF (RoPE)" = IMM_PALETTE$CausalTF,
+    "Zero-Param Floor" = IMM_PALETTE$ZeroParam,
+    "Bayes-Oracle" = IMM_PALETTE$BayesOracle
+  ),
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, opacity = 0.86, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Accuracy vs. Calibrated NLL Across 2,365 Seed Runs (Pooled Stats on All Seeds)",
+    subtitle = sprintf(
+      "All 2,365 seeds: Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Calibrated NLL (nats, lower is better)",
+    ylab = "Accuracy"
+  )
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Full 55/55 N=10 scaling campaign verified against 240 summary rows, 2,365 seed rows, 64 kernel rows, and exact 2^10 Wilcoxon JSON.",
+  rel_prefix = "../"
+)))
+```

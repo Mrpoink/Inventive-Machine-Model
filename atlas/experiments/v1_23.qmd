@@ -1,0 +1,247 @@
+---
+title: "v1.23: Statistical Funnel & N=10 Micro-Pools (1A, 1A_d256, 1B, 1C)"
+subtitle: "Era 3: External Benchmarks & CUDA Scaling — Paired Wilcoxon Funnel & LM-Loss Ablations"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_23"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+imm_1a_0k <- sum_exp %>% dplyr::filter(benchmark == "babilong_1A_S_250k", split == "0k", model_variant == "IMM-v123") %>% dplyr::slice(1)
+gdn_1a_0k <- sum_exp %>% dplyr::filter(benchmark == "babilong_1A_S_250k", split == "0k", model_variant == "GatedDeltaNet-Fair") %>% dplyr::slice(1)
+imm_d256_0k <- sum_exp %>% dplyr::filter(benchmark == "babilong_1A_d256_L_4M", split == "0k", model_variant == "IMM-v123") %>% dplyr::slice(1)
+imm_d256_32k <- sum_exp %>% dplyr::filter(benchmark == "babilong_1A_d256_L_4M", split == "32k", model_variant == "IMM-v123") %>% dplyr::slice(1)
+imm_lm_1x <- sum_exp %>% dplyr::filter(benchmark == "statebench_1C_S_250k", split == "test_1x", model_variant == "IMM-v123-LM") %>% dplyr::slice(1)
+imm_nolm_1x <- sum_exp %>% dplyr::filter(benchmark == "statebench_1C_S_250k", split == "test_1x", model_variant == "IMM-v123-NoLM") %>% dplyr::slice(1)
+imm_lm_comp <- sum_exp %>% dplyr::filter(benchmark == "statebench_1C_S_250k", split == "composite", model_variant == "IMM-v123-LM") %>% dplyr::slice(1)
+imm_nolm_comp <- sum_exp %>% dplyr::filter(benchmark == "statebench_1C_S_250k", split == "composite", model_variant == "IMM-v123-NoLM") %>% dplyr::slice(1)
+sp_max <- max(kern_exp$speedup_vs_baseline, na.rm = TRUE)
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Establishes the strict `N=10` paired `r as.character(glossary_link("wilcoxon-signed-rank", "Wilcoxon signed-rank", rel_prefix = "../"))` statistical funnel (`r as.character(cite_work("wilcoxon1945"))`) across four micro-pools (`1A S_250k`, `1A_d256 L_4M`, `1B S_250k` `r as.character(glossary_link("babilong-benchmark", "BABILong", rel_prefix = "../"))` [`r as.character(cite_work("kuratov2024"))`], `1C` `r as.character(glossary_link("statebench-benchmark", "StateBench", rel_prefix = "../"))` [`r as.character(cite_work("petty2026statebench"))`]) and `r as.character(glossary_link("mup-scaling", "muP", rel_prefix = "../"))` scaling regimes (`r as.character(cite_work("yang2022mup"))`), totaling `r nrow(sum_exp)` summary rows and `r nrow(kern_exp)` batch-scaling kernel rows.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Replacing ad-hoc single runs with matched <code>N=10</code> micro-pools shows <code>IMM-v123</code> reaching <strong>%.1f%%</strong> (<code>S_250k 0k</code>, vs %s <strong>%.1f%%</strong>) and <strong>%.1f%%</strong> on <code>L_4M 0k</code>, while dropping to <strong>%.1f%%</strong> at <code>32k</code>. In Pool <code>1C</code> (Gate 1C fail), adding auxiliary LM supervision lowers %s (<code>IMM-v123-LM</code>: <code>%.3f</code> vs <code>NoLM</code>: <code>%.3f</code> on <code>test_1x</code>) but slightly trails <code>NoLM</code> on accuracy (<strong>%.1f%%</strong> vs <strong>%.1f%%</strong> on <code>test_1x</code>; <strong>%.1f%%</strong> vs <strong>%.1f%%</strong> composite), while <code>bs=32</code> yields up to <strong>%.2f&times;</strong> 32k throughput speedup.",
+  100 * imm_1a_0k$primary_score,
+  as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair")),
+  100 * gdn_1a_0k$primary_score,
+  100 * imm_d256_0k$primary_score,
+  100 * imm_d256_32k$primary_score,
+  as.character(glossary_link("cal-nll-ece", "calibrated NLL")),
+  imm_lm_1x$cal_nll, imm_nolm_1x$cal_nll,
+  100 * imm_lm_1x$primary_score,
+  100 * imm_nolm_1x$primary_score,
+  100 * imm_lm_comp$primary_score,
+  100 * imm_nolm_comp$primary_score,
+  sp_max
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r scope-badge, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  is_full_model = TRUE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Pool `1A` Horizon Trajectory (`0k -> 32k`, `N=10` Seeds)
+
+Watch `IMM-v123` (`#EE4000`) and `IMM-v122-Snap` (`#E69F00`) across `0k -> 32k` on `babilong_1A_S_250k` (`r as.character(glossary_link("babilong-benchmark", "BABILong", rel_prefix = "../"))`; `r as.character(cite_work("kuratov2024"))`) relative to `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair", rel_prefix = "../"))` (`r as.character(cite_work("yang2024gdn"))`), `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair", rel_prefix = "../"))` (`r as.character(cite_work("vaswani2017"))`; `r as.character(cite_work("su2021"))`), and `0p-LastMention` (`#333333`).
+
+```{r chart-1a-anim}
+split_levels <- c("0k", "1k", "4k", "16k", "32k")
+p1a <- sum_exp %>%
+  dplyr::filter(benchmark == "babilong_1A_S_250k", split %in% split_levels) %>%
+  dplyr::mutate(
+    split_ord = match(split, split_levels),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    hover_txt = sprintf(
+      "<b>%s</b> (Pool 1A · %s)<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Cal NLL: %.3f<br>Wilcoxon p: %s",
+      model_variant, split, 100 * primary_score, 100 * sd_clean, cal_nll,
+      ifelse(is.na(p_value_wilcoxon), "Ref", sprintf("%.4f", p_value_wilcoxon))
+    )
+  )
+
+cum_1a <- purrr::map_dfr(seq_along(split_levels), function(k) {
+  p1a %>%
+    dplyr::filter(split_ord <= k) %>%
+    dplyr::mutate(frame_split = factor(split_levels[k], levels = split_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split_ord")
+
+build_clean_animated_scatter(
+  df = cum_1a,
+  x_col = "split_ord",
+  y_col = "primary_score",
+  frame_col = "frame_split",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = "sd_clean",
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 8,
+  line_width = 2.4,
+  prefix = "Horizon: ",
+  title = "Pool 1A (S_250k, N=10) BABILong Trajectory (0k → 32k)",
+  subtitle = "IMM-v123 matches CausalTF at 0k (38.8%) while fading below 0p-LastMention at 16k–32k",
+  xlab = "BABILong Context Horizon",
+  ylab = "Exact-Answer Accuracy",
+  y_range = c(0.10, 0.50),
+  xaxis_extra = list(tickmode = "array", tickvals = 1:5, ticktext = split_levels)
+)
+```
+
+## 2. Micro-Pool Funnel Explorer (`1A`, `1A_d256`, `1B`, `1C`) via `Crosstalk`
+
+Filter interactively with `r as.character(cite_work("crosstalk_r"))` across all four micro-pools to examine the `r as.character(glossary_link("cal-nll-ece", "cal_nll"))` (`r as.character(cite_work("guo2017"))`) vs. `primary_score` correlation and exact paired `r as.character(glossary_link("wilcoxon-signed-rank", "Wilcoxon"))` $p$-values.
+
+```{r chart-funnel-crosstalk}
+corr_df <- sum_exp %>%
+  dplyr::filter(!is.na(cal_nll), !is.na(primary_score)) %>%
+  dplyr::mutate(
+    role_label = dplyr::recode(role,
+      "IMM" = "IMM",
+      "IMM_Secondary" = "IMM (Secondary Variant)",
+      "GatedDeltaNet" = "Gated DeltaNet",
+      "CausalTF" = "CausalTF (RoPE)",
+      "ZeroParam" = "Zero-Param Floor"
+    ),
+    row_key = paste(benchmark, split, model_variant, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s · %s<br>Accuracy: <b>%.3f</b> | Cal NLL: <b>%.3f</b><br>Wilcoxon p: %s",
+      model_variant, benchmark, split, primary_score, cal_nll,
+      ifelse(is.na(p_value_wilcoxon), "Ref", sprintf("%.4f", p_value_wilcoxon))
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "cal_nll")
+
+ct_r <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(primary_score ~ cal_nll, data = corr_df))
+
+sd_v123 <- crosstalk::SharedData$new(corr_df, key = ~row_key, group = "v123_sum")
+
+p_corr <- plotly::plot_ly(
+  data = sd_v123,
+  x = ~cal_nll,
+  y = ~primary_score,
+  color = ~role_label,
+  colors = c(
+    "IMM" = IMM_PALETTE$IMM,
+    "IMM (Secondary Variant)" = IMM_PALETTE$IMM_Secondary,
+    "Gated DeltaNet" = IMM_PALETTE$GatedDeltaNet,
+    "CausalTF (RoPE)" = IMM_PALETTE$CausalTF,
+    "Zero-Param Floor" = IMM_PALETTE$ZeroParam
+  ),
+  symbol = ~benchmark,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, opacity = 0.85, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Accuracy vs. Calibrated NLL Across Pools 1A, 1A_d256, 1B & 1C",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate,
+      lm_fit$coefficients["cal_nll", "Estimate"],
+      format_p_clause(lm_fit$coefficients["cal_nll", "Pr(>|t|)"])
+    ),
+    xlab = "Calibrated NLL (nats)",
+    ylab = "Accuracy"
+  )
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v123_pool", "Micro-Pool Benchmark", sd_v123, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v123_var", "Model Variant", sd_v123, ~model_variant, multiple = TRUE)
+  )
+)
+
+p_corr <- dedupe_plotly_legend(p_corr)
+p_corr
+```
+
+## 3. Probe 2 Batch-Size (`bs=16` vs `bs=32`) Kernel Throughput
+
+Evaluating `32,768`-token sequences across `B=1` and `B=4` confirms that `bs=32` unlocks `1.75x`–`3.23x` speedups relative to the `bs=8` baseline while keeping VRAM matched across architectures.
+
+```{r chart-probe2-kern}
+k_df <- kern_exp %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s<br>Latency: <b>%.2f ms</b> | VRAM: %.1f MB%s",
+      model_variant, kernel_name, latency_ms, memory_mb,
+      ifelse(is.na(speedup_vs_baseline), "", sprintf("<br>Speedup: <b>%.2fx</b>", speedup_vs_baseline))
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "kernel_name")
+
+plotly::plot_ly(
+  data = k_df,
+  x = ~kernel_name,
+  y = ~latency_ms,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Probe 2: 32k-Token Kernel Latency by Batch Regime (bs16 vs bs32)",
+    subtitle = "Throughput scaling on S_250k across B1 and B4 evaluation probes",
+    xlab = "Kernel Benchmark Config",
+    ylab = "Latency (ms)"
+  ) %>%
+  plotly::layout(barmode = "group", xaxis = list(tickangle = -15))
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Statistical funnel micro-pools (120 summary rows) and Probe 2 kernel telemetry (20 rows) verified.",
+  rel_prefix = "../"
+)))
+```

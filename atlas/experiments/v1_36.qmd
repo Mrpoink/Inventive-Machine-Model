@@ -1,0 +1,217 @@
+---
+title: "v1.36: DualSpeed L0 VIP & Lossless 2,004 B/head SPD8 State"
+subtitle: "Era 5: Modern Breakthroughs & Precursor LM — Upper-Triangular SPD8 Packing & Gate-0 Clean"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_36"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id)
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+dyn_exp <- atlas$dynamics %>%
+  dplyr::filter(exp_id == !!exp_id)
+for_exp <- atlas$forensics %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+v35_s250_bytes <- atlas$summary %>% dplyr::filter(exp_id == "v1_35", split == "val_0k") %>% dplyr::slice(1) %>% dplyr::pull(o1_state_bytes)
+v36_s250_bytes <- sum_exp %>% dplyr::filter(split == "val_0k") %>% dplyr::slice(1) %>% dplyr::pull(o1_state_bytes)
+v36_c88_bytes  <- sum_exp %>% dplyr::filter(split == "Core_88k_val") %>% dplyr::slice(1) %>% dplyr::pull(o1_state_bytes)
+sp_val <- sum_exp %>% dplyr::filter(benchmark == "toy_sparse_2ent_50noise") %>% dplyr::slice(1)
+d8_val <- sum_exp %>% dplyr::filter(split == "S_250k_val") %>% dplyr::slice(1)
+c3_ds <- for_exp %>% dplyr::filter(probe_id == "C3_mup_live", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+c3_st <- for_exp %>% dplyr::filter(probe_id == "C3_mup_live", model_variant == "IMM-Standard") %>% dplyr::slice(1)
+f5b_ds <- for_exp %>% dplyr::filter(probe_id == "5b", model_variant == "IMM-DualSpeed") %>% dplyr::slice(1)
+
+var_colors <- c(
+  "IMM-DualSpeed" = IMM_PALETTE$IMM,
+  "IMM-Standard" = IMM_PALETTE$GatedDeltaNet,
+  "IMM-DualSpeed-Core" = IMM_PALETTE$IMM_Secondary,
+  "IMM-Standard-Core" = IMM_PALETTE$CausalTF
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Introduces lossless `r as.character(glossary_link("spd8-packing", "2,004 B/head SPD8 upper-triangular packing", rel_prefix = "../"))` (`r scales::comma(v36_s250_bytes)` B total across 4 heads at `S_250k`, `r scales::comma(v36_c88_bytes)` B at `Core_88k`) and `r as.character(glossary_link("dualspeed-notebook", "DualSpeed L0_fast", rel_prefix = "../"))` VIP gating passing `r as.character(glossary_link("mup-scaling", "muP", rel_prefix = "../"))` width invariance (`C3_mup_live`, `r as.character(cite_work("yang2022mup"))`; `r nrow(sum_exp)` summary rows, `r nrow(dyn_exp)` dynamics checkpoints, `r nrow(for_exp)` forensics rows, `r nrow(kern_exp)` parity rows).
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Upper-triangular <code>SPD8</code> packing shrinks persistent <code>O(1)</code> state from <code>%s B</code> (<code>v1.35</code>) to <strong>%s B</strong> (<strong>2,004 B/head</strong>, <strong>%s/%s</strong> parity passes) while clearing <code>C3_mup_live</code> on <em>both</em> <code>IMM-DualSpeed</code> (<strong>%.2f%%</strong>) and <code>IMM-Standard</code> (<strong>%.1f%%</strong> &le; 12%%). Sparse 2-entity recall jumps to <strong>%.1f%%</strong> and dense 8-hop <code>S_250k</code> hits <strong>%.1f%%</strong>—yet <code>DualSpeed</code> retains <strong>%.1f%%</strong> %s on Probe <code>5b</code>, motivating <code>v1.37</code>'s bounded <code>z_slot</code> repulsion.",
+  scales::comma(v35_s250_bytes),
+  scales::comma(v36_s250_bytes),
+  sum(kern_exp$parity_pass, na.rm = TRUE), nrow(kern_exp),
+  c3_ds$metric_value, c3_st$metric_value,
+  100 * sp_val$primary_score,
+  100 * d8_val$primary_score,
+  100 * f5b_ds$corpus_dead_slots_frac,
+  as.character(glossary_link("dead-slot-collapse", "dead slots"))
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Lossless 2,004 B/head SPD8 packing (j2_lie_core, cuda_engine) + DualSpeed L0 VIP gating (write_marshal).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated `Epoch 0 -> 20` Dynamics (`val_acc` & `dead_slots`)
+
+Observe `IMM-DualSpeed` reaching `53.2%` `val_acc` (`53.8%` `val_0k`) while `corpus_dead_slots_frac` rises to `15.6%`, whereas `IMM-Standard` holds `0.0%` dead slots with `a_diff = +0.462`.
+
+```{r chart-dyn-v136}
+ep_levels <- sort(unique(dyn_exp$epoch))
+cum_dyn <- purrr::map_dfr(seq_along(ep_levels), function(k) {
+  dyn_exp %>%
+    dplyr::filter(epoch <= ep_levels[k]) %>%
+    dplyr::mutate(
+      frame_ep = factor(paste0("Ep ", ep_levels[k]), levels = paste0("Ep ", ep_levels)),
+      hover_txt = sprintf(
+        "<b>%s</b> (%s)<br>Epoch: %d<br>Val Acc: <b>%.3f</b><br>a_diff: <b>%+.3f</b> | Dead Slots: <b>%.1f%%</b>",
+        model_variant, tier, epoch, val_acc, a_diff, 100 * corpus_dead_slots_frac
+      )
+    )
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "epoch")
+
+plotly::plot_ly(
+  data = cum_dyn,
+  x = ~epoch,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  ids = ~paste(model_variant, epoch, sep = "::"),
+  frame = ~frame_ep,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 8, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.4),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.36 Training Dynamics with 2,004 B/head SPD8 State (Ep 0 → 20)",
+    subtitle = "Gate-0 clean + C3 muP pass on both DualSpeed (9.86%) & Standard (10.1%)",
+    xlab = "Training Epoch",
+    ylab = "Validation Accuracy",
+    y_range = c(0.10, 0.58)
+  ) %>%
+  apply_imm_animation(prefix = "Epoch: ")
+```
+
+## 2. Correlated `a_diff` Selectivity vs. Accuracy & `O(1)` State Byte Reduction
+
+Evaluate `r as.character(glossary_link("write-hazard-gate", "write-hazard selectivity (a_diff)", rel_prefix = "../"))` against `val_acc` across all `r nrow(dyn_exp)` checkpoints alongside upper-triangular `SPD8` state compression.
+
+```{r chart-corr-v136}
+ct_r <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "pearson")
+ct_rho <- stats::cor.test(dyn_exp$a_diff, dyn_exp$val_acc, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(val_acc ~ a_diff, data = dyn_exp))
+
+p_corr <- plotly::plot_ly(
+  data = dyn_exp,
+  x = ~a_diff,
+  y = ~val_acc,
+  color = ~model_variant,
+  colors = var_colors,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.9)),
+  text = ~sprintf("<b>%s</b> (Ep %d)<br>a_diff: %+.3f | Val Acc: %.3f<br>b_bar: %.3f | eta_vip: %.3f",
+                  model_variant, epoch, a_diff, val_acc, b_bar_mean, eta_vip_mean),
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Write Selectivity (a_diff) vs. Validation Accuracy",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate, lm_fit$coefficients[2, "Estimate"], format_p_clause(lm_fit$coefficients[2, "Pr(>|t|)"])
+    ),
+    xlab = "Write Selectivity a_diff (Fact − Distractor)",
+    ylab = "Validation Accuracy"
+  )
+
+state_cmp <- atlas$kernel %>%
+  dplyr::filter(exp_id %in% c("v1_35", "v1_36"), stringr::str_starts(kernel_name, "probe3_32k_"),
+                stringr::str_ends(kernel_name, "_B1"), !is.na(o1_state_bytes)) %>%
+  dplyr::distinct(exp_id, tier, o1_state_bytes) %>%
+  dplyr::mutate(tier = factor(tier, levels = c("S_250k", "M_1M", "L_4M", "XL_10M")))
+
+p_state <- plotly::plot_ly(
+  data = state_cmp,
+  x = ~tier,
+  y = ~o1_state_bytes,
+  color = ~exp_id,
+  colors = c("v1_35" = IMM_PALETTE$GatedDeltaNet, "v1_36" = IMM_PALETTE$IMM),
+  type = "bar",
+  text = ~sprintf("<b>%s</b> (%s)<br>O(1) State: <b>%s B</b>", exp_id, tier, scales::comma(o1_state_bytes)),
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Lossless SPD8 Packing: O(1) State Bytes Across Tiers",
+    subtitle = "v1.36 trims per-head state to 2,004 B (8,016 B at S_250k → 32,064 B at XL_10M)",
+    xlab = "Parameter Scale Tier",
+    ylab = "Total O(1) State Footprint (Bytes)"
+  ) %>%
+  plotly::layout(barmode = "group")
+
+crosstalk::bscols(widths = c(6, 6), p_corr, p_state)
+```
+
+## 3. Stage-0 Probe Matrix (`Crosstalk` Filter)
+
+Filter Stage-0 gate verdicts (including `C3_mup_live`, `r as.character(glossary_link("mup-scaling", "muP", rel_prefix = "../"))` `r as.character(cite_work("yang2022mup"))`) and model variants interactively with `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-for-v136}
+for_tbl <- prepare_normalized_forensics(for_exp, use_variant_x = TRUE)
+sd_f <- crosstalk::SharedData$new(for_tbl, key = ~row_key, group = "v136_f")
+
+p_for <- plot_normalized_forensics(
+  sd_f,
+  title = "v1.36 Stage-0 Gate Scorecard (Normalized to Gate Threshold)",
+  subtitle = "1A, 1B, 2, 3, 4A, 4B_s250k & C3_mup_live PASS; Core_88k & DualSpeed dead slots (1.25x cap) stop Stage-0",
+  xlab = "Probe · Variant",
+  tickangle = -28
+)
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_checkbox("v136_g", "Gate Verdict", sd_f, ~gate_label, inline = TRUE)),
+  htmltools::div(class = "crosstalk-filter-bar", crosstalk::filter_select("v136_v", "Model Variant", sd_f, ~model_variant, multiple = TRUE))
+)
+
+p_for
+```
+
+```{r table-forensics-v136-html, results='asis'}
+emit_forensics_table(for_tbl, "v136_f", "v136-forensics-table")
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Lossless 2,004 B/head SPD8 state packing and 30/30 CUDA parity verified across all 5 CSV tables.",
+  rel_prefix = "../"
+)))
+```

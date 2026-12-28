@@ -1,0 +1,244 @@
+---
+title: "Stage 10b: Wall 2 Frozen Qwen3-0.6B Text Grounding"
+subtitle: "Era 1 · v1.10:2 · Frozen LLM adapter scaffolding fails to surpass 0p-ActionStep-Empirical on ProPara or TurnRAG-Top4 on LongMemEval"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "stage10b"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+b1_df <- sum_df %>%
+  dplyr::filter(benchmark == "wall2_propara_b1") %>%
+  dplyr::mutate(
+    split_label = factor(
+      split,
+      levels = c("seen", "overall", "held", "held_t_ge_1", "held_para2_plus"),
+      labels = c("Seen", "Overall", "Held", "Held (t >= 1)", "Held (Para 2+)")
+    )
+  )
+
+b2_df <- sum_df %>%
+  dplyr::filter(benchmark == "wall2_longmemeval_b2")
+
+seeds_b1 <- atlas$seeds %>%
+  dplyr::filter(exp_id == this_exp_id, benchmark == "wall2_propara_b1", !is_repeat) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    row_key = paste(model_variant, split, seed, sep = "::")
+  )
+
+imm_b1  <- b1_df %>% dplyr::filter(model_variant == "10b-Qwen3-IMMv2-Episodic", split == "held") %>% dplyr::slice(1)
+gdn_b1  <- b1_df %>% dplyr::filter(model_variant == "10b-Qwen3-GatedDeltaNet", split == "held") %>% dplyr::slice(1)
+emp_b1  <- b1_df %>% dplyr::filter(model_variant == "0p-ActionStep-Empirical", split == "held") %>% dplyr::slice(1)
+imm_b2  <- b2_df %>% dplyr::filter(model_variant == "10b-Qwen3-IMMv2-Hybrid") %>% dplyr::slice(1)
+rag_b2  <- b2_df %>% dplyr::filter(model_variant == "10b-Qwen3-TurnRAG-Top4") %>% dplyr::slice(1)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Bolting IMM adapters onto a frozen %s backbone (<code>10b-Qwen3-IMMv2-Episodic</code>) reaches <strong>%.3f &plusmn; %.3f</strong> on %s held (beating <code>10b-Qwen3-GatedDeltaNet</code> <strong>%.3f</strong>, %s, %s p = 0.0078), yet trails zero-parameter <code>0p-ActionStep-Empirical</code> (<strong>%.3f</strong>) by %.1f pp. On %s (%s, B2), <code>10b-Qwen3-IMMv2-Hybrid</code> achieves only <strong>%.4f</strong> substring recall vs <code>10b-Qwen3-TurnRAG-Top4</code> (<strong>%.4f</strong>)—motivating the Era 2 shift to end-to-end %s.",
+  as.character(cite_work("qwen2024")),
+  imm_b1$primary_score, imm_b1$primary_score_sd,
+  as.character(cite_work("dalvi2018")),
+  gdn_b1$primary_score, as.character(cite_work("yang2024gdn")), as.character(cite_work("wilcoxon1945")),
+  emp_b1$primary_score, 100 * (emp_b1$primary_score - imm_b1$primary_score),
+  as.character(glossary_link("longmemeval-benchmark", "LongMemEval", rel_prefix = "../")),
+  as.character(cite_work("wu2024longmemeval")),
+  imm_b2$primary_score, rag_b2$primary_score,
+  as.character(glossary_link("o1-state", "O(1) native cores", rel_prefix = "../"))
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r scope-pill, results='asis'}
+cat(as.character(render_imm_system_diagram(is_full_model = TRUE, rel_prefix = "../")))
+```
+
+## Scientific Context: Why Frozen-LLM Scaffolding Hit Wall 2
+
+Stage 10b (`r as.character(cite_work("imm_ledger"))`) tests whether frozen `r as.character(cite_work("qwen2024"))` (`Qwen3-0.6B`) middle-layer hidden states (`h_mid`) can drive IMM memory without retraining the backbone:
+- **Task B1 (`wall2_propara_b1`):** Next-state classification on `r as.character(cite_work("dalvi2018"))` (`~88k` trainable adapter params) vs `r as.character(glossary_link("gated-deltanet", "Gated DeltaNet", rel_prefix = "../"))` (`r as.character(cite_work("yang2024gdn"))`) and zero-parameter `0p-ActionStep-Empirical`.
+- **Task B2 (`wall2_longmemeval_b2`):** 16-session `r as.character(glossary_link("longmemeval-benchmark", "LongMemEval", rel_prefix = "../"))` retrieval (`r as.character(cite_work("wu2024longmemeval"))`, `~1.2M` adapter params) vs `NoMemory` and `TurnRAG-Top4`.
+
+## Chart 1: ProPara Task B1 Accuracy Across Evaluation Slices (Animated)
+
+Animate across `Seen → Held → Held (t >= 1) → Held (Para 2+)` to inspect how `0p-ActionStep-Empirical` (`#333333`) dominates frozen-backbone adapters on every ProPara slice.
+
+```{r chart-1}
+c1_df <- b1_df %>%
+  dplyr::mutate(
+    variant_order = factor(model_variant, levels = unique(b1_df$model_variant)),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Slice: %s<br>Accuracy: <b>%.3f ± %.3f</b>%s",
+      model_variant, split_label, primary_score, primary_score_sd,
+      ifelse(is.na(secondary_score), "", sprintf("<br>Macro-F1: %.3f", secondary_score))
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "variant_order", x_col = "split_label")
+
+p1 <- plotly::plot_ly(
+  data = c1_df,
+  x = ~variant_order,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  frame = ~split_label,
+  ids = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Stage 10b Task B1 (ProPara): Frozen Qwen3 Adapters vs. 0p Floor",
+    subtitle = "IMMv2 edges Qwen3-GatedDeltaNet & CausalHead yet trails 0p-ActionStep-Empirical (animate across slices)",
+    xlab = "Model Variant",
+    ylab = "ProPara Accuracy (proportion)",
+    y_range = c(0, 0.95)
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -22)) %>%
+  apply_imm_animation(prefix = "ProPara Slice: ")
+
+p1
+```
+
+## Chart 2: ProPara Seed NLL vs. Accuracy Across 360 Frozen-Backbone Runs (`Crosstalk`)
+
+Across all `r nrow(seeds_b1)` unique ProPara seed runs, NLL correlates strongly with accuracy (Pearson $r$ and Spearman $\rho$ reported below), yet `0p-ActionStep-Empirical` achieves both the lowest NLL and highest accuracy. Filter interactively via `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-2}
+ct_r <- stats::cor.test(seeds_b1$nll_or_loss, seeds_b1$accuracy, method = "pearson")
+ct_rho <- stats::cor.test(seeds_b1$nll_or_loss, seeds_b1$accuracy, method = "spearman", exact = FALSE)
+fit <- stats::lm(accuracy ~ nll_or_loss, data = seeds_b1)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  nll_or_loss = seq(min(seeds_b1$nll_or_loss), max(seeds_b1$nll_or_loss), length.out = 60)
+) %>%
+  dplyr::mutate(accuracy = stats::predict(fit, newdata = .))
+
+seeds_plot <- seeds_b1 %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Seed %d)<br>Slice: %s<br>Accuracy: <b>%.3f</b> | NLL: <b>%.3f</b>",
+      model_variant, as.integer(seed), split, accuracy, nll_or_loss
+    )
+  )
+
+sd_10b <- crosstalk::SharedData$new(seeds_plot, key = ~row_key, group = "s10b_seeds")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("s10b_mod", "ProPara Arm", sd_10b, ~model_variant, inline = FALSE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("s10b_spl", "Slice", sd_10b, ~split, inline = TRUE),
+    crosstalk::filter_slider("s10b_acc", "Seed Accuracy", sd_10b, ~accuracy, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_10b,
+  x = ~nll_or_loss,
+  y = ~accuracy,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 7.5, opacity = 0.8, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.7)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~nll_or_loss,
+    y = ~accuracy,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "Task B1 ProPara Seed NLL vs. Accuracy (360 Runs)",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(seeds_b1)
+    ),
+    xlab = "Negative Log-Likelihood (nll_or_loss, nats)",
+    ylab = "ProPara Accuracy (proportion)",
+    y_range = c(0.35, 0.92)
+  )
+
+p2
+```
+
+## Task B2 Summary (`wall2_longmemeval_b2`)
+
+```{r summary-table, results='asis'}
+tbl_rows <- b2_df %>%
+  dplyr::arrange(dplyr::desc(primary_score)) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(r$architecture_family),
+      htmltools::tags$td(scales::comma(r$active_params)),
+      htmltools::tags$td(sprintf("%.4f ± %.4f", r$primary_score, r$primary_score_sd)),
+      htmltools::tags$td(sprintf("%.4f ± %.4f", r$secondary_score, r$secondary_score_sd)),
+      htmltools::tags$td(sprintf("%.1f ms", r$latency_ms))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("LongMemEval Arm"),
+          htmltools::tags$th("Family"),
+          htmltools::tags$th("Trainable Params"),
+          htmltools::tags$th("Substring Recall (Mean ± SD)"),
+          htmltools::tags$th("Token F1 (Mean ± SD)"),
+          htmltools::tags$th("Query Latency")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified FAIL: frozen Qwen3 adapter scaffolding fails to beat 0p-ActionStep-Empirical (B1) and TurnRAG-Top4 (B2).",
+  rel_prefix = "../"
+)))
+```

@@ -1,0 +1,235 @@
+---
+title: "v1.22: Multi-Scale 250k -> 10M Campaign & 7 Hard Scaling Gates"
+subtitle: "Era 3: External Benchmarks & CUDA Scaling — Full-Model Multi-Tier Scaling Audit"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_22"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    tier = stringr::str_extract(benchmark, "(S_250k|M_1M|L_4M|XL_10M)"),
+    bench_family = stringr::str_remove(benchmark, "_(S_250k|M_1M|L_4M|XL_10M)$")
+  )
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+xl_imm <- sum_exp %>% dplyr::filter(benchmark == "babilong_XL_10M", split == "val_short_haystack", model_variant == "IMM-Analog-Base") %>% dplyr::slice(1)
+xl_gdn <- sum_exp %>% dplyr::filter(benchmark == "babilong_XL_10M", split == "val_short_haystack", model_variant == "GatedDeltaNet-Fair") %>% dplyr::slice(1)
+xl_snap <- sum_exp %>% dplyr::filter(benchmark == "babilong_XL_10M", split == "val_short_haystack", model_variant == "IMM-Snap") %>% dplyr::slice(1)
+s_imm32 <- sum_exp %>% dplyr::filter(benchmark == "babilong_S_250k", split == "32k", model_variant == "IMM-Analog-Base") %>% dplyr::slice(1)
+xl_imm32 <- sum_exp %>% dplyr::filter(benchmark == "babilong_XL_10M", split == "32k", model_variant == "IMM-Analog-Base") %>% dplyr::slice(1)
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Evaluates `r as.character(glossary_link("chinchilla-scaling", "Chinchilla-budgeted"))` scaling (`r as.character(cite_work("hoffmann2022"))`) across four parameter tiers (`S_250k`, `M_1M`, `L_4M`, `XL_10M`) and `r nrow(sum_exp)` summary evaluations (`r as.character(glossary_link("babilong-benchmark", "BABILong"))`, `r as.character(glossary_link("statebench-benchmark", "StateBench"))` [`r as.character(cite_work("petty2026statebench"))`], `Composite`), plus `r nrow(kern_exp)` single-query `32k` kernel benchmarks.
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Scaling from <code>S_250k</code> to <code>XL_10M</code> exposes a sharp divergence between continuous analog memory and quantized snap routing: <code>IMM-Analog-Base</code> lifts <code>val_short_haystack</code> at <code>XL_10M</code> to <strong>%.1f%%</strong> (vs <code>GatedDeltaNet-Fair</code> <strong>%.1f%%</strong>), whereas discrete <code>IMM-Snap</code> collapses to <strong>%.1f%%</strong> and fails the 7 hard scaling gates. At <code>32k</code> tokens, <code>IMM-Analog-Base</code> reaches <strong>%.1f%%</strong> (<code>S_250k</code>) and <strong>%.1f%%</strong> (<code>XL_10M</code>) while maintaining fixed <code>%s B</code> state.",
+  100 * xl_imm$primary_score,
+  100 * xl_gdn$primary_score,
+  100 * xl_snap$primary_score,
+  100 * s_imm32$primary_score,
+  100 * xl_imm32$primary_score,
+  scales::comma(xl_imm$o1_state_bytes)
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r scope-badge, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  is_full_model = TRUE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated Multi-Tier Scaling Curve (`250k -> 10M` Parameters)
+
+Step smoothly across `S_250k`, `M_1M`, `L_4M`, and `XL_10M` on `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`; `val_short_haystack` and `32k`) to compare continuous `IMM-Analog-Base` (`#EE4000`) against `IMM-Snap` (`#E69F00`), `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair"))` (`#1874CD`, `r as.character(cite_work("yang2024gdn"))`), and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE-Fair"))` (`#737373`, `r as.character(cite_work("vaswani2017"))`; `r as.character(cite_work("su2021"))`).
+
+```{r chart-scale-anim}
+tier_levels <- c("S_250k", "M_1M", "L_4M", "XL_10M")
+scale_df <- sum_exp %>%
+  dplyr::filter(bench_family == "babilong", split %in% c("0k", "val_short_haystack", "32k")) %>%
+  dplyr::mutate(
+    tier_ord = match(tier, tier_levels),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    series_label = paste(model_variant, split, sep = " · "),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s · %s)<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Cal NLL: %.3f",
+      model_variant, tier, split, 100 * primary_score, 100 * sd_clean, cal_nll
+    )
+  )
+
+cum_scale <- purrr::map_dfr(seq_along(tier_levels), function(k) {
+  scale_df %>%
+    dplyr::filter(tier_ord <= k, split == "val_short_haystack") %>%
+    dplyr::mutate(frame_tier = factor(tier_levels[k], levels = tier_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "tier_ord")
+
+build_clean_animated_scatter(
+  df = cum_scale,
+  x_col = "tier_ord",
+  y_col = "primary_score",
+  frame_col = "frame_tier",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = "sd_clean",
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 9,
+  line_width = 2.4,
+  prefix = "Scale Tier: ",
+  title = "Multi-Tier BABILong Scaling (S_250k → XL_10M, val_short_haystack)",
+  subtitle = "IMM-Analog-Base scales upward cleanly while discrete IMM-Snap collapses",
+  xlab = "Parameter Scale Tier",
+  ylab = "Accuracy (val_short_haystack)",
+  y_range = c(0.10, 0.55),
+  xaxis_extra = list(tickmode = "array", tickvals = 1:4, ticktext = tier_levels)
+)
+```
+
+## 2. Accuracy vs. Calibration Across All `240` Runs (`Crosstalk` Explorer)
+
+Filter interactively via `r as.character(cite_work("crosstalk_r"))` across all four tiers, benchmark families (`babilong`, `statebench`, `composite`), and splits (`0k`–`32k`, `1x`–`16x`) to inspect the correlation between `r as.character(glossary_link("cal-nll-ece", "Calibrated NLL"))` (`r as.character(cite_work("guo2017"))`) and accuracy.
+
+```{r chart-corr-v122}
+corr_df <- sum_exp %>%
+  dplyr::filter(!is.na(cal_nll), !is.na(primary_score)) %>%
+  dplyr::mutate(
+    row_key = paste(benchmark, split, model_variant, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s (%s) · %s<br>Accuracy: <b>%.3f</b> | Cal NLL: <b>%.3f</b>",
+      model_variant, bench_family, tier, split, primary_score, cal_nll
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "cal_nll")
+
+ct_r <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(primary_score ~ cal_nll, data = corr_df))
+
+sd_v122 <- crosstalk::SharedData$new(corr_df, key = ~row_key, group = "v122_sum")
+
+p_corr <- plotly::plot_ly(
+  data = sd_v122,
+  x = ~cal_nll,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  symbol = ~tier,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 8, opacity = 0.82, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Accuracy vs. Calibrated NLL Across 240 Multi-Scale Runs",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate,
+      lm_fit$coefficients["cal_nll", "Estimate"],
+      format_p_clause(lm_fit$coefficients["cal_nll", "Pr(>|t|)"])
+    ),
+    xlab = "Calibrated NLL (nats)",
+    ylab = "Accuracy"
+  )
+
+crosstalk::bscols(
+  widths = c(4, 4, 4),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v122_tier", "Parameter Tier", sd_v122, ~tier, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v122_fam", "Benchmark Family", sd_v122, ~bench_family, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v122_var", "Model Variant", sd_v122, ~model_variant, multiple = TRUE)
+  )
+)
+
+p_corr <- dedupe_plotly_legend(p_corr)
+p_corr
+```
+
+## 3. Single-Query `32k` Latency & VRAM Scaling (`S_250k -> XL_10M`)
+
+Across `r nrow(kern_exp)` single-query `32,768`-token telemetry measurements, `IMM-Analog-Base` remains bounded in peak evaluation VRAM compared with `GatedDeltaNet-Fair` while exposing the per-step latency gap that motivated the single-kernel fusion work of Era 4 (`v1.25`–`v1.33`).
+
+```{r chart-32k-kern}
+k_df <- kern_exp %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    tier = factor(tier, levels = tier_levels),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s)<br>32k Latency: <b>%.1f ms</b><br>Peak VRAM: <b>%.1f MB</b>",
+      model_variant, tier, latency_ms, memory_mb
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "tier")
+
+plotly::plot_ly(
+  data = k_df,
+  x = ~tier,
+  y = ~latency_ms,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "lines+markers",
+  marker = list(size = 9, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  line = list(width = 2.2),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "32,768-Token Single-Query Inference Latency Across Tiers",
+    subtitle = "Measured before Era-4 single-kernel unification (v1.25–v1.33)",
+    xlab = "Model Scale Tier",
+    ylab = "32k Single-Query Latency (ms, log scale)"
+  ) %>%
+  plotly::layout(yaxis = list(type = "log"))
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "250k -> 10M multi-tier scaling metrics (240 summary rows) and 32k kernel benchmarks (16 rows) verified.",
+  rel_prefix = "../"
+)))
+```

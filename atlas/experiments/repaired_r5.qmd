@@ -1,0 +1,251 @@
+---
+title: "Repaired Suite R5: Held-Out Template 3 & 32-Schema JSON Emission"
+subtitle: "Era 1 · v1.07_repaired · IMM-MultOp leads seen-template JSON emission (0.406) but trails Mamba2-SSD on held novel templates"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "repaired_r5"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    base_split = dplyr::case_when(
+      stringr::str_detect(split, "test_held_novel") ~ "Held Novel Template",
+      stringr::str_detect(split, "test_held_seen") ~ "Held Seen Template",
+      TRUE ~ "Seen Split"
+    ),
+    decode_mode = dplyr::case_when(
+      stringr::str_ends(split, "\\.greedy") ~ "Greedy",
+      stringr::str_ends(split, "\\.verified") ~ "Verified",
+      TRUE ~ "Teacher-Forced / Full"
+    )
+  )
+
+seeds_df <- atlas$seeds %>%
+  dplyr::filter(exp_id == this_exp_id, !is_repeat) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    base_split = dplyr::case_when(
+      stringr::str_detect(split, "test_held_novel") ~ "Held Novel Template",
+      stringr::str_detect(split, "test_held_seen") ~ "Held Seen Template",
+      TRUE ~ "Seen Split"
+    ),
+    row_key = paste(model_variant, split, seed, sep = "::")
+  )
+
+multop_seen <- sum_df %>% dplyr::filter(model_variant == "7r-IMM-MultOp", split == "slices.test_held_seen") %>% dplyr::slice(1)
+multop_nov  <- sum_df %>% dplyr::filter(model_variant == "7r-IMM-MultOp", split == "slices.test_held_novel") %>% dplyr::slice(1)
+mamba_nov   <- sum_df %>% dplyr::filter(model_variant == "7r-Mamba2-SSD", split == "slices.test_held_novel") %>% dplyr::slice(1)
+mamba_grd   <- sum_df %>% dplyr::filter(model_variant == "7r-Mamba2-SSD", split == "slices.test_held_novel.greedy") %>% dplyr::slice(1)
+multop_grd  <- sum_df %>% dplyr::filter(model_variant == "7r-IMM-MultOp", split == "slices.test_held_novel.greedy") %>% dplyr::slice(1)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "On 32-schema JSON emission, <code>7r-IMM-MultOp</code> (%s) achieves <strong>%.3f &plusmn; %.3f</strong> on <code>test_held_seen</code>, outperforming <code>7r-CausalTF-RoPE</code> (%s) and <code>7r-DeltaProduct</code> (%s). However, on <code>test_held_novel</code> it drops to <strong>%.3f</strong> (and <strong>%.3f</strong> greedy), trailing <code>7r-Mamba2-SSD</code> (%s: <strong>%.3f</strong> full / <strong>%.3f</strong> greedy) and failing template generalization.",
+  as.character(glossary_link("lie-group-so-n", "multiplicative operator", rel_prefix = "../")),
+  multop_seen$primary_score, multop_seen$primary_score_sd,
+  as.character(cite_work("su2021")),
+  as.character(cite_work("schlag2021")),
+  multop_nov$primary_score, multop_grd$primary_score,
+  as.character(cite_work("dao2024mamba2")),
+  mamba_nov$primary_score, mamba_grd$primary_score
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r scope-pill, results='asis'}
+cat(as.character(render_imm_system_diagram(is_full_model = TRUE, rel_prefix = "../")))
+```
+
+## Scientific Context: Structured Emission Under Unseen Templates
+
+Repaired Suite R5 (`r as.character(cite_work("imm_ledger"))`) evaluates structured JSON generation across 32 schemas and held-out templates (`test_seen`, `test_held_seen`, `test_held_novel`) under full, greedy, and verified decoding. Competitive baselines include `Mamba2-SSD` (`r as.character(cite_work("dao2024mamba2"))`), `TTT-Linear-Gated` (`r as.character(cite_work("sun2024ttt"))`), `DeltaProduct` (`r as.character(cite_work("schlag2021"))`), and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE", rel_prefix = "../"))` (`r as.character(cite_work("su2021"))`).
+
+## Chart 1: JSON Emission Across Template Splits & Decoding Modes (Animated)
+
+Animate across `Seen Split → Held Seen Template → Held Novel Template` (comparing `Teacher-Forced / Full` and `Greedy` modes) to observe template generalization decay.
+
+```{r chart-1}
+c1_df <- sum_df %>%
+  dplyr::filter(decode_mode %in% c("Teacher-Forced / Full", "Greedy")) %>%
+  dplyr::mutate(
+    split_frame = paste(base_split, decode_mode, sep = " · "),
+    split_frame = factor(split_frame, levels = unique(split_frame)),
+    variant_order = factor(model_variant, levels = unique(sum_df$model_variant)),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Eval: %s<br>Primary Exact Match: <b>%.3f ± %.3f</b>",
+      model_variant, split_frame, primary_score, primary_score_sd
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "variant_order", x_col = "split_frame")
+
+p1 <- plotly::plot_ly(
+  data = c1_df,
+  x = ~variant_order,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  frame = ~split_frame,
+  ids = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "32-Schema JSON Emission Accuracy Across Seen & Held Templates",
+    subtitle = "IMM-MultOp peaks on seen templates but Mamba2-SSD leads held novel templates (animate across slices)",
+    xlab = "Model Variant",
+    ylab = "Exact Emission Accuracy",
+    y_range = c(0, 0.75)
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -20)) %>%
+  apply_imm_animation(prefix = "Slice: ")
+
+p1
+```
+
+## Chart 2: Structural Field Score vs. Exact JSON Match (`Crosstalk`)
+
+On greedy decoding rows where `secondary_score` (structural/field accuracy) is tracked alongside `primary_score` (exact JSON match), field accuracy strongly predicts exact sequence success—while `7r-IMM-Additive` suffers complete greedy collapse. Explore both the paired correlation and per-seed distribution (`n = 420`) with `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-2}
+greedy_df <- sum_df %>%
+  dplyr::filter(!is.na(secondary_score), !is.na(primary_score)) %>%
+  dplyr::mutate(
+    row_key = paste(model_variant, split, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Split: %s<br>Exact Match (Primary): <b>%.3f</b><br>Structural Field Score (Secondary): <b>%.3f</b>",
+      model_variant, split, primary_score, secondary_score
+    )
+  )
+
+ct_r <- stats::cor.test(greedy_df$secondary_score, greedy_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(greedy_df$secondary_score, greedy_df$primary_score, method = "spearman", exact = FALSE)
+fit <- stats::lm(primary_score ~ secondary_score, data = greedy_df)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  secondary_score = seq(min(greedy_df$secondary_score), max(greedy_df$secondary_score), length.out = 50)
+) %>%
+  dplyr::mutate(primary_score = stats::predict(fit, newdata = .))
+
+sd_r5 <- crosstalk::SharedData$new(greedy_df, key = ~row_key, group = "r5_greedy")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("r5_mod", "Model Variant", sd_r5, ~model_variant, inline = FALSE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("r5_spl", "Template Split", sd_r5, ~base_split, inline = TRUE),
+    crosstalk::filter_slider("r5_sec", "Structural Field Score", sd_r5, ~secondary_score, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_r5,
+  x = ~secondary_score,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  symbol = ~base_split,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 10, line = list(color = IMM_PALETTE$MarkerOutline, width = 1)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~secondary_score,
+    y = ~primary_score,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "Greedy Field Accuracy vs. Exact JSON Match Across Template Splits",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d conditions)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(greedy_df)
+    ),
+    xlab = "Structural / Field Accuracy (secondary_score)",
+    ylab = "Exact JSON Emission Match (primary_score)",
+    y_range = c(0, 0.55)
+  )
+
+p2 <- dedupe_plotly_legend(p2)
+p2
+```
+
+## Summary Scoreboard
+
+```{r summary-table, results='asis'}
+tbl_rows <- sum_df %>%
+  dplyr::filter(decode_mode != "Verified") %>%
+  dplyr::arrange(base_split, decode_mode, dplyr::desc(primary_score)) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(r$base_split),
+      htmltools::tags$td(r$decode_mode),
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(r$architecture_family),
+      htmltools::tags$td(sprintf("%.3f ± %.3f", r$primary_score, r$primary_score_sd)),
+      htmltools::tags$td(ifelse(is.na(r$secondary_score), "—", sprintf("%.3f ± %.3f", r$secondary_score, r$secondary_score_sd)))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Split"),
+          htmltools::tags$th("Decoding"),
+          htmltools::tags$th("Model Variant"),
+          htmltools::tags$th("Family"),
+          htmltools::tags$th("Exact Match (Mean ± SD)"),
+          htmltools::tags$th("Field Score (Mean ± SD)")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified PARTIAL: IMM-MultOp leads seen templates but trails Mamba2-SSD on held novel template generalization.",
+  rel_prefix = "../"
+)))
+```

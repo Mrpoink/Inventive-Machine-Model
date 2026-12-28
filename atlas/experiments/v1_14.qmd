@@ -1,0 +1,260 @@
+---
+title: "v1.14: Native Cabinet Filters, Trunks (U0/U1) & Active S5 Sandbox"
+subtitle: "Era 2 · v1.14 · Native trunk U1+F0 reaches 0.327 (+10.2 pp over GatedDeltaNet-Fair) and launches active EIG S5 probing"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "v1_14"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+
+core_sum <- sum_df %>%
+  dplyr::filter(benchmark %in% c("core_cabinet_filters", "core_native_trunks")) %>%
+  dplyr::mutate(
+    stage_label = dplyr::if_else(
+      benchmark == "core_cabinet_filters",
+      "1.14:2 Cabinet Filters (U0+F0..F6)",
+      "1.14:3 Native Trunks (U0..U5 vs Rivals)"
+    ),
+    row_key = paste(benchmark, model_variant, sep = "::")
+  )
+
+s5_seeds <- atlas$seeds %>%
+  dplyr::filter(exp_id == this_exp_id, benchmark == "s5_active_query", !is_repeat, !is.na(nll_or_loss), !is.na(accuracy)) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    budget = stringr::str_extract(split, "^budget_[0-9]+"),
+    subslice = stringr::str_remove(split, "^budget_[0-9]+\\."),
+    row_key = paste(model_variant, split, seed, sep = "::")
+  )
+
+s5_agg <- s5_seeds %>%
+  dplyr::group_by(budget, subslice, model_variant, role) %>%
+  dplyr::summarise(
+    mean_acc = mean(accuracy),
+    sd_acc = stats::sd(accuracy),
+    mean_nll = mean(nll_or_loss),
+    .groups = "drop"
+  ) %>%
+  dplyr::mutate(
+    budget_num = as.integer(stringr::str_remove(budget, "budget_")),
+    budget_label = factor(paste0("Budget B=", budget_num), levels = paste0("Budget B=", c(1, 2, 3, 4, 6)))
+  )
+
+u1f0 <- core_sum %>% dplyr::filter(benchmark == "core_native_trunks", model_variant == "U1+F0") %>% dplyr::slice(1)
+gdn  <- core_sum %>% dplyr::filter(benchmark == "core_native_trunks", model_variant == "1.11-GatedDeltaNet-Fair") %>% dplyr::slice(1)
+tf   <- core_sum %>% dplyr::filter(benchmark == "core_native_trunks", model_variant == "1.11-CausalTF-RoPE-Fair") %>% dplyr::slice(1)
+s5_imm_b6 <- s5_agg %>% dplyr::filter(subslice == "all", budget_num == 6, model_variant == "1.14-IMM-ActiveEIG") %>% dplyr::slice(1)
+s5_gdn_b6 <- s5_agg %>% dplyr::filter(subslice == "all", budget_num == 6, model_variant == "1.14-GatedDeltaNet-EntropyExplore") %>% dplyr::slice(1)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Fully native cabinet trunk <code>U1+F0</code> (~88k active params, %s) reaches <strong>%.3f &plusmn; %.3f</strong> <code>test_composite</code>, outperforming <code>1.11-GatedDeltaNet-Fair</code> (<strong>%.3f</strong>, %s) by <strong>+%.1f pp</strong> and <code>1.11-CausalTF-RoPE-Fair</code> (<strong>%.3f</strong>, %s) by +%.1f pp. In the new active <code>S5</code> sandbox (budget <code>B=6</code>), <code>1.14-IMM-ActiveEIG</code> achieves <strong>%.3f</strong> vs <code>1.14-GatedDeltaNet-EntropyExplore</code> (<strong>%.3f</strong>).",
+  as.character(glossary_link("o1-state", "27,340 B O(1) state", rel_prefix = "../")),
+  u1f0$primary_score, u1f0$primary_score_sd,
+  gdn$primary_score, as.character(cite_work("yang2024gdn")), 100 * (u1f0$primary_score - gdn$primary_score),
+  tf$primary_score, as.character(cite_work("su2021")), 100 * (u1f0$primary_score - tf$primary_score),
+  s5_imm_b6$mean_acc, s5_gdn_b6$mean_acc
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r system-svg, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_entry$highlight_subsystems),
+  focus_caption = "TESTED HERE (v1.14): Native cabinet filters & trunks (U0..U5, F0..F6) in J2 Lie Core + active EIG KV Booths probing (S5).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## Scientific Context: Native Cabinets & Active EIG Querying
+
+Removing all frozen-LLM scaffolding, `v1.14` (`r as.character(cite_work("imm_ledger"))`) evaluates native cabinet filters (`F0..F6`) and trunks (`U0..U5`, `27,340 B` `r as.character(glossary_link("o1-state", "O(1) state", rel_prefix = "../"))` via `r as.character(glossary_link("iekf-riccati", "Riccati filtering", rel_prefix = "../"))`, `r as.character(cite_work("kalman1960"))`) against `r as.character(glossary_link("gated-deltanet", "Gated DeltaNet", rel_prefix = "../"))` (`r as.character(cite_work("yang2024gdn"))`) and `r as.character(glossary_link("rope-transformer", "CausalTF-RoPE", rel_prefix = "../"))` (`r as.character(cite_work("su2021"))`). Stage `1.14:4` adds an active information-gathering sandbox (`S5`: query budgets `B = 1, 2, 3, 4, 6`).
+
+## Chart 1: Active `S5` Query Accuracy Across Budgets `B = 1 → 6` (Animated)
+
+Animate across `S5` query budgets `B = 1 → 2 → 3 → 4 → 6` (on `all` slice) to compare `1.14-IMM-ActiveEIG` (`#EE4000`) and `1.14-IMM-PassiveRandom` (`#E69F00`) against entropy-exploring baselines.
+
+```{r chart-1}
+c1_df <- s5_agg %>%
+  dplyr::filter(subslice == "all") %>%
+  dplyr::mutate(
+    variant_order = factor(model_variant, levels = unique(s5_agg$model_variant)),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s (S5 All)<br>Mean Accuracy: <b>%.3f ± %.3f</b><br>Mean NLL: %.3f",
+      model_variant, budget_label, mean_acc, sd_acc, mean_nll
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "variant_order", x_col = "budget_label")
+
+p1 <- plotly::plot_ly(
+  data = c1_df,
+  x = ~variant_order,
+  y = ~mean_acc,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  frame = ~budget_label,
+  ids = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "v1.14:4 Active S5 Query Accuracy Across Budgets (B = 1 → 6)",
+    subtitle = "1.14-IMM-ActiveEIG climbs steadily with budget while GatedDeltaNet & CausalTF lag below 0p-ActionMarginal",
+    xlab = "Active Query Agent",
+    ylab = "S5 Accuracy (proportion)",
+    y_range = c(0, 0.42)
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -22)) %>%
+  apply_imm_animation(prefix = "Query Budget: ")
+
+p1
+```
+
+## Chart 2: `S5` Seed NLL vs. Accuracy Across 1,560 Active-Query Runs (`Crosstalk`)
+
+Across all `r scales::comma(nrow(s5_seeds))` unique `S5` seed evaluations (`5 budgets × 4 sub-slices × 6 agents × 13 seeds`), lower NLL correlates tightly with accuracy (Pearson $r$ and Spearman $\rho$ reported below). Filter by budget or agent via `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-2}
+ct_r <- stats::cor.test(s5_seeds$nll_or_loss, s5_seeds$accuracy, method = "pearson")
+ct_rho <- stats::cor.test(s5_seeds$nll_or_loss, s5_seeds$accuracy, method = "spearman", exact = FALSE)
+fit <- stats::lm(accuracy ~ nll_or_loss, data = s5_seeds)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  nll_or_loss = seq(min(s5_seeds$nll_or_loss), max(s5_seeds$nll_or_loss), length.out = 60)
+) %>%
+  dplyr::mutate(accuracy = stats::predict(fit, newdata = .))
+
+s5_all_seeds <- s5_seeds %>%
+  dplyr::filter(subslice == "all") %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Seed %d)<br>Budget: %s<br>Accuracy: <b>%.3f</b> | NLL: <b>%.3f</b>",
+      model_variant, as.integer(seed), budget, accuracy, nll_or_loss
+    )
+  )
+
+sd_14 <- crosstalk::SharedData$new(s5_all_seeds, key = ~row_key, group = "v14_s5")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v14_mod", "Agent Variant", sd_14, ~model_variant, inline = FALSE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v14_bud", "Query Budget", sd_14, ~budget, inline = TRUE),
+    crosstalk::filter_slider("v14_acc", "Seed Accuracy", sd_14, ~accuracy, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_14,
+  x = ~nll_or_loss,
+  y = ~accuracy,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 6.5, opacity = 0.72, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.5)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~nll_or_loss,
+    y = ~accuracy,
+    name = "OLS Trend (All 1,560)",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "S5 Active Query: NLL vs. Accuracy (Slope Computed on All 1,560 Runs; 'all' Slice Interactive)",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d total runs)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(s5_seeds)
+    ),
+    xlab = "Negative Log-Likelihood (nll_or_loss, nats)",
+    ylab = "S5 Seed Accuracy (proportion)",
+    y_range = c(0, 0.55)
+  )
+
+p2
+```
+
+## Native Cabinet Trunk Scoreboard (`1.14:3`)
+
+Paired seed significance is evaluated via exact `r as.character(glossary_link("wilcoxon-signed-rank", "Wilcoxon signed-rank"))` tests (`r as.character(cite_work("wilcoxon1945"))`).
+
+```{r summary-table, results='asis'}
+tbl_rows <- core_sum %>%
+  dplyr::filter(benchmark == "core_native_trunks") %>%
+  dplyr::arrange(dplyr::desc(primary_score)) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(r$architecture_family),
+      htmltools::tags$td(ifelse(is.na(r$active_params), "0", scales::comma(r$active_params))),
+      htmltools::tags$td(sprintf("%.4f ± %.4f", r$primary_score, r$primary_score_sd)),
+      htmltools::tags$td(ifelse(is.na(r$secondary_score), "—", sprintf("%.4f", r$secondary_score))),
+      htmltools::tags$td(ifelse(is.na(r$p_value_wilcoxon), "—", sprintf("%.5f", r$p_value_wilcoxon)))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Trunk / Baseline"),
+          htmltools::tags$th("Family"),
+          htmltools::tags$th("Active Params"),
+          htmltools::tags$th("Held-Test Composite (Mean ± SD)"),
+          htmltools::tags$th("Val Composite"),
+          htmltools::tags$th("Wilcoxon p")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified PARTIAL: U1+F0 achieves 0.327 (+10.2 pp over GatedDeltaNet-Fair) and establishes active S5 EIG benchmarking.",
+  rel_prefix = "../"
+)))
+```

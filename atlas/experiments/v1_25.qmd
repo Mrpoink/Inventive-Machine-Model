@@ -1,0 +1,227 @@
+---
+title: "v1.25: Unified Lie-Homotopy & 8-Warp CUDA Micro-Pools"
+subtitle: "Era 4: Single-Kernel & Fire-Marshal Diagnostics — 8-Warp Homotopy & Kill-Switch 1"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+exp_id <- "v1_25"
+
+exp_meta <- purrr::keep(atlas$manifest$experiments, ~ .x$exp_id == exp_id)[[1]]
+sum_exp <- atlas$summary %>%
+  dplyr::filter(exp_id == !!exp_id) %>%
+  dplyr::mutate(role = classify_model_role(architecture_family, model_variant))
+kern_exp <- atlas$kernel %>%
+  dplyr::filter(exp_id == !!exp_id)
+
+s1a_0k <- sum_exp %>% dplyr::filter(benchmark == "babilong_1A_S_250k", split == "0k", model_variant == "IMM-v125") %>% dplyr::slice(1)
+s1b_32k <- sum_exp %>% dplyr::filter(benchmark == "babilong_1B_L_4M", split == "32k", model_variant == "IMM-v125") %>% dplyr::slice(1)
+core_fill_imm <- sum_exp %>% dplyr::filter(benchmark == "core_4slice_1C_Core_88k", split == "S1_filler", model_variant == "IMM-v125-Core") %>% dplyr::slice(1)
+core_fill_gdn <- sum_exp %>% dplyr::filter(benchmark == "core_4slice_1C_Core_88k", split == "S1_filler", model_variant == "GatedDeltaNetCoreSnapModel") %>% dplyr::slice(1)
+core_comp_imm <- sum_exp %>% dplyr::filter(benchmark == "core_4slice_1C_Core_88k", split == "test_composite", model_variant == "IMM-v125-Core") %>% dplyr::slice(1)
+core_comp_j2 <- sum_exp %>% dplyr::filter(benchmark == "core_4slice_1C_Core_88k", split == "test_composite", model_variant == "J2-Ref") %>% dplyr::slice(1)
+
+role_colors <- c(
+  "IMM" = IMM_PALETTE$IMM,
+  "IMM_Secondary" = IMM_PALETTE$IMM_Secondary,
+  "GatedDeltaNet" = IMM_PALETTE$GatedDeltaNet,
+  "CausalTF" = IMM_PALETTE$CausalTF,
+  "ZeroParam" = IMM_PALETTE$ZeroParam,
+  "BayesOracle" = IMM_PALETTE$BayesOracle
+)
+```
+
+::: {.governance-banner}
+**Honest Claim Governance (`is_general_model = false` · `public_beat_claim = false`):**
+Tests the unified Lie-homotopy 8-warp CUDA kernel (`r nrow(kern_exp)` telemetry rows) against Kill-Switch 1 across `N=10` Pools `1A`, `1B`, and `1C` (`r nrow(sum_exp)` summary rows).
+:::
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "Although the 8-warp unified Lie-homotopy CUDA kernel clears all <strong>%d/%d</strong> strict FP32 parity checks (%s) and reaches <strong>%.1f%%</strong> on <code>S_250k 0k</code> and <strong>%.1f%%</strong> on <code>L_4M 32k</code>, Kill-Switch 1 falsifies the micro-pool campaign: <code>IMM-v125-Core</code> ties <code>GatedDeltaNetCoreSnapModel</code> only on <code>S1_filler</code> (<strong>%.1f%%</strong> vs <strong>%.1f%%</strong>) while trailing <code>J2-Ref</code> on <code>test_composite</code> (<strong>%.1f%%</strong> vs <strong>%.1f%%</strong>).",
+  sum(kern_exp$parity_pass, na.rm = TRUE), nrow(kern_exp),
+  as.character(cite_work("imm_kernels")),
+  100 * s1a_0k$primary_score,
+  100 * s1b_32k$primary_score,
+  100 * core_fill_imm$primary_score, 100 * core_fill_gdn$primary_score,
+  100 * core_comp_imm$primary_score, 100 * core_comp_j2$primary_score
+)
+cat(as.character(render_big_idea(
+  type = exp_meta$big_idea_type,
+  headline = exp_meta$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_meta$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(exp_id, atlas$manifest, rel_prefix = "../")))
+```
+
+```{r diagram, results='asis'}
+cat(as.character(render_imm_system_diagram(
+  highlight_nodes = unlist(exp_meta$highlight_subsystems),
+  focus_caption = "TESTED HERE: Unified Lie-homotopy transition (j2_lie_core) on the 8-warp persistent CUDA engine (cuda_engine).",
+  is_full_model = FALSE,
+  rel_prefix = "../"
+)))
+```
+
+## 1. Animated BABILong Horizon Trajectory (`0k -> 32k`, Pool `1B L_4M`)
+
+Observe how `IMM-v125` (`#EE4000`) behaves across `0k -> 32k` on `r as.character(glossary_link("babilong-benchmark", "BABILong"))` (`r as.character(cite_work("kuratov2024"))`) relative to `r as.character(glossary_link("gated-deltanet", "GatedDeltaNet-Fair"))` (`#1874CD`, `r as.character(cite_work("yang2024gdn"))`) and the `0p-LastMention` floor (`#333333`).
+
+```{r chart-1b-anim}
+split_levels <- c("0k", "1k", "4k", "16k", "32k")
+babi_df <- sum_exp %>%
+  dplyr::filter(benchmark == "babilong_1B_L_4M", split %in% split_levels) %>%
+  dplyr::mutate(
+    split_ord = match(split, split_levels),
+    sd_clean = tidyr::replace_na(primary_score_sd, 0),
+    hover_txt = sprintf(
+      "<b>%s</b> (Pool 1B · %s)<br>Accuracy: <b>%.2f%%</b> &plusmn; %.2f%%<br>Cal NLL: %.3f",
+      model_variant, split, 100 * primary_score, 100 * sd_clean, cal_nll
+    )
+  )
+
+cum_df <- purrr::map_dfr(seq_along(split_levels), function(k) {
+  babi_df %>%
+    dplyr::filter(split_ord <= k) %>%
+    dplyr::mutate(frame_split = factor(split_levels[k], levels = split_levels))
+}) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "split_ord")
+
+build_clean_animated_scatter(
+  df = cum_df,
+  x_col = "split_ord",
+  y_col = "primary_score",
+  frame_col = "frame_split",
+  series_col = "model_variant",
+  color_col = "role",
+  colors_map = role_colors,
+  sd_col = "sd_clean",
+  text_col = "hover_txt",
+  mode = "lines+markers",
+  marker_size = 8,
+  line_width = 2.4,
+  prefix = "Horizon: ",
+  title = "Pool 1B (L_4M) Horizon Trajectory (0k → 32k)",
+  subtitle = "Unified Lie-homotopy IMM-v125 vs. fair baselines across N=10 seeds",
+  xlab = "BABILong Context Horizon",
+  ylab = "Accuracy (±1 SD)",
+  y_range = c(0.10, 0.56),
+  xaxis_extra = list(tickmode = "array", tickvals = 1:5, ticktext = split_levels)
+)
+```
+
+## 2. Calibration vs. Accuracy & Kill-Switch 1 Audit (`Crosstalk`)
+
+Filter interactively via `r as.character(cite_work("crosstalk_r"))` across Pools `1A`, `1B`, and `1C` (`Core_88k`) to inspect both the `r as.character(glossary_link("cal-nll-ece", "cal_nll"))` (`r as.character(cite_work("guo2017"))`) vs. `primary_score` correlation and the `Core_88k` Kill-Switch 1 slice profile.
+
+```{r chart-corr-v125}
+corr_df <- sum_exp %>%
+  dplyr::filter(!is.na(cal_nll), !is.na(primary_score)) %>%
+  dplyr::mutate(
+    row_key = paste(benchmark, split, model_variant, sep = "::"),
+    hover_txt = sprintf(
+      "<b>%s</b><br>%s · %s<br>Accuracy: <b>%.3f</b> | Cal NLL: <b>%.3f</b>",
+      model_variant, benchmark, split, primary_score, cal_nll
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "cal_nll")
+
+ct_r <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "pearson")
+ct_rho <- stats::cor.test(corr_df$cal_nll, corr_df$primary_score, method = "spearman", exact = FALSE)
+lm_fit <- summary(stats::lm(primary_score ~ cal_nll, data = corr_df))
+
+sd_v125 <- crosstalk::SharedData$new(corr_df, key = ~row_key, group = "v125_sum")
+
+p_corr <- plotly::plot_ly(
+  data = sd_v125,
+  x = ~cal_nll,
+  y = ~primary_score,
+  color = ~role,
+  colors = role_colors,
+  symbol = ~benchmark,
+  name = ~model_variant,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 9, opacity = 0.85, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.8)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Accuracy vs. Calibrated NLL Across Pools 1A, 1B & 1C",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman ρ = %.3f | OLS slope = %.3f (%s)",
+      ct_r$estimate, ct_rho$estimate,
+      lm_fit$coefficients["cal_nll", "Estimate"],
+      format_p_clause(lm_fit$coefficients["cal_nll", "Pr(>|t|)"])
+    ),
+    xlab = "Calibrated NLL (nats)",
+    ylab = "Accuracy"
+  )
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("v125_bench", "Micro-Pool", sd_v125, ~benchmark, inline = TRUE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_select("v125_var", "Model Variant", sd_v125, ~model_variant, multiple = TRUE)
+  )
+)
+
+p_corr <- dedupe_plotly_legend(p_corr)
+p_corr
+```
+
+## 3. `Probe 4` `32k` Latency vs. Peak Memory (`S_250k` & `L_4M`)
+
+Despite failing Kill-Switch 1 on `Core_88k`, the 8-warp kernel reduces `L_4M 32k B1` latency from `384 ms` (`v1.24`) down to `r sprintf("%.1f ms", kern_exp$latency_ms[kern_exp$kernel_name == "probe4_32k_L_4M_B1" & kern_exp$model_variant == "IMM-v125"][1])`.
+
+```{r chart-kern-v125}
+k_df <- kern_exp %>%
+  dplyr::filter(!is.na(latency_ms), !is.na(memory_mb)) %>%
+  dplyr::mutate(
+    role = classify_model_role(model_variant, model_variant),
+    hover_txt = sprintf(
+      "<b>%s</b> (%s)<br>Kernel: %s<br>Latency: <b>%.2f ms</b> | VRAM: %.1f MB",
+      model_variant, tier, kernel_name, latency_ms, memory_mb
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "model_variant", x_col = "kernel_name")
+
+plotly::plot_ly(
+  data = k_df,
+  x = ~kernel_name,
+  y = ~latency_ms,
+  color = ~role,
+  colors = role_colors,
+  name = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "32k Kernel Latency Across S_250k & L_4M (B1 vs. B4)",
+    subtitle = "8-warp unified Lie-homotopy kernel benchmark",
+    xlab = "Kernel Benchmark Config",
+    ylab = "Latency (ms)"
+  ) %>%
+  plotly::layout(barmode = "group", xaxis = list(tickangle = -20))
+```
+
+```{r drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = exp_id,
+  manifest = atlas$manifest,
+  status = "PENDING_REVIEW",
+  rationale = "Kill-Switch 1 falsification on Core_88k and 8-warp CUDA parity verified across 129 summary and 34 kernel rows.",
+  rel_prefix = "../"
+)))
+```

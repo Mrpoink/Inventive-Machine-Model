@@ -1,0 +1,244 @@
+---
+title: "Repaired Suite R6A: Fair MQ-NIAH (Non-Adjacent & Capacity Overflow)"
+subtitle: "Era 1 · v1.08_repaired · IMM-HybridKV hits 0.986 on L64 adjacent retrieval before capacity overflow (>16 slots)"
+format: html
+---
+
+```{r setup}
+source("../R/atlas_helpers.R")
+atlas <- load_atlas_data("../data")
+manifest <- atlas$manifest
+
+this_exp_id <- "repaired_r6a"
+exp_entry <- purrr::keep(manifest$experiments, ~ .x$exp_id == this_exp_id)[[1]]
+
+split_levels <- c(
+  "eval.adj_id_L64", "eval.nonadj_id_L80",
+  "eval.adj_ood_L256", "eval.nonadj_ood_L256",
+  "eval.overflow_20p_L160", "eval.overflow_20p_L256"
+)
+split_labels <- c(
+  "Adj ID (L=64)", "Non-Adj ID (L=80)",
+  "Adj OOD (L=256)", "Non-Adj OOD (L=256)",
+  "Overflow 20 Pairs (L=160)", "Overflow 20 Pairs (L=256)"
+)
+
+sum_df <- atlas$summary %>%
+  dplyr::filter(exp_id == this_exp_id) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    split_label = factor(split, levels = split_levels, labels = split_labels)
+  )
+
+seeds_df <- atlas$seeds %>%
+  dplyr::filter(exp_id == this_exp_id, !is_repeat) %>%
+  dplyr::mutate(
+    role = classify_model_role(architecture_family, model_variant),
+    split_label = factor(split, levels = split_levels, labels = split_labels),
+    row_key = paste(model_variant, split, seed, sep = "::")
+  )
+
+hyb_l64  <- sum_df %>% dplyr::filter(model_variant == "8r-IMM-HybridKV", split == "eval.adj_id_L64") %>% dplyr::slice(1)
+hyb_l256 <- sum_df %>% dplyr::filter(model_variant == "8r-IMM-HybridKV", split == "eval.adj_ood_L256") %>% dplyr::slice(1)
+hyb_ov   <- sum_df %>% dplyr::filter(model_variant == "8r-IMM-HybridKV", split == "eval.overflow_20p_L256") %>% dplyr::slice(1)
+tf_l64   <- sum_df %>% dplyr::filter(model_variant == "8r-CausalTF-RoPE", split == "eval.adj_id_L64") %>% dplyr::slice(1)
+mam_l64  <- sum_df %>% dplyr::filter(model_variant == "8r-Mamba2-SSD", split == "eval.adj_id_L64") %>% dplyr::slice(1)
+```
+
+```{r big-idea, results='asis'}
+body_html <- sprintf(
+  "On fair %s multi-query needle-in-a-haystack, <code>8r-IMM-HybridKV</code> scores <strong>%.3f &plusmn; %.3f</strong> on <code>adj_id_L64</code> and <strong>%.3f</strong> on <code>adj_ood_L256</code> (vs <code>8r-CausalTF-RoPE</code> <strong>%.3f</strong>, %s, and <code>8r-Mamba2-SSD</code> <strong>%.3f</strong>, %s). Yet when key-value pairs exceed the 16-slot capacity ceiling (<code>overflow_20p_L256</code>), accuracy drops to <strong>%.3f</strong>—exposing slot-overflow bottlenecks that later motivated %s.",
+  as.character(cite_work("hsieh2024")),
+  hyb_l64$primary_score, hyb_l64$primary_score_sd,
+  hyb_l256$primary_score,
+  tf_l64$primary_score, as.character(cite_work("su2021")),
+  mam_l64$primary_score, as.character(cite_work("dao2024mamba2")),
+  hyb_ov$primary_score,
+  as.character(glossary_link("bar-overflow-sink", "overflow sink & marshal routing", rel_prefix = "../"))
+)
+
+cat(as.character(render_big_idea(
+  type = exp_entry$big_idea_type,
+  headline = exp_entry$big_idea_headline,
+  body_html = body_html,
+  audit_status = exp_entry$audit_status
+)))
+```
+
+```{r lineage, results='asis'}
+cat(as.character(render_lineage_bar(this_exp_id, manifest, rel_prefix = "../")))
+```
+
+```{r scope-pill, results='asis'}
+cat(as.character(render_imm_system_diagram(is_full_model = TRUE, rel_prefix = "../")))
+```
+
+## Scientific Context: Capacity Walls in Associative Key-Value Memory
+
+Repaired Suite R6A (`r as.character(cite_work("hsieh2024"))`, `r as.character(cite_work("imm_ledger"))`) removes adjacency shortcuts and enforces strict capacity stress above `M_kv = 16` slots across `L = 64..256` tokens. We compare three `r as.character(glossary_link("o1-state", "O(1)"))` IMM variants (`8r-IMM-HybridKV`, `8r-IMM-FastMatrix`, `8r-IMM-PureStable`) inspired by associative memory (`r as.character(cite_work("ramsauer2021"))`) against `8r-CausalTF-RoPE` (`r as.character(cite_work("su2021"))`), `8r-Mamba2-SSD` (`r as.character(cite_work("dao2024mamba2"))`), and `8r-DeltaProduct` (`r as.character(cite_work("schlag2021"))`).
+
+## Chart 1: MQ-NIAH Accuracy Trajectory Across Length & Overflow Regimes (Animated)
+
+Animate across the six MQ-NIAH regimes (`Adj ID L=64 → Non-Adj ID L=80 → Adj OOD L=256 → Non-Adj OOD L=256 → Overflow 20p L=160 → Overflow 20p L=256`) to observe the exact cliff at `>16` pairs.
+
+```{r chart-1}
+c1_df <- sum_df %>%
+  dplyr::mutate(
+    variant_order = factor(model_variant, levels = unique(sum_df$model_variant)),
+    hover_txt = sprintf(
+      "<b>%s</b><br>Regime: %s<br>Token Acc: <b>%.3f ± %.3f</b><br>Exact-Seq (Secondary): %.3f<br>NLL: %.3f | Latency: %.1f ms",
+      model_variant, split_label, primary_score, primary_score_sd,
+      secondary_score, nll_or_loss, latency_ms
+    )
+  ) %>%
+  prep_error_bar_df(series_col = "variant_order", x_col = "split_label")
+
+p1 <- plotly::plot_ly(
+  data = c1_df,
+  x = ~variant_order,
+  y = ~primary_score,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  frame = ~split_label,
+  ids = ~model_variant,
+  type = "bar",
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  apply_imm_layout(
+    title = "Fair MQ-NIAH Retrieval Accuracy Across Distance & Slot Overflow",
+    subtitle = "IMM-HybridKV achieves ~0.98 within capacity (<=16 pairs) before degrading on 20-pair overflow",
+    xlab = "Model Variant",
+    ylab = "Retrieval Accuracy (proportion)",
+    y_range = c(0, 1.05)
+  ) %>%
+  plotly::layout(xaxis = list(tickangle = -20)) %>%
+  apply_imm_animation(prefix = "Regime: ")
+
+p1
+```
+
+## Chart 2: Cross-Entropy Loss (`nll_or_loss`) vs. Retrieval Accuracy (`Crosstalk`)
+
+Across all `r nrow(seeds_df)` seed runs, retrieval accuracy aligns tightly with NLL (see Pearson $r$ and Spearman $\rho$ below), while hover tooltips expose the `latency_ms` overhead of un-fused Python hybrid KV routing. Filter by architecture or regime using `r as.character(cite_work("crosstalk_r"))`.
+
+```{r chart-2}
+ct_r <- stats::cor.test(seeds_df$nll_or_loss, seeds_df$accuracy, method = "pearson")
+ct_rho <- stats::cor.test(seeds_df$nll_or_loss, seeds_df$accuracy, method = "spearman", exact = FALSE)
+fit <- stats::lm(accuracy ~ nll_or_loss, data = seeds_df)
+slope_p <- summary(fit)$coefficients[2, 4]
+p_lbl <- if (slope_p < 2.2e-16) "< 2.2e-16" else sprintf("%.2e", slope_p)
+
+line_df <- tibble::tibble(
+  nll_or_loss = seq(min(seeds_df$nll_or_loss), max(seeds_df$nll_or_loss), length.out = 60)
+) %>%
+  dplyr::mutate(accuracy = stats::predict(fit, newdata = .))
+
+seeds_plot <- seeds_df %>%
+  dplyr::mutate(
+    hover_txt = sprintf(
+      "<b>%s</b> (Seed %d)<br>Regime: %s<br>Accuracy: <b>%.3f</b> | NLL: <b>%.3f</b><br>Latency: %.1f ms",
+      model_variant, as.integer(seed), split_label, accuracy, nll_or_loss, latency_ms
+    )
+  )
+
+sd_r6a <- crosstalk::SharedData$new(seeds_plot, key = ~row_key, group = "r6a_seeds")
+
+crosstalk::bscols(
+  widths = c(6, 6),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("r6a_mod", "Model Variant", sd_r6a, ~model_variant, inline = FALSE)
+  ),
+  htmltools::div(
+    class = "crosstalk-filter-bar",
+    crosstalk::filter_checkbox("r6a_spl", "MQ-NIAH Regime", sd_r6a, ~split_label, inline = FALSE),
+    crosstalk::filter_slider("r6a_acc", "Seed Accuracy", sd_r6a, ~accuracy, step = 0.05)
+  )
+)
+
+p2 <- plotly::plot_ly(
+  data = sd_r6a,
+  x = ~nll_or_loss,
+  y = ~accuracy,
+  color = ~role,
+  colors = IMM_FAMILY_COLORS,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 7.5, opacity = 0.8, line = list(color = IMM_PALETTE$MarkerOutline, width = 0.7)),
+  text = ~hover_txt,
+  hoverinfo = "text"
+) %>%
+  plotly::add_lines(
+    data = line_df,
+    x = ~nll_or_loss,
+    y = ~accuracy,
+    name = "OLS Trend",
+    inherit = FALSE,
+    line = list(color = "#333333", dash = "dash", width = 1.8),
+    hoverinfo = "skip"
+  ) %>%
+  apply_imm_layout(
+    title = "MQ-NIAH NLL vs. Seed Retrieval Accuracy (360 Runs)",
+    subtitle = sprintf(
+      "Pearson r = %.3f | Spearman rho = %.3f | OLS slope p = %s (n = %d)",
+      unname(ct_r$estimate), unname(ct_rho$estimate), p_lbl, nrow(seeds_df)
+    ),
+    xlab = "Negative Log-Likelihood (nll_or_loss, nats)",
+    ylab = "Retrieval Accuracy (proportion)",
+    y_range = c(0, 1.05)
+  )
+
+p2
+```
+
+## Summary Scoreboard
+
+```{r summary-table, results='asis'}
+tbl_rows <- sum_df %>%
+  dplyr::arrange(split_label, dplyr::desc(primary_score)) %>%
+  purrr::pmap(function(...) {
+    r <- list(...)
+    htmltools::tags$tr(
+      htmltools::tags$td(as.character(r$split_label)),
+      htmltools::tags$td(htmltools::tags$code(r$model_variant)),
+      htmltools::tags$td(scales::comma(r$active_params)),
+      htmltools::tags$td(sprintf("%.3f ± %.3f", r$primary_score, r$primary_score_sd)),
+      htmltools::tags$td(sprintf("%.3f ± %.3f", r$secondary_score, r$secondary_score_sd)),
+      htmltools::tags$td(sprintf("%.3f ± %.3f", r$nll_or_loss, r$nll_or_loss_sd)),
+      htmltools::tags$td(sprintf("%.1f ms", r$latency_ms))
+    )
+  })
+
+emit_raw_html(
+  htmltools::div(
+    class = "atlas-table-wrap",
+    htmltools::tags$table(
+      class = "atlas-table",
+      htmltools::tags$thead(
+        htmltools::tags$tr(
+          htmltools::tags$th("Regime"),
+          htmltools::tags$th("Model Variant"),
+          htmltools::tags$th("Active Params"),
+          htmltools::tags$th("Accuracy (Mean ± SD)"),
+          htmltools::tags$th("Seq Match (Mean ± SD)"),
+          htmltools::tags$th("NLL (Mean ± SD)"),
+          htmltools::tags$th("Latency")
+        )
+      ),
+      htmltools::tags$tbody(tbl_rows)
+    )
+  ))
+```
+
+```{r reviewer-drawer, results='asis'}
+cat(as.character(render_reviewer_drawer(
+  exp_id = this_exp_id,
+  manifest = manifest,
+  author_model = "Gemini 4 Flash",
+  reviewer_models = "Pending Gate R1/R2 (Gemini 4 Pro)",
+  status = exp_entry$audit_status,
+  rationale = "Verified FAIL on overflow >16 slots despite 0.986 accuracy within M_kv=16.",
+  rel_prefix = "../"
+)))
+```
