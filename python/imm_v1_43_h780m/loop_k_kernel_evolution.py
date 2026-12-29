@@ -4194,10 +4194,10 @@ def _run_gen_k2_parity_and_soak(
     use_bf16 = bool(dev.type == "cuda" and use_bf16_check)
 
     g_cpu = torch.Generator(device="cpu").manual_seed(202)
-    x = torch.randn((b, t_len, d_model), generator=g_cpu, device=dev, dtype=torch.float32)
-    rms_w = (torch.ones((d_model,), device=dev, dtype=torch.float32) + 0.1 * torch.randn((d_model,), generator=g_cpu, device=dev))
-    w_proj = (torch.randn((total_out, d_model), generator=g_cpu, device=dev, dtype=torch.float32) * 0.05)
-    bias = torch.randn((total_out,), generator=g_cpu, device=dev, dtype=torch.float32) * 0.01
+    x = torch.randn((b, t_len, d_model), generator=g_cpu, dtype=torch.float32).to(dev)
+    rms_w = (torch.ones((d_model,), dtype=torch.float32) + 0.1 * torch.randn((d_model,), generator=g_cpu)).to(dev)
+    w_proj = (torch.randn((total_out, d_model), generator=g_cpu, dtype=torch.float32) * 0.05).to(dev)
+    bias = (torch.randn((total_out,), generator=g_cpu, dtype=torch.float32) * 0.01).to(dev)
     valid_tok = torch.ones((b, t_len), dtype=torch.bool, device=dev)
     valid_tok[1, -4:] = False
 
@@ -4314,7 +4314,7 @@ def _run_gen_k3_parity_and_soak(
     b, t_len = 2, 64
     use_bf16 = bool(dev.type == "cuda" and use_bf16_check)
     g_cpu = torch.Generator(device="cpu").manual_seed(303)
-    h_mid = torch.randn((b, t_len, d_model), generator=g_cpu, device=dev, dtype=torch.float32) * 0.5
+    h_mid = (torch.randn((b, t_len, d_model), generator=g_cpu, dtype=torch.float32) * 0.5).to(dev)
     v_f = torch.ones((b, t_len, 1), device=dev, dtype=torch.float32)
     v_f[1, -4:, :] = 0.0
 
@@ -4588,7 +4588,7 @@ def run_bench_h780m_mode(
     model.train()
 
     g_cpu = torch.Generator(device="cpu").manual_seed(780)
-    x = torch.randint(12, VOCAB_SIZE_V140, (b_sz, seq_len), generator=g_cpu, dtype=torch.long, device=dev)
+    x = torch.randint(12, VOCAB_SIZE_V140, (b_sz, seq_len), generator=g_cpu, dtype=torch.long).to(dev)
     y = torch.roll(x, shifts=-1, dims=1)
     y[:, -1] = EOS_ID
 

@@ -1592,6 +1592,98 @@ def compute_counterfactual_mdl_step(
     }
 
 
+class StableSqrtInt8AdamW(BlockwiseInt8AdamW):
+    """Sqrt-quantized Blockwise Int8 AdamW (65,025:1 v dynamic range + Cauchy-Schwarz step bound).
+
+    Eliminates linear uint8 exp_avg_sq underflow-to-zero (v_q==0 while m_q!=0 -> 1/eps explosion)
+    at identical 1-byte/state VRAM footprint by quantizing s=sqrt(v) with nonzero floor q>=1 and
+    enforcing the exact Cauchy-Schwarz AdamW ratio bound |m_hat / (sqrt(v_hat) + eps)| <= 10.0.
+    """
+
+    @staticmethod
+    def _quantize_sqrt_unsigned(t: torch.Tensor, block_size: int) -> tuple[torch.Tensor, torch.Tensor, int]:
+        n = int(t.numel())
+        rem = n % block_size
+        pad = (block_size - rem) % block_size
+        flat = t.reshape(-1)
+        if pad > 0:
+            flat = F.pad(flat, (0, pad), value=0.0)
+        blocks = flat.view(-1, block_size)
+        scale = torch.amax(blocks, dim=-1, keepdim=True) / 255.0 + 1e-30
+        q_f = (blocks / scale + 0.5).clamp(0.0, 255.0)
+        q = q_f.to(dtype=torch.uint8)
+        q = torch.where(blocks > 0.0, torch.clamp(q, min=1), q)
+        return q, scale.squeeze(-1), n
+
+    @torch.no_grad()
+    def step(self, closure: Any = None) -> Any:
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+
+        for group in self.param_groups:
+            beta1, beta2 = group["betas"]
+            lr = float(group["lr"])
+            eps = float(group["eps"])
+            wd = float(group["weight_decay"])
+
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                grad = p.grad
+                state = self.state[p]
+                use_q = int(p.numel()) >= self.min_quant_numel
+
+                if len(state) == 0:
+                    state["step"] = 0
+                    if use_q:
+                        mq, ms, n_el = self._quantize_signed(torch.zeros_like(p), self.block_size)
+                        sq, ss, _ = self._quantize_sqrt_unsigned(torch.zeros_like(p), self.block_size)
+                        state["m_q"] = mq
+                        state["m_scale"] = ms
+                        state["s_q"] = sq
+                        state["s_scale"] = ss
+                        state["n_el"] = n_el
+                    else:
+                        state["exp_avg"] = torch.zeros_like(p)
+                        state["exp_avg_sq"] = torch.zeros_like(p)
+
+                state["step"] += 1
+                step_t = int(state["step"])
+
+                if wd != 0.0:
+                    p.mul_(1.0 - lr * wd)
+
+                if use_q:
+                    n_el = int(state["n_el"])
+                    m = self._dequantize_signed(state["m_q"], state["m_scale"], n_el).view_as(p)
+                    s = self._dequantize_unsigned(state["s_q"], state["s_scale"], n_el).view_as(p)
+                    v = s.mul(s)
+                    m.mul_(beta1).add_(grad, alpha=1.0 - beta1)
+                    v.mul_(beta2).addcmul_(grad, grad, value=1.0 - beta2)
+                    s_new = v.sqrt()
+                    mq, ms, _ = self._quantize_signed(m, self.block_size)
+                    sq, ss, _ = self._quantize_sqrt_unsigned(s_new, self.block_size)
+                    state["m_q"] = mq
+                    state["m_scale"] = ms
+                    state["s_q"] = sq
+                    state["s_scale"] = ss
+                else:
+                    m = state["exp_avg"]
+                    v = state["exp_avg_sq"]
+                    m.mul_(beta1).add_(grad, alpha=1.0 - beta1)
+                    v.mul_(beta2).addcmul_(grad, grad, value=1.0 - beta2)
+                    s_new = v.sqrt()
+
+                bc1 = 1.0 - (beta1 ** step_t)
+                bc2 = 1.0 - (beta2 ** step_t)
+                denom = (s_new / math.sqrt(bc2)).add_(eps)
+                update = (m / (bc1 * denom)).clamp(-10.0, 10.0)
+                p.add_(update, alpha=-lr)
+        return loss
+
+
 def build_h780m_optimizer(
     model: IMMH780MTrunkLM,
     *,
@@ -1656,7 +1748,7 @@ def build_h780m_optimizer(
         if ps
     ]
     if quantized_int8:
-        return BlockwiseInt8AdamW(param_groups, lr=lr_b, weight_decay=weight_decay)
+        return StableSqrtInt8AdamW(param_groups, lr=lr_b, weight_decay=weight_decay)
     return torch.optim.AdamW(param_groups, lr=lr_b)
 
 

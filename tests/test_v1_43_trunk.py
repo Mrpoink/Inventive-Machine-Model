@@ -37,6 +37,7 @@ from imm_v1_43_h780m.h780m_wsd_trunk import (
     SIGNED_BY_MODEL,
     SMOKE_CPU_CONFIG,
     SinglePassWSDStreamer,
+    StableSqrtInt8AdamW,
     _check_and_apply_ledger_upgrades,
     build_h780m_optimizer,
     build_preflight_math_h780m,
@@ -324,6 +325,30 @@ def test_smoke_cli_milestones_status_and_ledger_hot_reload() -> None:
         assert sample_tensor.dtype == torch.bfloat16
 
 
+def test_stable_sqrt_int8_adamw_no_25x_explosion() -> None:
+    """Prove StableSqrtInt8AdamW eliminates 25x intra-block uint8 v underflow explosion."""
+    def _run(opt_cls):
+        p = nn.Parameter(torch.zeros(4096))
+        opt = opt_cls([p], lr=2.5e-4, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
+        for _ in range(3):
+            g = torch.full((4096,), 0.01)
+            g[0] = 0.25
+            p.grad = g
+            opt.step()
+        g = torch.zeros(4096)
+        g[0] = 0.25
+        p.grad = g
+        opt.step()
+        return float(p.detach().abs().max().item())
+
+    old_max = _run(BlockwiseInt8AdamW)
+    new_max = _run(StableSqrtInt8AdamW)
+    fp32_max = _run(torch.optim.AdamW)
+    assert old_max > 10.0, f"Expected legacy BlockwiseInt8AdamW to explode, got {old_max}"
+    assert new_max < 0.01, f"StableSqrtInt8AdamW exceeded bound: {new_max}"
+    assert abs(new_max - fp32_max) < 1e-4, f"Mismatch vs FP32: {new_max} vs {fp32_max}"
+
+
 def main() -> int:
     t0 = time.perf_counter()
     test_preflight_math_and_ast_zero_crutch()
@@ -331,8 +356,9 @@ def main() -> int:
     test_trunk_forward_backward_mdl_and_zero_drift_warm_graft()
     test_single_pass_wsd_streamer_cursor_dedup_and_val_disjoint()
     test_smoke_cli_milestones_status_and_ledger_hot_reload()
+    test_stable_sqrt_int8_adamw_no_25x_explosion()
     elapsed = time.perf_counter() - t0
-    print(f"test_v1_43_trunk: ALL 5 TESTS PASSED in {elapsed:.2f}s (signed_by={SIGNED_BY_MODEL})")
+    print(f"test_v1_43_trunk: ALL 6 TESTS PASSED in {elapsed:.2f}s (signed_by={SIGNED_BY_MODEL})")
     return 0
 
 
