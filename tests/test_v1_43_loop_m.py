@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 from pathlib import Path
@@ -38,13 +39,19 @@ from imm_v1_43_h780m.loop_m_l0_l1_recovery import (
     GenM1ExactIdL1Block,
     LoopMPureLM,
     SIGNED_BY_MODEL,
+    apply_affine_semigroup_gap_bridge,
+    bridge_states_across_gap,
     build_preflight_math_gen_m,
+    collect_gap_semigroup,
+    compose_affine_semigroup_step,
     decay_discounted_bayesian_merge_l1,
     diagnose_32k_confusion_matrix,
     enforce_strict_fp32_loop_m,
     evaluate_d1_decay_discounted_merge,
     harvest_v142_gen_m0,
+    init_affine_semigroup_state,
     main as loop_m_main,
+    vectorized_block_associative_exactid_chunk,
     verify_h780m_identity_warm_graft,
     verify_loop_m_ast_evolution,
     write_preflight_math_gen_m,
@@ -93,9 +100,11 @@ def test_harvest_preflight_and_ast_diff_governance() -> None:
             assert pf["signed_by_model"] == SIGNED_BY_MODEL
             assert pf["roofline"]["estimated_12m_minutes_3060"] <= 20.0
 
-    # Structural AST-diff gate: M0 -> M1/M2/M3/M4 must pass, scalar nudge must be rejected
+    # Structural AST-diff gate: M0 -> M1..M5 and M2 -> M5 must pass, scalar nudge must be rejected
     evo = verify_loop_m_ast_evolution(GENERATIONS)
     assert evo["passed"] is True, f"AST evolution failed: {evo}"
+    assert evo["checks"]["Gen-M5"]["vs_Gen-M0"]["passed"] is True
+    assert evo["checks"]["Gen-M5"]["vs_Gen-M2"]["passed"] is True
 
     base_fn = (
         "def step_op(x, lr=0.001, gamma=0.95):\n"
@@ -280,6 +289,367 @@ def test_gen_m3_p_l0_drop_gradient_flow_and_gen_m4_confusion() -> None:
     assert diag_res["error_counts"]["l0_interference"] == 1
 
 
+def test_gen_m5_4k_cross_gap_affine_semigroup_autograd_and_warm_graft() -> None:
+    """Mandatory 4k-gap CPU autograd proof: Semigroup no_grad bridge vs Full Unrolled Autograd."""
+    enforce_strict_fp32_loop_m()
+    torch.manual_seed(53)
+
+    d_model = 64
+    h_l1 = 2
+    n_booths = 8
+    d_booth = 8
+    gap_len = 4096
+    chunk_stride = 64
+
+    # 1. Exact L1 4,096-token distractor gap proof (write -> 4k gap -> query)
+    blk_full = GenM1ExactIdL1Block(
+        d_model=d_model,
+        h_l1=h_l1,
+        n_booths=n_booths,
+        d_ff=128,
+        ckpt_stride=chunk_stride,
+        spd_dim=d_booth,
+        lambda_min=1e-3,
+        use_commit_gate=False,
+    )
+    blk_full.train()
+    with torch.no_grad():
+        # Orthogonal booth directions: write/query hit booths {0,1}; 4k distractors hit booths {2..7}
+        blk_full.router_centroids.zero_()
+        for bi in range(n_booths):
+            blk_full.router_centroids[:, bi, bi] = 24.0
+        blk_full.key_shift_logit.fill_(-20.0)
+        blk_full.b_m.fill_(-0.5)
+        blk_full.b_beta.fill_(-0.5)
+        blk_full.z_erase.fill_(-1.5)
+
+    blk_sg = copy.deepcopy(blk_full)
+
+    # Write sequence (16 tokens) routing strictly to booths {0, 1}
+    h_w_base = torch.randn(1, 16, d_model, dtype=torch.float32) * 0.2
+    h_w_base[..., :n_booths] = 0.0
+    h_w_base[..., 0] = 6.0
+    h_w_base[..., 1] = 5.5
+    v_w = torch.ones(1, 16, dtype=torch.bool)
+
+    # 4,096-token distractor sequence routing across booths {2..7} with active rank-1 deflation
+    h_gap = torch.randn(1, gap_len, d_model, dtype=torch.float32) * 0.25
+    h_gap[..., :n_booths] = 0.0
+    slot_ids = (torch.arange(gap_len) % (n_booths - 2)) + 2
+    for t_i in range(gap_len):
+        b_id = int(slot_ids[t_i].item())
+        b_id2 = ((b_id - 2 + 1) % (n_booths - 2)) + 2
+        h_gap[0, t_i, b_id] = 6.0
+        h_gap[0, t_i, b_id2] = 5.5
+    v_gap = torch.ones(1, gap_len, dtype=torch.bool)
+
+    # Query sequence (4 tokens) reading booths {0, 1}
+    h_q = torch.randn(1, 4, d_model, dtype=torch.float32) * 0.2
+    h_q[..., :n_booths] = 0.0
+    h_q[..., 0] = 6.0
+    h_q[..., 1] = 5.5
+    v_q = torch.ones(1, 4, dtype=torch.bool)
+
+    # --- Path A: Full Unrolled Autograd across entire 4,096-token distractor gap ---
+    h_w_full = h_w_base.clone().requires_grad_(True)
+    _, mu_w_f, L_w_f, gb_w_f, _, _, _ = blk_full(h_w_full, v_w)
+    _, mu_pre_q_full, L_pre_q_full, _, _, _, _ = blk_full(
+        h_gap, v_gap, mu_init=mu_w_f, L_init=L_w_f, gamma_bar_init=gb_w_f
+    )
+    L_mat_pre_q_full = unpack_tril_d(L_pre_q_full, d_booth, apply_softplus_diag=False)
+    lam_pre_q_full = 0.5 * (
+        torch.matmul(L_mat_pre_q_full, L_mat_pre_q_full.transpose(-1, -2))
+        + torch.matmul(L_mat_pre_q_full, L_mat_pre_q_full.transpose(-1, -2)).transpose(-1, -2)
+    )
+    eta_pre_q_full = torch.matmul(lam_pre_q_full, mu_pre_q_full.unsqueeze(-1)).squeeze(-1)
+
+    h_out_full, _, _, _, ro_q_full, _, _ = blk_full(
+        h_q, v_q, mu_init=mu_pre_q_full, L_init=L_pre_q_full
+    )
+    loss_full = (h_out_full[:, -1, :].pow(2).sum() + ro_q_full[:, -1, :].pow(2).sum())
+    loss_full.backward()
+
+    # --- Path B: Affine-Semigroup no_grad Gap Transport + Bridge outside no_grad ---
+    h_w_sg = h_w_base.clone().requires_grad_(True)
+    _, mu_w_sg, L_w_sg, gb_w_sg, _, _, _ = blk_sg(h_w_sg, v_w)
+
+    with torch.no_grad():
+        _, _, _, _, _, _, _ = blk_sg(
+            h_gap,
+            v_gap,
+            mu_init=mu_w_sg.clone(),
+            L_init=L_w_sg.clone(),
+            gamma_bar_init=gb_w_sg.clone(),
+            collect_semigroup=True,
+        )
+        assert blk_sg._last_semigroup_gap is not None
+        sg_acc = blk_sg._last_semigroup_gap
+
+    # Confirm distractors actually exercised non-identity semigroup on booths {2..7}
+    assert bool(sg_acc["any_routed_gap"][:, :, 2:].all())
+    assert float((sg_acc["M_P_gap"][:, :, 2:] - torch.eye(d_booth)).abs().amax().item()) > 1e-2
+    assert float(sg_acc["dLambda_gap"][:, :, 2:].abs().amax().item()) > 1e-2
+
+    # Bridge OUTSIDE no_grad()
+    mu_pre_q_sg, L_pre_q_sg, _, lam_pre_q_sg, eta_pre_q_sg = apply_affine_semigroup_gap_bridge(
+        mu_w_sg, L_w_sg, gb_w_sg, sg_acc, spd_dim=d_booth
+    )
+    h_out_sg, _, _, _, ro_q_sg, _, _ = blk_sg(
+        h_q, v_q, mu_init=mu_pre_q_sg, L_init=L_pre_q_sg
+    )
+    loss_sg = (h_out_sg[:, -1, :].pow(2).sum() + ro_q_sg[:, -1, :].pow(2).sum())
+    loss_sg.backward()
+
+    # 1. Forward (Lambda_pre_q, eta_pre_q) match across ALL 8 booths <= 1e-5
+    lam_fwd_err = float((lam_pre_q_sg - lam_pre_q_full).abs().amax().item())
+    eta_fwd_err = float((eta_pre_q_sg - eta_pre_q_full).abs().amax().item())
+    assert lam_fwd_err <= 1e-5, f"Lambda_pre_q max_abs_err={lam_fwd_err} > 1e-5"
+    assert eta_fwd_err <= 1e-5, f"eta_pre_q max_abs_err={eta_fwd_err} > 1e-5"
+
+    # 2. Backward gradients on write-chunk inputs, w_m, write-gate, key/value, & Top-2 router weights
+    #    are STRICTLY NONZERO and match Full Unrolled Autograd within <= 1e-5
+    assert h_w_sg.grad is not None and h_w_full.grad is not None
+    assert float(h_w_sg.grad.abs().amax().item()) > 1e-6
+    assert float((h_w_sg.grad - h_w_full.grad).abs().amax().item()) <= 1e-5
+
+    grad_checks = {
+        "w_m_raw": (blk_sg.w_m_raw.grad, blk_full.w_m_raw.grad),
+        "b_m_write_gate": (blk_sg.b_m.grad, blk_full.b_m.grad),
+        "write_scale_raw": (blk_sg.write_scale_raw.grad, blk_full.write_scale_raw.grad),
+        "key_proj": (blk_sg.key_proj.weight.grad, blk_full.key_proj.weight.grad),
+        "key_prev_proj": (blk_sg.key_prev_proj.weight.grad, blk_full.key_prev_proj.weight.grad),
+        "in_proj_value": (blk_sg.in_proj.weight.grad, blk_full.in_proj.weight.grad),
+        "v_slot2_proj": (blk_sg.v_slot2_proj.weight.grad, blk_full.v_slot2_proj.weight.grad),
+        "router_centroids": (blk_sg.router_centroids.grad, blk_full.router_centroids.grad),
+    }
+    for pname, (g_sg, g_full) in grad_checks.items():
+        assert g_sg is not None and g_full is not None, f"Missing grad for {pname}"
+        g_norm = float(g_sg.abs().amax().item())
+        g_err = float((g_sg - g_full).abs().amax().item())
+        assert g_norm > 1e-6, f"Zero grad for {pname}: {g_norm}"
+        assert g_err <= 1e-5, f"Grad mismatch for {pname}: max_abs_err={g_err} > 1e-5"
+
+    # 3. Full LoopMPureLM("Gen-M5") 4k gap + L0 wipe end-to-end check
+    cfg = _mini_cfg(n_booths=8)
+    m_full = LoopMPureLM("Gen-M5", cfg=cfg, chunk_size=32, l1_chunk_size=64, device="cpu")
+    m_full.train()
+    with torch.no_grad():
+        for br in m_full.l1_to_l0_bridges.values():
+            torch.nn.init.normal_(br.W_rec_out.weight, mean=0.0, std=0.05)
+    m_sg = copy.deepcopy(m_full)
+
+    w_toks = torch.randint(12, 200, (1, 16), dtype=torch.long)
+    g_toks = torch.randint(200, 500, (1, gap_len), dtype=torch.long)
+    q_toks = torch.tensor([[1, 42, 3]], dtype=torch.long)
+
+    _, ow_f = m_full.forward_stateful(w_toks, debug_fp32=True, return_logits=False)
+    og_f = ow_f
+    for ptr in range(0, gap_len, 512):
+        _, og_f = m_full.forward_stateful(
+            g_toks[:, ptr : ptr + 512],
+            layer_states=og_f["layer_states"],
+            conv_ring_init=og_f["conv_ring"],
+            h_pool_init=og_f["h_pool_final"],
+            debug_fp32=True,
+            return_logits=False,
+        )
+    L_m_f = unpack_tril_d(og_f["layer_states"][1][1], d_booth, apply_softplus_diag=False)
+    lam_m_f = 0.5 * (torch.matmul(L_m_f, L_m_f.transpose(-1, -2)) + torch.matmul(L_m_f, L_m_f.transpose(-1, -2)).transpose(-1, -2))
+    eta_m_f = torch.matmul(lam_m_f, og_f["layer_states"][1][0].unsqueeze(-1)).squeeze(-1)
+
+    wiped_f = tuple(
+        ls if li in m_full.l1_indices else tuple(torch.zeros_like(t) for t in ls)
+        for li, ls in enumerate(og_f["layer_states"])
+    )
+    q_log_f, _ = m_full.forward_stateful(
+        q_toks,
+        layer_states=wiped_f,
+        conv_ring_init=torch.zeros_like(og_f["conv_ring"]),
+        h_pool_init=og_f["h_pool_final"],
+        debug_fp32=True,
+        return_logits=True,
+    )
+    assert q_log_f is not None
+    F.cross_entropy(q_log_f[:, -1, :], torch.tensor([77], dtype=torch.long)).backward()
+
+    _, ow_s = m_sg.forward_stateful(w_toks, debug_fp32=True, return_logits=False)
+    g_st_s, g_conv_s, g_pool_s, g_sg_s = collect_gap_semigroup(
+        m_sg,
+        g_toks,
+        ow_s["layer_states"],
+        ow_s["conv_ring"],
+        ow_s["h_pool_final"],
+        chunk_len=512,
+        debug_fp32=True,
+    )
+    bridged_s, nat_s = bridge_states_across_gap(
+        m_sg, ow_s["layer_states"], g_st_s, g_sg_s, wipe_l0=True
+    )
+    lam_m_s, eta_m_s = nat_s[1]
+    assert float((lam_m_s - lam_m_f).abs().amax().item()) <= 1e-5
+    assert float((eta_m_s - eta_m_f).abs().amax().item()) <= 1e-5
+
+    q_log_s, _ = m_sg.forward_stateful(
+        q_toks,
+        layer_states=bridged_s,
+        conv_ring_init=torch.zeros_like(g_conv_s),
+        h_pool_init=g_pool_s,
+        debug_fp32=True,
+        return_logits=True,
+    )
+    assert q_log_s is not None
+    F.cross_entropy(q_log_s[:, -1, :], torch.tensor([77], dtype=torch.long)).backward()
+
+    l1_s = m_sg.layers[1]
+    assert isinstance(l1_s, GenM1ExactIdL1Block)
+    assert float(l1_s.w_m_raw.grad.abs().amax().item()) > 0.0
+    assert float(l1_s.router_centroids.grad.abs().amax().item()) > 0.0
+    assert float(m_sg.l1_to_l0_bridges["2"].W_rec_out.weight.grad.abs().amax().item()) > 0.0
+
+    # 3b. Non-trivial OVERLAPPING routed booths (M_P_gap != I, dLambda_gap != 0, deta_gap != 0)
+    # Proves exact <= 1e-5 forward AND exact <= 1e-5 linear-transport backward parity via multi-chunk
+    # semigroup associativity under 100% booth collision on {0, 1} (while intentionally detaching
+    # O(T_gap) state-dependent distractor gate coefficients inside no_grad()).
+    torch.manual_seed(14351)
+    blk_ov = GenM1ExactIdL1Block(
+        d_model=d_model,
+        h_l1=h_l1,
+        n_booths=n_booths,
+        d_ff=128,
+        ckpt_stride=chunk_stride,
+        spd_dim=d_booth,
+        lambda_min=1e-3,
+        use_commit_gate=False,
+    )
+    blk_ov.load_state_dict(blk_full.state_dict())
+    blk_ov.train()
+    h_w_ov_a = h_w_base.clone().requires_grad_(True)
+    _, mu_w_a, L_w_a, gb_w_a, _, _, _ = blk_ov(h_w_ov_a, v_w)
+
+    # 4 consecutive 16-token overlapping gap chunks (64 steps total) all hitting booths {0, 1}
+    n_ov_chunks = 4
+    ov_chunks_h: list[torch.Tensor] = []
+    ov_chunks_v: list[torch.Tensor] = []
+    for _ in range(n_ov_chunks):
+        hc = torch.randn(1, 16, d_model, dtype=torch.float32) * 0.25
+        hc[..., :n_booths] = 0.0
+        hc[..., 0] = 6.0
+        hc[..., 1] = 5.5
+        ov_chunks_h.append(hc)
+        ov_chunks_v.append(torch.ones(1, 16, dtype=torch.bool))
+
+    # Collect per-chunk semigroups inside torch.no_grad() and compose into single sg_ov
+    mu_tr, L_tr, gb_tr = mu_w_a.detach(), L_w_a.detach(), gb_w_a.detach()
+    sg_chunks: list[dict[str, torch.Tensor]] = []
+    sg_ov = init_affine_semigroup_state(1, h_l1, n_booths, d_booth, torch.device("cpu"))
+    with torch.no_grad():
+        for hc, vc in zip(ov_chunks_h, ov_chunks_v):
+            _, mu_tr, L_tr, gb_tr, _, _, _ = blk_ov(
+                hc,
+                vc,
+                mu_init=mu_tr,
+                L_init=L_tr,
+                gamma_bar_init=gb_tr,
+                collect_semigroup=True,
+            )
+            sg_c = blk_ov._last_semigroup_gap
+            assert sg_c is not None
+            sg_chunks.append({k: v.clone() for k, v in sg_c.items()})
+            sg_ov = compose_affine_semigroup_step(
+                sg_ov,
+                {
+                    "A_lam": sg_c["M_P_gap"],
+                    "B_lam": sg_c["dLambda_gap"],
+                    "A_eta": sg_c["M_eta_gap"],
+                    "c_eta": sg_c["deta_gap"],
+                    "g_step": sg_c["g_gap"],
+                    "any_routed": sg_c["any_routed_gap"],
+                },
+            )
+    mu_ref_ov, L_ref_ov = mu_tr, L_tr
+
+    eye8 = torch.eye(d_booth, dtype=torch.float32)
+    assert float((sg_ov["M_P_gap"][:, :, :2] - eye8).abs().amax().item()) > 0.05, "Expected non-identity M_P_gap on overlap"
+    assert float(sg_ov["dLambda_gap"][:, :, :2].abs().amax().item()) > 0.05, "Expected non-zero dLambda_gap on overlap"
+    assert float(sg_ov["deta_gap"][:, :, :2].abs().amax().item()) > 0.01, "Expected non-zero deta_gap on overlap"
+
+    # Path A: Single composed semigroup bridge outside no_grad()
+    mu_br_ov, L_br_ov, _, lam_br_ov, eta_br_ov = apply_affine_semigroup_gap_bridge(
+        mu_w_a, L_w_a, gb_w_a, sg_ov, spd_dim=d_booth
+    )
+    L_ref_mat = unpack_tril_d(L_ref_ov, d_booth, apply_softplus_diag=False)
+    lam_ref_ov = 0.5 * (
+        torch.matmul(L_ref_mat, L_ref_mat.transpose(-1, -2))
+        + torch.matmul(L_ref_mat, L_ref_mat.transpose(-1, -2)).transpose(-1, -2)
+    )
+    eta_ref_ov = torch.matmul(lam_ref_ov, mu_ref_ov.unsqueeze(-1)).squeeze(-1)
+    assert float((lam_br_ov - lam_ref_ov).abs().amax().item()) <= 1e-5
+    assert float((eta_br_ov - eta_ref_ov).abs().amax().item()) <= 1e-5
+    assert float((mu_br_ov - mu_ref_ov).abs().amax().item()) <= 1e-5
+
+    # Path B: Unrolled 4-chunk sequential affine-transport autograd reference
+    h_w_ov_b = h_w_base.clone().requires_grad_(True)
+    blk_ov_b = GenM1ExactIdL1Block(
+        d_model=d_model,
+        h_l1=h_l1,
+        n_booths=n_booths,
+        d_ff=128,
+        ckpt_stride=chunk_stride,
+        spd_dim=d_booth,
+        lambda_min=1e-3,
+        use_commit_gate=False,
+    )
+    blk_ov_b.load_state_dict(blk_ov.state_dict())
+    blk_ov_b.train()
+    _, mu_cur, L_cur, gb_cur, _, _, _ = blk_ov_b(h_w_ov_b, v_w)
+    lam_cur = lam_br_ov.detach()
+    for sg_c in sg_chunks:
+        mu_cur, L_cur, gb_cur, lam_cur, _ = apply_affine_semigroup_gap_bridge(
+            mu_cur, L_cur, gb_cur, sg_c, spd_dim=d_booth
+        )
+
+    w_probe = torch.randn_like(mu_br_ov)
+    loss_br_ov = (mu_br_ov * w_probe).sum() + 0.1 * (lam_br_ov.diagonal(dim1=-2, dim2=-1)).sum()
+    loss_un_ov = (mu_cur * w_probe).sum() + 0.1 * (lam_cur.diagonal(dim1=-2, dim2=-1)).sum()
+    loss_br_ov.backward()
+    loss_un_ov.backward()
+    assert float((h_w_ov_a.grad - h_w_ov_b.grad).abs().amax().item()) <= 1e-5
+    assert float((blk_ov.w_m_raw.grad - blk_ov_b.w_m_raw.grad).abs().amax().item()) <= 1e-5
+    assert float((blk_ov.router_centroids.grad - blk_ov_b.router_centroids.grad).abs().amax().item()) <= 1e-5
+    assert float(blk_ov.w_m_raw.grad.abs().amax().item()) > 0.0
+
+    # 3c. Adversarial near-singular SPD jitter guard check on apply_affine_semigroup_gap_bridge
+    sg_bad = {k: v.clone() for k, v in sg_ov.items()}
+    sg_bad["M_P_gap"].zero_()
+    sg_bad["dLambda_gap"].zero_()
+    mu_safe, L_safe, _, lam_safe, _ = apply_affine_semigroup_gap_bridge(
+        mu_w_a.detach(), L_w_a.detach(), gb_w_a.detach(), sg_bad, spd_dim=d_booth
+    )
+    assert torch.isfinite(mu_safe).all() and torch.isfinite(L_safe).all() and torch.isfinite(lam_safe).all()
+
+    # 4. Gen-M5 H_780M Step-0 Identity Warm-Graft check (0.000% <= +0.25% drift)
+    with tempfile.TemporaryDirectory() as td:
+        camp = Path(td)
+        trunk = LoopMPureLM("Gen-M1", cfg=cfg, chunk_size=32, l1_chunk_size=16, device="cpu")
+        trunk_ckpt = camp / "mini_trunk.pt"
+        torch.save({"state_dict": trunk.state_dict(), "config": cfg}, trunk_ckpt)
+
+        cand_m5 = LoopMPureLM("Gen-M5", cfg=cfg, chunk_size=32, l1_chunk_size=16, device="cpu")
+        for bridge in cand_m5.l1_to_l0_bridges.values():
+            assert float(bridge.W_rec_out.weight.abs().amax().item()) == 0.0
+
+        graft_m5 = verify_h780m_identity_warm_graft(
+            trunk_ckpt, cand_m5, corpus_dir=DEFAULT_CORPUS_DIR, campaign_dir=camp, smoke=True
+        )
+        assert graft_m5["compatible"] is True
+        assert graft_m5["hot_graft_ready"] is True
+        assert abs(float(graft_m5["ppl_drift_pct"])) == 0.0
+
+        pf_m5_path = write_preflight_math_gen_m("Gen-M5", camp)
+        pf_m5 = json.loads(pf_m5_path.read_text(encoding="utf-8"))
+        assert validate_preflight_math_v143(pf_m5)["valid"] is True
+
+
 def test_ast_scan_and_smoke_cli_end_to_end() -> None:
     loop_m_py = PY_SRC / "imm_v1_43_h780m" / "loop_m_l0_l1_recovery.py"
     this_py = Path(__file__).resolve()
@@ -339,6 +709,7 @@ def run_all() -> None:
         test_gen_m1_exact_id_pd_floor_and_d1_merge_algebra,
         test_gen_m2_zero_drift_warm_graft_and_arch_ledger,
         test_gen_m3_p_l0_drop_gradient_flow_and_gen_m4_confusion,
+        test_gen_m5_4k_cross_gap_affine_semigroup_autograd_and_warm_graft,
         test_ast_scan_and_smoke_cli_end_to_end,
     ]
     for fn in tests:

@@ -298,6 +298,53 @@ def estimate_h780m_param_counts(cfg: dict[str, Any]) -> dict[str, int]:
     }
 
 
+def _compute_o1_state_breakdown_from_cfg(
+    cfg: dict[str, Any],
+    batch_size: int = 1,
+    *,
+    max_span_tokens: int = 8,
+) -> dict[str, int]:
+    """Exact O(1) recurrent session byte breakdown from model geometry config."""
+    b = int(batch_size)
+    d_model = int(cfg["d_model"])
+    n_layers = int(cfg["n_layers"])
+    n_l1 = len(cfg["l1_indices"])
+    n_l0 = n_layers - n_l1
+    h_rot = int(cfg["H_rot"])
+    h_delta = int(cfg["H_delta"])
+    d_head = int(cfg["d_head"])
+    h_l1 = int(cfg["H_L1"])
+    n_booths = int(cfg["n_booths"])
+    spd_dim = 8
+    e_ext_slots = int(cfg["e_ext_slots"])
+
+    conv_ring_bytes = b * d_model * 6 * 4
+    l0_layers_bytes = n_l0 * b * (h_rot + h_delta) * d_head * d_head * 4
+    tril_dim = spd_dim * (spd_dim + 1) // 2
+    l1_spd8_bytes = n_l1 * b * h_l1 * n_booths * (spd_dim + tril_dim) * 4
+    readout_and_pool_bytes = b * d_model * 4 + b * d_model * 4 + b * h_l1 * 2 * spd_dim * 4
+    core_state_bytes = (
+        conv_ring_bytes + l0_layers_bytes + l1_spd8_bytes + readout_and_pool_bytes
+    )
+    e_ext_ring_bytes = (
+        e_ext_slots * d_model * 2
+        + e_ext_slots * 4
+        + e_ext_slots * 1
+        + e_ext_slots * int(max_span_tokens) * 4
+        + e_ext_slots * 2
+        + e_ext_slots * 4
+    )
+    return {
+        "conv_ring_bytes": int(conv_ring_bytes),
+        "l0_layers_bytes": int(l0_layers_bytes),
+        "l1_spd8_bytes": int(l1_spd8_bytes),
+        "readout_and_pool_bytes": int(readout_and_pool_bytes),
+        "core_state_bytes": int(core_state_bytes),
+        "e_ext_ring_bytes": int(e_ext_ring_bytes),
+        "total_o1_state_bytes": int(core_state_bytes + e_ext_ring_bytes),
+    }
+
+
 def _analyze_candidate_geometry(
     cfg: dict[str, Any],
     *,
@@ -426,6 +473,8 @@ def _analyze_candidate_geometry(
     layer_launch_overhead_ms = float(n_layers) * 0.18
     est_tok_s_5070 = _fmt_float(float(n_tok) / ((hbm_time_ms + layer_launch_overhead_ms) / 1000.0), 2)
 
+    o1_bd = _compute_o1_state_breakdown_from_cfg(cfg, batch_size=1)
+
     return {
         "name": cfg["name"],
         "geometry": {
@@ -488,6 +537,10 @@ def _analyze_candidate_geometry(
             "limit_mib": H780M_MAX_VRAM_MIB,
             "under_9800_mib": bool(peak_vram_mib <= H780M_MAX_VRAM_MIB),
         },
+        "o1_state_bytes": int(o1_bd["total_o1_state_bytes"]),
+        "o1_core_state_bytes": int(o1_bd["core_state_bytes"]),
+        "e_ext_ring_bytes": int(o1_bd["e_ext_ring_bytes"]),
+        "o1_state_breakdown": o1_bd,
     }
 
 
@@ -539,6 +592,10 @@ def build_preflight_math_h780m(
         "small_gate_head_projections_non_128": selected["small_gate_head_projections_non_128"],
         "roofline": selected["roofline"],
         "vram_budget_mib": selected["vram_budget_mib"],
+        "o1_state_bytes": int(selected["o1_state_bytes"]),
+        "o1_core_state_bytes": int(selected["o1_core_state_bytes"]),
+        "e_ext_ring_bytes": int(selected["e_ext_ring_bytes"]),
+        "o1_state_breakdown": selected["o1_state_breakdown"],
         "stability_bounds": {
             "jacobian_spectral_norm_max": 1.0,
             "pd_cholesky_floor": 1e-4,
@@ -1186,29 +1243,55 @@ class IMMH780MTrunkLM(nn.Module):
             "custom_fn_attached": custom_fn is not None,
         }
 
-    def o1_state_bytes(self, batch_size: int = 1, include_e_ext_ring: bool = False) -> int:
-        """Exact byte footprint of live O(1) recurrent session tensors."""
+    def _e_ext_ring_session_buffers(self) -> tuple[torch.Tensor, ...]:
+        """Exact live session-state buffers of BoundedEExtRing (excludes learned parameter logit_gamma_u)."""
+        return (
+            self.e_ext_ring.e_ext,
+            self.e_ext_ring.u,
+            self.e_ext_ring.active_mask,
+            self.e_ext_ring.slot_token_seqs,
+            self.e_ext_ring.slot_seq_lens,
+            self.e_ext_ring.slot_birth_step,
+        )
+
+    def o1_state_breakdown(self, batch_size: int = 1) -> dict[str, int]:
+        """Exact byte breakdown of live O(1) recurrent session tensors."""
         b = int(batch_size)
-        conv_bytes = b * self.d_model * 6 * 4
+        conv_ring_bytes = b * self.d_model * 6 * 4
         h_last_bytes = b * self.d_model * 4
         h_pool_bytes = b * self.d_model * 4
         ro_last_bytes = b * self.h_l1 * 2 * self.spd_dim * 4
+        readout_and_pool_bytes = h_last_bytes + h_pool_bytes + ro_last_bytes
         l0_count = self.n_layers - len(self.l1_indices)
         l1_count = len(self.l1_indices)
-        l0_per_layer = b * (self.h_rot + self.h_delta) * self.d_head * self.d_head * 4
+        l0_layers_bytes = l0_count * b * (self.h_rot + self.h_delta) * self.d_head * self.d_head * 4
         tril_dim = self.spd_dim * (self.spd_dim + 1) // 2
-        l1_per_layer = b * self.h_l1 * self.n_booths * (self.spd_dim + tril_dim) * 4
-        total = (
-            conv_bytes
-            + h_last_bytes
-            + h_pool_bytes
-            + ro_last_bytes
-            + l0_count * l0_per_layer
-            + l1_count * l1_per_layer
+        l1_spd8_bytes = l1_count * b * self.h_l1 * self.n_booths * (self.spd_dim + tril_dim) * 4
+        core_state_bytes = (
+            conv_ring_bytes
+            + l0_layers_bytes
+            + l1_spd8_bytes
+            + readout_and_pool_bytes
         )
+        e_ext_ring_bytes = sum(
+            int(buf.numel() * buf.element_size()) for buf in self._e_ext_ring_session_buffers()
+        )
+        return {
+            "conv_ring_bytes": int(conv_ring_bytes),
+            "l0_layers_bytes": int(l0_layers_bytes),
+            "l1_spd8_bytes": int(l1_spd8_bytes),
+            "readout_and_pool_bytes": int(readout_and_pool_bytes),
+            "core_state_bytes": int(core_state_bytes),
+            "e_ext_ring_bytes": int(e_ext_ring_bytes),
+            "total_o1_state_bytes": int(core_state_bytes + e_ext_ring_bytes),
+        }
+
+    def o1_state_bytes(self, batch_size: int = 1, include_e_ext_ring: bool = True) -> int:
+        """Exact byte footprint of live O(1) recurrent session tensors."""
+        bd = self.o1_state_breakdown(batch_size=batch_size)
         if include_e_ext_ring:
-            total += self.e_ext_ring.ring_bytes()
-        return total
+            return int(bd["total_o1_state_bytes"])
+        return int(bd["core_state_bytes"])
 
     def _sample_l0_reset_mask(
         self,
@@ -1392,7 +1475,9 @@ class IMMH780MTrunkLM(nn.Module):
         }
 
     @torch.no_grad()
-    def o1_state_tensors(self, prefix_ids: torch.Tensor) -> list[torch.Tensor]:
+    def o1_state_tensors(
+        self, prefix_ids: torch.Tensor, include_e_ext_ring: bool = True
+    ) -> list[torch.Tensor]:
         """Return actual live O(1) recurrent tensors for byte-accounting verification."""
         enforce_strict_fp32_v140()
         valid_tok = prefix_ids != PAD_ID
@@ -1421,6 +1506,8 @@ class IMMH780MTrunkLM(nn.Module):
             self.birth_gate_proj, self.n_birth_gate_logits, last_dl, last_mh, h_ln, valid_tok
         )
         tensors.extend([h_ln[:, -1, :], h_pool[:, -1, :], last_ro[:, -1, :].reshape(b, -1)])
+        if include_e_ext_ring:
+            tensors.extend(self._e_ext_ring_session_buffers())
         return tensors
 
 
@@ -1600,6 +1687,12 @@ class StableSqrtInt8AdamW(BlockwiseInt8AdamW):
     enforcing the exact Cauchy-Schwarz AdamW ratio bound |m_hat / (sqrt(v_hat) + eps)| <= 10.0.
     """
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.clamp_hits: int = 0
+        self.clamp_total: int = 0
+        self.last_clamp_frac: float = 0.0
+
     @staticmethod
     def _quantize_sqrt_unsigned(t: torch.Tensor, block_size: int) -> tuple[torch.Tensor, torch.Tensor, int]:
         n = int(t.numel())
@@ -1621,6 +1714,9 @@ class StableSqrtInt8AdamW(BlockwiseInt8AdamW):
         if closure is not None:
             with torch.enable_grad():
                 loss = closure()
+
+        step_hits = 0
+        step_total = 0
 
         for group in self.param_groups:
             beta1, beta2 = group["betas"]
@@ -1679,8 +1775,15 @@ class StableSqrtInt8AdamW(BlockwiseInt8AdamW):
                 bc1 = 1.0 - (beta1 ** step_t)
                 bc2 = 1.0 - (beta2 ** step_t)
                 denom = (s_new / math.sqrt(bc2)).add_(eps)
-                update = (m / (bc1 * denom)).clamp(-10.0, 10.0)
-                p.add_(update, alpha=-lr)
+                raw_update = m / (bc1 * denom)
+                step_hits += int((raw_update.abs() > 10.0).sum().item())
+                step_total += int(raw_update.numel())
+                raw_update.clamp_(-10.0, 10.0)
+                p.add_(raw_update, alpha=-lr)
+
+        self.clamp_hits = int(step_hits)
+        self.clamp_total = int(step_total)
+        self.last_clamp_frac = (float(step_hits) / float(step_total)) if step_total > 0 else 0.0
         return loss
 
 
@@ -2545,38 +2648,44 @@ def _write_live_status(
     active_loop_m_gen: str,
     next_milestone_tokens: int,
     o1_state_bytes: int,
+    o1_state_breakdown: dict[str, int] | None = None,
+    clamp_frac: float | None = None,
 ) -> None:
     rem_tok = next_milestone_tokens - tokens_streamed
     if rem_tok < 0:
         rem_tok = 0
     eta_s = (float(rem_tok) / tok_per_s) if tok_per_s > 1e-6 else 0.0
     disk_free_gib = float(shutil.disk_usage(trunk_dir).free) / float(1024**3)
-    _atomic_write_json(
-        Path(trunk_dir) / "trunk_live_status.json",
-        {
-            "schema": "imm_v1_43_trunk_live_status_v1",
-            "status": str(status),
-            "step": int(step),
-            "tokens_streamed": int(tokens_streamed),
-            "tokens_m": _fmt_float(float(tokens_streamed) / 1e6, 4),
-            "epochs_consumed": _fmt_float(epochs_consumed, 6),
-            "tok_per_s": _fmt_float(tok_per_s, 2),
-            "train_loss": _fmt_float(train_loss, 5),
-            "ce_loss": _fmt_float(ce_loss, 5),
-            "mdl_loss": _fmt_float(mdl_loss, 6),
-            "val_bpb": val_bpb,
-            "val_ppl": val_ppl,
-            "peak_vram_mib": _fmt_float(peak_vram_mib, 2),
-            "active_kernel_gen": str(active_kernel_gen),
-            "active_loop_m_gen": str(active_loop_m_gen),
-            "next_milestone_tokens": int(next_milestone_tokens),
-            "eta_next_milestone_s": _fmt_float(eta_s, 1),
-            "o1_state_bytes": int(o1_state_bytes),
-            "disk_free_gib": _fmt_float(disk_free_gib, 2),
-            "signed_by_model": SIGNED_BY_MODEL,
-            "timestamp_utc": _utc_now_iso(),
-        },
-    )
+    payload: dict[str, Any] = {
+        "schema": "imm_v1_43_trunk_live_status_v1",
+        "status": str(status),
+        "step": int(step),
+        "tokens_streamed": int(tokens_streamed),
+        "tokens_m": _fmt_float(float(tokens_streamed) / 1e6, 4),
+        "epochs_consumed": _fmt_float(epochs_consumed, 6),
+        "tok_per_s": _fmt_float(tok_per_s, 2),
+        "train_loss": _fmt_float(train_loss, 5),
+        "ce_loss": _fmt_float(ce_loss, 5),
+        "mdl_loss": _fmt_float(mdl_loss, 6),
+        "val_bpb": val_bpb,
+        "val_ppl": val_ppl,
+        "peak_vram_mib": _fmt_float(peak_vram_mib, 2),
+        "active_kernel_gen": str(active_kernel_gen),
+        "active_loop_m_gen": str(active_loop_m_gen),
+        "next_milestone_tokens": int(next_milestone_tokens),
+        "eta_next_milestone_s": _fmt_float(eta_s, 1),
+        "o1_state_bytes": int(o1_state_bytes),
+        "disk_free_gib": _fmt_float(disk_free_gib, 2),
+        "signed_by_model": SIGNED_BY_MODEL,
+        "timestamp_utc": _utc_now_iso(),
+    }
+    if o1_state_breakdown is not None:
+        payload["o1_core_state_bytes"] = int(o1_state_breakdown["core_state_bytes"])
+        payload["e_ext_ring_bytes"] = int(o1_state_breakdown["e_ext_ring_bytes"])
+        payload["o1_state_breakdown"] = {k: int(v) for k, v in o1_state_breakdown.items()}
+    if clamp_frac is not None:
+        payload["opt_clamp_frac"] = _fmt_float(float(clamp_frac), 8)
+    _atomic_write_json(Path(trunk_dir) / "trunk_live_status.json", payload)
 
 
 def run_perpetual_wsd_trunk(
@@ -2821,10 +2930,11 @@ def run_perpetual_wsd_trunk(
                 )
 
             if hit_milestone or (step % int(status_every) == 0):
+                clamp_frac_v = float(getattr(opt, "last_clamp_frac", 0.0))
                 print(
                     f"[H_780M] step={step} toks={tokens_streamed:,} loss={last_train_loss:.4f} "
                     f"ce={last_ce_loss:.4f} mdl={last_mdl_loss:.5f} gnorm={last_grad_norm:.3f} "
-                    f"nan_skips={nan_skips} tok/s={tok_per_s:.1f} vram={peak_vram_mib:.1f}MiB",
+                    f"clamp_frac={clamp_frac_v:.6f} nan_skips={nan_skips} tok/s={tok_per_s:.1f} vram={peak_vram_mib:.1f}MiB",
                     flush=True,
                 )
                 _write_live_status(
@@ -2844,6 +2954,8 @@ def run_perpetual_wsd_trunk(
                     active_loop_m_gen=model.active_loop_m_gen,
                     next_milestone_tokens=next_milestone,
                     o1_state_bytes=model.o1_state_bytes(batch_size=1),
+                    o1_state_breakdown=model.o1_state_breakdown(batch_size=1),
+                    clamp_frac=clamp_frac_v,
                 )
 
         # Graceful final checkpoint on SIGTERM or finite completion (never save poisoned weights)
@@ -2894,6 +3006,8 @@ def run_perpetual_wsd_trunk(
             active_loop_m_gen=model.active_loop_m_gen,
             next_milestone_tokens=next_milestone,
             o1_state_bytes=model.o1_state_bytes(batch_size=1),
+            o1_state_breakdown=model.o1_state_breakdown(batch_size=1),
+            clamp_frac=float(getattr(opt, "last_clamp_frac", 0.0)),
         )
     finally:
         streamer.close()

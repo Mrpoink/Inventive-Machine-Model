@@ -45,14 +45,23 @@ from imm_v1_43_h780m.ast_zero_crutch_v143 import (
 from imm_v1_43_h780m.loop_k_kernel_evolution import (
     FusedTritonSwiGLU,
     GenK2FusedRMSNormQKV,
+    GenK4FP32AdjointBlock,
+    GenK4FP32AdjointK2,
+    GenK4FP32AdjointSwiGLU,
+    GenK4FusedRMSNormQKV,
     H780M_CONFIG,
     IMMPureLM_v1_43,
     SIGNED_BY_MODEL,
     SMOKE_TEST_CONFIG,
     StandardSwiGLUFFN,
     build_preflight_math_gen_k,
+    build_preflight_math_gen_k4,
     genk1_high_occupancy_sparse_top2_k2,
     genk2_bf16_tc_l0_wy_delta,
+    genk4_fp32_adjoint_sparse_top2_k2,
+    genk4_sparse_top2_k2_dense_ref,
+    get_generation_kernel_source,
+    run_bench_ckpt2_mode,
     verify_generation_ast_diff,
 )
 
@@ -69,7 +78,7 @@ class TestV143LoopK(unittest.TestCase):
         self.assertEqual(H780M_CONFIG["d_ff"] % 128, 0)
 
     def test_preflight_math_v143_all_generations(self) -> None:
-        for gen in ("K1", "K2", "K3"):
+        for gen in ("K1", "K2", "K3", "K4"):
             pf = build_preflight_math_gen_k(gen)
             val = validate_preflight_math_v143(pf)
             self.assertTrue(val["valid"], f"Gen-{gen} preflight errors: {val['errors']}")
@@ -94,11 +103,17 @@ class TestV143LoopK(unittest.TestCase):
                     self.assertFalse(validate_preflight_math_v143(bad_stab)["valid"])
 
     def test_structural_ast_diff_passes_and_rejects_scalar_only(self) -> None:
-        for gen in ("K1", "K2", "K3"):
+        for gen in ("K1", "K2", "K3", "K4"):
             res = verify_generation_ast_diff(gen, "K0")
             self.assertTrue(res["structural_change_detected"], f"Gen-{gen} failed AST-Diff")
             self.assertFalse(res["scalar_only_rejected"], f"Gen-{gen} flagged scalar-only")
             self.assertTrue(res["passed"])
+        direct_k4 = verify_structural_ast_diff(
+            get_generation_kernel_source("K0"),
+            get_generation_kernel_source("K4"),
+        )
+        self.assertTrue(direct_k4["passed"])
+        self.assertFalse(direct_k4["scalar_only_rejected"])
 
         base_fn = (
             "def candidate_kernel(x, lr=0.002, lam=1e-4):\n"
@@ -310,13 +325,185 @@ class TestV143LoopK(unittest.TestCase):
         for ga, gb in zip(gc, gr):
             self.assertLessEqual(float(torch.amax((ga - gb).abs()).item()), 1e-4)
 
+    def test_gen_k4_preflight_math_fn_and_ckpt2(self) -> None:
+        pf4 = build_preflight_math_gen_k4()
+        val4 = validate_preflight_math_v143(pf4)
+        self.assertTrue(val4["valid"], f"Gen-K4 preflight errors: {val4['errors']}")
+        self.assertEqual(pf4["vram_budget_mib"]["grad_ckpt_every"], 2)
+        self.assertLessEqual(pf4["vram_budget_mib"]["total_vram_mib"], H780M_MAX_VRAM_MIB)
+
+    def test_gen_k4_fp32_adjoint_swiglu_exact_and_bf16_parity(self) -> None:
+        b, t_len, d_model, d_ff = 2, 48, 128, 256
+        h_mid = torch.randn(b, t_len, d_model) * 0.5
+        v_f = torch.ones(b, t_len, 1)
+        v_f[1, -4:, :] = 0.0
+
+        k4_mlp = GenK4FP32AdjointSwiGLU(d_model, d_ff, t_tile=16)
+        ref = StandardSwiGLUFFN(d_model, d_ff)
+        with torch.no_grad():
+            ref.rms_weight.copy_(k4_mlp.rms_weight)
+            ref.w_gate.copy_(k4_mlp.w_gate)
+            ref.w_up.copy_(k4_mlp.w_up)
+            ref.w_down.copy_(k4_mlp.w_down)
+
+        w_out = torch.randn(b, t_len, d_model)
+
+        # 1. Exact FP32 Jacobian parity (fwd <= 1e-5, bwd <= 1e-5)
+        hc32 = h_mid.clone().requires_grad_(True)
+        hr32 = h_mid.clone().requires_grad_(True)
+        out_c32 = k4_mlp(hc32, v_f, use_bf16=False)
+        out_r32 = ref(hr32, v_f, use_bf16=False)
+        self.assertLessEqual(float(torch.amax((out_c32 - out_r32).abs()).item()), 1e-5)
+        gc32 = torch.autograd.grad((out_c32 * w_out).sum(), (hc32, k4_mlp.rms_weight, k4_mlp.w_gate, k4_mlp.w_up, k4_mlp.w_down))
+        gr32 = torch.autograd.grad((out_r32 * w_out).sum(), (hr32, ref.rms_weight, ref.w_gate, ref.w_up, ref.w_down))
+        for ga, gb in zip(gc32, gr32):
+            self.assertLessEqual(float(torch.amax((ga - gb).abs()).item()), 1e-5)
+
+        # 2. Simulated BF16-store forward + FP32-adjoint backward (fwd <= 1.5e-3, bwd <= 1.5e-3)
+        hcbf = h_mid.clone().requires_grad_(True)
+        out_cbf = k4_mlp(hcbf, v_f, use_bf16=True)
+        self.assertLessEqual(float(torch.amax((out_cbf - out_r32).abs()).item()), 1.5e-3)
+        gcbf = torch.autograd.grad((out_cbf * w_out).sum(), (hcbf, k4_mlp.rms_weight, k4_mlp.w_gate, k4_mlp.w_up, k4_mlp.w_down))
+        for ga, gb in zip(gcbf, gr32):
+            self.assertLessEqual(float(torch.amax((ga - gb).abs()).item()), 1.5e-3)
+
+        # 3. BF16 input/output store dtype handling
+        h_bf_in = h_mid.to(dtype=torch.bfloat16).requires_grad_(True)
+        out_bf_in = k4_mlp(h_bf_in, v_f, use_bf16=True)
+        self.assertEqual(out_bf_in.dtype, torch.bfloat16)
+        g_bf_in = torch.autograd.grad((out_bf_in.float() * w_out).sum(), (h_bf_in,))[0]
+        self.assertEqual(g_bf_in.dtype, torch.bfloat16)
+        self.assertTrue(bool(torch.isfinite(g_bf_in).all()))
+
+    def test_gen_k4_fp32_adjoint_k2_parity_dormant_and_high_norm_soak(self) -> None:
+        b, t_len, h_l1, n_booths = 2, 48, 3, 8
+        v_obs = F.normalize(torch.randn(b, t_len, h_l1, 8), dim=-1)
+        route_logits = torch.randn(b, t_len, h_l1, n_booths)
+        route_logits[..., 6:] = -1e4
+        z_erase = torch.randn(b, t_len, h_l1) - 1.0
+        p_bias = torch.randn(b, t_len, h_l1, n_booths) * 0.1
+        valid_tok = torch.ones(b, t_len, dtype=torch.bool)
+        valid_tok[1, -5:] = False
+        mu_init = torch.randn(b, h_l1, n_booths, 8) * 0.1
+        L_init = torch.zeros(b, h_l1, n_booths, 36)
+        L_init[..., :8] = 0.54132485
+
+        k2_mod = GenK4FP32AdjointK2(subblock_size=12, lambda_min=1e-4)
+        v_c = v_obs.clone().requires_grad_(True)
+        z_c = z_erase.clone().requires_grad_(True)
+        pb_c = p_bias.clone().requires_grad_(True)
+        mu_c = mu_init.clone().requires_grad_(True)
+        L_c = L_init.clone().requires_grad_(True)
+        ro_k4, dl_k4, mh_k4, mu_k4, L_k4 = k2_mod(v_c, route_logits, z_c, pb_c, valid_tok, mu_c, L_c)
+
+        v_r = v_obs.clone().requires_grad_(True)
+        z_r = z_erase.clone().requires_grad_(True)
+        pb_r = p_bias.clone().requires_grad_(True)
+        mu_r = mu_init.clone().requires_grad_(True)
+        L_r = L_init.clone().requires_grad_(True)
+        ro_ref, dl_ref, mh_ref, mu_ref, L_ref = genk4_sparse_top2_k2_dense_ref(
+            v_r, route_logits, z_r, pb_r, valid_tok, mu_r, L_r, apply_softplus_init=True, lambda_min=1e-4
+        )
+
+        for out_a, out_b in zip((ro_k4, dl_k4, mh_k4, mu_k4, L_k4), (ro_ref, dl_ref, mh_ref, mu_ref, L_ref)):
+            self.assertLessEqual(float(torch.amax((out_a - out_b).abs()).item()), 1e-5)
+
+        w_ro = torch.randn_like(ro_ref)
+        w_dl = torch.randn_like(dl_ref)
+        w_mh = torch.randn_like(mh_ref)
+        w_mu = torch.randn_like(mu_ref)
+        w_L = torch.randn_like(L_ref)
+        loss_k4 = (ro_k4 * w_ro).sum() + (dl_k4 * w_dl).sum() + (mh_k4 * w_mh).sum() + (mu_k4 * w_mu).sum() + (L_k4 * w_L).sum()
+        loss_ref = (ro_ref * w_ro).sum() + (dl_ref * w_dl).sum() + (mh_ref * w_mh).sum() + (mu_ref * w_mu).sum() + (L_ref * w_L).sum()
+        g_k4 = torch.autograd.grad(loss_k4, (v_c, z_c, pb_c, mu_c, L_c))
+        g_ref = torch.autograd.grad(loss_ref, (v_r, z_r, pb_r, mu_r, L_r))
+        for ga, gb in zip(g_k4, g_ref):
+            self.assertLessEqual(float(torch.amax((ga - gb).abs()).item()), 1e-5)
+
+        with torch.no_grad():
+            L0_packed = pack_tril8(unpack_tril8(L_init, apply_softplus_diag=True))
+            self.assertEqual(float(torch.amax((mu_k4[:, :, 6:, :] - mu_init[:, :, 6:, :]).abs()).item()), 0.0)
+            self.assertEqual(float(torch.amax((L_k4[:, :, 6:, :] - L0_packed[:, :, 6:, :]).abs()).item()), 0.0)
+
+        # Adversarial high-norm (||v|| ~ 150) soak on CPU: 0 NaN/Inf/Cholesky faults
+        mu_soak = torch.zeros(1, 2, 8, 8)
+        L_soak = torch.zeros(1, 2, 8, 36)
+        L_soak[..., :8] = 0.54132485
+        val_soak = torch.ones(1, 16, dtype=torch.bool)
+        for step in range(40):
+            v_s = torch.randn(1, 16, 2, 8) * 5.0
+            if step % 5 == 0:
+                v_s[:, 0] = v_s[:, 0] * 10.0
+            rl_s = torch.randn(1, 16, 2, 8) * 5.0
+            ze_s = torch.randn(1, 16, 2) * 5.0
+            with torch.no_grad():
+                ro_s, dl_s, mh_s, mu_next, L_next = genk4_fp32_adjoint_sparse_top2_k2(
+                    v_s, rl_s, ze_s, None, val_soak, mu_soak, L_soak, apply_softplus_init=(step == 0), subblock_size=8
+                )
+                self.assertTrue(bool(torch.isfinite(ro_s).all()))
+                self.assertTrue(bool(torch.isfinite(dl_s).all()))
+                self.assertTrue(bool(torch.isfinite(mh_s).all()))
+                self.assertTrue(bool(torch.isfinite(mu_next).all()))
+                self.assertTrue(bool(torch.isfinite(L_next).all()))
+                self.assertFalse(bool((L_next[..., :8] <= 0.0).any()))
+                mu_soak = mu_next
+                L_soak = L_next
+
+    def test_gen_k4_rmsnorm_qkv_and_block_and_ckpt2_bench_cpu(self) -> None:
+        b, t_len, d_model = 2, 32, 128
+        splits = (64, 64, 64, 64)
+        x = torch.randn(b, t_len, d_model)
+        valid_tok = torch.ones(b, t_len, dtype=torch.bool)
+        valid_tok[1, -4:] = False
+
+        mega = GenK4FusedRMSNormQKV(d_model, splits, bias=True)
+        x_c = x.clone().requires_grad_(True)
+        out_c = torch.cat(mega(x_c, valid_mask=valid_tok, use_bf16=False), dim=-1)
+        x_r = x.clone().requires_grad_(True)
+        rms_r = mega.rms_weight.clone().requires_grad_(True)
+        wp_r = mega.w_qkv_gate.clone().requires_grad_(True)
+        b_r = mega.bias.clone().requires_grad_(True)  # type: ignore[union-attr]
+        _, views_r = fused_rmsnorm_linear_split(
+            x_r, rms_r, wp_r, splits, bias=b_r, valid_mask=valid_tok, eps=1e-6, use_bf16=False
+        )
+        out_r = torch.cat(views_r, dim=-1)
+        self.assertLessEqual(float(torch.amax((out_c - out_r).abs()).item()), 1e-5)
+        w_out = torch.randn_like(out_c)
+        g_c = torch.autograd.grad((out_c * w_out).sum(), (x_c, mega.rms_weight, mega.w_qkv_gate, mega.bias))
+        g_r = torch.autograd.grad((out_r * w_out).sum(), (x_r, rms_r, wp_r, b_r))
+        for ga, gb in zip(g_c, g_r):
+            self.assertLessEqual(float(torch.amax((ga - gb).abs()).item()), 1e-5)
+
+        blk = GenK4FP32AdjointBlock(d_model, 4, 8, 256, 4, subblock_size=16)
+        hb = torch.randn(b, t_len, d_model, requires_grad=True)
+        h_out, mu_f, L_f, ro, dl, mh = blk(hb, valid_tok, bf16_gemm=False)
+        (h_out.sum() + mu_f.sum() + L_f.sum() + ro.sum() + dl.sum() + mh.sum()).backward()
+        self.assertIsNotNone(hb.grad)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            rep = run_bench_ckpt2_mode(
+                "K4",
+                device="cpu",
+                warmup_steps=1,
+                bench_steps=1,
+                campaign_dir=Path(tmpdir),
+                public_ledger_path=None,
+                cfg=SMOKE_TEST_CONFIG,
+            )
+            self.assertEqual(rep["mode"], "bench-ckpt2")
+            self.assertEqual(rep["k0_ckpt1"]["grad_ckpt_every"], 1)
+            self.assertEqual(rep["k4_ckpt1"]["grad_ckpt_every"], 1)
+            self.assertEqual(rep["k4_ckpt2"]["grad_ckpt_every"], 2)
+            self.assertTrue((Path(tmpdir) / "bench_h780m_gen_k4_ckpt2.json").is_file())
+
     def test_model_forward_backward_smoke_all_gens(self) -> None:
         x = torch.randint(12, 256, (2, 32), dtype=torch.long)
         y = torch.roll(x, shifts=-1, dims=1)
         y[:, -1] = EOS_ID
-        for gen in ("K0", "K1", "K2", "K3"):
+        for gen in ("K0", "K1", "K2", "K3", "K4"):
             model = IMMPureLM_v1_43(cfg=SMOKE_TEST_CONFIG, generation=gen, vocab_size=512, chunk_size=16, t_tile_ce=16)
-            out = model.forward_lm(x, targets=y, grad_ckpt_every=1, bf16_gemm=False)
+            ckpt_e = 2 if gen == "K4" else 1
+            out = model.forward_lm(x, targets=y, grad_ckpt_every=ckpt_e, bf16_gemm=False)
             loss = out["total_loss"]
             self.assertTrue(bool(torch.isfinite(loss).all()))
             loss.backward()
@@ -348,6 +535,14 @@ class TestV143LoopK(unittest.TestCase):
                 self.assertEqual(rep["parity"][gen]["fp32_tol"], 1e-4)
                 self.assertFalse(rep["parity"][gen]["use_bf16_tol"])
                 self.assertTrue((Path(tmpdir) / f"preflight_math_gen_{gen.lower()}.json").is_file())
+            self.assertTrue(ledger["generations"]["K4"]["parity_ok"])
+            self.assertTrue(ledger["generations"]["K4"]["ast_diff_passed"])
+            self.assertTrue(ledger["generations"]["K4"]["preflight_valid"])
+            self.assertEqual(rep["parity"]["K4"]["fp32_tol"], 1e-5)
+            self.assertEqual(rep["parity"]["K4"]["bf16_tol"], 1.5e-3)
+            self.assertTrue(rep["parity"]["K4"]["fp32_parity_ok"])
+            self.assertTrue(rep["parity"]["K4"]["bf16_parity_ok"])
+            self.assertTrue((Path(tmpdir) / "preflight_math_gen_k4.json").is_file())
 
     def test_ast_zero_crutch_clean(self) -> None:
         v1 = scan_python_file_v143(PYTHON_DIR / "imm_v1_43_h780m" / "loop_k_kernel_evolution.py")

@@ -101,7 +101,7 @@ torch.backends.cudnn.allow_tf32 = False
 SIGNED_BY_MODEL = "Gemini 4 Flash"
 LOOP_M_SCHEMA = "imm_v1_43_loop_m_ledger_v1"
 NEXTGEN_ARCH_SCHEMA = "imm_v1_43_nextgen_arch_ledger_v1"
-GENERATIONS: tuple[str, ...] = ("Gen-M1", "Gen-M2", "Gen-M3", "Gen-M4")
+GENERATIONS: tuple[str, ...] = ("Gen-M1", "Gen-M2", "Gen-M3", "Gen-M4", "Gen-M5")
 
 DEFAULT_V142_N1_DIR = DEFAULT_V142_DIR / "track_n1"
 DEFAULT_V142_N3_RECEIPT = DEFAULT_V142_DIR / "track_n3" / "gate_g_n3_receipt.json"
@@ -187,6 +187,8 @@ def _normalize_gen_name(gen: str) -> str:
         return "Gen-M3"
     if g in ("M4", "GEN-M4", "GEN_M4"):
         return "Gen-M4"
+    if g in ("M5", "GEN-M5", "GEN_M5"):
+        return "Gen-M5"
     raise ValueError(f"Unknown Loop M generation: {gen!r}")
 
 
@@ -400,6 +402,7 @@ def vectorized_block_associative_exactid_chunk(
     tau_m_sharp: torch.Tensor | None = None,
     contrastive_gate_proj: nn.Linear | None = None,
     contrastive_out_proj: nn.Linear | None = None,
+    compute_semigroup: bool = False,
 ) -> tuple[
     torch.Tensor,
     torch.Tensor,
@@ -614,7 +617,7 @@ def vectorized_block_associative_exactid_chunk(
     L_mat_next = torch.where(any_routed.unsqueeze(-1).unsqueeze(-1), L_end, L_mat_cur)
     gamma_bar_next = torch.where(any_routed, gamma_bar_end, gamma_bar_cur)
 
-    diag_info = {
+    diag_info: dict[str, Any] = {
         "mu_r": mu_r,
         "L_r": L_r,
         "r_weights": r_weights,
@@ -623,7 +626,154 @@ def vectorized_block_associative_exactid_chunk(
         "write_top2_idx": top2_idx,
         "alpha_top2": alpha_top2,
     }
+    if compute_semigroup:
+        m_p_end = M_P[:, -1]
+        m_eta_end = M_eta[:, -1]
+        w_end_sym = 0.5 * (W_buf[:, -1] + W_buf[:, -1].transpose(-1, -2))
+        b_lam_routed = (
+            float(lambda_min) * eye_d.view(1, 1, 1, d_dim, d_dim)
+            + w_end_sym
+            - (0.999 * float(lambda_min)) * torch.matmul(m_p_end, m_p_end.transpose(-1, -2))
+        )
+        b_lam_routed = 0.5 * (b_lam_routed + b_lam_routed.transpose(-1, -2))
+        diag_info["semigroup_step"] = {
+            "A_lam": m_p_end,
+            "B_lam": b_lam_routed,
+            "A_eta": m_eta_end,
+            "c_eta": u_buf[:, -1],
+            "g_step": gamma_chunk_prod,
+            "any_routed": any_routed,
+        }
     return ro_c, dl_c, mh_c, al_c, mu_next, L_mat_next, gamma_bar_next, diag_info
+
+
+def init_affine_semigroup_state(
+    batch_size: int,
+    h_l1: int,
+    n_booths: int,
+    spd_dim: int,
+    device: torch.device,
+) -> dict[str, torch.Tensor]:
+    """Initialize exact identity 8x8 affine semigroup accumulator per (B, H_L1, N_booths)."""
+    eye_d = torch.eye(spd_dim, device=device, dtype=torch.float32)
+    eye_grid = eye_d.view(1, 1, 1, spd_dim, spd_dim).expand(batch_size, h_l1, n_booths, spd_dim, spd_dim)
+    return {
+        "M_P_gap": eye_grid.clone(),
+        "dLambda_gap": torch.zeros((batch_size, h_l1, n_booths, spd_dim, spd_dim), device=device, dtype=torch.float32),
+        "M_eta_gap": eye_grid.clone(),
+        "deta_gap": torch.zeros((batch_size, h_l1, n_booths, spd_dim), device=device, dtype=torch.float32),
+        "g_gap": torch.ones((batch_size, h_l1, n_booths), device=device, dtype=torch.float32),
+        "any_routed_gap": torch.zeros((batch_size, h_l1, n_booths), device=device, dtype=torch.bool),
+    }
+
+
+def compose_affine_semigroup_step(
+    acc: dict[str, torch.Tensor],
+    step: dict[str, torch.Tensor],
+) -> dict[str, torch.Tensor]:
+    """Compose one chunk affine operator (A_lam, B_lam, A_eta, c_eta) onto gap semigroup (no-op on unrouted booths)."""
+    any_r = step["any_routed"]
+    a_lam = step["A_lam"]
+    b_lam = step["B_lam"]
+    a_eta = step["A_eta"]
+    c_eta = step["c_eta"]
+    g_step = step["g_step"]
+
+    mp_new = torch.matmul(a_lam, acc["M_P_gap"])
+    dl_new = torch.matmul(torch.matmul(a_lam, acc["dLambda_gap"]), a_lam.transpose(-1, -2)) + b_lam
+    dl_new = 0.5 * (dl_new + dl_new.transpose(-1, -2))
+    me_new = torch.matmul(a_eta, acc["M_eta_gap"])
+    de_new = torch.matmul(a_eta, acc["deta_gap"].unsqueeze(-1)).squeeze(-1) + c_eta
+    g_new = acc["g_gap"] * g_step
+
+    r_mat = any_r.unsqueeze(-1).unsqueeze(-1)
+    r_vec = any_r.unsqueeze(-1)
+    return {
+        "M_P_gap": torch.where(r_mat, mp_new, acc["M_P_gap"]),
+        "dLambda_gap": torch.where(r_mat, dl_new, acc["dLambda_gap"]),
+        "M_eta_gap": torch.where(r_mat, me_new, acc["M_eta_gap"]),
+        "deta_gap": torch.where(r_vec, de_new, acc["deta_gap"]),
+        "g_gap": torch.where(any_r, g_new, acc["g_gap"]),
+        "any_routed_gap": acc["any_routed_gap"] | any_r,
+    }
+
+
+def apply_affine_semigroup_gap_bridge(
+    mu_post_w: torch.Tensor,
+    L_packed_post_w: torch.Tensor,
+    gamma_bar_post_w: torch.Tensor,
+    semigroup: dict[str, torch.Tensor],
+    spd_dim: int = 8,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Differentiably transport live write-chunk (mu, L, gamma_bar) across a no_grad gap via 8x8 affine semigroup."""
+    L_w = unpack_tril_d(L_packed_post_w.to(dtype=torch.float32), spd_dim, apply_softplus_diag=False)
+    lam_w = torch.matmul(L_w, L_w.transpose(-1, -2))
+    lam_w = 0.5 * (lam_w + lam_w.transpose(-1, -2))
+    eta_w = torch.matmul(lam_w, mu_post_w.to(dtype=torch.float32).unsqueeze(-1)).squeeze(-1)
+
+    mp_gap = semigroup["M_P_gap"]
+    dl_gap = semigroup["dLambda_gap"]
+    me_gap = semigroup["M_eta_gap"]
+    de_gap = semigroup["deta_gap"]
+    g_gap = semigroup["g_gap"]
+    routed = semigroup["any_routed_gap"]
+
+    lam_q_raw = torch.matmul(torch.matmul(mp_gap, lam_w), mp_gap.transpose(-1, -2)) + dl_gap
+    lam_q_raw = 0.5 * (lam_q_raw + lam_q_raw.transpose(-1, -2))
+    eta_q_raw = torch.matmul(me_gap, eta_w.unsqueeze(-1)).squeeze(-1) + de_gap
+
+    lam_q = torch.where(routed.unsqueeze(-1).unsqueeze(-1), lam_q_raw, lam_w)
+    eta_q = torch.where(routed.unsqueeze(-1), eta_q_raw, eta_w)
+
+    eye_d = torch.eye(spd_dim, device=lam_q.device, dtype=torch.float32)
+    L_q, info = torch.linalg.cholesky_ex(lam_q, check_errors=False)
+    if bool((info != 0).any().item()):
+        tr_scale = lam_q.diagonal(dim1=-2, dim2=-1).sum(dim=-1).abs().clamp(min=1.0) / float(spd_dim)
+        lam_safe = lam_q
+        for eps_mult in (1e-6, 1e-5, 1e-4, 1e-3, 1e-2):
+            bad = (info != 0).unsqueeze(-1).unsqueeze(-1)
+            jitter = (eps_mult * tr_scale).unsqueeze(-1).unsqueeze(-1) * eye_d
+            lam_safe = torch.where(bad, lam_safe + jitter, lam_safe)
+            L_q, info = torch.linalg.cholesky_ex(lam_safe, check_errors=False)
+            if not bool((info != 0).any().item()):
+                break
+        if bool((info != 0).any().item()):
+            raise RuntimeError("Non-PD precision matrix in apply_affine_semigroup_gap_bridge after SPD jitter")
+        lam_q = lam_safe
+    mu_q_raw = torch.cholesky_solve(eta_q.unsqueeze(-1), L_q).squeeze(-1)
+    L_packed_q_raw = pack_tril_d(L_q, spd_dim)
+
+    mu_pre_q = torch.where(routed.unsqueeze(-1), mu_q_raw, mu_post_w.to(dtype=torch.float32))
+    L_packed_pre_q = torch.where(routed.unsqueeze(-1), L_packed_q_raw, L_packed_post_w.to(dtype=torch.float32))
+    gamma_bar_pre_q = torch.where(routed, gamma_bar_post_w.to(dtype=torch.float32) * g_gap, gamma_bar_post_w.to(dtype=torch.float32))
+    return mu_pre_q, L_packed_pre_q, gamma_bar_pre_q, lam_q, eta_q
+
+
+class GenM5AffineSemigroupTransport(nn.Module):
+    """Gen-M5 Cross-Gap Exact 8x8 Affine-Semigroup Transport Operator."""
+
+    def __init__(self, h_l1: int, n_booths: int, spd_dim: int = 8) -> None:
+        super().__init__()
+        self.h_l1 = int(h_l1)
+        self.n_booths = int(n_booths)
+        self.spd_dim = int(spd_dim)
+
+    def init_accumulator(self, batch_size: int, device: torch.device) -> dict[str, torch.Tensor]:
+        return init_affine_semigroup_state(batch_size, self.h_l1, self.n_booths, self.spd_dim, device)
+
+    def compose(self, acc: dict[str, torch.Tensor], step: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        return compose_affine_semigroup_step(acc, step)
+
+    def bridge(
+        self,
+        mu_post_w: torch.Tensor,
+        L_packed_post_w: torch.Tensor,
+        gamma_bar_post_w: torch.Tensor,
+        semigroup: dict[str, torch.Tensor],
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        return apply_affine_semigroup_gap_bridge(
+            mu_post_w, L_packed_post_w, gamma_bar_post_w, semigroup, spd_dim=self.spd_dim
+        )
 
 
 class OrthogonalizedKeyProjector(nn.Module):
@@ -729,6 +879,7 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
         self._last_commit_t: torch.Tensor | None = None
         self._last_l_orth: torch.Tensor | None = None
         self._last_posterior_cache: dict[str, torch.Tensor] | None = None
+        self._last_semigroup_gap: dict[str, torch.Tensor] | None = None
         self.post_init_loop_m()
 
     def post_init_loop_m(self) -> None:
@@ -809,6 +960,7 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
         r_basis: torch.Tensor,
         eye_d: torch.Tensor,
         tau_m_sharp: torch.Tensor | None,
+        collect_semigroup: bool = False,
     ) -> tuple[
         torch.Tensor,
         torch.Tensor,
@@ -832,6 +984,13 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
         w_idx_chunks: list[torch.Tensor] = []
         al_t2_chunks: list[torch.Tensor] = []
         dm2_r_chunks: list[torch.Tensor] = []
+        sg_acc: dict[str, torch.Tensor] | None = (
+            init_affine_semigroup_state(
+                int(v_obs.shape[0]), self.h_l1, self.n_booths, self.d_booth, v_obs.device
+            )
+            if collect_semigroup
+            else None
+        )
 
         for t0 in range(0, t_len, stride):
             t1 = t0 + stride
@@ -864,8 +1023,11 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
                     tau_m_sharp=tau_m_sharp,
                     contrastive_gate_proj=self.contrastive_gate_proj,
                     contrastive_out_proj=self.contrastive_out_proj,
+                    compute_semigroup=collect_semigroup,
                 )
             )
+            if sg_acc is not None:
+                sg_acc = compose_affine_semigroup_step(sg_acc, d_info["semigroup_step"])
             ro_chunks.append(ro_c)
             dl_chunks.append(dl_c)
             mh_chunks.append(mh_c)
@@ -875,6 +1037,7 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
             al_t2_chunks.append(d_info["alpha_top2"])
             dm2_r_chunks.append(d_info["d_m2_r"])
 
+        self._last_semigroup_gap = sg_acc
         return (
             torch.cat(ro_chunks, dim=1),
             torch.cat(dl_chunks, dim=1),
@@ -899,6 +1062,7 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
         bf16_ffn: bool = False,
         debug_fp32: bool = False,
         l0_telemetry: torch.Tensor | None = None,
+        collect_semigroup: bool = False,
     ) -> tuple[
         torch.Tensor,
         torch.Tensor,
@@ -1003,7 +1167,12 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
             eye_d = torch.eye(self.d_booth, device=dev, dtype=torch.float32)
             tau_m = None if self.tau_m_sharp is None else self.tau_m_sharp.float()
 
-            if self.training and (t_len > int(self.ckpt_stride)) and (v_obs.requires_grad or mu_cur.requires_grad):
+            if (
+                self.training
+                and (not collect_semigroup)
+                and (t_len > int(self.ckpt_stride))
+                and (v_obs.requires_grad or mu_cur.requires_grad)
+            ):
                 def _macro_fn(
                     vo: torch.Tensor,
                     vo2: torch.Tensor,
@@ -1070,6 +1239,7 @@ class GenM1ExactIdL1Block(SPD8CabinetL1BlockV140):
                     w_read_logits, w_write_logits, p_read_bias, valid_tok, g_commit,
                     mu_cur, L_mat_cur, gamma_bar_cur,
                     w_m, b_m, w_beta, b_beta, z_erase, write_scale, r_basis, eye_d, tau_m,
+                    collect_semigroup=collect_semigroup,
                 )
 
             L_packed_cur = pack_tril_d(L_mat_cur, self.d_booth)
@@ -1266,7 +1436,7 @@ class L0SurpriseEvictionBlock(HybridL0BlockV140):
 
 
 class LoopMPureLM(nn.Module):
-    """Unified IMM v1.43 Loop M O(1)-State LM across Gen-M1, Gen-M2, Gen-M3, and Gen-M4."""
+    """Unified IMM v1.43 Loop M O(1)-State LM across Gen-M1, Gen-M2, Gen-M3, Gen-M4, and Gen-M5."""
 
     def __init__(
         self,
@@ -1295,9 +1465,10 @@ class LoopMPureLM(nn.Module):
         self.e_ext_slots = int(base_cfg.get("e_ext_slots", 256))
         self.vocab_size = int(base_cfg.get("vocab_size", VOCAB_SIZE_V140))
 
-        self.use_bridge = self.gen_name in ("Gen-M2", "Gen-M3", "Gen-M4")
+        self.use_bridge = self.gen_name in ("Gen-M2", "Gen-M3", "Gen-M4", "Gen-M5")
         self.use_surprise_staging = self.gen_name in ("Gen-M3", "Gen-M4")
         self.use_orth_contrastive = self.gen_name == "Gen-M4"
+        self.use_affine_semigroup_gap = self.gen_name == "Gen-M5"
         self.p_l0_drop = float(p_l0_drop) if self.use_surprise_staging else 0.0
         self.p_l0_reset = float(p_l0_drop)
         self.chunk_size = int(chunk_size)
@@ -1447,6 +1618,7 @@ class LoopMPureLM(nn.Module):
         bf16_ffn: bool = False,
         debug_fp32: bool = False,
         return_logits: bool = True,
+        collect_semigroup: bool = False,
     ) -> tuple[torch.Tensor | None, dict[str, Any]]:
         enforce_strict_fp32_loop_m()
         dev = input_ids.device
@@ -1480,6 +1652,7 @@ class LoopMPureLM(nn.Module):
         orth_losses: list[torch.Tensor] = []
         alpha_means: list[torch.Tensor] = []
         last_l1_diag: dict[str, torch.Tensor] | None = None
+        l1_semigroups: dict[int, dict[str, torch.Tensor]] = {}
 
         for li in range(self.n_layers):
             mod = self.layers[li]
@@ -1542,12 +1715,15 @@ class LoopMPureLM(nn.Module):
                     bf16_ffn=bf16_ffn,
                     debug_fp32=debug_fp32,
                     l0_telemetry=last_l0_tel,
+                    collect_semigroup=collect_semigroup,
                 )
                 next_states.append((mu_n, L_n, gb_n))
                 active_l1_mu = mu_n
                 active_l1_L = L_n
                 last_ro, last_dl, last_mh = ro, dl, mh
                 last_l1_diag = mod._last_posterior_cache
+                if collect_semigroup and mod._last_semigroup_gap is not None:
+                    l1_semigroups[li] = mod._last_semigroup_gap
                 l_o, _ = mod.compute_router_orth_loss(lambda_orth=lambda_orth)
                 orth_losses.append(l_o)
                 if mod._last_alpha_t is not None:
@@ -1602,7 +1778,106 @@ class LoopMPureLM(nn.Module):
             "ce_query": ce_query,
             "last_l1_diag": last_l1_diag,
             "last_l0_tel": last_l0_tel,
+            "l1_semigroups": l1_semigroups,
         }
+
+
+def collect_gap_semigroup(
+    model: LoopMPureLM,
+    gap_tokens: torch.Tensor,
+    layer_states_init: tuple[tuple[torch.Tensor, ...], ...],
+    conv_ring_init: torch.Tensor,
+    h_pool_init: torch.Tensor,
+    *,
+    chunk_len: int = 512,
+    bf16_k1: bool = False,
+    bf16_ffn: bool = False,
+    debug_fp32: bool = False,
+) -> tuple[
+    tuple[tuple[torch.Tensor, ...], ...],
+    torch.Tensor,
+    torch.Tensor,
+    dict[int, dict[str, torch.Tensor]],
+]:
+    """Run distractor gap strictly inside torch.no_grad() and compose exact 8x8 L1 affine semigroups."""
+    b, t_gap = gap_tokens.shape
+    dev = gap_tokens.device
+    sg_acc: dict[int, dict[str, torch.Tensor]] = {
+        li: init_affine_semigroup_state(b, model.h_l1, model.n_booths, model.spd_dim, dev)
+        for li in sorted(model.l1_indices)
+    }
+
+    with torch.no_grad():
+        cur_states = tuple(tuple(t.clone() for t in ls) for ls in layer_states_init)
+        cur_conv = conv_ring_init.clone()
+        cur_pool = h_pool_init.clone()
+
+        ptr = 0
+        while ptr < t_gap:
+            t_end = ptr + int(chunk_len)
+            if t_end > t_gap:
+                t_end = t_gap
+            _, out = model.forward_stateful(
+                gap_tokens[:, ptr:t_end],
+                layer_states=cur_states,
+                conv_ring_init=cur_conv,
+                h_pool_init=cur_pool,
+                bf16_k1=bf16_k1,
+                bf16_ffn=bf16_ffn,
+                debug_fp32=debug_fp32,
+                return_logits=False,
+                collect_semigroup=True,
+            )
+            cur_states = out["layer_states"]
+            cur_conv = out["conv_ring"]
+            cur_pool = out["h_pool_final"]
+            seg_sgs = out["l1_semigroups"]
+            for li, step_sg in seg_sgs.items():
+                cur_acc = sg_acc[li]
+                step_as_chunk = {
+                    "A_lam": step_sg["M_P_gap"],
+                    "B_lam": step_sg["dLambda_gap"],
+                    "A_eta": step_sg["M_eta_gap"],
+                    "c_eta": step_sg["deta_gap"],
+                    "g_step": step_sg["g_gap"],
+                    "any_routed": step_sg["any_routed_gap"],
+                }
+                sg_acc[li] = compose_affine_semigroup_step(cur_acc, step_as_chunk)
+            ptr = t_end
+
+    return cur_states, cur_conv, cur_pool, sg_acc
+
+
+def bridge_states_across_gap(
+    model: LoopMPureLM,
+    write_states: tuple[tuple[torch.Tensor, ...], ...],
+    gap_states: tuple[tuple[torch.Tensor, ...], ...],
+    gap_semigroups: dict[int, dict[str, torch.Tensor]],
+    *,
+    wipe_l0: bool = True,
+) -> tuple[tuple[tuple[torch.Tensor, ...], ...], dict[int, tuple[torch.Tensor, torch.Tensor]]]:
+    """Bridge live write-chunk L1 states across a no_grad gap with full autograd preserved."""
+    bridged_layers: list[tuple[torch.Tensor, ...]] = []
+    natural_pre_q: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
+    for li in range(model.n_layers):
+        if li in model.l1_indices:
+            w_st = write_states[li]
+            mu_q, L_q, gb_q, lam_q, eta_q = apply_affine_semigroup_gap_bridge(
+                w_st[0],
+                w_st[1],
+                w_st[2],
+                gap_semigroups[li],
+                spd_dim=model.spd_dim,
+            )
+            bridged_layers.append((mu_q, L_q, gb_q))
+            natural_pre_q[li] = (lam_q, eta_q)
+        else:
+            g_st = gap_states[li]
+            if wipe_l0:
+                bridged_layers.append(tuple(torch.zeros_like(t) for t in g_st))
+            else:
+                bridged_layers.append(g_st)
+    return tuple(bridged_layers), natural_pre_q
 
 
 # ==============================================================================
@@ -1911,7 +2186,7 @@ def _estimate_loop_m_roofline(
     ffn_params = 3 * d_model * d_ff
     l0_params = n_l0 * (l0_proj + l0_out + ffn_params + 4 * d_model)
     l1_params = n_l1 * (d_model * (h_l1 * d_b * 3 + h_l1 * n_booths * 2) + h_l1 * 2 * d_b * d_model + ffn_params)
-    bridge_params = n_l0 * (d_model * h_l1 * d_b + d_model * d_model * 2) if gen_name in ("Gen-M2", "Gen-M3", "Gen-M4") else 0
+    bridge_params = n_l0 * (d_model * h_l1 * d_b + d_model * d_model * 2) if gen_name in ("Gen-M2", "Gen-M3", "Gen-M4", "Gen-M5") else 0
     orth_params = n_l1 * (2 * h_l1 * d_b * d_b + 10 * d_b * d_b) if gen_name == "Gen-M4" else 0
     emb_params = vocab * d_model
     total_params = emb_params + l0_params + l1_params + bridge_params + orth_params + 250_000
@@ -2009,7 +2284,7 @@ def build_preflight_math_gen_m(gen_name: str, chunk_size: int = 64) -> dict[str,
         "rank1_pd_deflation": "Lambda_erased = lambda_min * I + D_t (Lambda - lambda_min * I) D_t, D_t = I - (1 - sqrt(1 - beta_t)) k_hat k_hat^T",
         "decay_discounted_d1_merge": "Lambda_merged = sum_i Lambda_i - (sum_i gamma_bar_i - 1) * Lambda_0; eta_merged = sum_i eta_i - (sum_i gamma_bar_i - 1) * eta_0",
     }
-    if gn in ("Gen-M2", "Gen-M3", "Gen-M4"):
+    if gn in ("Gen-M2", "Gen-M3", "Gen-M4", "Gen-M5"):
         derivations["l1_to_l0_rehydration_bridge"] = (
             "delta_rec = W_rec_out(silu(W_rec_in(g_rec * sum_b w_b mu_b))), "
             "g_rec = sigmoid(W_g [logdet(Lambda_b), log1p(d_M^2), L0_norm_ratio]), W_rec_out(0) = 0 => 0.000% step-0 PPL drift"
@@ -2024,6 +2299,15 @@ def build_preflight_math_gen_m(gen_name: str, chunk_size: int = 64) -> dict[str,
             "Q = (I + A)^{-1}(I - A) in SO(d) with A = W_skew - W_skew^T; "
             "sharp_logits = r_top2 - softplus(tau_m) * log1p(d_M^2); "
             "ro_out = ro_c + W_contrast_out(sigmoid(W_cg [ro_c - ro_alt, margin]) * (ro_c - ro_alt))"
+        )
+    if gn == "Gen-M5":
+        derivations["affine_semigroup_gap_transport"] = (
+            "Compose exact 8x8 step maps (M_P_gap, dLambda_gap, M_eta_gap, deta_gap, g_gap) inside no_grad across 8k-32k distractor gaps; "
+            "bridge live write states outside no_grad via Lambda_pre_q = M_P_gap Lambda_w M_P_gap^T + dLambda_gap, "
+            "eta_pre_q = M_eta_gap eta_w + deta_gap, L_pre_q = cholesky(Lambda_pre_q), mu_pre_q = cholesky_solve(eta_pre_q, L_pre_q)"
+        )
+        derivations["cross_gap_tbptt_curriculum"] = (
+            "Autograd active on write chunks (v1->v2->v3) and L0-wiped/noisy query chunk with O(T_write + T_query) activation VRAM"
         )
 
     payload: dict[str, Any] = {
@@ -2107,20 +2391,33 @@ def _gen_structural_source_bundle(gen_name: str) -> str:
             + "\n"
             + inspect.getsource(L0SurpriseEvictionBlock)
         )
+    if gn == "Gen-M4":
+        return (
+            inspect.getsource(GenM1ExactIdL1Block)
+            + "\n"
+            + inspect.getsource(L1ToL0RehydrationBridge)
+            + "\n"
+            + inspect.getsource(L0SurpriseEvictionBlock)
+            + "\n"
+            + inspect.getsource(OrthogonalizedKeyProjector)
+        )
     return (
         inspect.getsource(GenM1ExactIdL1Block)
         + "\n"
         + inspect.getsource(L1ToL0RehydrationBridge)
         + "\n"
-        + inspect.getsource(L0SurpriseEvictionBlock)
+        + inspect.getsource(GenM5AffineSemigroupTransport)
         + "\n"
-        + inspect.getsource(OrthogonalizedKeyProjector)
+        + inspect.getsource(compose_affine_semigroup_step)
+        + "\n"
+        + inspect.getsource(apply_affine_semigroup_gap_bridge)
     )
 
 
 def verify_loop_m_ast_evolution(gen_names: Sequence[str] = GENERATIONS) -> dict[str, Any]:
-    """Verify structural AST diffs from Gen-M0 -> M1..M4 and incremental M1->M2->M3->M4."""
+    """Verify structural AST diffs from Gen-M0 -> M1..M5 and incremental M1->M2->M3->M4->M5 (plus M2->M5)."""
     base_src = inspect.getsource(GenM0UniformDecayRefBlock)
+    m2_src = _gen_structural_source_bundle("Gen-M2")
     checks: dict[str, Any] = {}
     all_passed = True
 
@@ -2132,13 +2429,18 @@ def verify_loop_m_ast_evolution(gen_names: Sequence[str] = GENERATIONS) -> dict[
         vs_m0 = verify_structural_ast_diff(base_src, cand_src)
         vs_prev = verify_structural_ast_diff(prev_src, cand_src)
         passed = bool(vs_m0["passed"]) and bool(vs_prev["passed"])
-        if not passed:
-            all_passed = False
-        checks[norm_gn] = {
+        entry: dict[str, Any] = {
             "vs_Gen-M0": vs_m0,
             f"vs_{prev_name}": vs_prev,
-            "passed": passed,
         }
+        if norm_gn == "Gen-M5":
+            vs_m2 = verify_structural_ast_diff(m2_src, cand_src)
+            entry["vs_Gen-M2"] = vs_m2
+            passed = passed and bool(vs_m2["passed"])
+        entry["passed"] = passed
+        if not passed:
+            all_passed = False
+        checks[norm_gn] = entry
         prev_name = norm_gn
         prev_src = cand_src
 
@@ -2624,8 +2926,425 @@ def verify_h780m_identity_warm_graft(
 
 
 # ==============================================================================
-# TBPTT Training & G-LoopM Runner
+# TBPTT Training & Gen-M5 Cross-Gap Affine-Semigroup Curriculum & G-LoopM Runner
 # ==============================================================================
+
+
+class CrossGap3HopEpisodeBuilder:
+    """Disjoint train.bin + train_entity_ids builder for Gen-M5 cross-gap 3-hop episodes."""
+
+    def __init__(
+        self,
+        train_bin_path: Path,
+        vocab_info: dict[str, Any],
+        batch_size: int,
+        seg_len: int,
+        write_len: int,
+        n_ep_entities: int,
+        seed: int = 101,
+    ) -> None:
+        self.batch_size = int(batch_size)
+        self.seg_len = int(seg_len)
+        self.write_len = int(write_len)
+        self.n_ep_entities = int(n_ep_entities)
+        self.rng = random.Random(seed)
+        self.eq_id = int(vocab_info["eq_id"])
+        self.ent_ids: list[int] = list(vocab_info["train_entity_ids"])
+        self.val_ids: list[int] = list(vocab_info["value_ids"])
+
+        if train_bin_path.is_file():
+            self._memmap: np.ndarray | None = np.memmap(train_bin_path, dtype=np.uint16, mode="r")
+            self._n_corpus = int(len(self._memmap))
+        else:
+            self._memmap = None
+            self._n_corpus = 0
+        self._cursors = [
+            self.rng.randint(0, self._n_corpus - self.seg_len - 2) if self._n_corpus > self.seg_len + 2 else 0
+            for _ in range(self.batch_size)
+        ]
+
+    def _read_slice(self, lane: int, n_toks: int) -> list[int]:
+        if self._memmap is None or self._n_corpus <= n_toks + 2:
+            return [int(self.rng.choice(self.val_ids)) for _ in range(n_toks)]
+        c = self._cursors[lane]
+        if c + n_toks >= self._n_corpus:
+            c = self.rng.randint(0, self._n_corpus - n_toks - 2)
+        sl = self._memmap[c : c + n_toks].astype(np.int64).tolist()
+        denom = self._n_corpus - n_toks - 1
+        if denom < 1:
+            denom = 1
+        self._cursors[lane] = (c + n_toks) % denom
+        return sl
+
+    def next_lm_segment(self) -> tuple[torch.Tensor, torch.Tensor]:
+        inp_rows: list[list[int]] = []
+        tgt_rows: list[list[int]] = []
+        for lane in range(self.batch_size):
+            seq = self._read_slice(lane, self.seg_len + 1)
+            inp_rows.append(seq[:-1])
+            tgt_rows.append(seq[1:])
+        return torch.tensor(inp_rows, dtype=torch.long), torch.tensor(tgt_rows, dtype=torch.long)
+
+    def _embed_writes(
+        self,
+        lane: int,
+        triples: list[tuple[int, int, int, int]],
+        hop_idx: int,
+    ) -> tuple[list[int], list[int]]:
+        seq = self._read_slice(lane, self.write_len + 1)
+        order = list(range(len(triples)))
+        self.rng.shuffle(order)
+        avail = self.write_len - 10
+        stride = avail // len(triples)
+        if stride < 6:
+            stride = 6
+        for rank, ei in enumerate(order):
+            eid, v1, v2, v3 = triples[ei]
+            v_cur = (v1, v2, v3)[hop_idx]
+            pos = 4 + rank * stride
+            if pos + 5 <= self.write_len:
+                seq[pos : pos + 5] = [BOS_ID, eid, self.eq_id, v_cur, SEP_ID]
+        return seq[:-1], seq[1:]
+
+    def next_cross_gap_episode(self, per_gap_tokens: int) -> dict[str, torch.Tensor]:
+        w1_i, w1_t, w2_i, w2_t, w3_i, w3_t = [], [], [], [], [], []
+        g1_rows, g2_rows, g3_rows = [], [], []
+        q_inp_rows, q_tgt_rows, q_mask_rows = [], [], []
+
+        n_ent = self.n_ep_entities
+        if n_ent > len(self.ent_ids):
+            n_ent = len(self.ent_ids)
+
+        for lane in range(self.batch_size):
+            ents = self.rng.sample(self.ent_ids, n_ent)
+            vals = list(self.val_ids)
+            self.rng.shuffle(vals)
+            triples = [
+                (eid, vals[(3 * i) % len(vals)], vals[(3 * i + 1) % len(vals)], vals[(3 * i + 2) % len(vals)])
+                for i, eid in enumerate(ents)
+            ]
+            i1, t1 = self._embed_writes(lane, triples, 0)
+            i2, t2 = self._embed_writes(lane, triples, 1)
+            i3, t3 = self._embed_writes(lane, triples, 2)
+            w1_i.append(i1)
+            w1_t.append(t1)
+            w2_i.append(i2)
+            w2_t.append(t2)
+            w3_i.append(i3)
+            w3_t.append(t3)
+
+            g1_rows.append(self._read_slice(lane, per_gap_tokens))
+            g2_rows.append(self._read_slice(lane, per_gap_tokens))
+            g3_rows.append(self._read_slice(lane, per_gap_tokens))
+
+            for eid, _, _, v3 in triples:
+                q_inp_rows.append([BOS_ID, eid, self.eq_id])
+                q_tgt_rows.append([PAD_ID, PAD_ID, v3])
+                q_mask_rows.append([False, False, True])
+
+        return {
+            "w1_inp": torch.tensor(w1_i, dtype=torch.long),
+            "w1_tgt": torch.tensor(w1_t, dtype=torch.long),
+            "gap1": torch.tensor(g1_rows, dtype=torch.long),
+            "w2_inp": torch.tensor(w2_i, dtype=torch.long),
+            "w2_tgt": torch.tensor(w2_t, dtype=torch.long),
+            "gap2": torch.tensor(g2_rows, dtype=torch.long),
+            "w3_inp": torch.tensor(w3_i, dtype=torch.long),
+            "w3_tgt": torch.tensor(w3_t, dtype=torch.long),
+            "gap3": torch.tensor(g3_rows, dtype=torch.long),
+            "q_inp": torch.tensor(q_inp_rows, dtype=torch.long),
+            "q_tgt": torch.tensor(q_tgt_rows, dtype=torch.long),
+            "q_mask": torch.tensor(q_mask_rows, dtype=torch.bool),
+            "n_queries": torch.tensor(n_ent, dtype=torch.long),
+        }
+
+
+def _expand_states_for_queries(
+    layer_states: tuple[tuple[torch.Tensor, ...], ...],
+    conv_ring: torch.Tensor,
+    h_pool: torch.Tensor,
+    n_queries: int,
+) -> tuple[tuple[tuple[torch.Tensor, ...], ...], torch.Tensor, torch.Tensor]:
+    exp_layers = tuple(
+        tuple(
+            t.unsqueeze(1).expand(-1, n_queries, *([-1] * (t.ndim - 1))).reshape(
+                t.shape[0] * n_queries, *t.shape[1:]
+            )
+            for t in ls
+        )
+        for ls in layer_states
+    )
+    exp_conv = conv_ring.unsqueeze(1).expand(-1, n_queries, -1, -1).reshape(
+        conv_ring.shape[0] * n_queries, conv_ring.shape[1], conv_ring.shape[2]
+    )
+    exp_pool = h_pool.unsqueeze(1).expand(-1, n_queries, -1).reshape(
+        h_pool.shape[0] * n_queries, h_pool.shape[1]
+    )
+    return exp_layers, exp_conv, exp_pool
+
+
+def train_gen_m5_cross_gap(
+    model: LoopMPureLM,
+    vocab_info: dict[str, Any],
+    corpus_dir: Path,
+    tokens_budget: int,
+    device: torch.device,
+    *,
+    smoke: bool = False,
+    seed: int = 101,
+) -> tuple[LoopMPureLM, dict[str, Any]]:
+    """Train Gen-M5 with interleaved train.bin LM + Cross-Gap 8x8 Affine-Semigroup 3-Hop episodes."""
+    enforce_strict_fp32_loop_m()
+    model.train()
+
+    batch_size = 1 if smoke else 4
+    seg_len = 64 if smoke else 512
+    write_len = 32 if smoke else 128
+    n_ep_entities = 2 if smoke else 8
+    k_lm_per_ep = 1 if smoke else 8
+    tbptt_horizon = 256 if smoke else 32768
+    per_gap_schedule = (64,) if smoke else (512, 1024, 2048, 4096, 10240)
+
+    builder = CrossGap3HopEpisodeBuilder(
+        train_bin_path=corpus_dir / "train.bin",
+        vocab_info=vocab_info,
+        batch_size=batch_size,
+        seg_len=seg_len,
+        write_len=write_len,
+        n_ep_entities=n_ep_entities,
+        seed=seed,
+    )
+    opt = torch.optim.AdamW(model.parameters(), lr=2.5e-3, weight_decay=0.01)
+
+    lm_states: tuple[tuple[torch.Tensor, ...], ...] | None = None
+    lm_conv: torch.Tensor | None = None
+    lm_pool: torch.Tensor | None = None
+    lm_toks_in_ep = 0
+
+    tokens_done = 0
+    step = 0
+    ep_idx = 0
+    last_loss = 0.0
+    last_lm_ce = 0.0
+    last_q_ce = 0.0
+    t0 = time.perf_counter()
+
+    bf16_k1 = device.type == "cuda"
+    bf16_ffn = device.type == "cuda"
+    debug_fp32 = device.type == "cpu"
+
+    while tokens_done < int(tokens_budget) or ep_idx == 0:
+        for _ in range(k_lm_per_ep):
+            if tokens_done >= int(tokens_budget) and ep_idx > 0:
+                break
+            if lm_toks_in_ep >= tbptt_horizon:
+                lm_states = None
+                lm_conv = None
+                lm_pool = None
+                lm_toks_in_ep = 0
+
+            inp_t, tgt_t = builder.next_lm_segment()
+            inp_t = inp_t.to(device)
+            tgt_t = tgt_t.to(device)
+
+            opt.zero_grad(set_to_none=True)
+            _, out = model.forward_stateful(
+                inp_t,
+                layer_states=lm_states,
+                conv_ring_init=lm_conv,
+                h_pool_init=lm_pool,
+                targets=tgt_t,
+                bf16_k1=bf16_k1,
+                bf16_ffn=bf16_ffn,
+                debug_fp32=debug_fp32,
+                return_logits=False,
+            )
+            ce_lm = out["ce_lm"]
+            assert ce_lm is not None
+            loss = ce_lm + out["mdl_loss"] + out["orth_loss"]
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+
+            with torch.no_grad():
+                lm_states = tuple(tuple(t.clone() for t in ls) for ls in out["layer_states"])
+                lm_conv = out["conv_ring"].clone()
+                lm_pool = out["h_pool_final"].clone()
+
+            lm_toks_in_ep += seg_len
+            tokens_done += batch_size * seg_len
+            step += 1
+            last_loss = float(loss.item())
+            last_lm_ce = float(ce_lm.item())
+
+            if (not smoke) and (step % 250 == 0):
+                dt_s = time.perf_counter() - t0
+                rate = float(tokens_done) / (dt_s if dt_s > 1e-6 else 1e-6)
+                print(
+                    f"[Gen-M5] step={step} toks={tokens_done:,} "
+                    f"loss={last_loss:.4f} lm_ce={last_lm_ce:.4f} q_ce={last_q_ce:.4f} "
+                    f"tok/s={rate:.1f}",
+                    flush=True,
+                )
+
+        if tokens_done >= int(tokens_budget) and ep_idx > 0:
+            break
+
+        if (not smoke) and ep_idx < 32:
+            per_gap = per_gap_schedule[0]
+        else:
+            per_gap = per_gap_schedule[ep_idx % len(per_gap_schedule)]
+        ep = builder.next_cross_gap_episode(per_gap_tokens=per_gap)
+
+        w1_inp = ep["w1_inp"].to(device)
+        w1_tgt = ep["w1_tgt"].to(device)
+        gap1 = ep["gap1"].to(device)
+        w2_inp = ep["w2_inp"].to(device)
+        w2_tgt = ep["w2_tgt"].to(device)
+        gap2 = ep["gap2"].to(device)
+        w3_inp = ep["w3_inp"].to(device)
+        w3_tgt = ep["w3_tgt"].to(device)
+        gap3 = ep["gap3"].to(device)
+        q_inp = ep["q_inp"].to(device)
+        q_tgt = ep["q_tgt"].to(device)
+        q_mask = ep["q_mask"].to(device)
+        n_q_ep = int(ep["n_queries"].item())
+
+        opt.zero_grad(set_to_none=True)
+
+        _, out_w1 = model.forward_stateful(
+            w1_inp,
+            targets=w1_tgt,
+            bf16_k1=bf16_k1,
+            bf16_ffn=bf16_ffn,
+            debug_fp32=debug_fp32,
+            return_logits=False,
+        )
+        g1_st, g1_conv, g1_pool, g1_sg = collect_gap_semigroup(
+            model,
+            gap1,
+            out_w1["layer_states"],
+            out_w1["conv_ring"],
+            out_w1["h_pool_final"],
+            chunk_len=seg_len,
+            bf16_k1=bf16_k1,
+            bf16_ffn=bf16_ffn,
+            debug_fp32=debug_fp32,
+        )
+        pre_w2_st, _ = bridge_states_across_gap(
+            model, out_w1["layer_states"], g1_st, g1_sg, wipe_l0=False
+        )
+
+        _, out_w2 = model.forward_stateful(
+            w2_inp,
+            layer_states=pre_w2_st,
+            conv_ring_init=g1_conv,
+            h_pool_init=g1_pool,
+            targets=w2_tgt,
+            bf16_k1=bf16_k1,
+            bf16_ffn=bf16_ffn,
+            debug_fp32=debug_fp32,
+            return_logits=False,
+        )
+        g2_st, g2_conv, g2_pool, g2_sg = collect_gap_semigroup(
+            model,
+            gap2,
+            out_w2["layer_states"],
+            out_w2["conv_ring"],
+            out_w2["h_pool_final"],
+            chunk_len=seg_len,
+            bf16_k1=bf16_k1,
+            bf16_ffn=bf16_ffn,
+            debug_fp32=debug_fp32,
+        )
+        pre_w3_st, _ = bridge_states_across_gap(
+            model, out_w2["layer_states"], g2_st, g2_sg, wipe_l0=False
+        )
+
+        _, out_w3 = model.forward_stateful(
+            w3_inp,
+            layer_states=pre_w3_st,
+            conv_ring_init=g2_conv,
+            h_pool_init=g2_pool,
+            targets=w3_tgt,
+            bf16_k1=bf16_k1,
+            bf16_ffn=bf16_ffn,
+            debug_fp32=debug_fp32,
+            return_logits=False,
+        )
+        g3_st, g3_conv, g3_pool, g3_sg = collect_gap_semigroup(
+            model,
+            gap3,
+            out_w3["layer_states"],
+            out_w3["conv_ring"],
+            out_w3["h_pool_final"],
+            chunk_len=seg_len,
+            bf16_k1=bf16_k1,
+            bf16_ffn=bf16_ffn,
+            debug_fp32=debug_fp32,
+        )
+        wipe_l0 = (ep_idx % 2) == 0
+        pre_q_st, _ = bridge_states_across_gap(
+            model, out_w3["layer_states"], g3_st, g3_sg, wipe_l0=wipe_l0
+        )
+        pre_q_conv = torch.zeros_like(g3_conv) if wipe_l0 else g3_conv
+        exp_st, exp_conv, exp_pool = _expand_states_for_queries(
+            pre_q_st, pre_q_conv, g3_pool, n_q_ep
+        )
+
+        _, out_q = model.forward_stateful(
+            q_inp,
+            layer_states=exp_st,
+            conv_ring_init=exp_conv,
+            h_pool_init=exp_pool,
+            targets=q_tgt,
+            query_mask=q_mask,
+            bf16_k1=bf16_k1,
+            bf16_ffn=bf16_ffn,
+            debug_fp32=debug_fp32,
+            return_logits=False,
+        )
+
+        ce_lm_ep = (out_w1["ce_lm"] + out_w2["ce_lm"] + out_w3["ce_lm"]) / 3.0
+        ce_q_ep = out_q["ce_query"]
+        mdl_ep = (out_w1["mdl_loss"] + out_w2["mdl_loss"] + out_w3["mdl_loss"] + out_q["mdl_loss"]) / 4.0
+        orth_ep = (out_w1["orth_loss"] + out_w2["orth_loss"] + out_w3["orth_loss"] + out_q["orth_loss"]) / 4.0
+        loss = ce_lm_ep + 3.0 * ce_q_ep + mdl_ep + orth_ep
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+
+        tokens_done += batch_size * (3 * write_len + 3 * n_q_ep)
+        step += 1
+        ep_idx += 1
+        last_loss = float(loss.item())
+        last_lm_ce = float(ce_lm_ep.item())
+        last_q_ce = float(ce_q_ep.item())
+
+        if (not smoke) and (step % 250 == 0 or tokens_done >= int(tokens_budget)):
+            dt_s = time.perf_counter() - t0
+            rate = float(tokens_done) / (dt_s if dt_s > 1e-6 else 1e-6)
+            print(
+                f"[Gen-M5] step={step} toks={tokens_done:,} "
+                f"loss={last_loss:.4f} lm_ce={last_lm_ce:.4f} q_ce={last_q_ce:.4f} "
+                f"ep={ep_idx} gap={3 * per_gap} tok/s={rate:.1f}",
+                flush=True,
+            )
+
+    elapsed = time.perf_counter() - t0
+    return model, {
+        "tokens_trained": int(tokens_done),
+        "steps": int(step),
+        "cross_gap_episodes": int(ep_idx),
+        "batch_size": int(batch_size),
+        "seg_len": int(seg_len),
+        "tbptt_horizon": int(tbptt_horizon),
+        "final_loss": _fmt_float(last_loss, 4),
+        "final_lm_ce": _fmt_float(last_lm_ce, 4),
+        "final_query_ce": _fmt_float(last_q_ce, 4),
+        "train_tok_per_s": _fmt_float(float(tokens_done) / (elapsed if elapsed > 1e-6 else 1e-6), 1),
+        "elapsed_sec": _fmt_float(elapsed, 3),
+    }
 
 
 def train_loop_m_generation(
@@ -2652,6 +3371,16 @@ def train_loop_m_generation(
         l1_chunk_size=(16 if smoke else 64),
         device=device,
     )
+    if gn == "Gen-M5":
+        return train_gen_m5_cross_gap(
+            model,
+            vocab_info,
+            corpus_dir=corpus_dir,
+            tokens_budget=tokens_budget,
+            device=device,
+            smoke=smoke,
+            seed=seed,
+        )
     model.train()
 
     batch_size = 1 if smoke else 4
@@ -2785,7 +3514,7 @@ def run_loop_m(args: argparse.Namespace) -> dict[str, Any]:
     # Log shape-incompatible Next-Gen discoveries (e.g. d_head=96/128, 64 booths vs 16/32)
     nextgen_note = _record_nextgen_arch_discovery(
         campaign_dir,
-        "Gen-M1..M4",
+        "Gen-M1..M5",
         None,
         [],
         "XL_10M uses d_head=64 and n_booths=16 (H_780M uses 32 booths); wider d_head=96/128 or 64 booths are shape-incompatible for hot-grafting and tracked in v143_nextgen_arch_ledger.json.",
@@ -2870,12 +3599,14 @@ def run_loop_m(args: argparse.Namespace) -> dict[str, Any]:
         _atomic_write_json(campaign_dir / f"receipt_{slug}.json", gen_payload)
         gen_results[gn] = gen_payload
 
-    # Identity warm-graft verification (against --trunk-ckpt if provided, or Gen-M1->Gen-M2 smoke trunk)
+    # Identity warm-graft verification (against --trunk-ckpt if provided, or Gen-M1->Gen-M2/M5 trunk)
     warm_graft_res: dict[str, Any] = {"checked": False, "hot_graft_ready": False}
     trunk_ckpt = Path(args.trunk_ckpt) if getattr(args, "trunk_ckpt", None) else None
-    graft_target_model = models_by_gen.get("Gen-M2") or models_by_gen.get(selected_gens[-1])
+    graft_target_model = models_by_gen.get("Gen-M5") or models_by_gen.get("Gen-M2") or models_by_gen.get(selected_gens[-1])
     if trunk_ckpt is None and "Gen-M1" in gen_results and graft_target_model is not None:
         trunk_ckpt = Path(gen_results["Gen-M1"]["ckpt_path"])
+    elif trunk_ckpt is None and (campaign_dir / "ckpt_gen_m1.pt").is_file() and graft_target_model is not None:
+        trunk_ckpt = campaign_dir / "ckpt_gen_m1.pt"
     if trunk_ckpt is not None and graft_target_model is not None:
         warm_graft_res = verify_h780m_identity_warm_graft(
             trunk_ckpt,
@@ -2961,6 +3692,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 __all__ = [
+    "CrossGap3HopEpisodeBuilder",
     "DEFAULT_CAMPAIGN_DIR",
     "DEFAULT_CORPUS_DIR",
     "DEFAULT_TOK_PATH",
@@ -2968,6 +3700,7 @@ __all__ = [
     "GENERATIONS",
     "GenM0UniformDecayRefBlock",
     "GenM1ExactIdL1Block",
+    "GenM5AffineSemigroupTransport",
     "H780M_LOOPM_CFG",
     "L0SurpriseEvictionBlock",
     "L1ToL0RehydrationBridge",
@@ -2975,7 +3708,11 @@ __all__ = [
     "OrthogonalizedKeyProjector",
     "SIGNED_BY_MODEL",
     "XL10M_LOOPM_CFG",
+    "apply_affine_semigroup_gap_bridge",
+    "bridge_states_across_gap",
     "build_preflight_math_gen_m",
+    "collect_gap_semigroup",
+    "compose_affine_semigroup_step",
     "decay_discounted_bayesian_merge_l1",
     "diagnose_32k_confusion_matrix",
     "enforce_strict_fp32_loop_m",
@@ -2983,8 +3720,10 @@ __all__ = [
     "evaluate_loop_m_torture_suite",
     "evaluate_val_bin_bpb",
     "harvest_v142_gen_m0",
+    "init_affine_semigroup_state",
     "main",
     "run_loop_m",
+    "train_gen_m5_cross_gap",
     "train_loop_m_generation",
     "vectorized_block_associative_exactid_chunk",
     "verify_h780m_identity_warm_graft",

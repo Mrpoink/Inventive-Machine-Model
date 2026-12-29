@@ -57,6 +57,10 @@ def test_preflight_math_and_ast_zero_crutch() -> None:
     assert pf["signed_by_model"] == SIGNED_BY_MODEL
     assert pf["selected_candidate"] == "candidate_a_16Lx1536"
     assert pf["vram_budget_mib"]["peak_vram_mib"] <= H780M_MAX_VRAM_MIB
+    assert pf["o1_state_bytes"] == 4_299_264
+    assert pf["o1_core_state_bytes"] == 2_704_384
+    assert pf["e_ext_ring_bytes"] == 1_594_880
+    assert pf["o1_state_breakdown"]["total_o1_state_bytes"] == 4_299_264
     assert pf["stability_bounds"]["jacobian_spectral_norm_max"] <= 1.0
     assert pf["stability_bounds"]["pd_cholesky_floor"] == 1e-4
 
@@ -107,6 +111,13 @@ def test_h780m_meta_param_count_and_128_alignment() -> None:
         assert (model.e_ext_ring.max_slots % 128) == 0
         assert model.e_ext_ring.e_ext.dtype == torch.bfloat16
         assert model.o1_state_bytes(batch_size=1) > 0
+        if cfg["name"] == CANDIDATE_A_H780M_16L["name"]:
+            bd = model.o1_state_breakdown(batch_size=1)
+            assert model.o1_state_bytes(batch_size=1) == 4_299_264
+            assert model.o1_state_bytes(batch_size=1, include_e_ext_ring=False) == 2_704_384
+            assert bd["core_state_bytes"] == 2_704_384
+            assert bd["e_ext_ring_bytes"] == 1_594_880
+            assert bd["total_o1_state_bytes"] == 4_299_264
 
     assert DEFAULT_H780M_CONFIG["d_model"] == 1536
     assert DEFAULT_H780M_CONFIG["n_layers"] == 16
@@ -134,11 +145,15 @@ def test_trunk_forward_backward_mdl_and_zero_drift_warm_graft() -> None:
     assert len(birth_lrs) == 1
     assert next(iter(birth_lrs)) > next(iter(ff2_lrs)) * 5.0
 
-    # Verify exact O(1) state byte accounting vs live tensors
+    # Verify exact O(1) state byte accounting vs live tensors (default includes BoundedEExtRing buffers)
     x = torch.randint(12, VOCAB_SIZE_V140, (1, 12), dtype=torch.long)
     live_tensors = model.o1_state_tensors(x)
     live_bytes = sum(int(t.numel() * t.element_size()) for t in live_tensors)
     assert live_bytes == model.o1_state_bytes(batch_size=1)
+    core_tensors = model.o1_state_tensors(x, include_e_ext_ring=False)
+    core_bytes = sum(int(t.numel() * t.element_size()) for t in core_tensors)
+    assert core_bytes == model.o1_state_bytes(batch_size=1, include_e_ext_ring=False)
+    assert live_bytes - core_bytes == model.o1_state_breakdown(batch_size=1)["e_ext_ring_bytes"]
 
     # Verify W_rec_out=0 identity warm-graft has 0.0 PPL/loss drift
     y = torch.randint(12, VOCAB_SIZE_V140, (2, 16), dtype=torch.long)
@@ -347,6 +362,17 @@ def test_stable_sqrt_int8_adamw_no_25x_explosion() -> None:
     assert old_max > 10.0, f"Expected legacy BlockwiseInt8AdamW to explode, got {old_max}"
     assert new_max < 0.01, f"StableSqrtInt8AdamW exceeded bound: {new_max}"
     assert abs(new_max - fp32_max) < 1e-4, f"Mismatch vs FP32: {new_max} vs {fp32_max}"
+
+    # Verify clamp counters report last_clamp_frac == 0.0 on normal gradients
+    torch.manual_seed(1430)
+    p_norm = nn.Parameter(torch.zeros(4096))
+    opt_norm = StableSqrtInt8AdamW([p_norm], lr=2.5e-4, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
+    for _ in range(5):
+        p_norm.grad = torch.randn(4096) * 0.02
+        opt_norm.step()
+    assert opt_norm.clamp_total == 4096
+    assert opt_norm.clamp_hits == 0
+    assert opt_norm.last_clamp_frac == 0.0
 
 
 def main() -> int:
