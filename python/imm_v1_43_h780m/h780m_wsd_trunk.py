@@ -186,15 +186,18 @@ def _utc_now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _fmt_float(val: float, ndigits: int = 4) -> float:
-    return float(f"{float(val):.{int(ndigits)}f}")
+def _fmt_float(val: float, ndigits: int = 4) -> float | None:
+    fval = float(val)
+    if not math.isfinite(fval):
+        return None
+    return float(f"{fval:.{int(ndigits)}f}")
 
 
 def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     try:
-        tmp.write_text(json.dumps(payload, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+        tmp.write_text(json.dumps(payload, indent=2, sort_keys=False, allow_nan=False) + "\n", encoding="utf-8")
         os.replace(tmp, path)
     except Exception:
         if tmp.exists():
@@ -1607,8 +1610,9 @@ def build_h780m_optimizer(
     lr_md = lr_b / m_d
     lr_md_out = lr_md * depth_scale
     lr_mff = ((lr_b / m_ff) if d_model > 64 else lr_b) * depth_scale
-    lr_emb = lr_b / math.sqrt(m_d)
-    lr_birth = lr_b * float(birth_lr_mult)
+    lr_emb = (lr_b / math.sqrt(m_d)) * depth_scale
+    lr_birth = lr_md * float(birth_lr_mult)
+    lr_1d = lr_md * 2.5
 
     no_decay_tokens = ("bias", "ln", "mu_0", "L_raw_0", "rot_k_bias", "gate_bias", "rms_", "log_scale", "scalar_gain", "logit_gamma_u")
     groups: dict[tuple[float, float], list[nn.Parameter]] = {}
@@ -1642,9 +1646,9 @@ def build_h780m_optimizer(
         ):
             _add(lr_md, wd_v, p)
         elif "layers." in pname:
-            _add(lr_b * depth_scale, wd_v, p)
+            _add(lr_1d, wd_v, p)
         else:
-            _add(lr_b, wd_v, p)
+            _add(lr_1d, wd_v, p)
 
     param_groups = [
         {"params": ps, "lr": lr_v, "base_lr": lr_v, "weight_decay": wd_v}
@@ -2598,9 +2602,14 @@ def run_perpetual_wsd_trunk(
     last_train_loss = 0.0
     last_ce_loss = 0.0
     last_mdl_loss = 0.0
+    last_grad_norm = 0.0
     last_val_bpb: float | None = None
     last_val_ppl: float | None = None
     milestones_saved = 0
+    nan_skips = 0
+    consec_nan_skips = 0
+    halted_nonfinite = False
+    resume_every_steps = 0 if smoke else 2500
 
     try:
         while True:
@@ -2635,11 +2644,41 @@ def run_perpetual_wsd_trunk(
                 cf_loss, _ = compute_counterfactual_mdl_step(
                     model, xb[:, :-1], xb[:, 1:], info=info, mint_into_ring=False
                 )
-                loss = loss + 0.10 * cf_loss
+                if torch.isfinite(cf_loss).all():
+                    loss = loss + 0.10 * cf_loss
+
+            if not torch.isfinite(loss).all():
+                nan_skips += 1
+                consec_nan_skips += 1
+                opt.zero_grad(set_to_none=True)
+                print(
+                    f"[H_780M][WARN] non-finite loss at step={step} (nan_skips={nan_skips}, consec={consec_nan_skips}); skipping step",
+                    flush=True,
+                )
+                if consec_nan_skips >= 5:
+                    halted_nonfinite = True
+                    break
+                continue
 
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            grad_norm_t = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            grad_norm_v = float(grad_norm_t.item()) if isinstance(grad_norm_t, torch.Tensor) else float(grad_norm_t)
+            if not math.isfinite(grad_norm_v):
+                nan_skips += 1
+                consec_nan_skips += 1
+                opt.zero_grad(set_to_none=True)
+                print(
+                    f"[H_780M][WARN] non-finite grad_norm at step={step} (nan_skips={nan_skips}, consec={consec_nan_skips}); skipping opt.step()",
+                    flush=True,
+                )
+                if consec_nan_skips >= 5:
+                    halted_nonfinite = True
+                    break
+                continue
+
             opt.step()
+            consec_nan_skips = 0
+            last_grad_norm = grad_norm_v
 
             step += 1
             tok_step = int(batch_size) * int(seq_len)
@@ -2676,8 +2715,26 @@ def run_perpetual_wsd_trunk(
                 milestones_saved += 1
                 _check_and_apply_ledger_upgrades(model, campaign_dir)
                 next_milestone = ((tokens_streamed // int(milestone_tokens)) + 1) * int(milestone_tokens)
+            elif resume_every_steps > 0 and (step % resume_every_steps == 0):
+                _save_milestone_and_resume(
+                    model,
+                    opt,
+                    streamer,
+                    trunk_dir=trunk_dir,
+                    tokens_streamed=tokens_streamed,
+                    step=step,
+                    val_bpb=last_val_bpb,
+                    val_ppl=last_val_ppl,
+                    save_milestone=False,
+                )
 
             if hit_milestone or (step % int(status_every) == 0):
+                print(
+                    f"[H_780M] step={step} toks={tokens_streamed:,} loss={last_train_loss:.4f} "
+                    f"ce={last_ce_loss:.4f} mdl={last_mdl_loss:.5f} gnorm={last_grad_norm:.3f} "
+                    f"nan_skips={nan_skips} tok/s={tok_per_s:.1f} vram={peak_vram_mib:.1f}MiB",
+                    flush=True,
+                )
                 _write_live_status(
                     trunk_dir,
                     status="milestone_saved" if hit_milestone else "running",
@@ -2697,7 +2754,7 @@ def run_perpetual_wsd_trunk(
                     o1_state_bytes=model.o1_state_bytes(batch_size=1),
                 )
 
-        # Graceful final checkpoint on SIGTERM or finite completion
+        # Graceful final checkpoint on SIGTERM or finite completion (never save poisoned weights)
         elapsed = time.perf_counter() - t_start
         tok_per_s = float(tokens_this_run) / (elapsed if elapsed > 1e-6 else 1e-6)
         peak_vram_mib = (
@@ -2705,7 +2762,7 @@ def run_perpetual_wsd_trunk(
             if dev.type == "cuda"
             else 0.0
         )
-        if sigterm_received or milestones_saved == 0:
+        if (not halted_nonfinite) and (sigterm_received or milestones_saved == 0):
             last_val_bpb, last_val_ppl = evaluate_val_mixed(
                 model, val_bin, seq_len=seq_len, batch_size=batch_size, device=dev, max_batches=2 if smoke else 4
             )
@@ -2723,7 +2780,11 @@ def run_perpetual_wsd_trunk(
             if sigterm_received or milestones_saved == 0:
                 milestones_saved += 1
 
-        final_status = "stopped_sigterm" if sigterm_received else "completed"
+        final_status = (
+            "halted_nonfinite"
+            if halted_nonfinite
+            else ("stopped_sigterm" if sigterm_received else "completed")
+        )
         _write_live_status(
             trunk_dir,
             status=final_status,
@@ -2748,11 +2809,12 @@ def run_perpetual_wsd_trunk(
             signal.signal(signal.SIGTERM, prev_handler)
 
     return {
-        "status": "stopped_sigterm" if sigterm_received else "completed",
+        "status": final_status,
         "step": int(step),
         "tokens_streamed": int(tokens_streamed),
         "epochs_consumed": float(streamer.epochs_consumed),
         "milestones_saved": int(milestones_saved),
+        "nan_skips": int(nan_skips),
         "active_kernel_gen": model.active_kernel_gen,
         "active_loop_m_gen": model.active_loop_m_gen,
         "trunk_dir": str(trunk_dir),
