@@ -1,0 +1,69 @@
+{
+  "schema": "imm_v1_43_preflight_math_promoter_v1",
+  "version": "1.43.0-h780m-self-improving",
+  "track_id": "v143_promoter_gpu1_rtx3060",
+  "target_gpu": "GPU 1 RTX 3060 (12 GiB)",
+  "signed_by_model": "Gemini 4 Flash",
+  "timestamp_utc": "2026-12-29T00:10:53Z",
+  "tier": "H_780M",
+  "total_params_est": 790049328,
+  "non_emb_params_est": 764883504,
+  "roofline": {
+    "hbm_bytes_per_token": 10056342.562,
+    "flops_per_token": 4740480288.0,
+    "arithmetic_intensity_flops_per_byte": 471.3921,
+    "rtx_5070_bw_gb_s": 672.0,
+    "rtx_3060_bw_gb_s": 360.0,
+    "rtx_5070_sms": 48,
+    "rtx_3060_sms": 28,
+    "cta_count": 384,
+    "cta_vs_48_sms": 8.0,
+    "cta_vs_28_sms_gpu1": 13.71,
+    "rtx_3060_bw_ceiling_tok_s": 35798.3
+  },
+  "vram_budget_mib": {
+    "grad_ckpt_every": 1,
+    "optimizer": "BlockwiseInt8AdamW",
+    "ce_kernel": "FusedChunkedLinearCE(t_tile=512)",
+    "batch_size": 1,
+    "seq_len": 1024,
+    "weights_fp32_mib": 3013.799,
+    "grads_fp32_mib": 3013.799,
+    "int8_adamw_states_mib": 1530.445,
+    "activations_grad_ckpt_every_1_mib": 274.0,
+    "tiled_ce_t512_buf_mib": 32.0,
+    "e_ext_ring_mib": 0.7598,
+    "cuda_workspace_mib": 380.0,
+    "total_peak_vram_mib": 8244.803,
+    "max_allowed_vram_mib": 9800.0,
+    "fits_gpu1_rtx3060_9800_mib": true
+  },
+  "stability_bounds": {
+    "jacobian_spectral_norm_max": 1.0,
+    "pd_cholesky_floor": 1e-06,
+    "tau_max": 1.0,
+    "lr_cooldown_start_mult": 1.0,
+    "lr_cooldown_end_mult": 0.05
+  },
+  "closed_form_derivations": {
+    "wsd_cooldown": {
+      "tokens": 20000000,
+      "schedule": "linear_or_1_sqrt(1.0 -> 0.05)",
+      "zero_val_overlap": true
+    },
+    "smooth_svd_projection": {
+      "projector": "P_l = I - U_l diag(sigma_l / (sigma_l + gamma_l)) U_l^T",
+      "gamma_rule": "median(sigma_l > 0) from train-only calibration pass"
+    },
+    "bartlett_rayleigh_fisher": {
+      "fisher_estimator": "F_hat = M * g^2 (unbiased Bartlett per-token variance)",
+      "trust_region": "0.5 * d_theta^T F_cum d_theta <= eps * L_pre",
+      "eps": 0.015
+    },
+    "composite_promotion_score": {
+      "formula": "recall_composite - bpb_weight * val_bpb",
+      "bpb_weight": 0.25,
+      "atomic_symlink": "os.symlink(tmp) + os.replace(tmp, current.pt)"
+    }
+  }
+}

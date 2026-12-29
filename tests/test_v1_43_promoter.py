@@ -1,0 +1,366 @@
+"""CPU unit & smoke tests for IMM v1.43 Rolling Milestone Cooldown, SFT & Live Promoter."""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PYTHON_ROOT = REPO_ROOT / "python"
+if str(PYTHON_ROOT) not in sys.path:
+    sys.path.insert(0, str(PYTHON_ROOT))
+
+import torch
+
+torch.backends.cuda.matmul.allow_tf32 = False
+torch.backends.cudnn.allow_tf32 = False
+
+from imm_v1_38_stage_e.chat_session_cli import run_chat_cli_turn
+from imm_v1_40_zero_crutch import VOCAB_SIZE_V140
+from imm_v1_40_zero_crutch.models_1_40 import build_v140_model
+from imm_v1_43_h780m import H780M_MAX_VRAM_MIB
+from imm_v1_43_h780m.ast_zero_crutch_v143 import (
+    scan_python_file_v143,
+    validate_preflight_math_v143,
+)
+from imm_v1_43_h780m.milestone_sidecar_promoter import (
+    CHECKPOINT_FORMAT_H780M,
+    DEFAULT_TOK_PATH,
+    H780M_MINI_SMOKE_CONFIG,
+    IMMH780MTrunkLM,
+    atomic_symlink,
+    build_preflight_math_promoter,
+    compute_promotion_composite,
+    promote_milestone_atomically,
+    run_smoke_isolated,
+    seed_baseline_champion,
+    write_preflight_math_promoter,
+)
+
+PROMOTER_PATH = PYTHON_ROOT / "imm_v1_43_h780m" / "milestone_sidecar_promoter.py"
+
+
+def test_ast_zero_crutch_v143() -> None:
+    for target in (PROMOTER_PATH, Path(__file__).resolve()):
+        violations = scan_python_file_v143(target)
+        assert violations == [], f"AST violations in {target.name}: {violations}"
+
+    tree = ast.parse(PROMOTER_PATH.read_text(encoding="utf-8"))
+    forbidden_attrs = {"clamp", "clamp_", "masked_fill", "masked_fill_", "logdet", "slogdet", "detach"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute):
+            assert node.attr not in forbidden_attrs, f"Forbidden tensor scaffold attr {node.attr}"
+
+
+def test_preflight_math_promoter() -> None:
+    payload = build_preflight_math_promoter()
+    chk = validate_preflight_math_v143(payload)
+    assert chk["valid"] is True, f"preflight errors: {chk['errors']}"
+    assert payload["signed_by_model"] == "Gemini 4 Flash"
+    vram = payload["vram_budget_mib"]
+    assert float(vram["total_peak_vram_mib"]) <= float(H780M_MAX_VRAM_MIB)
+    assert vram["fits_gpu1_rtx3060_9800_mib"] is True
+    assert vram["grad_ckpt_every"] == 1
+    assert vram["optimizer"] == "BlockwiseInt8AdamW"
+
+    with tempfile.TemporaryDirectory() as td:
+        out = write_preflight_math_promoter(
+            live_dir=Path(td) / "live",
+            public_path=Path(td) / "public" / "preflight_math_promoter.json",
+        )
+        loaded = json.loads(Path(out["live_path"]).read_text(encoding="utf-8"))
+        assert validate_preflight_math_v143(loaded)["valid"] is True
+        assert "/home/" not in Path(out["public_path"]).read_text(encoding="utf-8")
+
+
+def _make_gate_stub(*, all_passed: bool, val_bpb: float, recall_val: float, o1_bytes: int) -> dict:
+    comp = compute_promotion_composite(
+        brandon_recall=recall_val,
+        overwrite_32k_recall=recall_val,
+        l0_wipe_recovery=recall_val,
+        tool_fsm_acc=recall_val,
+        d1_merge_retention=recall_val,
+        val_bpb=val_bpb,
+    )
+    return {
+        "gate1_val_mixed": {"val_bpb": val_bpb, "val_ppl": 20.0, "passed": all_passed},
+        "gate2_brandon_15t_v1_v3": {"brandon_15t_cli_recall": recall_val, "v3_fp_rate_pct": 0.0, "passed": all_passed},
+        "gate3_overwrite_32k_l0_wipe": {"v3_overwrite_recall": recall_val, "l0_wipe_recovery_ok": True, "passed": all_passed},
+        "gate4_32_tool_fsm_fork": {"fsm_fork_executable_acc": recall_val, "passed": all_passed},
+        "gate5_d1_multifile_merge": {"retention_ratio": recall_val, "passed": all_passed},
+        "composite": comp,
+        "composite_score": comp["composite_score"],
+        "all_gates_passed": all_passed,
+        "zero_grad_enforced": True,
+        "o1_state_bytes": o1_bytes,
+    }
+
+
+def test_atomic_symlink_and_incumbent_protection() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        live_dir = root / "live"
+        champ_dir = root / "champion"
+        ledger_path = root / "public" / "promoter_ledger.json"
+        base_ckpt = root / "h150m_baseline.pt"
+        base_rep = root / "h150m_report.json"
+        torch.save({"schema": "baseline_h150m"}, base_ckpt)
+        base_rep.write_text(
+            json.dumps(
+                {
+                    "support_without_dependency_k0_ppl": 33.995,
+                    "v3_ungated_fp_rate_pct": 0.0,
+                    "p3_soren_clara": {"overwrite_acc": 0.75},
+                    "f13": {"delta_nats": -1.23},
+                    "o1_state_bytes": 2519040,
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        seed_res = seed_baseline_champion(
+            champion_dir=champ_dir,
+            baseline_ckpt=base_ckpt,
+            baseline_report=base_rep,
+        )
+        assert seed_res["seeded"] is True
+        assert (champ_dir / "current.pt").resolve() == base_ckpt.resolve()
+
+        mini = IMMH780MTrunkLM(
+            tier_name="H_780M_TEST",
+            model_config=H780M_MINI_SMOKE_CONFIG,
+            vocab_size=VOCAB_SIZE_V140,
+        )
+        o1_b = int(mini.o1_state_bytes(1))
+
+        # 1) Stronger passing candidate beats baseline -> promotes both latest_verified.pt and current.pt
+        g_strong = _make_gate_stub(all_passed=True, val_bpb=3.5, recall_val=0.95, o1_bytes=o1_b)
+        p_strong = promote_milestone_atomically(
+            model=mini,
+            tokens_m=500.0,
+            gate_report=g_strong,
+            cooldown_report={"tokens_consumed": 256},
+            sft_report={"steps": 4},
+            trunk_ckpt_path=root / "ckpt_000500M.pt",
+            live_dir=live_dir,
+            champion_dir=champ_dir,
+            ledger_path=ledger_path,
+        )
+        assert p_strong["promoted_to_champion"] is True
+        strong_target = (live_dir / "h780m_verified_000500M.pt").resolve()
+        assert (live_dir / "latest_verified.pt").resolve() == strong_target
+        assert (champ_dir / "current.pt").resolve() == strong_target
+
+        # 2) Weaker passing candidate updates latest_verified.pt ONLY, must NOT overwrite stronger incumbent!
+        g_weak = _make_gate_stub(all_passed=True, val_bpb=5.5, recall_val=0.60, o1_bytes=o1_b)
+        p_weak = promote_milestone_atomically(
+            model=mini,
+            tokens_m=1000.0,
+            gate_report=g_weak,
+            cooldown_report={"tokens_consumed": 256},
+            sft_report={"steps": 4},
+            trunk_ckpt_path=root / "ckpt_001000M.pt",
+            live_dir=live_dir,
+            champion_dir=champ_dir,
+            ledger_path=ledger_path,
+        )
+        assert p_weak["verified_saved"] is True
+        assert p_weak["promoted_to_champion"] is False
+        assert (live_dir / "latest_verified.pt").resolve() == (live_dir / "h780m_verified_001000M.pt").resolve()
+        assert (champ_dir / "current.pt").resolve() == strong_target
+
+        # 3) Failed-gate candidate must NOT overwrite latest_verified.pt or current.pt
+        g_fail = _make_gate_stub(all_passed=False, val_bpb=2.0, recall_val=1.0, o1_bytes=o1_b)
+        p_fail = promote_milestone_atomically(
+            model=mini,
+            tokens_m=1500.0,
+            gate_report=g_fail,
+            cooldown_report={"tokens_consumed": 256},
+            sft_report={"steps": 4},
+            trunk_ckpt_path=root / "ckpt_001500M.pt",
+            live_dir=live_dir,
+            champion_dir=champ_dir,
+            ledger_path=ledger_path,
+        )
+        assert p_fail["verified_saved"] is False
+        assert p_fail["promoted_to_champion"] is False
+        assert (live_dir / "latest_verified.pt").resolve() == (live_dir / "h780m_verified_001000M.pt").resolve()
+        assert (champ_dir / "current.pt").resolve() == strong_target
+
+        # 4) Re-seeding baseline must NOT clobber the stronger H_780M champion
+        reseed = seed_baseline_champion(
+            champion_dir=champ_dir,
+            baseline_ckpt=base_ckpt,
+            baseline_report=base_rep,
+        )
+        assert reseed["seeded"] is False
+        assert (champ_dir / "current.pt").resolve() == strong_target
+
+
+def test_end_to_end_smoke_promotion() -> None:
+    t0 = time.perf_counter()
+    res = run_smoke_isolated(tok_path=DEFAULT_TOK_PATH, device_str="cpu")
+    wall_s = time.perf_counter() - t0
+    assert wall_s < 30.0, f"Smoke run took too long: {wall_s:.2f}s"
+    assert res["verified_symlink_exists"] is True
+    assert res["champion_symlink_exists"] is True
+    assert res["promotion"]["promoted_to_champion"] is True
+    assert res["ledger_text_has_home_leak"] is False
+    assert res["signed_by_model"] == "Gemini 4 Flash"
+    gates = res["gates"]
+    for key in (
+        "gate1_val_mixed",
+        "gate2_brandon_15t_v1_v3",
+        "gate3_overwrite_32k_l0_wipe",
+        "gate4_32_tool_fsm_fork",
+        "gate5_d1_multifile_merge",
+    ):
+        assert key in gates
+    assert gates["zero_grad_enforced"] is True
+
+
+def test_chat_session_cli_h780m_and_backward_compat() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        sess_dir = root / "sessions"
+
+        # 1) H_780M live checkpoint via python API + subprocess --ckpt
+        mini = IMMH780MTrunkLM(
+            tier_name="H_780M_CLI_TEST",
+            model_config=H780M_MINI_SMOKE_CONFIG,
+            vocab_size=VOCAB_SIZE_V140,
+        )
+        h780_ckpt = root / "latest_verified.pt"
+        torch.save(
+            {
+                "schema": "imm_v1_43_h780m_live_ckpt_v1",
+                "checkpoint_format": CHECKPOINT_FORMAT_H780M,
+                "model_version": CHECKPOINT_FORMAT_H780M,
+                "model_class": "IMMH780MTrunkLM",
+                "tier": "H_780M_CLI_TEST",
+                "tokens_m": 500.0,
+                "tokens_pretrained": 500_000_000,
+                "model_config": mini.export_config(),
+                "sft_schema_version": "v1_40_stage_g_clean",
+                "model_state_dict": mini.state_dict(),
+            },
+            h780_ckpt,
+        )
+        live_link = root / "current.pt"
+        atomic_symlink(h780_ckpt, live_link)
+
+        t1 = run_chat_cli_turn(
+            session_id="h780m_test_sess",
+            message="Hello, remember my name is Brandon.",
+            ckpt_path=live_link,
+            fallback_base_ckpt=None,
+            tok_path=DEFAULT_TOK_PATH,
+            sessions_dir=sess_dir,
+            max_new_tokens=16,
+            temperature=0.0,
+            device_str="cpu",
+            reset=True,
+        )
+        assert t1["turn_index"] == 1
+        assert isinstance(t1["reply"], str)
+        assert isinstance(t1["mean_write_gate"], float)
+        assert isinstance(t1["minted_tokens"], list)
+        assert t1["model_version"] == CHECKPOINT_FORMAT_H780M
+        assert t1["tokens_m"] == 500.0
+        assert t1["checkpoint_format"] == CHECKPOINT_FORMAT_H780M
+        assert t1["o1_state_bytes"] == mini.o1_state_bytes(1)
+
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(PYTHON_ROOT)
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "imm_v1_38_stage_e.chat_session_cli",
+                "--session-id",
+                "h780m_test_sess",
+                "--message",
+                "Who am I?",
+                "--ckpt",
+                str(live_link),
+                "--tok-path",
+                str(DEFAULT_TOK_PATH),
+                "--sessions-dir",
+                str(sess_dir),
+                "--max-new-tokens",
+                "16",
+                "--temperature",
+                "0.0",
+                "--device",
+                "cpu",
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=True,
+        )
+        t2 = json.loads(proc.stdout)
+        assert t2["turn_index"] == 2
+        assert t2["model_version"] == CHECKPOINT_FORMAT_H780M
+        assert t2["tokens_m"] == 500.0
+        assert t2["o1_state_bytes"] == mini.o1_state_bytes(1)
+
+        # 2) Backward compatibility check on v1.40 XS_250k checkpoint
+        m140 = build_v140_model("XS_250k", device="cpu", vocab_size=VOCAB_SIZE_V140)
+        ckpt140 = root / "xs_v140.pt"
+        torch.save(
+            {
+                "schema": "imm_v1_40_zero_crutch_sft_ckpt_v1",
+                "tier": "XS_250k",
+                "arm": "IMM-PureLM-v1.40",
+                "tokens_pretrained": 1_000_000,
+                "model_state_dict": m140.state_dict(),
+            },
+            ckpt140,
+        )
+        r140 = run_chat_cli_turn(
+            session_id="v140_compat_sess",
+            message="Hello there",
+            ckpt_path=ckpt140,
+            fallback_base_ckpt=None,
+            tok_path=DEFAULT_TOK_PATH,
+            sessions_dir=sess_dir,
+            max_new_tokens=16,
+            temperature=0.0,
+            device_str="cpu",
+            reset=True,
+        )
+        assert r140["turn_index"] == 1
+        assert r140["model_version"] == "imm_v1_40"
+        assert r140["tokens_m"] == 1.0
+        assert r140["o1_state_bytes"] == m140.o1_state_bytes(1)
+
+
+def main() -> int:
+    tests = [
+        ("test_ast_zero_crutch_v143", test_ast_zero_crutch_v143),
+        ("test_preflight_math_promoter", test_preflight_math_promoter),
+        ("test_atomic_symlink_and_incumbent_protection", test_atomic_symlink_and_incumbent_protection),
+        ("test_end_to_end_smoke_promotion", test_end_to_end_smoke_promotion),
+        ("test_chat_session_cli_h780m_and_backward_compat", test_chat_session_cli_h780m_and_backward_compat),
+    ]
+    for name, fn in tests:
+        t0 = time.perf_counter()
+        fn()
+        print(f"[PASS] {name} ({time.perf_counter() - t0:.2f}s)")
+    print("[ALL PASS] test_v1_43_promoter.py (5/5)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

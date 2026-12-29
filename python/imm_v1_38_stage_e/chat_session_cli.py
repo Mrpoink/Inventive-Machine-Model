@@ -281,6 +281,76 @@ def validate_cli_inputs(
             _fail_validation(f"device={device_str!r} is unsupported or unavailable")
 
 
+def _is_h780m_checkpoint(raw_ckpt: dict[str, Any], sd: dict[str, Any]) -> bool:
+    """Detect IMM v1.43 H_780M trunk/live checkpoint format."""
+    if str(raw_ckpt.get("checkpoint_format", "")) == "imm_v1_43_h780m":
+        return True
+    if str(raw_ckpt.get("model_class", "")) == "IMMH780MTrunkLM":
+        return True
+    if str(raw_ckpt.get("schema", "")).startswith("imm_v1_43_"):
+        return True
+    if str(raw_ckpt.get("tier", "")) == "H_780M" and ("birth_head.w_down.weight" in sd or "birth_gate_proj.weight" in sd):
+        return True
+    return False
+
+
+def _load_h780m_model_from_ckpt(
+    raw_ckpt: dict[str, Any],
+    sd: dict[str, Any],
+    device: torch.device,
+) -> Any:
+    """Instantiate IMMH780MTrunkLM from checkpoint metadata or sibling module."""
+    import importlib
+
+    for mod_name in (
+        "imm_v1_43_h780m.h780m_trunk",
+        "imm_v1_43_h780m.models_1_43",
+        "imm_v1_43_h780m.milestone_sidecar_promoter",
+    ):
+        try:
+            mod = importlib.import_module(mod_name)
+        except ImportError:
+            continue
+        builder = getattr(mod, "build_h780m_model_from_checkpoint", None)
+        if callable(builder):
+            return builder(raw_ckpt, sd, device=device)
+        cls = getattr(mod, "IMMH780MTrunkLM", None)
+        if cls is not None and hasattr(cls, "from_checkpoint"):
+            return cls.from_checkpoint(raw_ckpt, sd, device=device)
+    raise RuntimeError("IMMH780MTrunkLM builder not available for checkpoint_format='imm_v1_43_h780m'")
+
+
+def _resolve_model_telemetry_meta(
+    raw_ckpt: dict[str, Any],
+    sd: dict[str, Any],
+    *,
+    is_h780m: bool,
+    is_v140: bool,
+) -> tuple[str, float, str]:
+    """Resolve (model_version, tokens_m, checkpoint_format) cleanly across v1.38..v1.43."""
+    raw_tokens_m = raw_ckpt.get("tokens_m")
+    if isinstance(raw_tokens_m, (int, float)) and math.isfinite(float(raw_tokens_m)):
+        tokens_m = float(raw_tokens_m)
+    else:
+        raw_toks = raw_ckpt.get("tokens_pretrained", raw_ckpt.get("tokens_consumed", 0))
+        tokens_m = float(raw_toks) / 1_000_000.0 if isinstance(raw_toks, (int, float)) else 0.0
+
+    if is_h780m:
+        ckpt_fmt = str(raw_ckpt.get("checkpoint_format") or "imm_v1_43_h780m")
+        model_ver = str(raw_ckpt.get("model_version") or raw_ckpt.get("version") or "imm_v1_43_h780m")
+        return model_ver, tokens_m, ckpt_fmt
+    if is_v140:
+        schema_str = str(raw_ckpt.get("schema", ""))
+        default_ver = "imm_v1_41" if "v1_41" in schema_str else "imm_v1_40"
+        ckpt_fmt = str(raw_ckpt.get("checkpoint_format") or default_ver)
+        model_ver = str(raw_ckpt.get("model_version") or default_ver)
+        return model_ver, tokens_m, ckpt_fmt
+    default_ver = "imm_v1_39" if "l0.delta_wq.weight" in sd else "imm_v1_38"
+    ckpt_fmt = str(raw_ckpt.get("checkpoint_format") or default_ver)
+    model_ver = str(raw_ckpt.get("model_version") or default_ver)
+    return model_ver, tokens_m, ckpt_fmt
+
+
 def load_chat_checkpoint(
     ckpt_path: Path,
     fallback_base_ckpt: Path | None,
@@ -306,18 +376,19 @@ def load_chat_checkpoint(
     if not isinstance(sd, dict):
         raise RuntimeError(f"Missing state_dict in {use_path}")
 
-    tier_map = {64: "S_250k", 128: "M_1M", 384: "XL_10M", 512: "XXL_30M", 768: "H_150M"}
+    tier_map = {64: "S_250k", 128: "M_1M", 384: "XL_10M", 512: "XXL_30M", 768: "H_150M", 1536: "H_780M"}
     emb_w = sd.get("emb.weight")
     inferred_d = int(emb_w.shape[1]) if isinstance(emb_w, torch.Tensor) and emb_w.dim() == 2 else 384
     tier = str(raw.get("tier") or tier_map.get(inferred_d, "XL_10M"))
     vocab_size = int(raw.get("vocab_size") or (int(emb_w.shape[0]) if isinstance(emb_w, torch.Tensor) else VOCAB_SIZE_E))
-    is_v140 = (
+    is_h780m = _is_h780m_checkpoint(raw, sd)
+    is_v140 = is_h780m or (
         ("birth_head.w_down.weight" in sd)
         or ("birth_gate_proj.weight" in sd)
         or (raw.get("arm") in ("IMM-PureLM-v1.40", "IMM-PureLM-v1.40-WarmV139"))
         or str(raw.get("schema", "")).startswith("imm_v1_40_")
     )
-    is_v140_warm_v139 = is_v140 and (
+    is_v140_warm_v139 = (not is_h780m) and is_v140 and (
         (raw.get("model_class") == "V140ZeroCrutchWarmV139")
         or (raw.get("arm") == "IMM-PureLM-v1.40-WarmV139")
         or ("l0.delta_wq.weight" in sd)
@@ -327,7 +398,13 @@ def load_chat_checkpoint(
         1 if (isinstance(gate_w, torch.Tensor) and gate_w.dim() == 2 and int(gate_w.shape[0]) == 1) else 2
     )
     legacy_birth_head = not (("birth_head.out_ln.weight" in sd) and ("birth_head.log_scale" in sd))
-    if is_v140_warm_v139:
+    if is_h780m:
+        model = _load_h780m_model_from_ckpt(raw, sd, device)
+        tier = str(getattr(model, "tier_name", tier))
+        vocab_size = int(getattr(model, "vocab_size", vocab_size))
+        if model_stage == "chat_sft" and "model_stage" not in raw:
+            model_stage = "v1_43_h780m_live_sft"
+    elif is_v140_warm_v139:
         from imm_v1_40_zero_crutch.models_1_40 import build_v140_warm_v139_model
 
         model = build_v140_warm_v139_model(
@@ -388,12 +465,18 @@ def load_chat_checkpoint(
         if stat_srot is None and hasattr(model, "stationary_mean_srot"):
             stat_srot = getattr(model, "stationary_mean_srot")
     sft_schema_version = detect_sft_schema_version(raw, is_v140)
+    model_version, tokens_m, checkpoint_format = _resolve_model_telemetry_meta(
+        raw, sd, is_h780m=is_h780m, is_v140=is_v140
+    )
     return {
         "model": model,
         "tier": tier,
         "vocab_size": vocab_size,
         "ckpt_path": str(use_path),
         "model_stage": str(raw.get("model_stage", model_stage)) if model_stage == "chat_sft" else "base_fallback",
+        "model_version": model_version,
+        "tokens_m": tokens_m,
+        "checkpoint_format": checkpoint_format,
         "sft_schema_version": sft_schema_version,
         "stationary_mean_l0": stat_l0.to(device=device, dtype=torch.float32) if isinstance(stat_l0, torch.Tensor) else None,
         "stationary_mean_srot": stat_srot.to(device=device, dtype=torch.float32) if isinstance(stat_srot, torch.Tensor) else None,
@@ -427,7 +510,10 @@ def _apply_l0_wipe_recovery(
 
 
 def _is_v140_model(model: torch.nn.Module) -> bool:
-    return type(model).__name__ in ("IMMPureLM_v1_40", "V140ZeroCrutchWarmV139")
+    return (
+        type(model).__name__ in ("IMMPureLM_v1_40", "V140ZeroCrutchWarmV139", "IMMH780MTrunkLM")
+        or bool(getattr(model, "is_v140_compatible", False))
+    )
 
 
 def _v140_clone_cpu(obj: Any) -> Any:
@@ -886,6 +972,10 @@ def _run_v140_chat_turn(
     model: Any,
     model_stage: str,
     sft_schema_version: str,
+    model_version: str = "imm_v1_40",
+    tokens_m: float = 0.0,
+    checkpoint_format: str = "imm_v1_40",
+    tier: str = "",
     codec: StageEPlainChatCodec,
     sess_file: Path,
     dev: torch.device,
@@ -1128,6 +1218,10 @@ def _run_v140_chat_turn(
         "elapsed_ms": elapsed_ms,
         "history": history,
         "model_stage": model_stage,
+        "model_version": model_version,
+        "tokens_m": tokens_m,
+        "checkpoint_format": checkpoint_format,
+        "tier": tier or str(getattr(model, "tier_name", "")),
         "sft_schema_version": sft_schema_version,
         "minted_tokens": minted_tokens,
         "total_minted_tokens": int(len(minted_tokens)),
@@ -1180,7 +1274,11 @@ def run_chat_cli_turn(
     codec = StageEPlainChatCodec(tok_path)
     loaded = load_chat_checkpoint(ckpt_path, fallback_base_ckpt, dev)
     model = loaded["model"]
+    tier = str(loaded.get("tier", ""))
     model_stage = loaded["model_stage"]
+    model_version = str(loaded.get("model_version", "imm_v1_38"))
+    tokens_m = float(loaded.get("tokens_m", 0.0))
+    checkpoint_format = str(loaded.get("checkpoint_format", model_version))
     sft_schema_version = str(loaded.get("sft_schema_version", "v1_38_stage_e"))
     stat_l0: torch.Tensor | None = loaded["stationary_mean_l0"]
     stat_srot: torch.Tensor | None = loaded["stationary_mean_srot"]
@@ -1210,6 +1308,10 @@ def run_chat_cli_turn(
                 "elapsed_ms": elapsed_ms,
                 "history": [],
                 "model_stage": model_stage,
+                "model_version": model_version,
+                "tokens_m": tokens_m,
+                "checkpoint_format": checkpoint_format,
+                "tier": tier,
                 "sft_schema_version": sft_schema_version,
                 "minted_tokens": [],
                 "total_minted_tokens": 0,
@@ -1224,6 +1326,10 @@ def run_chat_cli_turn(
                 model=model,
                 model_stage=model_stage,
                 sft_schema_version=sft_schema_version,
+                model_version=model_version,
+                tokens_m=tokens_m,
+                checkpoint_format=checkpoint_format,
+                tier=tier,
                 codec=codec,
                 sess_file=sess_file,
                 dev=dev,
@@ -1413,6 +1519,10 @@ def run_chat_cli_turn(
         "elapsed_ms": elapsed_ms,
         "history": history,
         "model_stage": model_stage,
+        "model_version": model_version,
+        "tokens_m": tokens_m,
+        "checkpoint_format": checkpoint_format,
+        "tier": tier,
         "sft_schema_version": sft_schema_version,
         "minted_tokens": minted_tokens,
         "total_minted_tokens": int(len(minted_tokens)),
@@ -1421,10 +1531,10 @@ def run_chat_cli_turn(
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Stage E XL_10M IMM-PureLM Stateful Chat CLI")
+    p = argparse.ArgumentParser(description="Stage E/v1.40/v1.43 IMM-PureLM Stateful Chat CLI")
     p.add_argument("--session-id", required=True, help="Session ID matching ^[A-Za-z0-9_-]{1,64}$")
     p.add_argument("--message", default="", help="User message (max 512 chars, non-empty unless --reset)")
-    p.add_argument("--ckpt-path", "--checkpoint", dest="ckpt_path", type=Path, default=DEFAULT_CKPT_PATH)
+    p.add_argument("--ckpt-path", "--checkpoint", "--ckpt", dest="ckpt_path", type=Path, default=DEFAULT_CKPT_PATH)
     p.add_argument("--fallback-base-ckpt", type=Path, default=DEFAULT_FALLBACK_BASE_CKPT)
     p.add_argument("--tok-path", type=Path, default=DEFAULT_TOK_PATH)
     p.add_argument("--sessions-dir", type=Path, default=DEFAULT_SESSIONS_DIR)
