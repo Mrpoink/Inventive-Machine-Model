@@ -52,6 +52,7 @@ try:
     from imm_v1_40_zero_crutch.models_1_40 import (
         IMMPureLM_v1_40,
         V140_TIERS,
+        _compute_birth_gates_and_pool,
         active_non_emb_params_v140,
         build_mup_optimizer_v1_40,
         enforce_strict_fp32_v140,
@@ -111,6 +112,14 @@ try:
         V143_VERSION,
     )
     from imm_v1_43_h780m.ast_zero_crutch_v143 import validate_preflight_math_v143
+    from imm_v1_43_h780m.h780m_wsd_trunk import (
+        IMMH780MTrunkLM as H780MTrunkLM,
+        KERNEL_GEN_REGISTRY,
+        SMOKE_CPU_CONFIG as H780M_TRUNK_SMOKE_CONFIG,
+        StableSqrtInt8AdamW,
+        _compute_state_dict_sha256,
+        build_h780m_optimizer,
+    )
 except ImportError:
     from python.imm_v1_38_stage_e.chat_session_cli import (
         StageEPlainChatCodec,
@@ -121,6 +130,7 @@ except ImportError:
     from python.imm_v1_40_zero_crutch.models_1_40 import (
         IMMPureLM_v1_40,
         V140_TIERS,
+        _compute_birth_gates_and_pool,
         active_non_emb_params_v140,
         build_mup_optimizer_v1_40,
         enforce_strict_fp32_v140,
@@ -180,10 +190,19 @@ except ImportError:
         V143_VERSION,
     )
     from python.imm_v1_43_h780m.ast_zero_crutch_v143 import validate_preflight_math_v143
+    from python.imm_v1_43_h780m.h780m_wsd_trunk import (
+        IMMH780MTrunkLM as H780MTrunkLM,
+        KERNEL_GEN_REGISTRY,
+        SMOKE_CPU_CONFIG as H780M_TRUNK_SMOKE_CONFIG,
+        StableSqrtInt8AdamW,
+        _compute_state_dict_sha256,
+        build_h780m_optimizer,
+    )
 
 
 SIGNED_BY_MODEL = "Gemini 4 Flash"
 CHECKPOINT_FORMAT_H780M = "imm_v1_43_h780m"
+ARCH_H780M_TRUNK = "imm_v1_43_h780m_trunk"
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_STAGE_E_CORPUS_DIR = Path("/data/imm_v1_38_stage_e_general_corpus")
 DEFAULT_CHAT_CORPUS_DIR = Path("/data/imm_v1_38_stage_d_chat_corpus")
@@ -469,21 +488,239 @@ class IMMH780MTrunkLM(IMMPureLM_v1_40):
         ).to(device)
 
 
+def _is_h780m_trunk_checkpoint(raw: dict[str, Any], sd: dict[str, torch.Tensor]) -> bool:
+    """Detect genuine h780m_wsd_trunk.IMMH780MTrunkLM checkpoints (trunk or promoted sidecar)."""
+    if str(raw.get("arch", "")) == ARCH_H780M_TRUNK:
+        return True
+    if (
+        "norm_shell.ln.weight" in sd
+        or "e_ext_ring.e_ext" in sd
+        or "layers.0.rehyd_hook.W_rec_out.weight" in sd
+        or "layers.1.rho_proj.weight" in sd
+    ):
+        return True
+    cfg = raw.get("config")
+    return isinstance(cfg, dict) and ("e_ext_slots" in cfg or str(cfg.get("name", "")).startswith(("candidate_", "smoke_cpu")))
+
+
+def _infer_h780m_trunk_config(raw: dict[str, Any], sd: dict[str, torch.Tensor]) -> dict[str, Any]:
+    """Extract or reconstruct H780MTrunkLM config dict from checkpoint metadata/state_dict."""
+    for key in ("config", "model_config", "tier_config"):
+        mc = raw.get(key)
+        if isinstance(mc, dict) and "d_model" in mc and "n_layers" in mc:
+            cfg = dict(mc)
+            cfg.setdefault("e_ext_slots", int(sd["e_ext_ring.e_ext"].shape[0]) if "e_ext_ring.e_ext" in sd else 512)
+            cfg.setdefault("vocab_size", int(sd["emb.weight"].shape[0]) if "emb.weight" in sd else VOCAB_SIZE_V140)
+            return cfg
+    cfg = IMMH780MTrunkLM.infer_config_from_state_dict(sd, raw=raw)
+    cfg["e_ext_slots"] = int(sd["e_ext_ring.e_ext"].shape[0]) if "e_ext_ring.e_ext" in sd else 512
+    return cfg
+
+
+def is_h780m_trunk_model(model: Any) -> bool:
+    """Return True if model (or wrapped model) is h780m_wsd_trunk.IMMH780MTrunkLM."""
+    inner = getattr(model, "_model", model)
+    return isinstance(inner, H780MTrunkLM) or (hasattr(inner, "e_ext_ring") and hasattr(inner, "norm_shell"))
+
+
+def _unwrap_h780m_trunk(model: Any) -> Any:
+    return getattr(model, "_model", model)
+
+
+@torch.no_grad()
+def _h780m_run_session_step(
+    model: H780MTrunkLM,
+    token_ids: torch.Tensor,
+    *,
+    state: dict[str, Any] | None = None,
+    ext_emb: torch.Tensor | None = None,
+) -> tuple[torch.Tensor | None, dict[str, Any]]:
+    """Run encode_prefix (state=None) or advance_session (state!=None) on H780MTrunkLM."""
+    enforce_strict_fp32_v140()
+    b, t_len = token_ids.shape
+    valid_tok = token_ids != PAD_ID
+    emb_seq = model.embed_tokens(token_ids, ext_emb=ext_emb) * valid_tok.unsqueeze(-1).to(dtype=model.emb.weight.dtype)
+    conv_init = None if state is None else state["conv_ring"]
+    h, conv_ring = model.stem.forward_with_state(
+        emb_seq.to(dtype=torch.float32), valid_tok, conv_ring_init=conv_init
+    )
+
+    new_states: list[tuple[torch.Tensor, ...]] = []
+    last_ro: torch.Tensor | None = None
+    last_ro_flat: torch.Tensor | None = None
+    last_dl: torch.Tensor | None = None
+    last_mh: torch.Tensor | None = None
+
+    for li, mod in enumerate(model.layers):
+        prev_ls = None if state is None else state["layer_states"][li]
+        if li not in model.l1_indices:
+            sr_0, sd_0 = (None, None) if prev_ls is None else (prev_ls[0], prev_ls[1])
+            h, sr, sd = mod(
+                h,
+                valid_tok,
+                l1_ro_flat=last_ro_flat,
+                s_rot_init=sr_0,
+                s_delta_init=sd_0,
+                l0_reset_mask=None,
+                bf16_k1=False,
+                bf16_ffn=False,
+                debug_fp32=True,
+            )
+            new_states.append((sr, sd))
+        else:
+            mu_0, l_0 = (None, None) if prev_ls is None else (prev_ls[0], prev_ls[1])
+            h, mn, ln, last_ro, last_dl, last_mh = mod(
+                h,
+                valid_tok,
+                mu_init=mu_0,
+                L_init=l_0,
+                bf16_ffn=False,
+                debug_fp32=True,
+            )
+            last_ro_flat = last_ro.reshape(b, t_len, model.ro_dim)
+            new_states.append((mn, ln))
+
+    h_ln = model.ln_f(h.to(dtype=torch.float32))
+    assert last_ro is not None and last_dl is not None and last_mh is not None
+    h_pool_init = None if state is None else state.get("h_pool_last")
+    _, g_bind, _, g_birth, h_pool = _compute_birth_gates_and_pool(
+        model.birth_gate_proj,
+        model.n_birth_gate_logits,
+        last_dl,
+        last_mh,
+        h_ln,
+        valid_tok,
+        h_pool_init=h_pool_init,
+    )
+    model._last_infer_telemetry = {
+        "g_bind": g_bind.clone(),
+        "g_birth": g_birth.clone(),
+        "h_pool": h_pool.clone(),
+        "h_ln": h_ln.clone(),
+        "booth_readout": last_ro.clone(),
+        "delta_logdet": last_dl.clone(),
+        "mahal_innov": last_mh.clone(),
+    }
+    logits = model.compute_logits(h_ln, ext_emb=ext_emb) if state is not None else None
+    prev_steps = 0 if state is None else int(state.get("step_count", 0))
+    next_state: dict[str, Any] = {
+        "arm": "IMM-H780M-v1.43",
+        "tier_name": model.tier_name,
+        "batch_size": int(b),
+        "step_count": prev_steps + int(t_len),
+        "conv_ring": conv_ring.clone(),
+        "layer_states": tuple(tuple(t.clone() for t in ls) for ls in new_states),
+        "h_last": h_ln[:, -1, :].clone(),
+        "booth_readout_last": last_ro[:, -1, :].clone(),
+        "h_pool_last": h_pool[:, -1, :].clone(),
+    }
+    return logits, next_state
+
+
+@torch.no_grad()
+def h780m_reset_l0_cold(model: H780MTrunkLM, state: dict[str, Any]) -> dict[str, Any]:
+    """Zero conv_ring and all L0 states on H780MTrunkLM while preserving L1 SPD8 booths."""
+    new_layers: list[tuple[torch.Tensor, ...]] = []
+    for li, ls in enumerate(state["layer_states"]):
+        if li in model.l1_indices:
+            new_layers.append(tuple(t.clone() for t in ls))
+        else:
+            new_layers.append(tuple(torch.zeros_like(t) for t in ls))
+    out_st: dict[str, Any] = {
+        "arm": state.get("arm", "IMM-H780M-v1.43"),
+        "tier_name": state.get("tier_name", model.tier_name),
+        "batch_size": int(state["batch_size"]),
+        "step_count": int(state.get("step_count", 0)),
+        "conv_ring": torch.zeros_like(state["conv_ring"]),
+        "layer_states": tuple(new_layers),
+        "h_last": torch.zeros_like(state["h_last"]),
+        "booth_readout_last": (
+            None if state.get("booth_readout_last") is None else state["booth_readout_last"].clone()
+        ),
+    }
+    if state.get("h_pool_last") is not None:
+        out_st["h_pool_last"] = torch.zeros_like(state["h_pool_last"])
+    return out_st
+
+
+class _H780MSessionProxy:
+    """Lightweight O(1) session-method adapter for h780m_wsd_trunk.IMMH780MTrunkLM."""
+
+    def __init__(self, model: H780MTrunkLM) -> None:
+        self._model = model
+        self.is_v140_compatible = True
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._model, name)
+
+    @torch.no_grad()
+    def encode_prefix(
+        self,
+        prefix_ids: torch.Tensor,
+        ext_emb: torch.Tensor | None = None,
+        g_birth_ext: torch.Tensor | None = None,
+    ) -> dict[str, Any]:
+        del g_birth_ext
+        _, st = _h780m_run_session_step(self._model, prefix_ids, state=None, ext_emb=ext_emb)
+        return st
+
+    @torch.no_grad()
+    def advance_session(
+        self,
+        state: dict[str, Any],
+        turn_ids: torch.Tensor,
+        ext_emb: torch.Tensor | None = None,
+        g_birth_ext: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, Any]]:
+        del g_birth_ext
+        logits, nxt = _h780m_run_session_step(self._model, turn_ids, state=state, ext_emb=ext_emb)
+        assert logits is not None
+        return logits, nxt
+
+    @torch.no_grad()
+    def next_token_logits_from_session(
+        self,
+        state: dict[str, Any],
+        ext_emb: torch.Tensor | None = None,
+        g_birth_ext: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        del g_birth_ext
+        return self._model.compute_logits(state["h_last"], ext_emb=ext_emb)
+
+    @torch.no_grad()
+    def reset_l0_cold(self, state: dict[str, Any]) -> dict[str, Any]:
+        return h780m_reset_l0_cold(self._model, state)
+
+
+def ensure_h780m_session_capable(model: Any) -> Any:
+    """Return model directly if it already supports encode_prefix, else wrap H780MTrunkLM."""
+    if hasattr(model, "encode_prefix") and hasattr(model, "advance_session"):
+        return model
+    return _H780MSessionProxy(model)
+
+
 def build_h780m_model_from_checkpoint(
     raw: dict[str, Any],
     sd: dict[str, torch.Tensor],
     *,
     device: torch.device | str = "cpu",
-) -> IMMH780MTrunkLM:
+) -> H780MTrunkLM | IMMH780MTrunkLM:
     """Entrypoint used by chat_session_cli.py and sidecar promoter for imm_v1_43_h780m checkpoints."""
+    if _is_h780m_trunk_checkpoint(raw, sd):
+        cfg = _infer_h780m_trunk_config(raw, sd)
+        model = H780MTrunkLM(cfg, p_l0_reset=0.0).to(device)
+        kgen = raw.get("active_kernel_gen")
+        if isinstance(kgen, str) and kgen in KERNEL_GEN_REGISTRY and kgen != model.active_kernel_gen:
+            model.set_active_kernel_gen(kgen)
+        return model
     return IMMH780MTrunkLM.from_checkpoint(raw, sd, device=device)
 
 
 def _load_model_for_promotion(
     ckpt_path: Path,
     device: torch.device,
-) -> tuple[IMMPureLM_v1_40, dict[str, Any], float]:
-    """Load H_780M (or fallback v1.40) trunk checkpoint cleanly."""
+) -> tuple[Any, dict[str, Any], float]:
+    """Load H_780M trunk (or legacy v1.40) checkpoint cleanly with strict=True."""
     enforce_strict_fp32_v140()
     raw = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     if not isinstance(raw, dict):
@@ -493,6 +730,16 @@ def _load_model_for_promotion(
         raise RuntimeError(f"Missing model state_dict in {ckpt_path}")
 
     tokens_m = _parse_tokens_m(ckpt_path, raw)
+    if _is_h780m_trunk_checkpoint(raw, sd):
+        cfg = _infer_h780m_trunk_config(raw, sd)
+        model = H780MTrunkLM(cfg, p_l0_reset=0.10)
+        model.load_state_dict(sd, strict=True)
+        model = model.to(device)
+        kgen = raw.get("active_kernel_gen")
+        if isinstance(kgen, str) and kgen in KERNEL_GEN_REGISTRY and kgen != model.active_kernel_gen:
+            model.set_active_kernel_gen(kgen)
+        return model, raw, tokens_m
+
     is_h780m = (
         str(raw.get("checkpoint_format", "")) == CHECKPOINT_FORMAT_H780M
         or str(raw.get("model_class", "")) == "IMMH780MTrunkLM"
@@ -855,8 +1102,36 @@ def cooldown_lr_multiplier(
     return float(1.0 - (1.0 - float(min_lr_ratio)) * prog)
 
 
+def _build_promoter_optimizer(
+    model: Any,
+    *,
+    lr_base: float,
+    weight_decay: float = 0.01,
+) -> torch.optim.Optimizer:
+    """Build StableSqrtInt8AdamW optimizer for IMMH780MTrunkLM or legacy IMMPureLM_v1_40."""
+    raw_model = _unwrap_h780m_trunk(model)
+    if is_h780m_trunk_model(raw_model):
+        return build_h780m_optimizer(
+            raw_model,
+            lr_base=float(lr_base),
+            weight_decay=float(weight_decay),
+            quantized_int8=True,
+        )
+    tmp_opt = build_mup_optimizer_v1_40(
+        raw_model,
+        lr_base=float(lr_base),
+        weight_decay=float(weight_decay),
+        quantized_int8=False,
+    )
+    return StableSqrtInt8AdamW(
+        tmp_opt.param_groups,
+        lr=float(lr_base),
+        weight_decay=float(weight_decay),
+    )
+
+
 def run_wsd_cooldown(
-    model: IMMPureLM_v1_40,
+    model: Any,
     *,
     corpus_dir: Path,
     cooldown_tokens: int,
@@ -869,7 +1144,7 @@ def run_wsd_cooldown(
     seed: int = 14301,
     smoke: bool = False,
 ) -> dict[str, Any]:
-    """Run WSD LR cooldown (1.0 -> 0.05) over unique train.bin slice with grad_ckpt_every=1 + Int8AdamW."""
+    """Run WSD LR cooldown (1.0 -> 0.05) over unique train.bin slice with grad_ckpt_every=1 + StableSqrtInt8AdamW."""
     enforce_strict_fp32_v140()
     train_bin = corpus_dir / "train.bin"
     val_bin = corpus_dir / "val.bin"
@@ -901,11 +1176,10 @@ def run_wsd_cooldown(
         synthetic_fallback_tokens=needed_raw_tokens,
     )
 
-    opt = build_mup_optimizer_v1_40(
+    opt = _build_promoter_optimizer(
         model,
         lr_base=float(lr_base),
         weight_decay=0.01,
-        quantized_int8=True,
     )
     base_lrs = [float(pg["lr"]) for pg in opt.param_groups]
     chunked_ce = FusedChunkedLinearCE(t_tile=64 if smoke else 512)
@@ -913,6 +1187,7 @@ def run_wsd_cooldown(
     bf16_k1 = bool(device.type == "cuda")
     debug_fp32 = bool(device.type == "cpu")
     losses: list[float] = []
+    nan_skips = 0
     t0 = time.perf_counter()
     model.train()
 
@@ -947,9 +1222,20 @@ def run_wsd_cooldown(
         )
         loss = ce_loss + info["mdl_loss"]
         if not bool(torch.isfinite(loss).all().item()):
-            raise RuntimeError("Non-finite loss during WSD cooldown")
+            nan_skips += 1
+            opt.zero_grad(set_to_none=True)
+            continue
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        gn_ok = (
+            bool(torch.isfinite(grad_norm).all().item())
+            if isinstance(grad_norm, torch.Tensor)
+            else math.isfinite(float(grad_norm))
+        )
+        if not gn_ok:
+            nan_skips += 1
+            opt.zero_grad(set_to_none=True)
+            continue
         opt.step()
         losses.append(float(loss.item()))
 
@@ -958,7 +1244,9 @@ def run_wsd_cooldown(
     wall_s = float(time.perf_counter() - t0)
     return {
         "cooldown_style": cooldown_style,
+        "optimizer": type(opt).__name__,
         "steps": int(len(losses)),
+        "nan_skips": int(nan_skips),
         "tokens_consumed": int(streamer.tokens_consumed),
         "repeated_blocks": int(streamer.repeated_blocks),
         "slice_start": int(streamer.slice_start),
@@ -1056,7 +1344,7 @@ def _build_tool_sft_episodes(
 
 
 def run_zero_crutch_sft_v143(
-    model: IMMPureLM_v1_40,
+    model: Any,
     codec: StageEPlainChatCodec,
     *,
     corpus_dir: Path,
@@ -1114,12 +1402,11 @@ def run_zero_crutch_sft_v143(
     fisher = RayleighFisherTrustRegion(eps=float(rayleigh_eps), floor=1e-8)
     fisher_cal = fisher.initialize(model, cal_batches, batch_size=(2 if smoke else 4))
 
-    # 2) Optimizer with 10x width-invariant LR on [z_bind, z_birth] + BirthHead & BlockwiseInt8AdamW
-    opt = build_mup_optimizer_v1_40(
+    # 2) Optimizer with 10x width-invariant LR on [z_bind, z_birth] + BirthHead & StableSqrtInt8AdamW
+    opt = _build_promoter_optimizer(
         model,
         lr_base=float(lr_base),
         weight_decay=0.01,
-        quantized_int8=True,
     )
     _apply_sft_head_lr_multipliers(
         opt,
@@ -1129,10 +1416,13 @@ def run_zero_crutch_sft_v143(
         sft_lr_base=float(lr_base),
     )
 
+    is_trunk = is_h780m_trunk_model(model)
     bf16_k1 = bool(device.type == "cuda")
     debug_fp32 = bool(device.type == "cpu")
     chunked_ce = FusedChunkedLinearCE(t_tile=64 if smoke else 512)
     losses: list[float] = []
+    nan_skips = 0
+    tr_stats: dict[str, Any] = {"scale_s": 1.0}
     tokens_done = 0
     t0 = time.perf_counter()
     model.train()
@@ -1186,23 +1476,51 @@ def run_zero_crutch_sft_v143(
                 bf16_k1=bf16_k1,
                 debug_fp32=debug_fp32,
             )
-            _, info_s = model.forward_lm(
-                pack["input_ids"],
-                ext_emb=pack["ext_emb"],
-                g_birth_ext=None,
-                l0_reset_mask=pack["l0_reset_mask"],
-                grad_ckpt_every=1,
-                targets=pack["targets"],
-                ce_mask=pack["ce_mask"],
-                span_start_pos=pack["span_start_pos"],
-                span_ext_ids=pack["span_ext_ids"],
-                span_sub_ids=pack["span_sub_ids"],
-                span_sub_lens=pack["span_sub_lens"],
-                lambda_mdl=float(lambda_mdl),
-                bf16_k1=bf16_k1,
-                debug_fp32=debug_fp32,
-                return_logits=False,
-            )
+            if is_trunk:
+                _, info_s = model.forward_lm(
+                    pack["input_ids"],
+                    ext_emb=pack["ext_emb"],
+                    l0_reset_mask=pack["l0_reset_mask"],
+                    grad_ckpt_every=1,
+                    targets=None,
+                    lambda_mdl=float(lambda_mdl),
+                    bf16_k1=bf16_k1,
+                    debug_fp32=debug_fp32,
+                    return_logits=False,
+                )
+                ce_s = fused_linear_marginal_ce(
+                    info_s["h_ln"],
+                    model.emb.weight,
+                    pack["targets"],
+                    pack["ce_mask"],
+                    emb_ext=pack["ext_emb"],
+                    g_birth_ext=None,
+                    span_start_pos=pack["span_start_pos"],
+                    span_ext_ids=pack["span_ext_ids"],
+                    span_sub_ids=pack["span_sub_ids"],
+                    span_sub_lens=pack["span_sub_lens"],
+                    lm_scale=float(model.lm_scale),
+                    debug_fp32=debug_fp32,
+                )
+            else:
+                _, info_s = model.forward_lm(
+                    pack["input_ids"],
+                    ext_emb=pack["ext_emb"],
+                    g_birth_ext=None,
+                    l0_reset_mask=pack["l0_reset_mask"],
+                    grad_ckpt_every=1,
+                    targets=pack["targets"],
+                    ce_mask=pack["ce_mask"],
+                    span_start_pos=pack["span_start_pos"],
+                    span_ext_ids=pack["span_ext_ids"],
+                    span_sub_ids=pack["span_sub_ids"],
+                    span_sub_lens=pack["span_sub_lens"],
+                    lambda_mdl=float(lambda_mdl),
+                    bf16_k1=bf16_k1,
+                    debug_fp32=debug_fp32,
+                    return_logits=False,
+                )
+                ce_s = info_s["ce_loss"]
             align_s = _compute_birth_gate_align_loss(
                 info_s["g_birth_logits"],
                 pack["novel_birth_mask"],
@@ -1213,17 +1531,28 @@ def run_zero_crutch_sft_v143(
                 bind_neg_mask=pack["bind_neg_mask"],
                 span_start_mask=pack["span_start_mask"],
             )
-            loss = info_s["ce_loss"] + info_s["mdl_loss"] + align_s
+            loss = ce_s + info_s["mdl_loss"] + align_s
             tokens_done += int(pack["input_ids"].numel())
 
         drift_stats = fisher.measure_quadratic_drift(model)
         loss = loss + fisher.penalty_loss(model, float(drift_stats["analytic_lambda_f"]))
         if not bool(torch.isfinite(loss).all().item()):
-            raise RuntimeError("Non-finite loss encountered during v1.43 SFT")
+            nan_skips += 1
+            opt.zero_grad(set_to_none=True)
+            continue
 
         loss.backward()
         svd_proj.project_gradients()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        gn_ok = (
+            bool(torch.isfinite(grad_norm).all().item())
+            if isinstance(grad_norm, torch.Tensor)
+            else math.isfinite(float(grad_norm))
+        )
+        if not gn_ok:
+            nan_skips += 1
+            opt.zero_grad(set_to_none=True)
+            continue
         opt.step()
         tr_stats = fisher.project_trust_region(model)
         losses.append(float(loss.item()))
@@ -1232,7 +1561,9 @@ def run_zero_crutch_sft_v143(
     model.eval()
     wall_s = float(time.perf_counter() - t0)
     return {
+        "optimizer": type(opt).__name__,
         "steps": int(len(losses)),
+        "nan_skips": int(nan_skips),
         "tokens_done": int(tokens_done),
         "replay_mix": float(replay_mix),
         "chat_episodes": int(len(chat_eps)),
@@ -1244,6 +1575,9 @@ def run_zero_crutch_sft_v143(
         "final_loss": _round_f(losses[-1], 5) if losses else 0.0,
         "wall_s": _round_f(wall_s, 3),
     }
+
+
+run_zero_crutch_chat_tool_sft = run_zero_crutch_sft_v143
 
 
 # ---------------------------------------------------------------------------
@@ -1311,7 +1645,7 @@ def _gate1_val_mixed_bpb_ppl(
 
 @torch.no_grad()
 def _gate2_brandon_15t_and_v1_v3(
-    model: IMMPureLM_v1_40,
+    model: Any,
     codec: StageEPlainChatCodec,
     corpus_dir: Path,
     device: torch.device,
@@ -1319,6 +1653,7 @@ def _gate2_brandon_15t_and_v1_v3(
     smoke: bool,
 ) -> dict[str, Any]:
     """15-turn Brandon distractor CLI recall + V1/V3 zero-crutch gates under torch.no_grad()."""
+    model = ensure_h780m_session_capable(model)
     distractors = [
         "What is two plus two?",
         "Name a primary color.",
@@ -1435,7 +1770,7 @@ def _gate2_brandon_15t_and_v1_v3(
 
 @torch.no_grad()
 def _gate3_32k_overwrite_and_l0_wipe(
-    model: IMMPureLM_v1_40,
+    model: Any,
     tok_path: Path,
     corpus_dir: Path,
     device: torch.device,
@@ -1443,6 +1778,7 @@ def _gate3_32k_overwrite_and_l0_wipe(
     smoke: bool,
 ) -> dict[str, Any]:
     """32k (256 in smoke) 3-hop L0/L1 overwrite & post-L0-wipe recovery under torch.no_grad()."""
+    model = ensure_h780m_session_capable(model)
     vocab_info = collect_disjoint_kv_vocab(tok_path)
     horizon = 64 if smoke else 32768
     n_entities = 2 if smoke else 16
@@ -1513,13 +1849,14 @@ def _gate3_32k_overwrite_and_l0_wipe(
 
 @torch.no_grad()
 def _gate4_32_tool_fsm_fork(
-    model: IMMPureLM_v1_40,
+    model: Any,
     codec: StageEPlainChatCodec,
     device: torch.device,
     *,
     smoke: bool,
 ) -> dict[str, Any]:
     """32-tool StateForkPool + JsonToolSchemaFSM executable accuracy strictly under torch.no_grad()."""
+    model = ensure_h780m_session_capable(model)
     catalog = build_32_tool_catalog()
     cat_by_name = {t["name"]: t for t in catalog}
     eff_calib = 4 if smoke else 48
@@ -1656,13 +1993,14 @@ def _gate4_32_tool_fsm_fork(
 
 @torch.no_grad()
 def _gate5_d1_multifile_merge(
-    model: IMMPureLM_v1_40,
+    model: Any,
     codec: StageEPlainChatCodec,
     device: torch.device,
     *,
     smoke: bool,
 ) -> dict[str, Any]:
     """D1 decay-discounted 4-file codebase merge retention & speedup under torch.no_grad()."""
+    model = ensure_h780m_session_capable(model)
     eff_eps = 1 if smoke else 8
     toks_per_mod = 32 if smoke else 2000
     chunk_size = 32 if smoke else 512
@@ -1738,7 +2076,7 @@ def _gate5_d1_multifile_merge(
 
 @torch.no_grad()
 def evaluate_5part_promotion_suite(
-    model: IMMPureLM_v1_40,
+    model: Any,
     codec: StageEPlainChatCodec,
     *,
     corpus_dir: Path,
@@ -1748,23 +2086,25 @@ def evaluate_5part_promotion_suite(
 ) -> dict[str, Any]:
     """Run all 5 promotion gates strictly under torch.no_grad() with requires_grad_(False)."""
     enforce_strict_fp32_v140()
-    was_training = bool(model.training)
-    orig_req = [bool(p.requires_grad) for p in model.parameters()]
-    model.eval()
-    for p in model.parameters():
+    raw_model = _unwrap_h780m_trunk(model)
+    eval_model = ensure_h780m_session_capable(raw_model)
+    was_training = bool(raw_model.training)
+    orig_req = [bool(p.requires_grad) for p in raw_model.parameters()]
+    raw_model.eval()
+    for p in raw_model.parameters():
         p.requires_grad_(False)
 
     try:
-        g1 = _gate1_val_mixed_bpb_ppl(model, corpus_dir, device, smoke=smoke)
-        g2 = _gate2_brandon_15t_and_v1_v3(model, codec, corpus_dir, device, smoke=smoke)
-        g3 = _gate3_32k_overwrite_and_l0_wipe(model, tok_path, corpus_dir, device, smoke=smoke)
-        g4 = _gate4_32_tool_fsm_fork(model, codec, device, smoke=smoke)
-        g5 = _gate5_d1_multifile_merge(model, codec, device, smoke=smoke)
+        g1 = _gate1_val_mixed_bpb_ppl(raw_model, corpus_dir, device, smoke=smoke)
+        g2 = _gate2_brandon_15t_and_v1_v3(eval_model, codec, corpus_dir, device, smoke=smoke)
+        g3 = _gate3_32k_overwrite_and_l0_wipe(eval_model, tok_path, corpus_dir, device, smoke=smoke)
+        g4 = _gate4_32_tool_fsm_fork(eval_model, codec, device, smoke=smoke)
+        g5 = _gate5_d1_multifile_merge(eval_model, codec, device, smoke=smoke)
     finally:
-        for p, rq in zip(model.parameters(), orig_req):
+        for p, rq in zip(raw_model.parameters(), orig_req):
             p.requires_grad_(rq)
         if was_training:
-            model.train()
+            raw_model.train()
 
     brandon_eff = float(g2["brandon_15t_cli_recall"])
     if not smoke:
@@ -1792,8 +2132,11 @@ def evaluate_5part_promotion_suite(
         "composite_score": comp["composite_score"],
         "all_gates_passed": all_passed,
         "zero_grad_enforced": True,
-        "o1_state_bytes": int(model.o1_state_bytes(batch_size=1)),
+        "o1_state_bytes": int(raw_model.o1_state_bytes(batch_size=1)),
     }
+
+
+run_five_part_promotion_gates = evaluate_5part_promotion_suite
 
 
 # ---------------------------------------------------------------------------
@@ -1803,7 +2146,7 @@ def evaluate_5part_promotion_suite(
 
 def promote_milestone_atomically(
     *,
-    model: IMMPureLM_v1_40,
+    model: Any,
     tokens_m: float,
     gate_report: dict[str, Any],
     cooldown_report: dict[str, Any],
@@ -1815,6 +2158,8 @@ def promote_milestone_atomically(
     force_smoke_live: bool = False,
 ) -> dict[str, Any]:
     """Save verified H_780M milestone, update live symlink, and promote champion ONLY if composite beats incumbent."""
+    raw_model = _unwrap_h780m_trunk(model)
+    is_trunk = is_h780m_trunk_model(raw_model)
     live_dir = Path(live_dir)
     champion_dir = Path(champion_dir)
     live_dir.mkdir(parents=True, exist_ok=True)
@@ -1831,39 +2176,53 @@ def promote_milestone_atomically(
 
     saved_ckpt_sha = ""
     if verified_allowed:
-        cfg = (
-            model.export_config()
-            if hasattr(model, "export_config")
-            else {
-                "tier_name": str(model.tier_name),
-                "d_model": int(model.d_model),
-                "n_layers": int(model.n_layers),
-                "l1_indices": sorted(int(i) for i in model.l1_indices),
-                "H_rot": int(model.h_rot),
-                "H_delta": int(model.h_delta),
-                "d_head": int(model.d_head),
-                "H_L1": int(model.h_l1),
-                "n_booths": int(model.n_booths),
-                "spd_dim": int(model.spd_dim),
-                "d_ff": int(model.d_ff),
-                "r_birth": int(model.r_birth),
-                "vocab_size": int(model.vocab_size),
+        if hasattr(raw_model, "config") and isinstance(raw_model.config, dict):
+            cfg = dict(raw_model.config)
+        elif hasattr(raw_model, "export_config"):
+            cfg = raw_model.export_config()
+        else:
+            cfg = {
+                "tier_name": str(raw_model.tier_name),
+                "d_model": int(raw_model.d_model),
+                "n_layers": int(raw_model.n_layers),
+                "l1_indices": sorted(int(i) for i in raw_model.l1_indices),
+                "H_rot": int(raw_model.h_rot),
+                "H_delta": int(raw_model.h_delta),
+                "d_head": int(raw_model.d_head),
+                "H_L1": int(raw_model.h_l1),
+                "n_booths": int(raw_model.n_booths),
+                "spd_dim": int(raw_model.spd_dim),
+                "d_ff": int(raw_model.d_ff),
+                "r_birth": int(raw_model.r_birth),
+                "vocab_size": int(raw_model.vocab_size),
             }
-        )
+        with torch.no_grad():
+            bf16_sd = {
+                k: (v.cpu().to(dtype=torch.bfloat16) if v.is_floating_point() else v.cpu())
+                for k, v in raw_model.state_dict().items()
+            }
+        sd_sha256 = _compute_state_dict_sha256(bf16_sd)
+        o1_bytes = int(raw_model.o1_state_bytes(1))
         ckpt_payload = {
             "schema": "imm_v1_43_h780m_live_ckpt_v1",
+            "arch": ARCH_H780M_TRUNK if is_trunk else CHECKPOINT_FORMAT_H780M,
             "checkpoint_format": CHECKPOINT_FORMAT_H780M,
             "model_version": CHECKPOINT_FORMAT_H780M,
             "model_class": "IMMH780MTrunkLM",
-            "tier": str(model.tier_name),
+            "tier": str(raw_model.tier_name),
             "tokens_pretrained": int(round(tokens_m * 1_000_000)),
             "tokens_m": float(tokens_m),
+            "config": cfg,
             "model_config": cfg,
+            "o1_state_bytes": o1_bytes,
+            "sha256": sd_sha256,
+            "active_kernel_gen": str(getattr(raw_model, "active_kernel_gen", "Gen-K0")),
+            "active_loop_m_gen": str(getattr(raw_model, "active_loop_m_gen", "Gen-M0")),
             "sft_schema_version": "v1_40_stage_g_clean",
             "model_stage": "v1_43_h780m_live_sft",
             "signed_by_model": SIGNED_BY_MODEL,
             "timestamp_utc": _utc_now_iso(),
-            "model_state_dict": {k: v.cpu() for k, v in model.state_dict().items()},
+            "model_state_dict": bf16_sd,
         }
         _atomic_torch_save(verified_ckpt, ckpt_payload)
         saved_ckpt_sha = _sha256_file(verified_ckpt)

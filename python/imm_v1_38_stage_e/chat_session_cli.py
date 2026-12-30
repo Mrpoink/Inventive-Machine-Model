@@ -283,11 +283,23 @@ def validate_cli_inputs(
 
 def _is_h780m_checkpoint(raw_ckpt: dict[str, Any], sd: dict[str, Any]) -> bool:
     """Detect IMM v1.43 H_780M trunk/live checkpoint format."""
+    if str(raw_ckpt.get("arch", "")) == "imm_v1_43_h780m_trunk":
+        return True
     if str(raw_ckpt.get("checkpoint_format", "")) == "imm_v1_43_h780m":
         return True
     if str(raw_ckpt.get("model_class", "")) == "IMMH780MTrunkLM":
         return True
     if str(raw_ckpt.get("schema", "")).startswith("imm_v1_43_"):
+        return True
+    if (
+        "norm_shell.ln.weight" in sd
+        or "e_ext_ring.e_ext" in sd
+        or "layers.0.rehyd_hook.W_rec_out.weight" in sd
+        or "layers.1.rho_proj.weight" in sd
+    ):
+        return True
+    cfg = raw_ckpt.get("config")
+    if isinstance(cfg, dict) and ("e_ext_slots" in cfg or str(cfg.get("name", "")).startswith(("candidate_", "smoke_cpu"))):
         return True
     if str(raw_ckpt.get("tier", "")) == "H_780M" and ("birth_head.w_down.weight" in sd or "birth_gate_proj.weight" in sd):
         return True
@@ -465,6 +477,8 @@ def load_chat_checkpoint(
         if stat_srot is None and hasattr(model, "stationary_mean_srot"):
             stat_srot = getattr(model, "stationary_mean_srot")
     sft_schema_version = detect_sft_schema_version(raw, is_v140)
+    if is_h780m and not raw.get("sft_schema_version"):
+        sft_schema_version = "v1_40_stage_g_clean"
     model_version, tokens_m, checkpoint_format = _resolve_model_telemetry_meta(
         raw, sd, is_h780m=is_h780m, is_v140=is_v140
     )
@@ -644,17 +658,22 @@ def mint_v140_token_with_birth_head(
     # Compute learned scalar birth gate g_birth(t) cleanly from last L1 telemetry + h_last
     g_score = 1.0
     l1_layers = [ly for ly in getattr(model, "layers", []) if hasattr(ly, "_last_delta_logdet")]
-    if l1_layers and hasattr(model, "birth_gate_proj"):
-        last_l1 = l1_layers[-1]
-        dl = getattr(last_l1, "_last_delta_logdet", None)
-        mh = getattr(last_l1, "_last_mahal_innov", None)
-        if dl is not None and mh is not None:
-            gate_in = torch.cat([dl[:, -1, :], mh[:, -1, :], h_last], dim=-1)
-            z_out = model.birth_gate_proj(gate_in)
-            z_birth = z_out[:, 1] if int(z_out.shape[-1]) >= 2 else z_out[:, 0]
-            g_t = torch.sigmoid(z_birth)
-            g_score = float(g_t[0].item())
-    vec = model.birth_head(booth_ro, h_for_birth).reshape(1, -1).contiguous()
+    dl = getattr(l1_layers[-1], "_last_delta_logdet", None) if l1_layers else None
+    mh = getattr(l1_layers[-1], "_last_mahal_innov", None) if l1_layers else None
+    if (dl is None or mh is None) and isinstance(getattr(model, "_last_infer_telemetry", None), dict):
+        tel = model._last_infer_telemetry
+        dl = tel.get("delta_logdet")
+        mh = tel.get("mahal_innov")
+    if dl is not None and mh is not None and hasattr(model, "birth_gate_proj"):
+        gate_in = torch.cat([dl[:, -1, :], mh[:, -1, :], h_last], dim=-1)
+        z_out = model.birth_gate_proj(gate_in)
+        z_birth = z_out[:, 1] if int(z_out.shape[-1]) >= 2 else z_out[:, 0]
+        g_t = torch.sigmoid(z_birth)
+        g_score = float(g_t[0].item())
+    vec = model.birth_head(booth_ro, h_for_birth)
+    if hasattr(model, "norm_shell") and model.norm_shell is not None:
+        vec = model.norm_shell(vec)
+    vec = vec.reshape(1, -1).contiguous()
 
     if ext_vocab is None or not ext_vocab.get("piece_map"):
         next_id = int(model.vocab_size)
@@ -814,7 +833,10 @@ def _pure_causal_span_mint_2logit(
             continue
         h_pos = h_pool_seq[:, idx, :]
         ro_pos = booth_ro_seq[:, idx, ...]
-        vec = model.birth_head(ro_pos, h_pos).reshape(1, -1).contiguous()
+        vec = model.birth_head(ro_pos, h_pos)
+        if hasattr(model, "norm_shell") and model.norm_shell is not None:
+            vec = model.norm_shell(vec)
+        vec = vec.reshape(1, -1).contiguous()
         g_score = float(g_birth_scores[idx])
         if ext_vocab is None or not ext_vocab.get("piece_map"):
             next_id = base_vocab
@@ -888,7 +910,10 @@ def _mint_single_token_1logit(
             continue
         h_pos = h_seq[:, idx, :]
         ro_pos = booth_seq[:, idx, ...]
-        vec = model.birth_head(ro_pos, h_pos).reshape(1, -1).contiguous()
+        vec = model.birth_head(ro_pos, h_pos)
+        if hasattr(model, "norm_shell") and model.norm_shell is not None:
+            vec = model.norm_shell(vec)
+        vec = vec.reshape(1, -1).contiguous()
         if ext_vocab is None or not ext_vocab.get("piece_map"):
             next_id = base_vocab
             ext_vocab = {
@@ -992,6 +1017,10 @@ def _run_v140_chat_turn(
     wipe_l0_recover: bool,
     mint_term: str,
 ) -> dict[str, Any]:
+    if not (hasattr(model, "encode_prefix") and hasattr(model, "advance_session")):
+        from imm_v1_43_h780m.milestone_sidecar_promoter import ensure_h780m_session_capable
+
+        model = ensure_h780m_session_capable(model)
     has_existing = sess_file.exists() and (not reset)
     ext_vocab: dict[str, Any] | None = None
     active_span_ids: list[int] = []

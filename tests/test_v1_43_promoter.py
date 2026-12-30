@@ -33,15 +33,22 @@ from imm_v1_43_h780m.ast_zero_crutch_v143 import (
     scan_python_file_v143,
     validate_preflight_math_v143,
 )
+from imm_v1_43_h780m.h780m_wsd_trunk import (
+    IMMH780MTrunkLM as H780MWSDTrunkLM,
+    SMOKE_CPU_CONFIG,
+)
 from imm_v1_43_h780m.milestone_sidecar_promoter import (
+    ARCH_H780M_TRUNK,
     CHECKPOINT_FORMAT_H780M,
     DEFAULT_TOK_PATH,
     H780M_MINI_SMOKE_CONFIG,
     IMMH780MTrunkLM,
+    _load_model_for_promotion,
     atomic_symlink,
     build_preflight_math_promoter,
     compute_promotion_composite,
     promote_milestone_atomically,
+    run_milestone_pipeline,
     run_smoke_isolated,
     seed_baseline_champion,
     write_preflight_math_promoter,
@@ -346,6 +353,125 @@ def test_chat_session_cli_h780m_and_backward_compat() -> None:
         assert r140["o1_state_bytes"] == m140.o1_state_bytes(1)
 
 
+def test_h780m_trunk_smoke_promotion_and_chat_turn() -> None:
+    """Full CPU smoke promotion on h780m_wsd_trunk.IMMH780MTrunkLM(SMOKE_CPU_CONFIG):
+    _load_model_for_promotion -> cooldown -> SFT (StableSqrtInt8AdamW) -> 5-part gates ->
+    atomic BF16 sidecar save & symlink -> chat_session_cli turn.
+    """
+    with tempfile.TemporaryDirectory(prefix="imm_v143_trunk_smoke_") as td:
+        root = Path(td)
+        trunk_dir = root / "trunk"
+        live_dir = root / "live"
+        champ_dir = root / "champion"
+        corpus_dir = root / "corpus"
+        sess_dir = root / "sessions"
+        ledger_path = root / "public" / "promoter_ledger.json"
+        trunk_dir.mkdir(parents=True, exist_ok=True)
+        corpus_dir.mkdir(parents=True, exist_ok=True)
+        champ_dir.mkdir(parents=True, exist_ok=True)
+
+        trunk_model = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+        expected_o1 = int(trunk_model.o1_state_bytes(1))
+        with torch.no_grad():
+            bf16_sd = {
+                k: (v.cpu().to(dtype=torch.bfloat16) if v.is_floating_point() else v.cpu())
+                for k, v in trunk_model.state_dict().items()
+            }
+        trunk_ckpt = trunk_dir / "ckpt_000100M.pt"
+        torch.save(
+            {
+                "model_state_dict": bf16_sd,
+                "config": dict(trunk_model.config),
+                "o1_state_bytes": expected_o1,
+                "tokens_m": 100,
+                "tokens_streamed": 100_000_000,
+                "active_kernel_gen": "Gen-K0",
+                "active_loop_m_gen": "Gen-M0",
+                "signed_by_model": "Gemini 4 Flash",
+            },
+            trunk_ckpt,
+        )
+
+        # Verify _load_model_for_promotion instantiates H780MWSDTrunkLM strictly
+        loaded_m, _, loaded_toks_m = _load_model_for_promotion(trunk_ckpt, device=torch.device("cpu"))
+        assert isinstance(loaded_m, H780MWSDTrunkLM)
+        assert loaded_toks_m == 100.0
+        assert loaded_m.o1_state_bytes(1) == expected_o1
+
+        # Seed weaker incumbent
+        dummy_base = root / "baseline_weak.pt"
+        torch.save({"schema": "dummy_baseline"}, dummy_base)
+        atomic_symlink(dummy_base, champ_dir / "current.pt")
+        (champ_dir / "champion_manifest.json").write_text(
+            json.dumps(
+                {
+                    "schema": "imm_v1_43_champion_manifest_v1",
+                    "checkpoint_format": "imm_v1_40_h150m",
+                    "tier": "H_150M",
+                    "composite_score": -999.0,
+                    "signed_by_model": "Gemini 4 Flash",
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        res = run_milestone_pipeline(
+            trunk_ckpt=trunk_ckpt,
+            corpus_dir=corpus_dir,
+            chat_corpus_dir=corpus_dir,
+            tok_path=DEFAULT_TOK_PATH,
+            live_dir=live_dir,
+            champion_dir=champ_dir,
+            ledger_path=ledger_path,
+            cooldown_tokens=32,
+            sft_steps=2,
+            batch_size=1,
+            seq_len=16,
+            device_str="cpu",
+            smoke=True,
+            skip_baseline_seed=True,
+        )
+        assert res["cooldown"]["optimizer"] == "StableSqrtInt8AdamW"
+        assert res["cooldown"]["nan_skips"] == 0
+        assert res["sft"]["optimizer"] == "StableSqrtInt8AdamW"
+        assert res["sft"]["nan_skips"] == 0
+        assert res["gates"]["zero_grad_enforced"] is True
+        assert res["gates"]["o1_state_bytes"] == expected_o1
+        assert res["promotion"]["verified_saved"] is True
+        assert res["promotion"]["promoted_to_champion"] is True
+
+        latest_link = live_dir / "latest_verified.pt"
+        assert latest_link.is_symlink()
+        assert (champ_dir / "current.pt").resolve() == latest_link.resolve()
+
+        saved_payload = torch.load(latest_link, map_location="cpu", weights_only=False)
+        assert saved_payload["arch"] == ARCH_H780M_TRUNK
+        assert saved_payload["config"] == dict(trunk_model.config)
+        assert saved_payload["o1_state_bytes"] == expected_o1
+        assert isinstance(saved_payload["sha256"], str) and len(saved_payload["sha256"]) == 64
+        for ten in saved_payload["model_state_dict"].values():
+            if ten.is_floating_point():
+                assert ten.dtype == torch.bfloat16
+
+        turn = run_chat_cli_turn(
+            session_id="trunk_smoke_sess",
+            message="Hello, my name is Brandon.",
+            ckpt_path=latest_link,
+            fallback_base_ckpt=None,
+            tok_path=DEFAULT_TOK_PATH,
+            sessions_dir=sess_dir,
+            max_new_tokens=16,
+            temperature=0.0,
+            device_str="cpu",
+            reset=True,
+        )
+        assert turn["turn_index"] == 1
+        assert isinstance(turn["reply"], str)
+        assert turn["o1_state_bytes"] == expected_o1
+        assert turn["tokens_m"] == 100.0
+        assert turn["checkpoint_format"] == CHECKPOINT_FORMAT_H780M
+
+
 def main() -> int:
     tests = [
         ("test_ast_zero_crutch_v143", test_ast_zero_crutch_v143),
@@ -353,12 +479,13 @@ def main() -> int:
         ("test_atomic_symlink_and_incumbent_protection", test_atomic_symlink_and_incumbent_protection),
         ("test_end_to_end_smoke_promotion", test_end_to_end_smoke_promotion),
         ("test_chat_session_cli_h780m_and_backward_compat", test_chat_session_cli_h780m_and_backward_compat),
+        ("test_h780m_trunk_smoke_promotion_and_chat_turn", test_h780m_trunk_smoke_promotion_and_chat_turn),
     ]
     for name, fn in tests:
         t0 = time.perf_counter()
         fn()
         print(f"[PASS] {name} ({time.perf_counter() - t0:.2f}s)")
-    print("[ALL PASS] test_v1_43_promoter.py (5/5)")
+    print(f"[ALL PASS] test_v1_43_promoter.py ({len(tests)}/{len(tests)})")
     return 0
 
 
