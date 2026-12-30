@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import gc
 import hashlib
 import json
 import math
@@ -1238,13 +1239,26 @@ def run_wsd_cooldown(
             continue
         opt.step()
         losses.append(float(loss.item()))
+        if (step_idx + 1) % 500 == 0 or (step_idx + 1) == total_steps:
+            el_cd = time.perf_counter() - t0
+            tps_cd = float(streamer.tokens_consumed) / (el_cd if el_cd > 1e-6 else 1e-6)
+            print(
+                f"[Sidecar-Cooldown] step={step_idx + 1}/{total_steps} toks={streamer.tokens_consumed:,} "
+                f"loss={losses[-1]:.4f} nan_skips={nan_skips} tok/s={tps_cd:.1f}",
+                flush=True,
+            )
 
     opt.zero_grad(set_to_none=True)
+    opt_name = type(opt).__name__
+    del opt, chunked_ce
+    gc.collect()
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
     model.eval()
     wall_s = float(time.perf_counter() - t0)
     return {
         "cooldown_style": cooldown_style,
-        "optimizer": type(opt).__name__,
+        "optimizer": opt_name,
         "steps": int(len(losses)),
         "nan_skips": int(nan_skips),
         "tokens_consumed": int(streamer.tokens_consumed),
@@ -1267,6 +1281,177 @@ def run_wsd_cooldown(
 # ---------------------------------------------------------------------------
 # 4. Stage 2b: Zero-Crutch Chat + 32-Tool SFT (SmoothSVD + Bartlett Fisher)
 # ---------------------------------------------------------------------------
+
+
+class CPUOffloadRayleighFisherTrustRegion(RayleighFisherTrustRegion):
+    """VRAM-safe RayleighFisherTrustRegion keeping 776M-param anchor & Fisher strictly on CPU (saves ~9.3 GiB GPU VRAM)."""
+
+    @staticmethod
+    def _is_birth_p(name: str) -> bool:
+        return (
+            name.startswith("birth_gate_proj.")
+            or name.startswith("birth_head.")
+            or name.startswith("norm_shell.")
+            or name.startswith("e_ext_ring.")
+        )
+
+    @torch.no_grad()
+    def _compute_l_pre_and_empirical_fisher(
+        self,
+        model: nn.Module,
+        batches: torch.Tensor,
+        *,
+        batch_size: int = 1,
+        masks: torch.Tensor | None = None,
+    ) -> tuple[float, dict[str, torch.Tensor]]:
+        dev = next(model.parameters()).device
+        was_training = model.training
+        model.eval()
+        acc: dict[str, torch.Tensor] = {
+            name: torch.zeros(p.shape, dtype=torch.float32, device="cpu")
+            for name, p in model.named_parameters()
+            if p.requires_grad and not self._is_birth_p(name)
+        }
+        losses: list[float] = []
+        n_total = int(batches.shape[0])
+        n_batches = 0
+        with torch.enable_grad():
+            for i in range(0, n_total, 1):
+                model.zero_grad(set_to_none=True)
+                chunk = batches[i : i + 1].to(dev)
+                inp = chunk[:, :-1]
+                tgt = chunk[:, 1:]
+                ce_m = None if masks is None else masks[i : i + 1, 1:].to(dev)
+                _, info = model.forward_lm(  # type: ignore[operator]
+                    inp,
+                    targets=tgt,
+                    ce_mask=ce_m,
+                    grad_ckpt_every=1,
+                    lambda_mdl=0.0,
+                    debug_fp32=(dev.type == "cpu"),
+                    return_logits=False,
+                )
+                ce_val = info["ce_loss"]
+                losses.append(float(ce_val.item()))
+                ce_val.backward()
+                m_tok = (
+                    float(ce_m.to(dtype=torch.float32).sum().item())
+                    if ce_m is not None
+                    else float((tgt != PAD_ID).to(dtype=torch.float32).sum().item())
+                )
+                if m_tok < 1.0:
+                    m_tok = 1.0
+                for name, p in model.named_parameters():
+                    if name in acc and p.grad is not None:
+                        g_cpu = p.grad.to(device="cpu", dtype=torch.float32)
+                        acc[name].add_(g_cpu.mul(g_cpu).mul_(m_tok))
+                n_batches += 1
+        model.zero_grad(set_to_none=True)
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
+        if was_training:
+            model.train()
+        denom = float(n_batches if n_batches > 0 else 1)
+        f_dict = {name: (t / denom) + self.floor for name, t in acc.items()}
+        mean_l = float(np.mean(losses)) if losses else 1.0
+        return (mean_l if mean_l > 1e-4 else 1e-4), f_dict
+
+    @torch.no_grad()
+    def initialize(
+        self,
+        model: nn.Module,
+        train_cal_batches: torch.Tensor,
+        *,
+        opt_state_dict: dict[str, Any] | None = None,
+        batch_size: int = 1,
+    ) -> dict[str, Any]:
+        self.theta_anchor.clear()
+        self.f_cum.clear()
+        self._perm_seed = None
+        for name, p in model.named_parameters():
+            if not p.requires_grad or self._is_birth_p(name):
+                continue
+            self.theta_anchor[name] = p.to(device="cpu", dtype=torch.float32).clone()
+        l_pre, emp_f = self._compute_l_pre_and_empirical_fisher(model, train_cal_batches, batch_size=1)
+        self.l_pre = l_pre
+        self.f_cum = emp_f
+        self.source = "empirical_fisher_train_bin_cpu_offload"
+        self.analytic_runs = 1
+        return {
+            "source": self.source,
+            "l_pre": round(self.l_pre, 5),
+            "trust_region_budget": round(self.eps * self.l_pre, 6),
+            "anchored_tensors": len(self.f_cum),
+            "analytic_runs": self.analytic_runs,
+        }
+
+    @torch.no_grad()
+    def measure_quadratic_drift(self, model: nn.Module) -> dict[str, float]:
+        d_f_d = 0.0
+        d_sq = 0.0
+        for name, p in model.named_parameters():
+            if name not in self.f_cum or self._is_birth_p(name):
+                continue
+            p_cpu = p.to(device="cpu", dtype=torch.float32)
+            diff = p_cpu - self.theta_anchor[name]
+            d_f_d += float((self.f_cum[name] * diff * diff).sum().item())
+            d_sq += float((diff * diff).sum().item())
+        quad = 0.5 * d_f_d
+        budget = self.eps * self.l_pre
+        ratio = math.sqrt((2.0 * budget) / (d_f_d + 1e-12))
+        s = ratio if ratio < 1.0 else 1.0
+        lambda_f = budget / (quad + 1e-12)
+        rayleigh_q = d_f_d / (d_sq + 1e-12)
+        return {
+            "d_theta_F_d_theta": d_f_d,
+            "quad_kl_drift": quad,
+            "budget_eps_l_pre": budget,
+            "closed_form_scale_s": s,
+            "analytic_lambda_f": lambda_f,
+            "rayleigh_quotient": rayleigh_q,
+        }
+
+    @torch.no_grad()
+    def add_penalty_gradients_(self, model: nn.Module, lambda_f: float) -> None:
+        """Exact analytical gradient of 0.5 * lambda_f * sum(F * (p - theta_0)^2) streamed 1 tensor at a time."""
+        lf = float(lambda_f)
+        if lf <= 0.0 or not self.f_cum:
+            return
+        for name, p in model.named_parameters():
+            if not p.requires_grad or self._is_birth_p(name):
+                continue
+            f_cpu = self.f_cum.get(name)
+            anc_cpu = self.theta_anchor.get(name)
+            if f_cpu is None or anc_cpu is None:
+                continue
+            p_cpu = p.to(device="cpu", dtype=torch.float32)
+            g_pen = ((p_cpu - anc_cpu).mul_(f_cpu).mul_(lf)).to(device=p.device, dtype=p.dtype)
+            if p.grad is None:
+                p.grad = g_pen
+            else:
+                p.grad.add_(g_pen)
+
+    @torch.no_grad()
+    def project_trust_region(self, model: nn.Module) -> dict[str, float]:
+        stats = self.measure_quadratic_drift(model)
+        s = float(stats["closed_form_scale_s"])
+        if s < 1.0:
+            for name, p in model.named_parameters():
+                if name not in self.f_cum or self._is_birth_p(name):
+                    continue
+                anc = self.theta_anchor[name]
+                p_cpu = p.to(device="cpu", dtype=torch.float32)
+                p_new = anc + s * (p_cpu - anc)
+                p.copy_(p_new.to(device=p.device, dtype=p.dtype))
+        after = self.measure_quadratic_drift(model)
+        return {
+            "scale_s": s,
+            "quad_before": float(stats["quad_kl_drift"]),
+            "quad_after": float(after["quad_kl_drift"]),
+            "budget_eps_l_pre": float(stats["budget_eps_l_pre"]),
+            "analytic_lambda_f": float(stats["analytic_lambda_f"]),
+            "rayleigh_quotient": float(after["rayleigh_quotient"]),
+        }
 
 
 def _build_smoke_chat_and_tool_rows(
@@ -1397,10 +1582,12 @@ def run_zero_crutch_sft_v143(
         device=device,
     )
     svd_proj = SmoothSVDProjector(block_size=768, gamma_mode="median")
-    svd_cal = svd_proj.calibrate(model, cal_batches, batch_size=(2 if smoke else 4))
+    svd_cal = svd_proj.calibrate(model, cal_batches, batch_size=1)
 
-    fisher = RayleighFisherTrustRegion(eps=float(rayleigh_eps), floor=1e-8)
-    fisher_cal = fisher.initialize(model, cal_batches, batch_size=(2 if smoke else 4))
+    fisher = CPUOffloadRayleighFisherTrustRegion(eps=float(rayleigh_eps), floor=1e-8)
+    fisher_cal = fisher.initialize(model, cal_batches, batch_size=1)
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
 
     # 2) Optimizer with 10x width-invariant LR on [z_bind, z_birth] + BirthHead & StableSqrtInt8AdamW
     opt = _build_promoter_optimizer(
@@ -1535,13 +1722,13 @@ def run_zero_crutch_sft_v143(
             tokens_done += int(pack["input_ids"].numel())
 
         drift_stats = fisher.measure_quadratic_drift(model)
-        loss = loss + fisher.penalty_loss(model, float(drift_stats["analytic_lambda_f"]))
         if not bool(torch.isfinite(loss).all().item()):
             nan_skips += 1
             opt.zero_grad(set_to_none=True)
             continue
 
         loss.backward()
+        fisher.add_penalty_gradients_(model, float(drift_stats["analytic_lambda_f"]))
         svd_proj.project_gradients()
         grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         gn_ok = (
@@ -1556,12 +1743,23 @@ def run_zero_crutch_sft_v143(
         opt.step()
         tr_stats = fisher.project_trust_region(model)
         losses.append(float(loss.item()))
+        if (step_idx + 1) % 16 == 0 or (step_idx + 1) == _max_int(1, int(steps)):
+            print(
+                f"[Sidecar-SFT] step={step_idx + 1}/{_max_int(1, int(steps))} loss={losses[-1]:.4f} "
+                f"s={tr_stats['scale_s']:.4f} nan_skips={nan_skips}",
+                flush=True,
+            )
 
     opt.zero_grad(set_to_none=True)
+    opt_name_sft = type(opt).__name__
+    del opt, chunked_ce
+    gc.collect()
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
     model.eval()
     wall_s = float(time.perf_counter() - t0)
     return {
-        "optimizer": type(opt).__name__,
+        "optimizer": opt_name_sft,
         "steps": int(len(losses)),
         "nan_skips": int(nan_skips),
         "tokens_done": int(tokens_done),
