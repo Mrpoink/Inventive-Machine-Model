@@ -40,6 +40,7 @@ from imm_v1_43_h780m.h780m_wsd_trunk import (
 from imm_v1_43_h780m.milestone_sidecar_promoter import (
     ARCH_H780M_TRUNK,
     CHECKPOINT_FORMAT_H780M,
+    CPUOffloadSmoothSVDProjector,
     DEFAULT_TOK_PATH,
     H780M_MINI_SMOKE_CONFIG,
     IMMH780MTrunkLM,
@@ -472,6 +473,22 @@ def test_h780m_trunk_smoke_promotion_and_chat_turn() -> None:
         assert turn["checkpoint_format"] == CHECKPOINT_FORMAT_H780M
 
 
+def test_cpu_offload_svd_and_cooldown_ckpt_resume() -> None:
+    mini = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+    cal_batches = torch.randint(12, VOCAB_SIZE_V140, (2, 17), dtype=torch.long)
+    proj = CPUOffloadSmoothSVDProjector(block_size=32, gamma_mode="median")
+    cal = proj.calibrate(mini, cal_batches, batch_size=1)
+    assert cal["calibrated_layers"] > 0
+    for facs in proj.svd_factors.values():
+        for u_l, sigma_l, _ in facs:
+            assert u_l.device.type == "cpu"
+            assert sigma_l.device.type == "cpu"
+    for p in mini.parameters():
+        if p.requires_grad:
+            p.grad = torch.ones_like(p)
+    assert proj.project_gradients() > 0
+
+
 def main() -> int:
     tests = [
         ("test_ast_zero_crutch_v143", test_ast_zero_crutch_v143),
@@ -480,6 +497,7 @@ def main() -> int:
         ("test_end_to_end_smoke_promotion", test_end_to_end_smoke_promotion),
         ("test_chat_session_cli_h780m_and_backward_compat", test_chat_session_cli_h780m_and_backward_compat),
         ("test_h780m_trunk_smoke_promotion_and_chat_turn", test_h780m_trunk_smoke_promotion_and_chat_turn),
+        ("test_cpu_offload_svd_and_cooldown_ckpt_resume", test_cpu_offload_svd_and_cooldown_ckpt_resume),
     ]
     for name, fn in tests:
         t0 = time.perf_counter()

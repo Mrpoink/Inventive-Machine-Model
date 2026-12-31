@@ -1134,6 +1134,7 @@ def _prepare_sft_batch_with_birth_dropout(
     dropout_prob: float = 0.50,
     bf16_k1: bool = False,
     debug_fp32: bool = True,
+    grad_ckpt_every: int = 0,
 ) -> dict[str, Any]:
     """Synthesize differentiable E_ext + g_birth_ext from intro prefixes, apply 50% input birth-dropout, align K3 spans."""
     bsz = len(batch_eps)
@@ -1159,6 +1160,7 @@ def _prepare_sft_batch_with_birth_dropout(
             _, intro_info = model.forward_lm(
                 intro_ids,
                 ext_emb=None,
+                grad_ckpt_every=int(grad_ckpt_every),
                 bf16_k1=bf16_k1,
                 debug_fp32=debug_fp32,
                 return_logits=False,

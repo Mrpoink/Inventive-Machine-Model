@@ -1283,6 +1283,37 @@ def run_wsd_cooldown(
 # ---------------------------------------------------------------------------
 
 
+class CPUOffloadSmoothSVDProjector(SmoothSVDProjector):
+    """VRAM-safe SmoothSVDProjector keeping all 768x768 SVD eigenvector blocks on CPU (saves ~450 MiB GPU VRAM)."""
+
+    def _rebuild_svd_factors(self, device: torch.device) -> None:
+        super()._rebuild_svd_factors(torch.device("cpu"))
+
+    @torch.no_grad()
+    def project_gradients(self) -> int:
+        projected = 0
+        for key, factors in self.svd_factors.items():
+            param = self._param_map.get(key)
+            if param is None or param.grad is None or param.grad.dim() != 2:
+                continue
+            grad = param.grad
+            in_dim = int(grad.shape[1])
+            s = 0
+            for u_l, sigma_l, gamma_l in factors:
+                bsz = int(u_l.shape[0])
+                e = s + bsz
+                if e > in_dim:
+                    break
+                g_slice = grad[:, s:e].to(dtype=torch.float32)
+                u_dev = u_l.to(device=grad.device, dtype=torch.float32)
+                s_dev = sigma_l.to(device=grad.device, dtype=torch.float32)
+                g_proj = self.project_matrix_with_svd(g_slice, u_dev, s_dev, gamma_l)
+                grad[:, s:e].copy_(g_proj.to(dtype=grad.dtype))
+                s = e
+            projected += 1
+        return projected
+
+
 class CPUOffloadRayleighFisherTrustRegion(RayleighFisherTrustRegion):
     """VRAM-safe RayleighFisherTrustRegion keeping 776M-param anchor & Fisher strictly on CPU (saves ~9.3 GiB GPU VRAM)."""
 
@@ -1328,6 +1359,7 @@ class CPUOffloadRayleighFisherTrustRegion(RayleighFisherTrustRegion):
                     ce_mask=ce_m,
                     grad_ckpt_every=1,
                     lambda_mdl=0.0,
+                    bf16_k1=(dev.type == "cuda"),
                     debug_fp32=(dev.type == "cpu"),
                     return_logits=False,
                 )
@@ -1581,7 +1613,7 @@ def run_zero_crutch_sft_v143(
         rng=rng,
         device=device,
     )
-    svd_proj = SmoothSVDProjector(block_size=768, gamma_mode="median")
+    svd_proj = CPUOffloadSmoothSVDProjector(block_size=768, gamma_mode="median")
     svd_cal = svd_proj.calibrate(model, cal_batches, batch_size=1)
 
     fisher = CPUOffloadRayleighFisherTrustRegion(eps=float(rayleigh_eps), floor=1e-8)
@@ -1662,6 +1694,7 @@ def run_zero_crutch_sft_v143(
                 dropout_prob=0.50,
                 bf16_k1=bf16_k1,
                 debug_fp32=debug_fp32,
+                grad_ckpt_every=1,
             )
             if is_trunk:
                 _, info_s = model.forward_lm(
@@ -1752,7 +1785,7 @@ def run_zero_crutch_sft_v143(
 
     opt.zero_grad(set_to_none=True)
     opt_name_sft = type(opt).__name__
-    del opt, chunked_ce
+    del opt, chunked_ce, svd_proj, fisher
     gc.collect()
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -2064,20 +2097,25 @@ def _gate4_32_tool_fsm_fork(
     fsm = JsonToolSchemaFSM(catalog, codec.tok)
     pool = StateForkPool(reuse_buffers=True)
 
-    # Pure torch.no_grad() closed-form ridge epistemic probe over SPD8 features
+    # Pure torch.no_grad() closed-form ridge epistemic probe over SPD8 features (mini-batched for RTX 3060 VRAM safety)
     def _extract_ep_feats(eps: list[dict[str, Any]]) -> torch.Tensor:
-        prompts = [_build_tool_prompt(e["query"], catalog) for e in eps]
-        tok_seqs = [[BOS_ID] + codec.tok.encode(p).ids for p in prompts]
-        max_len = 1
-        for s in tok_seqs:
-            if len(s) > max_len:
-                max_len = len(s)
-        padded = torch.full((len(eps), max_len), PAD_ID, dtype=torch.long, device=device)
-        for i, s in enumerate(tok_seqs):
-            padded[i, max_len - len(s) :] = torch.tensor(s, dtype=torch.long, device=device)
-        st = model.encode_prefix(padded)
-        mu_b, l_b, v_b, h_b, _ = _extract_real_l1_obs_from_model(model, st)
-        return extract_spd8_epistemic_features(mu_b, l_b, v_b, h_b).to(dtype=torch.float32)
+        feats_chunks: list[torch.Tensor] = []
+        mb_sz = 4
+        for start_i in range(0, len(eps), mb_sz):
+            sub_eps = eps[start_i : start_i + mb_sz]
+            prompts = [_build_tool_prompt(e["query"], catalog) for e in sub_eps]
+            tok_seqs = [[BOS_ID] + codec.tok.encode(p).ids for p in prompts]
+            max_len = 1
+            for s in tok_seqs:
+                if len(s) > max_len:
+                    max_len = len(s)
+            padded = torch.full((len(sub_eps), max_len), PAD_ID, dtype=torch.long, device=device)
+            for i, s in enumerate(tok_seqs):
+                padded[i, max_len - len(s) :] = torch.tensor(s, dtype=torch.long, device=device)
+            st = model.encode_prefix(padded)
+            mu_b, l_b, v_b, h_b, _ = _extract_real_l1_obs_from_model(model, st)
+            feats_chunks.append(extract_spd8_epistemic_features(mu_b, l_b, v_b, h_b).to(dtype=torch.float32))
+        return torch.cat(feats_chunks, dim=0)
 
     x_cal = _extract_ep_feats(calib_eps)
     y_cal = torch.tensor(
@@ -2610,19 +2648,75 @@ def run_milestone_pipeline(
     eff_batch = (1 if smoke else int(batch_size))
     eff_sft_steps = (2 if smoke else int(sft_steps))
 
-    cd_res = run_wsd_cooldown(
-        model,
-        corpus_dir=corpus_dir,
-        cooldown_tokens=eff_cooldown_tokens,
-        batch_size=eff_batch,
-        seq_len=eff_seq_len,
-        lr_base=lr_base,
-        cooldown_style=cooldown_style,
-        tokens_m=tokens_m,
-        device=dev,
-        seed=seed,
-        smoke=smoke,
-    )
+    live_dir_p = Path(live_dir)
+    cooldown_ckpt = live_dir_p / f"cooldown_{int(round(tokens_m)):06d}M.pt"
+    trunk_sha = _sha256_file(trunk_ckpt) if trunk_ckpt.is_file() else ""
+    cd_res: dict[str, Any] | None = None
+    if (not smoke) and cooldown_ckpt.is_file() and trunk_sha:
+        try:
+            cached = torch.load(cooldown_ckpt, map_location="cpu", weights_only=False)
+            if (
+                isinstance(cached, dict)
+                and str(cached.get("trunk_sha256", "")) == trunk_sha
+                and int(cached.get("cooldown_tokens", -1)) == eff_cooldown_tokens
+                and str(cached.get("cooldown_style", "")) == str(cooldown_style)
+                and isinstance(cached.get("model_state_dict"), dict)
+            ):
+                raw_m = _unwrap_h780m_trunk(model)
+                raw_m.load_state_dict(
+                    {
+                        k: (v.to(device=dev, dtype=torch.float32) if v.is_floating_point() else v.to(device=dev))
+                        for k, v in cached["model_state_dict"].items()
+                    },
+                    strict=True,
+                )
+                cd_res = dict(cached.get("cooldown_report", {}))
+                cd_res["resumed_from_cooldown_ckpt"] = True
+                print(
+                    f"[Sidecar-Cooldown] RESUMED cached cooldown checkpoint {cooldown_ckpt.name} "
+                    f"(tokens={eff_cooldown_tokens:,})",
+                    flush=True,
+                )
+        except Exception:
+            cd_res = None
+
+    if cd_res is None:
+        cd_res = run_wsd_cooldown(
+            model,
+            corpus_dir=corpus_dir,
+            cooldown_tokens=eff_cooldown_tokens,
+            batch_size=eff_batch,
+            seq_len=eff_seq_len,
+            lr_base=lr_base,
+            cooldown_style=cooldown_style,
+            tokens_m=tokens_m,
+            device=dev,
+            seed=seed,
+            smoke=smoke,
+        )
+        if not smoke:
+            live_dir_p.mkdir(parents=True, exist_ok=True)
+            raw_m = _unwrap_h780m_trunk(model)
+            with torch.no_grad():
+                cd_sd = {
+                    k: (v.cpu().to(dtype=torch.bfloat16) if v.is_floating_point() else v.cpu())
+                    for k, v in raw_m.state_dict().items()
+                }
+            _atomic_torch_save(
+                cooldown_ckpt,
+                {
+                    "schema": "imm_v1_43_h780m_cooldown_ckpt_v1",
+                    "trunk_sha256": trunk_sha,
+                    "tokens_m": float(tokens_m),
+                    "cooldown_tokens": int(eff_cooldown_tokens),
+                    "cooldown_style": str(cooldown_style),
+                    "lr_base": float(lr_base),
+                    "cooldown_report": cd_res,
+                    "signed_by_model": SIGNED_BY_MODEL,
+                    "model_state_dict": cd_sd,
+                },
+            )
+            print(f"[Sidecar-Cooldown] SAVED atomic cooldown checkpoint {cooldown_ckpt.name}", flush=True)
     sft_res = run_zero_crutch_sft_v143(
         model,
         codec,
