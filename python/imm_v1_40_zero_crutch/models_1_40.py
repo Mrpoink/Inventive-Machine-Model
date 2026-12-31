@@ -1559,6 +1559,7 @@ class V140ZeroCrutchWarmV139(nn.Module):
         g_birth_ext: torch.Tensor | None = None,
         l0_reset_mask: torch.Tensor | None = None,
         use_grad_ckpt: bool = False,
+        grad_ckpt_every: int = 0,
         targets: torch.Tensor | None = None,
         ce_mask: torch.Tensor | None = None,
         span_start_pos: torch.Tensor | None = None,
@@ -1572,7 +1573,7 @@ class V140ZeroCrutchWarmV139(nn.Module):
         return_logits: bool = True,
         eager_reference: bool = False,
     ) -> tuple[torch.Tensor | None, dict[str, Any]]:
-        del use_grad_ckpt, bf16_k1, bf16_ffn
+        del use_grad_ckpt, grad_ckpt_every, bf16_k1, bf16_ffn
         enforce_strict_fp32_v140()
         dev = input_ids.device
         valid_tok = input_ids != PAD_ID

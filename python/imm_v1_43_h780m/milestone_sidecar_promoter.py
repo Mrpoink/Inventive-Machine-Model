@@ -2616,6 +2616,124 @@ def find_newest_unprocessed_trunk_ckpt(
     return candidates[-1][1]
 
 
+def _cooldown_corpus_fingerprint(corpus_dir: Path) -> str:
+    """Stable fingerprint of corpus_dir/train.bin (header SHA-256 + byte size, or resolved path fallback)."""
+    train_p = Path(corpus_dir) / "train.bin"
+    if train_p.is_file():
+        h = hashlib.sha256()
+        with train_p.open("rb") as fh:
+            h.update(fh.read(65536))
+        return f"train_bin:{train_p.stat().st_size}:{h.hexdigest()}"
+    return f"dir:{Path(corpus_dir).resolve()}"
+
+
+def _try_load_cooldown_cache(
+    model: Any,
+    cooldown_ckpt: Path,
+    *,
+    trunk_sha: str,
+    cooldown_tokens: int,
+    cooldown_style: str,
+    lr_base: float,
+    seed: int,
+    batch_size: int,
+    seq_len: int,
+    corpus_fingerprint: str,
+    device: torch.device,
+) -> dict[str, Any] | None:
+    """Load bit-exact FP32 cached cooldown state only when every hyperparameter & provenance key matches."""
+    if (not cooldown_ckpt.is_file()) or (not trunk_sha):
+        return None
+    try:
+        cached = torch.load(cooldown_ckpt, map_location="cpu", weights_only=False)
+    except (OSError, RuntimeError, ValueError, EOFError) as exc:
+        print(f"[Sidecar-Cooldown] WARN: unreadable cooldown cache {cooldown_ckpt.name} ({exc}); recomputing", flush=True)
+        return None
+    if not isinstance(cached, dict) or not isinstance(cached.get("model_state_dict"), dict):
+        return None
+    cached_lr = cached.get("lr_base")
+    lr_ok = isinstance(cached_lr, (int, float)) and math.isclose(
+        float(cached_lr), float(lr_base), rel_tol=1e-9, abs_tol=1e-12
+    )
+    if not (
+        str(cached.get("trunk_sha256", "")) == trunk_sha
+        and int(cached.get("cooldown_tokens", -1)) == int(cooldown_tokens)
+        and str(cached.get("cooldown_style", "")) == str(cooldown_style)
+        and lr_ok
+        and int(cached.get("seed", -1)) == int(seed)
+        and int(cached.get("batch_size", -1)) == int(batch_size)
+        and int(cached.get("seq_len", -1)) == int(seq_len)
+        and str(cached.get("corpus_fingerprint", "")) == str(corpus_fingerprint)
+        and str(cached.get("state_dtype", "")) == "float32"
+    ):
+        return None
+    raw_m = _unwrap_h780m_trunk(model)
+    try:
+        raw_m.load_state_dict(
+            {
+                k: (v.to(device=device, dtype=torch.float32) if v.is_floating_point() else v.to(device=device))
+                for k, v in cached["model_state_dict"].items()
+            },
+            strict=True,
+        )
+    except (RuntimeError, KeyError, ValueError) as exc:
+        print(f"[Sidecar-Cooldown] WARN: cooldown cache state mismatch {cooldown_ckpt.name} ({exc}); recomputing", flush=True)
+        return None
+    cd_res = dict(cached.get("cooldown_report", {}))
+    cd_res["resumed_from_cooldown_ckpt"] = True
+    print(
+        f"[Sidecar-Cooldown] RESUMED lossless FP32 cooldown cache {cooldown_ckpt.name} "
+        f"(tokens={int(cooldown_tokens):,})",
+        flush=True,
+    )
+    return cd_res
+
+
+def _save_cooldown_cache(
+    model: Any,
+    cooldown_ckpt: Path,
+    *,
+    trunk_sha: str,
+    tokens_m: float,
+    cooldown_tokens: int,
+    cooldown_style: str,
+    lr_base: float,
+    seed: int,
+    batch_size: int,
+    seq_len: int,
+    corpus_fingerprint: str,
+    cooldown_report: dict[str, Any],
+) -> None:
+    """Atomically save lossless FP32 master weights + full hyperparameter/provenance keyset."""
+    cooldown_ckpt.parent.mkdir(parents=True, exist_ok=True)
+    raw_m = _unwrap_h780m_trunk(model)
+    with torch.no_grad():
+        cd_sd = {
+            k: (v.cpu().to(dtype=torch.float32) if v.is_floating_point() else v.cpu())
+            for k, v in raw_m.state_dict().items()
+        }
+    _atomic_torch_save(
+        cooldown_ckpt,
+        {
+            "schema": "imm_v1_43_h780m_cooldown_ckpt_v2",
+            "state_dtype": "float32",
+            "trunk_sha256": trunk_sha,
+            "tokens_m": float(tokens_m),
+            "cooldown_tokens": int(cooldown_tokens),
+            "cooldown_style": str(cooldown_style),
+            "lr_base": float(lr_base),
+            "seed": int(seed),
+            "batch_size": int(batch_size),
+            "seq_len": int(seq_len),
+            "corpus_fingerprint": str(corpus_fingerprint),
+            "cooldown_report": cooldown_report,
+            "signed_by_model": SIGNED_BY_MODEL,
+            "model_state_dict": cd_sd,
+        },
+    )
+    print(f"[Sidecar-Cooldown] SAVED lossless FP32 cooldown cache {cooldown_ckpt.name}", flush=True)
+
+
 def run_milestone_pipeline(
     *,
     trunk_ckpt: Path,
@@ -2662,34 +2780,22 @@ def run_milestone_pipeline(
     live_dir_p = Path(live_dir)
     cooldown_ckpt = live_dir_p / f"cooldown_{int(round(tokens_m)):06d}M.pt"
     trunk_sha = _sha256_file(trunk_ckpt) if trunk_ckpt.is_file() else ""
+    corpus_fp = _cooldown_corpus_fingerprint(corpus_dir)
     cd_res: dict[str, Any] | None = None
-    if (not smoke) and cooldown_ckpt.is_file() and trunk_sha:
-        try:
-            cached = torch.load(cooldown_ckpt, map_location="cpu", weights_only=False)
-            if (
-                isinstance(cached, dict)
-                and str(cached.get("trunk_sha256", "")) == trunk_sha
-                and int(cached.get("cooldown_tokens", -1)) == eff_cooldown_tokens
-                and str(cached.get("cooldown_style", "")) == str(cooldown_style)
-                and isinstance(cached.get("model_state_dict"), dict)
-            ):
-                raw_m = _unwrap_h780m_trunk(model)
-                raw_m.load_state_dict(
-                    {
-                        k: (v.to(device=dev, dtype=torch.float32) if v.is_floating_point() else v.to(device=dev))
-                        for k, v in cached["model_state_dict"].items()
-                    },
-                    strict=True,
-                )
-                cd_res = dict(cached.get("cooldown_report", {}))
-                cd_res["resumed_from_cooldown_ckpt"] = True
-                print(
-                    f"[Sidecar-Cooldown] RESUMED cached cooldown checkpoint {cooldown_ckpt.name} "
-                    f"(tokens={eff_cooldown_tokens:,})",
-                    flush=True,
-                )
-        except Exception:
-            cd_res = None
+    if not smoke:
+        cd_res = _try_load_cooldown_cache(
+            model,
+            cooldown_ckpt,
+            trunk_sha=trunk_sha,
+            cooldown_tokens=eff_cooldown_tokens,
+            cooldown_style=cooldown_style,
+            lr_base=lr_base,
+            seed=seed,
+            batch_size=eff_batch,
+            seq_len=eff_seq_len,
+            corpus_fingerprint=corpus_fp,
+            device=dev,
+        )
 
     if cd_res is None:
         cd_res = run_wsd_cooldown(
@@ -2706,28 +2812,20 @@ def run_milestone_pipeline(
             smoke=smoke,
         )
         if not smoke:
-            live_dir_p.mkdir(parents=True, exist_ok=True)
-            raw_m = _unwrap_h780m_trunk(model)
-            with torch.no_grad():
-                cd_sd = {
-                    k: (v.cpu().to(dtype=torch.bfloat16) if v.is_floating_point() else v.cpu())
-                    for k, v in raw_m.state_dict().items()
-                }
-            _atomic_torch_save(
+            _save_cooldown_cache(
+                model,
                 cooldown_ckpt,
-                {
-                    "schema": "imm_v1_43_h780m_cooldown_ckpt_v1",
-                    "trunk_sha256": trunk_sha,
-                    "tokens_m": float(tokens_m),
-                    "cooldown_tokens": int(eff_cooldown_tokens),
-                    "cooldown_style": str(cooldown_style),
-                    "lr_base": float(lr_base),
-                    "cooldown_report": cd_res,
-                    "signed_by_model": SIGNED_BY_MODEL,
-                    "model_state_dict": cd_sd,
-                },
+                trunk_sha=trunk_sha,
+                tokens_m=tokens_m,
+                cooldown_tokens=eff_cooldown_tokens,
+                cooldown_style=cooldown_style,
+                lr_base=lr_base,
+                seed=seed,
+                batch_size=eff_batch,
+                seq_len=eff_seq_len,
+                corpus_fingerprint=corpus_fp,
+                cooldown_report=cd_res,
             )
-            print(f"[Sidecar-Cooldown] SAVED atomic cooldown checkpoint {cooldown_ckpt.name}", flush=True)
     sft_res = run_zero_crutch_sft_v143(
         model,
         codec,

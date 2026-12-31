@@ -1157,14 +1157,15 @@ def _prepare_sft_batch_with_birth_dropout(
             for bi, ep in enumerate(batch_eps):
                 n_in = _min_int(max_intro, len(ep["full_ids"]))
                 intro_ids[bi, :n_in] = torch.tensor(ep["full_ids"][:n_in], dtype=torch.long, device=device)
-            _, intro_info = model.forward_lm(
-                intro_ids,
-                ext_emb=None,
-                grad_ckpt_every=int(grad_ckpt_every),
-                bf16_k1=bf16_k1,
-                debug_fp32=debug_fp32,
-                return_logits=False,
-            )
+            fwd_kwargs: dict[str, Any] = {
+                "ext_emb": None,
+                "bf16_k1": bf16_k1,
+                "debug_fp32": debug_fp32,
+                "return_logits": False,
+            }
+            if int(grad_ckpt_every) > 0:
+                fwd_kwargs["grad_ckpt_every"] = int(grad_ckpt_every)
+            _, intro_info = model.forward_lm(intro_ids, **fwd_kwargs)
             born_emb = intro_info["born_emb"]
             g_birth = intro_info["g_birth"]
             g_birth_logits = intro_info["g_birth_logits"]

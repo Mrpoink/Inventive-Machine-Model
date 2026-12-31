@@ -44,7 +44,10 @@ from imm_v1_43_h780m.milestone_sidecar_promoter import (
     DEFAULT_TOK_PATH,
     H780M_MINI_SMOKE_CONFIG,
     IMMH780MTrunkLM,
+    _cooldown_corpus_fingerprint,
     _load_model_for_promotion,
+    _save_cooldown_cache,
+    _try_load_cooldown_cache,
     atomic_symlink,
     build_preflight_math_promoter,
     compute_promotion_composite,
@@ -487,6 +490,74 @@ def test_cpu_offload_svd_and_cooldown_ckpt_resume() -> None:
         if p.requires_grad:
             p.grad = torch.ones_like(p)
     assert proj.project_gradients() > 0
+
+    # Exercise lossless FP32 cooldown cache save/resume + stale hyperparameter rejection
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        cd_path = root / "cooldown_000200M.pt"
+        corp_a = root / "corp_a"
+        corp_b = root / "corp_b"
+        corp_a.mkdir()
+        corp_b.mkdir()
+        fp_a = _cooldown_corpus_fingerprint(corp_a)
+        fp_b = _cooldown_corpus_fingerprint(corp_b)
+        with torch.no_grad():
+            orig_emb = mini.emb.weight.clone()
+        _save_cooldown_cache(
+            mini,
+            cd_path,
+            trunk_sha="sha_trunk_abc",
+            tokens_m=200.0,
+            cooldown_tokens=6000000,
+            cooldown_style="linear",
+            lr_base=0.0028,
+            seed=14301,
+            batch_size=1,
+            seq_len=1024,
+            corpus_fingerprint=fp_a,
+            cooldown_report={"steps": 12, "final_loss": 2.5},
+        )
+        # Mutate weights, then confirm mismatched lr/seed/batch/seq/corpus all reject cache
+        with torch.no_grad():
+            mini.emb.weight.zero_()
+        for bad_kw in (
+            {"lr_base": 0.0014},
+            {"seed": 99999},
+            {"batch_size": 2},
+            {"seq_len": 512},
+            {"corpus_fingerprint": fp_b},
+            {"trunk_sha": "sha_different"},
+        ):
+            kw = {
+                "trunk_sha": "sha_trunk_abc",
+                "cooldown_tokens": 6000000,
+                "cooldown_style": "linear",
+                "lr_base": 0.0028,
+                "seed": 14301,
+                "batch_size": 1,
+                "seq_len": 1024,
+                "corpus_fingerprint": fp_a,
+                "device": torch.device("cpu"),
+            }
+            kw.update(bad_kw)
+            assert _try_load_cooldown_cache(mini, cd_path, **kw) is None
+
+        # Exact match restores bit-exact FP32 master weights
+        resumed = _try_load_cooldown_cache(
+            mini,
+            cd_path,
+            trunk_sha="sha_trunk_abc",
+            cooldown_tokens=6000000,
+            cooldown_style="linear",
+            lr_base=0.0028,
+            seed=14301,
+            batch_size=1,
+            seq_len=1024,
+            corpus_fingerprint=fp_a,
+            device=torch.device("cpu"),
+        )
+        assert resumed is not None and resumed["resumed_from_cooldown_ckpt"] is True
+        assert float((mini.emb.weight - orig_emb).abs().max().item()) == 0.0
 
 
 def main() -> int:
