@@ -552,6 +552,7 @@ def _h780m_run_session_step(
     last_dl: torch.Tensor | None = None
     last_mh: torch.Tensor | None = None
 
+    use_cuda = bool(token_ids.device.type == "cuda")
     for li, mod in enumerate(model.layers):
         prev_ls = None if state is None else state["layer_states"][li]
         if li not in model.l1_indices:
@@ -563,9 +564,9 @@ def _h780m_run_session_step(
                 s_rot_init=sr_0,
                 s_delta_init=sd_0,
                 l0_reset_mask=None,
-                bf16_k1=False,
-                bf16_ffn=False,
-                debug_fp32=True,
+                bf16_k1=use_cuda,
+                bf16_ffn=use_cuda,
+                debug_fp32=(not use_cuda),
             )
             new_states.append((sr, sd))
         else:
@@ -575,8 +576,8 @@ def _h780m_run_session_step(
                 valid_tok,
                 mu_init=mu_0,
                 L_init=l_0,
-                bf16_ffn=False,
-                debug_fp32=True,
+                bf16_ffn=use_cuda,
+                debug_fp32=(not use_cuda),
             )
             last_ro_flat = last_ro.reshape(b, t_len, model.ro_dim)
             new_states.append((mn, ln))
@@ -2332,10 +2333,20 @@ def evaluate_5part_promotion_suite(
 
     try:
         g1 = _gate1_val_mixed_bpb_ppl(raw_model, corpus_dir, device, smoke=smoke)
+        if not smoke:
+            print(f"[Sidecar-Gate1] val_ppl={g1['val_ppl']} val_bpb={g1['val_bpb']} passed={g1['passed']}", flush=True)
         g2 = _gate2_brandon_15t_and_v1_v3(eval_model, codec, corpus_dir, device, smoke=smoke)
+        if not smoke:
+            print(f"[Sidecar-Gate2] brandon={g2['brandon_15t_cli_recall']} v1_top5={g2['v1_top5_rate']} v3_fp={g2['v3_fp_rate_pct']}% passed={g2['passed']}", flush=True)
         g3 = _gate3_32k_overwrite_and_l0_wipe(eval_model, tok_path, corpus_dir, device, smoke=smoke)
+        if not smoke:
+            print(f"[Sidecar-Gate3] v3_32k={g3['v3_overwrite_recall']} l0_wipe_ok={g3['l0_wipe_recovery_ok']} passed={g3['passed']}", flush=True)
         g4 = _gate4_32_tool_fsm_fork(eval_model, codec, device, smoke=smoke)
+        if not smoke:
+            print(f"[Sidecar-Gate4] fsm_valid={g4['fsm_valid_json_rate']} fsm_acc={g4['fsm_fork_executable_acc']} passed={g4['passed']}", flush=True)
         g5 = _gate5_d1_multifile_merge(eval_model, codec, device, smoke=smoke)
+        if not smoke:
+            print(f"[Sidecar-Gate5] d1_ret={g5['retention_ratio']} speedup={g5['wall_clock_speedup_x']}x passed={g5['passed']}", flush=True)
     finally:
         for p, rq in zip(raw_model.parameters(), orig_req):
             p.requires_grad_(rq)
