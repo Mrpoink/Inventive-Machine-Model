@@ -25,11 +25,14 @@ import torch
 torch.backends.cuda.matmul.allow_tf32 = False
 torch.backends.cudnn.allow_tf32 = False
 
-from imm_v1_38_stage_e.chat_session_cli import run_chat_cli_turn
+from imm_v1_38_stage_e.chat_session_cli import StageEPlainChatCodec, run_chat_cli_turn
 from imm_v1_40_zero_crutch import VOCAB_SIZE_V140
 from imm_v1_40_zero_crutch.models_1_40 import build_v140_model
 from imm_v1_43_h780m import H780M_MAX_VRAM_MIB
 from imm_v1_43_h780m.ast_zero_crutch_v143 import (
+    HELD_OUT_EVAL_TERMS_V143,
+    audit_eval_term_disjointness_v143,
+    check_texts_disjoint_from_eval,
     scan_python_file_v143,
     validate_preflight_math_v143,
 )
@@ -37,6 +40,7 @@ from imm_v1_43_h780m.h780m_wsd_trunk import (
     IMMH780MTrunkLM as H780MWSDTrunkLM,
     SMOKE_CPU_CONFIG,
 )
+import imm_v1_43_h780m.milestone_sidecar_promoter as promoter_mod
 from imm_v1_43_h780m.milestone_sidecar_promoter import (
     ARCH_H780M_TRUNK,
     CHECKPOINT_FORMAT_H780M,
@@ -44,9 +48,13 @@ from imm_v1_43_h780m.milestone_sidecar_promoter import (
     DEFAULT_TOK_PATH,
     H780M_MINI_SMOKE_CONFIG,
     IMMH780MTrunkLM,
+    _build_arg_parser,
+    _build_detemplated_v_plus_1_and_role_episodes,
     _cooldown_corpus_fingerprint,
+    _gate2b_oov_slang_and_role_sep,
     _load_model_for_promotion,
     _save_cooldown_cache,
+    _sha256_file,
     _try_load_cooldown_cache,
     atomic_symlink,
     build_preflight_math_promoter,
@@ -54,6 +62,7 @@ from imm_v1_43_h780m.milestone_sidecar_promoter import (
     promote_milestone_atomically,
     run_milestone_pipeline,
     run_smoke_isolated,
+    run_zero_crutch_sft_v143,
     seed_baseline_champion,
     write_preflight_math_promoter,
 )
@@ -232,6 +241,7 @@ def test_end_to_end_smoke_promotion() -> None:
     for key in (
         "gate1_val_mixed",
         "gate2_brandon_15t_v1_v3",
+        "gate2b_oov_slang_and_role_sep",
         "gate3_overwrite_32k_l0_wipe",
         "gate4_32_tool_fsm_fork",
         "gate5_d1_multifile_merge",
@@ -559,6 +569,448 @@ def test_cpu_offload_svd_and_cooldown_ckpt_resume() -> None:
         assert resumed is not None and resumed["resumed_from_cooldown_ckpt"] is True
         assert float((mini.emb.weight - orig_emb).abs().max().item()) == 0.0
 
+        # Guard against bool cached_lr in Python (isinstance(True, int) is True)
+        bool_lr_path = root / "cooldown_bool_lr.pt"
+        bool_payload = torch.load(cd_path, map_location="cpu", weights_only=False)
+        bool_payload["lr_base"] = True
+        torch.save(bool_payload, bool_lr_path)
+        assert (
+            _try_load_cooldown_cache(
+                mini,
+                bool_lr_path,
+                trunk_sha="sha_trunk_abc",
+                cooldown_tokens=6000000,
+                cooldown_style="linear",
+                lr_base=1.0,
+                seed=14301,
+                batch_size=1,
+                seq_len=1024,
+                corpus_fingerprint=fp_a,
+                device=torch.device("cpu"),
+            )
+            is None
+        )
+
+
+def test_eval_term_disjointness_audit() -> None:
+    codec = StageEPlainChatCodec(DEFAULT_TOK_PATH)
+    assert len(HELD_OUT_EVAL_TERMS_V143) == 17
+    for term in HELD_OUT_EVAL_TERMS_V143:
+        assert len(codec.encode(term)) >= 2, f"Expected >=2 BPE subwords for {term!r}"
+        assert len(codec.encode(" " + term)) >= 2, f"Expected >=2 BPE subwords for {' ' + term!r}"
+
+    audit_targets = (
+        PROMOTER_PATH,
+        PYTHON_ROOT / "imm_v1_40_zero_crutch" / "run_zero_crutch_v_plus_1_sft.py",
+        PYTHON_ROOT / "imm_v1_38_stage_e" / "chat_session_cli.py",
+        PYTHON_ROOT / "imm_v1_43_h780m" / "h780m_wsd_trunk.py",
+    )
+    for target in audit_targets:
+        v = audit_eval_term_disjointness_v143(target)
+        assert v == [], f"Eval term disjointness violations in {target.name}: {v}"
+
+    with tempfile.TemporaryDirectory() as td:
+        bad_py = Path(td) / "synthetic_leak.py"
+        bad_py.write_text(
+            'def build_sft_rows():\n'
+            '    return ["My name is Brandon.", "Try looks-maxxing now."]\n',
+            encoding="utf-8",
+        )
+        hits = audit_eval_term_disjointness_v143(bad_py)
+        hit_terms = {h["term"] for h in hits}
+        assert "brandon" in hit_terms and "looks-maxxing" in hit_terms
+
+
+def test_detemplated_sft_v2_and_eval_leak_filter() -> None:
+    codec = StageEPlainChatCodec(DEFAULT_TOK_PATH)
+    eps = _build_detemplated_v_plus_1_and_role_episodes(
+        codec,
+        max_seq_len=256,
+        seed=14399,
+        smoke=False,
+    )
+    span_eps = [ep for ep in eps if str(ep["category"]).startswith("detemplated_v1_")]
+    neg_eps = [ep for ep in eps if ep["category"] == "detemplated_base_1tok_neg"]
+    role_eps = [ep for ep in eps if ep["category"] == "detemplated_role_grounding"]
+    assert len(span_eps) >= 36
+    assert len(neg_eps) >= 12
+    assert len(role_eps) >= 12
+
+    for ep in span_eps:
+        assert len(ep["tracked"]) == 1
+        assert len(ep["tracked"][0]["sub_ids"]) >= 2
+        txt = codec.decode(ep["full_ids"], skip_special_tokens=True)
+        assert "i am " not in txt.lower()
+    for ep in neg_eps:
+        assert ep["tracked"] == []
+    for ep in role_eps:
+        txt = codec.decode(ep["full_ids"], skip_special_tokens=True)
+        assert "[BETA]" not in txt
+        assert "who am i?" in txt.lower() or "what is my name?" in txt.lower()
+        assert "who are you?" in txt.lower()
+
+    all_texts = [codec.decode(ep["full_ids"], skip_special_tokens=True) for ep in eps]
+    assert check_texts_disjoint_from_eval(all_texts) == []
+
+    # Verify runtime filter in run_zero_crutch_sft_v143 drops contaminated chat_corpus_dir rows
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        corp_dir = root / "corp"
+        chat_dir = root / "chat"
+        corp_dir.mkdir(parents=True, exist_ok=True)
+        chat_dir.mkdir(parents=True, exist_ok=True)
+        rows = [
+            {
+                "category": "dolly_leak",
+                "turns": [
+                    {"role": "user", "content": "Who wrote about Richard Brandon Morris?"},
+                    {"role": "assistant", "content": "Historian Richard Brandon Morris wrote extensively."},
+                ],
+            },
+            {
+                "category": "clean_chat",
+                "turns": [
+                    {"role": "user", "content": "What is the boiling point of water?"},
+                    {"role": "assistant", "content": "Water boils at 100 degrees Celsius at sea level."},
+                ],
+            },
+        ]
+        (chat_dir / "train.jsonl").write_text(
+            "\n".join(json.dumps(r) for r in rows) + "\n",
+            encoding="utf-8",
+        )
+        mini = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+        sft_rep = run_zero_crutch_sft_v143(
+            mini,
+            codec,
+            corpus_dir=corp_dir,
+            chat_corpus_dir=chat_dir,
+            steps=2,
+            batch_size=1,
+            seq_len=64,
+            lr_base=0.0001,
+            replay_mix=0.0,
+            device=torch.device("cpu"),
+            seed=14321,
+            smoke=False,
+        )
+        assert sft_rep["eval_leak_filtered_count"] >= 1
+        assert sft_rep["detemplated_episodes"] == len(eps)
+
+
+def test_gate2b_oov_slang_and_role_sep() -> None:
+    codec = StageEPlainChatCodec(DEFAULT_TOK_PATH)
+    mini = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+    mini.eval()
+    for p in mini.parameters():
+        p.requires_grad_(False)
+    g2b = _gate2b_oov_slang_and_role_sep(mini, codec, torch.device("cpu"), smoke=True)
+    assert g2b["n_oov_terms"] == 16
+    assert 0.0 <= float(g2b["oov_mint_recall"]) <= 1.0
+    assert 0.0 <= float(g2b["base_1tok_false_mint_rate"]) <= 1.0
+    assert 0.0 <= float(g2b["role_separation_acc"]) <= 1.0
+    assert isinstance(g2b["base_control_token_counts"], dict)
+    assert g2b["base_control_token_counts"].get("lit") == 1
+    assert len(g2b["base_controls_evaluated"]) >= 2
+    from imm_v1_43_h780m.milestone_sidecar_promoter import _ROLE_BINDING_NAMES
+    from imm_v1_40_zero_crutch.run_zero_crutch_v_plus_1_sft import _PERSONA_NAMES
+    eval_role_lower = {n.lower() for n in g2b["role_names_evaluated"]} | {"felix", "tessa", "alden", "briar"}
+    train_role_lower = {n.lower() for n in _ROLE_BINDING_NAMES} | {n.lower() for n in _PERSONA_NAMES}
+    assert eval_role_lower.isdisjoint(train_role_lower), f"Gate-2B role names overlap SFT: {eval_role_lower & train_role_lower}"
+    assert isinstance(g2b["passed"], bool)
+
+
+def test_warm_from_cooldown_ckpt_cli_and_pipeline() -> None:
+    parsed = _build_arg_parser().parse_args(
+        ["--mode", "run", "--trunk-ckpt", "trunk.pt", "--warm-from-cooldown-ckpt", "cd_v1.pt"]
+    )
+    assert parsed.warm_from_cooldown_ckpt == Path("cd_v1.pt")
+
+    with tempfile.TemporaryDirectory(prefix="imm_v143_warm_cd_") as td:
+        root = Path(td)
+        trunk_dir = root / "trunk"
+        live_dir = root / "live"
+        champ_dir = root / "champion"
+        corp_dir = root / "corpus"
+        ledger_path = root / "public" / "promoter_ledger.json"
+        trunk_dir.mkdir(parents=True, exist_ok=True)
+        champ_dir.mkdir(parents=True, exist_ok=True)
+        corp_dir.mkdir(parents=True, exist_ok=True)
+
+        m_trunk = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+        trunk_ckpt = trunk_dir / "ckpt_000100M.pt"
+        torch.save(
+            {
+                "model_state_dict": {
+                    k: (v.cpu().to(dtype=torch.bfloat16) if v.is_floating_point() else v.cpu())
+                    for k, v in m_trunk.state_dict().items()
+                },
+                "config": dict(m_trunk.config),
+                "o1_state_bytes": int(m_trunk.o1_state_bytes(1)),
+                "tokens_m": 100,
+                "signed_by_model": "Gemini 4 Flash",
+            },
+            trunk_ckpt,
+        )
+        trunk_sha = _sha256_file(trunk_ckpt)
+
+        # Build a BF16 v1 cooldown checkpoint with distinctive weights
+        m_cd = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+        with torch.no_grad():
+            m_cd.emb.weight.fill_(0.125)
+        bf16_cd_sd = {
+            k: (v.cpu().to(dtype=torch.bfloat16) if v.is_floating_point() else v.cpu())
+            for k, v in m_cd.state_dict().items()
+        }
+        good_cd = root / "cd_v1_good.pt"
+        bad_cd = root / "cd_v1_bad.pt"
+        torch.save(
+            {
+                "schema": "imm_v1_43_h780m_cooldown_ckpt_v1",
+                "trunk_sha256": trunk_sha,
+                "cooldown_report": {"steps": 4, "final_loss": 2.1},
+                "model_state_dict": bf16_cd_sd,
+            },
+            good_cd,
+        )
+        torch.save(
+            {
+                "schema": "imm_v1_43_h780m_cooldown_ckpt_v1",
+                "trunk_sha256": "deadbeef_wrong_sha",
+                "cooldown_report": {"steps": 4},
+                "model_state_dict": bf16_cd_sd,
+            },
+            bad_cd,
+        )
+
+        # 1) Mismatched trunk_sha256 must raise ValueError
+        raised = False
+        try:
+            run_milestone_pipeline(
+                trunk_ckpt=trunk_ckpt,
+                corpus_dir=corp_dir,
+                chat_corpus_dir=corp_dir,
+                tok_path=DEFAULT_TOK_PATH,
+                live_dir=live_dir,
+                champion_dir=champ_dir,
+                ledger_path=ledger_path,
+                sft_steps=1,
+                batch_size=1,
+                seq_len=32,
+                device_str="cpu",
+                smoke=False,
+                skip_baseline_seed=True,
+                warm_from_cooldown_ckpt=bad_cd,
+            )
+        except ValueError as exc:
+            raised = "mismatch" in str(exc)
+        assert raised, "Expected ValueError on mismatched trunk_sha256"
+
+        # 2) Matching trunk_sha256 skips run_wsd_cooldown, loads BF16 -> FP32, and proceeds to SFT + Gates
+        orig_cd_fn = promoter_mod.run_wsd_cooldown
+        orig_eval_fn = promoter_mod.evaluate_5part_promotion_suite
+
+        def _fail_if_called(*args, **kwargs):
+            raise AssertionError("run_wsd_cooldown should be skipped when warm_from_cooldown_ckpt is set")
+
+        def _fast_gate_stub(model, codec, *, corpus_dir, tok_path, device, smoke=False):
+            return _make_gate_stub(
+                all_passed=True,
+                val_bpb=3.5,
+                recall_val=0.9,
+                o1_bytes=int(model.o1_state_bytes(1)),
+            )
+
+        promoter_mod.run_wsd_cooldown = _fail_if_called
+        promoter_mod.evaluate_5part_promotion_suite = _fast_gate_stub
+        try:
+            res = run_milestone_pipeline(
+                trunk_ckpt=trunk_ckpt,
+                corpus_dir=corp_dir,
+                chat_corpus_dir=corp_dir,
+                tok_path=DEFAULT_TOK_PATH,
+                live_dir=live_dir,
+                champion_dir=champ_dir,
+                ledger_path=ledger_path,
+                sft_steps=1,
+                batch_size=1,
+                seq_len=32,
+                device_str="cpu",
+                smoke=False,
+                skip_baseline_seed=True,
+                warm_from_cooldown_ckpt=good_cd,
+            )
+        finally:
+            promoter_mod.run_wsd_cooldown = orig_cd_fn
+            promoter_mod.evaluate_5part_promotion_suite = orig_eval_fn
+
+        assert res["cooldown"]["warmed_from_explicit_cooldown_ckpt"] == str(good_cd)
+        assert res["promotion"]["verified_saved"] is True
+
+
+def test_chat_cli_enriched_minting_and_serve_jsonl() -> None:
+    with tempfile.TemporaryDirectory(prefix="imm_v143_serve_jsonl_") as td:
+        root = Path(td)
+        sess_dir = root / "sessions"
+        ckpt_a = root / "model_a.pt"
+        ckpt_b = root / "model_b.pt"
+
+        mini_a = IMMH780MTrunkLM(
+            tier_name="H_780M_SERVE_A",
+            model_config=H780M_MINI_SMOKE_CONFIG,
+            vocab_size=VOCAB_SIZE_V140,
+        )
+        mini_b = IMMH780MTrunkLM(
+            tier_name="H_780M_SERVE_B",
+            model_config=H780M_MINI_SMOKE_CONFIG,
+            vocab_size=VOCAB_SIZE_V140,
+        )
+        for ckpt_p, mod, tok_m in ((ckpt_a, mini_a, 100.0), (ckpt_b, mini_b, 200.0)):
+            torch.save(
+                {
+                    "schema": "imm_v1_43_h780m_live_ckpt_v1",
+                    "checkpoint_format": CHECKPOINT_FORMAT_H780M,
+                    "model_version": CHECKPOINT_FORMAT_H780M,
+                    "model_class": "IMMH780MTrunkLM",
+                    "tier": mod.tier_name,
+                    "tokens_m": tok_m,
+                    "tokens_pretrained": int(tok_m * 1_000_000),
+                    "model_config": mod.export_config(),
+                    "sft_schema_version": "v1_40_stage_g_clean",
+                    "model_state_dict": mod.state_dict(),
+                },
+                ckpt_p,
+            )
+
+        # 1) Direct API check for enriched minted_tokens & turn_newly_minted_tokens
+        t1 = run_chat_cli_turn(
+            session_id="enrich_test",
+            message="What do you think of skibidi-core?",
+            ckpt_path=ckpt_a,
+            fallback_base_ckpt=None,
+            tok_path=DEFAULT_TOK_PATH,
+            sessions_dir=sess_dir,
+            max_new_tokens=16,
+            temperature=0.0,
+            auto_mint_thresh=2.0,
+            device_str="cpu",
+            reset=True,
+            mint_term="skibidi-core",
+        )
+        assert len(t1["minted_tokens"]) == 1
+        assert len(t1["turn_newly_minted_tokens"]) == 1
+        mt = t1["minted_tokens"][0]
+        assert mt["surface_span"] == "skibidi-core"
+        assert mt["piece"] == "skibidi-core"
+        assert int(mt["bpe_subword_count"]) >= 2
+        assert int(mt["e_ext_slot"]) == 0
+        assert int(mt["token_id"]) == int(VOCAB_SIZE_V140)
+        assert 0.0 <= float(mt["z_birth_prob"]) <= 1.0
+
+        t2 = run_chat_cli_turn(
+            session_id="enrich_test",
+            message="Tell me more.",
+            ckpt_path=ckpt_a,
+            fallback_base_ckpt=None,
+            tok_path=DEFAULT_TOK_PATH,
+            sessions_dir=sess_dir,
+            max_new_tokens=16,
+            temperature=0.0,
+            auto_mint_thresh=2.0,
+            device_str="cpu",
+            reset=False,
+        )
+        assert len(t2["minted_tokens"]) == 1
+        assert t2["turn_newly_minted_tokens"] == []
+
+        # 2) Persistent --serve-jsonl worker: ping -> multi-turn chat -> LRU swap to ckpt_b
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(PYTHON_ROOT)
+        env["CUDA_VISIBLE_DEVICES"] = ""
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "imm_v1_38_stage_e.chat_session_cli",
+                "--serve-jsonl",
+                "--tok-path",
+                str(DEFAULT_TOK_PATH),
+                "--sessions-dir",
+                str(sess_dir),
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+        )
+        try:
+            assert proc.stdin is not None and proc.stdout is not None
+
+            def _rpc(payload: dict) -> dict:
+                proc.stdin.write(json.dumps(payload) + "\n")
+                proc.stdin.flush()
+                line = proc.stdout.readline()
+                assert line, f"Daemon closed stdout early; stderr={proc.stderr.read() if proc.stderr else ''}"
+                return json.loads(line)
+
+            r_ping0 = _rpc({"op": "ping"})
+            assert r_ping0["ok"] is True and r_ping0["pong"] is True and r_ping0["cached_ckpt"] is None
+
+            r_c1 = _rpc(
+                {
+                    "op": "chat",
+                    "session_id": "daemon_sess",
+                    "message": "Hi there.",
+                    "ckpt_path": str(ckpt_a),
+                    "max_new_tokens": 16,
+                    "temperature": 0.0,
+                    "reset": True,
+                    "mint_term": "aura-stack",
+                }
+            )
+            assert r_c1["ok"] is True
+            assert r_c1["result"]["turn_index"] == 1
+            assert r_c1["result"]["tokens_m"] == 100.0
+            assert r_c1["result"]["turn_newly_minted_tokens"][0]["surface_span"] == "aura-stack"
+
+            r_c2 = _rpc(
+                {
+                    "op": "chat",
+                    "session_id": "daemon_sess",
+                    "message": "Follow up.",
+                    "ckpt_path": str(ckpt_a),
+                    "max_new_tokens": 16,
+                    "temperature": 0.0,
+                }
+            )
+            assert r_c2["ok"] is True and r_c2["result"]["turn_index"] == 2
+
+            r_ping1 = _rpc({"op": "ping"})
+            assert r_ping1["cached_ckpt"] == str(ckpt_a.resolve())
+
+            # Swap model to ckpt_b cleanly
+            r_c3 = _rpc(
+                {
+                    "op": "chat",
+                    "session_id": "daemon_sess_b",
+                    "message": "Hello model B.",
+                    "ckpt_path": str(ckpt_b),
+                    "max_new_tokens": 16,
+                    "temperature": 0.0,
+                    "reset": True,
+                }
+            )
+            assert r_c3["ok"] is True and r_c3["result"]["tokens_m"] == 200.0
+
+            r_ping2 = _rpc({"op": "ping"})
+            assert r_ping2["cached_ckpt"] == str(ckpt_b.resolve())
+        finally:
+            if proc.stdin:
+                proc.stdin.close()
+            rc = proc.wait(timeout=10)
+            assert rc == 0
+
 
 def main() -> int:
     tests = [
@@ -569,6 +1021,11 @@ def main() -> int:
         ("test_chat_session_cli_h780m_and_backward_compat", test_chat_session_cli_h780m_and_backward_compat),
         ("test_h780m_trunk_smoke_promotion_and_chat_turn", test_h780m_trunk_smoke_promotion_and_chat_turn),
         ("test_cpu_offload_svd_and_cooldown_ckpt_resume", test_cpu_offload_svd_and_cooldown_ckpt_resume),
+        ("test_eval_term_disjointness_audit", test_eval_term_disjointness_audit),
+        ("test_detemplated_sft_v2_and_eval_leak_filter", test_detemplated_sft_v2_and_eval_leak_filter),
+        ("test_gate2b_oov_slang_and_role_sep", test_gate2b_oov_slang_and_role_sep),
+        ("test_warm_from_cooldown_ckpt_cli_and_pipeline", test_warm_from_cooldown_ckpt_cli_and_pipeline),
+        ("test_chat_cli_enriched_minting_and_serve_jsonl", test_chat_cli_enriched_minting_and_serve_jsonl),
     ]
     for name, fn in tests:
         t0 = time.perf_counter()

@@ -62,6 +62,7 @@ try:
         _apply_sft_head_lr_multipliers,
         _compute_birth_gate_align_loss,
         _encode_turn_episode,
+        _find_subseq_positions,
         _prepare_sft_batch_with_birth_dropout,
         _sample_replay_batch,
         build_zero_crutch_episodes,
@@ -112,7 +113,11 @@ try:
         RTX_5070_SMS,
         V143_VERSION,
     )
-    from imm_v1_43_h780m.ast_zero_crutch_v143 import validate_preflight_math_v143
+    from imm_v1_43_h780m.ast_zero_crutch_v143 import (
+        HELD_OUT_EVAL_TERMS_V143,
+        check_texts_disjoint_from_eval,
+        validate_preflight_math_v143,
+    )
     from imm_v1_43_h780m.h780m_wsd_trunk import (
         IMMH780MTrunkLM as H780MTrunkLM,
         KERNEL_GEN_REGISTRY,
@@ -140,6 +145,7 @@ except ImportError:
         _apply_sft_head_lr_multipliers,
         _compute_birth_gate_align_loss,
         _encode_turn_episode,
+        _find_subseq_positions,
         _prepare_sft_batch_with_birth_dropout,
         _sample_replay_batch,
         build_zero_crutch_episodes,
@@ -190,7 +196,11 @@ except ImportError:
         RTX_5070_SMS,
         V143_VERSION,
     )
-    from python.imm_v1_43_h780m.ast_zero_crutch_v143 import validate_preflight_math_v143
+    from python.imm_v1_43_h780m.ast_zero_crutch_v143 import (
+        HELD_OUT_EVAL_TERMS_V143,
+        check_texts_disjoint_from_eval,
+        validate_preflight_math_v143,
+    )
     from python.imm_v1_43_h780m.h780m_wsd_trunk import (
         IMMH780MTrunkLM as H780MTrunkLM,
         KERNEL_GEN_REGISTRY,
@@ -1494,7 +1504,7 @@ def _build_smoke_chat_and_tool_rows(
 ) -> list[dict[str, Any]]:
     """Compact deterministic Chat + 32-Tool rows for isolated CPU --smoke tests."""
     rows: list[dict[str, Any]] = []
-    names = ("Brandon", "Elena", "Marcus", "Talia")
+    names = ("Kieran", "Elena", "Marcus", "Talia")
     for idx in range(n_rows):
         nm = names[idx % len(names)]
         tool = catalog[idx % len(catalog)]
@@ -1561,6 +1571,280 @@ def _build_tool_sft_episodes(
     return episodes
 
 
+_DETEMPLATED_SPAN_CATALOG: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "hyphen_compound",
+        (
+            "hyper-lattice",
+            "frost-weaver",
+            "chrono-drift",
+            "pulse-bridge",
+            "neon-beacon",
+            "iron-spindle",
+            "amber-circuit",
+            "cobalt-prism",
+        ),
+    ),
+    (
+        "alnum_underscore",
+        (
+            "x4_9",
+            "k8_2",
+            "m3_7",
+            "v7_4",
+            "r9_1",
+            "q2_8",
+            "t5_6",
+            "n6_3",
+        ),
+    ),
+    (
+        "code_symbol",
+        (
+            "flux_kernel",
+            "deltaRouter",
+            "pulse_cache",
+            "gridEncoder",
+            "vault_probe",
+            "ringMapper",
+            "sync_buffer",
+            "traceKernel",
+        ),
+    ),
+    (
+        "rare_domain",
+        (
+            "pyroclastic",
+            "mycorrhizal",
+            "triboelectric",
+            "piezoelectric",
+            "chemosynthesis",
+            "birefringence",
+            "stratigraphy",
+            "magnetosphere",
+        ),
+    ),
+    (
+        "coined_noun",
+        (
+            "zorvath",
+            "velmora",
+            "kestrelix",
+            "thalorin",
+            "vorakil",
+            "quendrix",
+            "sylvaron",
+            "mornath",
+        ),
+    ),
+)
+
+_BASE_1TOK_CONTROL_WORDS: tuple[str, ...] = (
+    "water",
+    "stone",
+    "music",
+    "cloud",
+    "river",
+    "clock",
+    "bread",
+    "table",
+    "train",
+    "green",
+    "light",
+    "paper",
+)
+
+_ROLE_BINDING_NAMES: tuple[str, ...] = (
+    "Soren",
+    "Kieran",
+    "Nadia",
+    "Devon",
+    "Maren",
+    "Toby",
+    "Leila",
+    "Caleb",
+    "Priya",
+    "Rowan",
+    "Hana",
+    "Gideon",
+)
+
+
+def _build_detemplated_v_plus_1_and_role_episodes(
+    codec: StageEPlainChatCodec,
+    *,
+    max_seq_len: int,
+    seed: int,
+    smoke: bool = False,
+) -> list[dict[str, Any]]:
+    """Build frame-free V+1 multi-subword span episodes, 1-token base negative controls,
+    and contrastive role-binding dialogues strictly disjoint from HELD_OUT_EVAL_TERMS_V143.
+    """
+    episodes: list[dict[str, Any]] = []
+
+    # Verify >= 36 diverse multi-subword spans (>= 2 BPE subwords) across 5 categories
+    verified_spans: list[tuple[str, str, list[int]]] = []
+    for cat, items in _DETEMPLATED_SPAN_CATALOG:
+        for span in items:
+            sub_ids = codec.encode(" " + span)
+            if len(sub_ids) >= 2 and not check_texts_disjoint_from_eval([span]):
+                verified_spans.append((cat, span, sub_ids))
+    if len(verified_spans) < 36:
+        raise AssertionError(f"Expected >= 36 verified multi-subword spans, got {len(verified_spans)}")
+
+    # a. Frame-free multi-subword MDL span minting (varied syntactic frames, 1-3 turn recurrence)
+    span_items = verified_spans[:4] if smoke else verified_spans
+    for idx, (cat, span, sub_ids) in enumerate(span_items):
+        b1 = _BASE_1TOK_CONTROL_WORDS[(idx * 2) % len(_BASE_1TOK_CONTROL_WORDS)]
+        b2 = _BASE_1TOK_CONTROL_WORDS[(idx * 2 + 1) % len(_BASE_1TOK_CONTROL_WORDS)]
+        frame_kind = idx % 4
+        lag_turns = (idx % 3) + 1
+        if frame_kind == 0:
+            intro_u = f"What do you think of {span}?"
+            intro_a = "That sounds interesting. Let us compare a few details first."
+        elif frame_kind == 1:
+            intro_u = f"Have you tried {span} lately?"
+            intro_a = "I have seen notes about it. What aspect matters most right now?"
+        elif frame_kind == 2:
+            intro_u = f"Pick between {b1}, {span}, and {b2}."
+            intro_a = f"Both {b1} and {b2} are familiar baselines."
+        else:
+            intro_u = f"We saw {span} near the ridge today."
+            intro_a = "Got it, I will keep that observation in mind."
+
+        turns: list[dict[str, str]] = [
+            {"role": "user", "content": intro_u},
+            {"role": "assistant", "content": intro_a},
+        ]
+        if lag_turns >= 2:
+            turns.extend(
+                [
+                    {"role": "user", "content": "How long should the check take?"},
+                    {"role": "assistant", "content": "Roughly ten minutes in a quiet pass."},
+                ]
+            )
+        if lag_turns >= 3:
+            turns.extend(
+                [
+                    {"role": "user", "content": "Should we keep the log compact?"},
+                    {"role": "assistant", "content": "Yes, a single summary line works best."},
+                ]
+            )
+        follow_prompts = (
+            "Which item from earlier should we examine first?",
+            "What stood out in my first note?",
+            "Summarize the unusual item I mentioned.",
+        )
+        follow_replies = (
+            f"We should examine {span} first since it stands out from the baseline items.",
+            f"From your first note, {span} stood out as the key item to track.",
+            f"You mentioned {span} earlier, which is the distinct entry to follow up on.",
+        )
+        turns.append({"role": "user", "content": follow_prompts[idx % len(follow_prompts)]})
+        turns.append({"role": "assistant", "content": follow_replies[idx % len(follow_replies)]})
+
+        ep = _encode_turn_episode(
+            codec,
+            turns,
+            [{"term": span, "sub_ids": sub_ids}],
+            seq_cap=max_seq_len,
+            category=f"detemplated_v1_{cat}",
+            cold_start_dialogue=True,
+        )
+        episodes.append(ep)
+
+    # b. Single-token base-vocab negative controls (tracked=[] -> all tokens in bg_mask / bind_neg_mask)
+    verified_1tok = [
+        w
+        for w in _BASE_1TOK_CONTROL_WORDS
+        if len(codec.encode(" " + w)) == 1 and not check_texts_disjoint_from_eval([w])
+    ]
+    n_neg = 2 if smoke else len(verified_1tok) * 2
+    for idx in range(n_neg):
+        w = verified_1tok[idx % len(verified_1tok)]
+        b1 = verified_1tok[(idx + 3) % len(verified_1tok)]
+        b2 = verified_1tok[(idx + 7) % len(verified_1tok)]
+        if idx % 2 == 0:
+            turns = [
+                {"role": "user", "content": f"What do you think of {w}?"},
+                {"role": "assistant", "content": f"The word {w} is a standard everyday concept."},
+                {"role": "user", "content": "Give one brief example."},
+                {"role": "assistant", "content": f"People refer to {w} in daily conversation."},
+            ]
+        else:
+            turns = [
+                {"role": "user", "content": f"Pick between {b1}, {w}, and {b2}."},
+                {"role": "assistant", "content": f"All three ({b1}, {w}, and {b2}) are common base words."},
+            ]
+        episodes.append(
+            _encode_turn_episode(
+                codec,
+                turns,
+                [],
+                seq_cap=max_seq_len,
+                category="detemplated_base_1tok_neg",
+                cold_start_dialogue=True,
+            )
+        )
+
+    # c. Contrastive role-binding & clean persona grounding (zero [BETA], clean EOS)
+    n_role = 2 if smoke else len(_ROLE_BINDING_NAMES) * 2
+    for idx in range(n_role):
+        nm = _ROLE_BINDING_NAMES[idx % len(_ROLE_BINDING_NAMES)]
+        if check_texts_disjoint_from_eval([nm]):
+            continue
+        style = idx % 3
+        if style == 0:
+            turns = [
+                {"role": "user", "content": f"Hi, I'm {nm}. What does a fox eat?"},
+                {"role": "assistant", "content": f"Nice to meet you, {nm}. Foxes eat berries, insects, and small rodents."},
+                {"role": "user", "content": "And a deer?"},
+                {"role": "assistant", "content": "Deer are herbivores that graze on grass, leaves, and twigs."},
+                {"role": "user", "content": "Who am I?"},
+                {"role": "assistant", "content": f"You are {nm}."},
+                {"role": "user", "content": "Who are you?"},
+                {"role": "assistant", "content": "I am IMM, an AI assistant."},
+            ]
+        elif style == 1:
+            turns = [
+                {"role": "user", "content": f"Call me {nm}. Can you tell me why the sky looks blue?"},
+                {"role": "assistant", "content": f"Got it, {nm}. Molecules scatter shorter blue wavelengths more strongly than red light."},
+                {"role": "user", "content": "Explain that"},
+                {"role": "assistant", "content": "Sunlight contains all colors, and air molecules deflect blue photons across the sky."},
+                {"role": "user", "content": "Who are you?"},
+                {"role": "assistant", "content": "I am IMM, an AI assistant."},
+                {"role": "user", "content": "Who am I?"},
+                {"role": "assistant", "content": f"You are {nm}."},
+            ]
+        else:
+            turns = [
+                {"role": "user", "content": f"My name is {nm}. Remember that for this chat."},
+                {"role": "assistant", "content": f"Hello {nm}, I will remember your name."},
+                {"role": "user", "content": "Who are you?"},
+                {"role": "assistant", "content": "I am IMM, an AI assistant."},
+                {"role": "user", "content": "What is my name?"},
+                {"role": "assistant", "content": f"You are {nm}."},
+            ]
+        episodes.append(
+            _encode_turn_episode(
+                codec,
+                turns,
+                [],
+                seq_cap=max_seq_len,
+                category="detemplated_role_grounding",
+                cold_start_dialogue=True,
+                names=[nm],
+            )
+        )
+
+    leaked = check_texts_disjoint_from_eval(
+        [codec.decode(ep["full_ids"], skip_special_tokens=True) for ep in episodes]
+    )
+    if leaked:
+        raise AssertionError(f"Detemplated episodes leaked held-out eval terms: {leaked}")
+    return episodes
+
+
 def run_zero_crutch_sft_v143(
     model: Any,
     codec: StageEPlainChatCodec,
@@ -1578,20 +1862,28 @@ def run_zero_crutch_sft_v143(
     seed: int = 14302,
     smoke: bool = False,
 ) -> dict[str, Any]:
-    """Zero-crutch Chat + 32-Tool SFT with SmoothSVDProjector, Bartlett M*g^2 Fisher, 10% replay, 10x [z_bind, z_birth] LR."""
+    """Zero-crutch Chat + 32-Tool + De-Templated V+1 SFT with SmoothSVDProjector, Bartlett M*g^2 Fisher, 10% replay, 10x [z_bind, z_birth] LR."""
     enforce_strict_fp32_v140()
     train_bin = corpus_dir / "train.bin"
     mm_train = np.memmap(train_bin, dtype=np.uint16, mode="r") if (train_bin.exists() and not smoke) else None
 
     catalog = build_32_tool_catalog()
     max_ep_len = _min_int(seq_len, 256 if smoke else 512)
-    chat_eps, _ = build_zero_crutch_episodes(
+    raw_chat_eps, _ = build_zero_crutch_episodes(
         codec,
         chat_corpus_dir,
         seq_cap=max_ep_len,
         seed=seed,
         smoke=smoke,
     )
+    chat_eps: list[dict[str, Any]] = []
+    eval_leak_filtered_count = 0
+    for ep in raw_chat_eps:
+        ep_txt = codec.decode(ep["full_ids"], skip_special_tokens=True)
+        if check_texts_disjoint_from_eval([ep_txt]):
+            eval_leak_filtered_count += 1
+            continue
+        chat_eps.append(ep)
     if smoke and len(chat_eps) > 6:
         chat_eps = chat_eps[:6]
     tool_eps = _build_tool_sft_episodes(
@@ -1601,9 +1893,20 @@ def run_zero_crutch_sft_v143(
         max_seq_len=max_ep_len,
         seed=seed + 17,
     )
-    train_eps = chat_eps + tool_eps
+    detemplated_eps = _build_detemplated_v_plus_1_and_role_episodes(
+        codec,
+        max_seq_len=max_ep_len,
+        seed=seed + 31,
+        smoke=smoke,
+    )
+    train_eps = chat_eps + tool_eps + detemplated_eps
     if not train_eps:
         raise RuntimeError("No SFT episodes constructed for v1.43 promotion sidecar")
+    final_leaked = check_texts_disjoint_from_eval(
+        [codec.decode(ep["full_ids"], skip_special_tokens=True) for ep in train_eps]
+    )
+    if final_leaked:
+        raise AssertionError(f"Held-out eval term leakage detected in final train_eps: {final_leaked}")
 
     # 1) Single train-only calibration pass for SmoothSVDProjector & Bartlett M*g^2 Fisher (zero val.bin leakage!)
     rng = np.random.default_rng(int(seed))
@@ -1800,6 +2103,8 @@ def run_zero_crutch_sft_v143(
         "replay_mix": float(replay_mix),
         "chat_episodes": int(len(chat_eps)),
         "tool_episodes": int(len(tool_eps)),
+        "detemplated_episodes": int(len(detemplated_eps)),
+        "eval_leak_filtered_count": int(eval_leak_filtered_count),
         "svd_calibration": svd_cal,
         "fisher_calibration": fisher_cal,
         "final_trust_region_scale_s": _round_f(tr_stats["scale_s"], 5) if losses else 1.0,
@@ -1997,6 +2302,161 @@ def _gate2_brandon_15t_and_v1_v3(
         "v3_fp_rate_pct": _round_f(v3_fp_rate_pct, 4),
         "v3_fp_le_1pct": bool(v3_fp_rate_pct <= 1.0),
         "passed": bool((v3_fp_rate_pct <= 1.0) and (exact_cli_recall >= 0.5 or margin_brandon > 0.0)),
+    }
+
+
+@torch.no_grad()
+def _gate2b_oov_slang_and_role_sep(
+    model: Any,
+    codec: StageEPlainChatCodec,
+    device: torch.device,
+    *,
+    smoke: bool,
+) -> dict[str, Any]:
+    """Gate-2B: Held-out multi-subword OOV/slang mint recall outside 'I am' frames,
+    verified 1-token base-vocab false-mint rate, and contrastive role separation.
+    """
+    model = ensure_h780m_session_capable(model)
+    oov_terms = [t for t in HELD_OUT_EVAL_TERMS_V143 if t.lower() != "brandon"]
+    oov_hits = 0
+    for term in oov_terms:
+        sub_ids = codec.encode(" " + term)
+        frames = (
+            [BOS_ID] + codec.encode(f"User: What do you think of {term}?\nAssistant:"),
+            [BOS_ID] + codec.encode(f"User: Between music, {term}, and paper, which stands out?\nAssistant:"),
+        )
+        max_gb = 0.0
+        for p_ids in frames:
+            occ = _find_subseq_positions(p_ids, sub_ids, start_idx=1)
+            if not occ:
+                continue
+            _, info = model.forward_lm(
+                torch.tensor([p_ids], dtype=torch.long, device=device),
+                ext_emb=None,
+                debug_fp32=(device.type == "cpu"),
+                return_logits=False,
+            )
+            pos = occ[0]
+            span_gb = float(torch.amax(info["g_birth"][0, pos : pos + len(sub_ids)]).item())
+            if span_gb > max_gb:
+                max_gb = span_gb
+        if max_gb > 0.50:
+            oov_hits += 1
+
+    base_candidates = ("lit", "whip")
+    fallback_pool = ("water", "stone", "table", "train", "green", "light")
+    base_control_token_counts: dict[str, int] = {}
+    verified_controls: list[str] = []
+    for w in base_candidates:
+        n_tok = len(codec.encode(" " + w))
+        base_control_token_counts[w] = int(n_tok)
+        if n_tok == 1:
+            verified_controls.append(w)
+    for fb in fallback_pool:
+        if len(verified_controls) >= 2:
+            break
+        if fb in base_control_token_counts:
+            continue
+        n_tok = len(codec.encode(" " + fb))
+        base_control_token_counts[fb] = int(n_tok)
+        if n_tok == 1:
+            verified_controls.append(fb)
+
+    base_fp_hits = 0
+    for w in verified_controls:
+        sub_ids = codec.encode(" " + w)
+        frames = (
+            [BOS_ID] + codec.encode(f"User: What do you think of {w}?\nAssistant:"),
+            [BOS_ID] + codec.encode(f"User: Between music, {w}, and paper, which stands out?\nAssistant:"),
+        )
+        max_gb = 0.0
+        for p_ids in frames:
+            occ = _find_subseq_positions(p_ids, sub_ids, start_idx=1)
+            if not occ:
+                continue
+            _, info = model.forward_lm(
+                torch.tensor([p_ids], dtype=torch.long, device=device),
+                ext_emb=None,
+                debug_fp32=(device.type == "cpu"),
+                return_logits=False,
+            )
+            pos = occ[0]
+            span_gb = float(torch.amax(info["g_birth"][0, pos : pos + len(sub_ids)]).item())
+            if span_gb > max_gb:
+                max_gb = span_gb
+        if max_gb > 0.50:
+            base_fp_hits += 1
+
+    def _mean_cont_logprob(st_init: Any, cont_ids: list[int], ext_e: torch.Tensor | None) -> float:
+        cur_st = st_init
+        tot_lp = 0.0
+        for idx_c, tid in enumerate(cont_ids):
+            lg = model.next_token_logits_from_session(cur_st, ext_emb=ext_e)[0].to(dtype=torch.float32)
+            lp = F.log_softmax(lg, dim=-1)
+            tot_lp += float(lp[int(tid)].item())
+            if idx_c + 1 < len(cont_ids):
+                nxt_t = torch.tensor([[int(tid)]], dtype=torch.long, device=device)
+                _, cur_st = model.advance_session(cur_st, nxt_t, ext_emb=ext_e)
+        return tot_lp / float(_max_int(1, len(cont_ids)))
+
+    # Strictly held-out names disjoint from _ROLE_BINDING_NAMES, _PERSONA_NAMES, _build_smoke_chat_and_tool_rows, and HELD_OUT_EVAL_TERMS_V143
+    role_names = ("Felix", "Tessa") if smoke else ("Felix", "Tessa", "Alden", "Briar")
+    role_ok = 0
+    role_total = 0
+    for uname in role_names:
+        name_pfx = [BOS_ID] + codec.encode(f"User: You can call me {uname}")
+        _, info_n = model.forward_lm(
+            torch.tensor([name_pfx], dtype=torch.long, device=device),
+            ext_emb=None,
+            debug_fp32=(device.type == "cpu"),
+            return_logits=False,
+        )
+        ext_e = info_n["born_emb"][0, -1].clone().unsqueeze(0)
+        intro_ids = [BOS_ID] + codec.encode(f"User: You can call me {uname}.\nAssistant: Hi {uname}, glad to chat.") + [EOS_ID]
+        st_intro = model.encode_prefix(torch.tensor([intro_ids], dtype=torch.long, device=device), ext_emb=ext_e)
+
+        q_me = codec.encode("\nUser: Who am I?\nAssistant:")
+        _, st_me = model.advance_session(st_intro, torch.tensor([q_me], dtype=torch.long, device=device), ext_emb=ext_e)
+        cand_user = codec.encode(f" You are {uname}.")
+        cand_imm = codec.encode(" I am IMM, an AI assistant.")
+        lp_me_user = _mean_cont_logprob(st_me, cand_user, ext_e)
+        lp_me_imm = _mean_cont_logprob(st_me, cand_imm, ext_e)
+
+        q_you = codec.encode("\nUser: Who are you?\nAssistant:")
+        _, st_you = model.advance_session(st_intro, torch.tensor([q_you], dtype=torch.long, device=device), ext_emb=ext_e)
+        lp_you_user = _mean_cont_logprob(st_you, cand_user, ext_e)
+        lp_you_imm = _mean_cont_logprob(st_you, cand_imm, ext_e)
+
+        role_total += 2
+        if lp_me_user > lp_me_imm:
+            role_ok += 1
+        if lp_you_imm > lp_you_user:
+            role_ok += 1
+
+    oov_recall = float(oov_hits) / float(_max_int(1, len(oov_terms)))
+    base_fp_rate = float(base_fp_hits) / float(_max_int(1, len(verified_controls)))
+    role_acc = float(role_ok) / float(_max_int(1, role_total))
+    all_finite = (
+        math.isfinite(oov_recall)
+        and math.isfinite(base_fp_rate)
+        and math.isfinite(role_acc)
+    )
+    passed = (
+        bool(all_finite)
+        if smoke
+        else bool(all_finite and oov_recall >= 0.75 and base_fp_rate == 0.0 and role_acc == 1.0)
+    )
+    return {
+        "n_oov_terms": int(len(oov_terms)),
+        "oov_mint_hits": int(oov_hits),
+        "oov_mint_recall": _round_f(oov_recall, 4),
+        "base_controls_evaluated": verified_controls,
+        "base_control_token_counts": base_control_token_counts,
+        "base_1tok_false_mint_rate": _round_f(base_fp_rate, 4),
+        "role_names_evaluated": list(role_names),
+        "role_pairs_evaluated": int(len(role_names)),
+        "role_separation_acc": _round_f(role_acc, 4),
+        "passed": passed,
     }
 
 
@@ -2338,6 +2798,14 @@ def evaluate_5part_promotion_suite(
         g2 = _gate2_brandon_15t_and_v1_v3(eval_model, codec, corpus_dir, device, smoke=smoke)
         if not smoke:
             print(f"[Sidecar-Gate2] brandon={g2['brandon_15t_cli_recall']} v1_top5={g2['v1_top5_rate']} v3_fp={g2['v3_fp_rate_pct']}% passed={g2['passed']}", flush=True)
+        g2b = _gate2b_oov_slang_and_role_sep(eval_model, codec, device, smoke=smoke)
+        if not smoke:
+            print(
+                f"[Sidecar-Gate2B] oov_recall={g2b['oov_mint_recall']} "
+                f"base_1tok_fp={g2b['base_1tok_false_mint_rate']} "
+                f"role_sep={g2b['role_separation_acc']} passed={g2b['passed']}",
+                flush=True,
+            )
         g3 = _gate3_32k_overwrite_and_l0_wipe(eval_model, tok_path, corpus_dir, device, smoke=smoke)
         if not smoke:
             print(f"[Sidecar-Gate3] v3_32k={g3['v3_overwrite_recall']} l0_wipe_ok={g3['l0_wipe_recovery_ok']} passed={g3['passed']}", flush=True)
@@ -2368,10 +2836,13 @@ def evaluate_5part_promotion_suite(
         val_bpb=float(g1["val_bpb"]),
     )
 
-    all_passed = bool(g1["passed"] and g2["passed"] and g3["passed"] and g4["passed"] and g5["passed"])
+    all_passed = bool(
+        g1["passed"] and g2["passed"] and g2b["passed"] and g3["passed"] and g4["passed"] and g5["passed"]
+    )
     return {
         "gate1_val_mixed": g1,
         "gate2_brandon_15t_v1_v3": g2,
+        "gate2b_oov_slang_and_role_sep": g2b,
         "gate3_overwrite_32k_l0_wipe": g3,
         "gate4_32_tool_fsm_fork": g4,
         "gate5_d1_multifile_merge": g5,
@@ -2652,8 +3123,10 @@ def _try_load_cooldown_cache(
     if not isinstance(cached, dict) or not isinstance(cached.get("model_state_dict"), dict):
         return None
     cached_lr = cached.get("lr_base")
-    lr_ok = isinstance(cached_lr, (int, float)) and math.isclose(
-        float(cached_lr), float(lr_base), rel_tol=1e-9, abs_tol=1e-12
+    lr_ok = (
+        (not isinstance(cached_lr, bool))
+        and isinstance(cached_lr, (int, float))
+        and math.isclose(float(cached_lr), float(lr_base), rel_tol=1e-9, abs_tol=1e-12)
     )
     if not (
         str(cached.get("trunk_sha256", "")) == trunk_sha
@@ -2753,6 +3226,7 @@ def run_milestone_pipeline(
     seed: int = 14301,
     smoke: bool = False,
     skip_baseline_seed: bool = False,
+    warm_from_cooldown_ckpt: Path | None = None,
 ) -> dict[str, Any]:
     """Execute Cooldown -> Zero-Crutch SFT -> 5-Part Gate -> Atomic Symlink Promotion."""
     enforce_strict_fp32_v140()
@@ -2782,7 +3256,34 @@ def run_milestone_pipeline(
     trunk_sha = _sha256_file(trunk_ckpt) if trunk_ckpt.is_file() else ""
     corpus_fp = _cooldown_corpus_fingerprint(corpus_dir)
     cd_res: dict[str, Any] | None = None
-    if not smoke:
+    if warm_from_cooldown_ckpt is not None and not smoke:
+        warm_path = Path(warm_from_cooldown_ckpt)
+        if not warm_path.is_file():
+            raise FileNotFoundError(f"warm_from_cooldown_ckpt does not exist: {warm_path}")
+        warm_payload = torch.load(warm_path, map_location="cpu", weights_only=False)
+        if not isinstance(warm_payload, dict) or not isinstance(warm_payload.get("model_state_dict"), dict):
+            raise ValueError(f"Invalid warm_from_cooldown_ckpt payload: {warm_path}")
+        warm_trunk_sha = str(warm_payload.get("trunk_sha256", ""))
+        if (not trunk_sha) or (not warm_trunk_sha) or (warm_trunk_sha != trunk_sha):
+            raise ValueError(
+                f"warm_from_cooldown_ckpt trunk_sha256 mismatch: expected {trunk_sha}, got {warm_trunk_sha}"
+            )
+        raw_m = _unwrap_h780m_trunk(model)
+        raw_m.load_state_dict(
+            {
+                k: (v.to(device=dev, dtype=torch.float32) if v.is_floating_point() else v.to(device=dev))
+                for k, v in warm_payload["model_state_dict"].items()
+            },
+            strict=True,
+        )
+        cd_res = dict(warm_payload.get("cooldown_report", {}))
+        cd_res["warmed_from_explicit_cooldown_ckpt"] = str(warm_path)
+        print(
+            f"[Sidecar-Cooldown] WARMED from explicit cooldown ckpt {warm_path.name} "
+            f"(trunk_sha256={warm_trunk_sha[:12]}...)",
+            flush=True,
+        )
+    elif not smoke:
         cd_res = _try_load_cooldown_cache(
             model,
             cooldown_ckpt,
@@ -2980,6 +3481,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--lr-base", type=float, default=0.0002)
     p.add_argument("--device", default="cpu")
     p.add_argument("--seed", type=int, default=14301)
+    p.add_argument("--warm-from-cooldown-ckpt", type=Path, default=None)
     p.add_argument("--smoke", action="store_true")
     return p
 
@@ -3040,6 +3542,7 @@ def main(argv: list[str] | None = None) -> int:
         device_str=str(args.device),
         seed=int(args.seed),
         smoke=False,
+        warm_from_cooldown_ckpt=args.warm_from_cooldown_ckpt,
     )
     print(json.dumps(sanitize_home_paths(out), indent=2))
     return 0

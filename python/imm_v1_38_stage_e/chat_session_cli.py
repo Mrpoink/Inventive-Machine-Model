@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import math
 import os
@@ -38,6 +39,11 @@ from imm_v1_38_stage_e import (
     UNK_ID as E_UNK_ID,
     VOCAB_SIZE_E,
 )
+
+try:
+    from imm_v1_40_zero_crutch import VOCAB_SIZE_V140
+except ImportError:
+    VOCAB_SIZE_V140 = VOCAB_SIZE_E
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 IMM_PURELM_CANDIDATE = "arch5_dft64_2rot1stat_bbarneg_par_l1_tied_p1"
@@ -218,7 +224,9 @@ class StageEPlainChatCodec:
         return self.encode(f"\nUser: {clean_msg}\nAssistant:")
 
 
-def _fail_validation(msg: str) -> None:
+def _fail_validation(msg: str, *, raise_on_error: bool = False) -> None:
+    if raise_on_error:
+        raise ValueError(msg)
     print(f"Validation error: {msg}", file=sys.stderr)
     sys.exit(2)
 
@@ -236,49 +244,50 @@ def validate_cli_inputs(
     repetition_penalty: float = 1.2,
     freq_penalty: float | None = None,
     auto_mint_thresh: float = 0.50,
+    raise_on_error: bool = False,
 ) -> None:
     if not SESSION_ID_RE.fullmatch(session_id):
-        _fail_validation(f"session_id {session_id!r} must match ^[A-Za-z0-9_-]{{1,64}}$")
+        _fail_validation(f"session_id {session_id!r} must match ^[A-Za-z0-9_-]{{1,64}}$", raise_on_error=raise_on_error)
     if "\x00" in raw_message or "\x00" in mint_term:
-        _fail_validation("message/mint-term contains forbidden NUL byte")
+        _fail_validation("message/mint-term contains forbidden NUL byte", raise_on_error=raise_on_error)
     if mint_term:
         clean_mt = mint_term.strip()
         if not clean_mt or len(clean_mt) > 64 or "\n" in mint_term or "\r" in mint_term:
-            _fail_validation("mint_term must be 1..64 chars without newlines")
+            _fail_validation("mint_term must be 1..64 chars without newlines", raise_on_error=raise_on_error)
         if _SPECIAL_LIT_CI_RE.search(mint_term):
-            _fail_validation("raw special-token literals are forbidden in mint_term")
+            _fail_validation("raw special-token literals are forbidden in mint_term", raise_on_error=raise_on_error)
         if _ROLE_INJECT_RE.search(mint_term):
-            _fail_validation("role-injection prefixes are forbidden in mint_term")
+            _fail_validation("role-injection prefixes are forbidden in mint_term", raise_on_error=raise_on_error)
     if len(raw_message) > 512:
-        _fail_validation(f"message length {len(raw_message)} exceeds 512 chars")
+        _fail_validation(f"message length {len(raw_message)} exceeds 512 chars", raise_on_error=raise_on_error)
     if (not reset) and (not raw_message.strip()):
-        _fail_validation("message must be non-empty after stripping whitespace")
+        _fail_validation("message must be non-empty after stripping whitespace", raise_on_error=raise_on_error)
     if int(max_new_tokens) < 16 or int(max_new_tokens) > 160:
-        _fail_validation(f"max_new_tokens={max_new_tokens} must be in [16, 160]")
+        _fail_validation(f"max_new_tokens={max_new_tokens} must be in [16, 160]", raise_on_error=raise_on_error)
     temp_f = float(temperature)
     if (not math.isfinite(temp_f)) or temp_f < 0.0 or temp_f > 1.2:
-        _fail_validation(f"temperature={temperature} must be finite and in [0.0, 1.2]")
+        _fail_validation(f"temperature={temperature} must be finite and in [0.0, 1.2]", raise_on_error=raise_on_error)
     top_p_f = float(top_p)
     if (not math.isfinite(top_p_f)) or top_p_f < 0.1 or top_p_f > 1.0:
-        _fail_validation(f"top_p={top_p} must be finite and in [0.1, 1.0]")
+        _fail_validation(f"top_p={top_p} must be finite and in [0.1, 1.0]", raise_on_error=raise_on_error)
     if int(top_k) < 0 or int(top_k) > 500:
-        _fail_validation(f"top_k={top_k} must be in [0, 500]")
+        _fail_validation(f"top_k={top_k} must be in [0, 500]", raise_on_error=raise_on_error)
     rep_f = float(repetition_penalty)
     if (not math.isfinite(rep_f)) or rep_f < 1.0 or rep_f > 2.0:
-        _fail_validation(f"repetition_penalty={repetition_penalty} must be finite and in [1.0, 2.0]")
+        _fail_validation(f"repetition_penalty={repetition_penalty} must be finite and in [1.0, 2.0]", raise_on_error=raise_on_error)
     if freq_penalty is not None:
         fp_f = float(freq_penalty)
         if (not math.isfinite(fp_f)) or fp_f < 0.0 or fp_f > 5.0:
-            _fail_validation(f"freq_penalty={freq_penalty} must be finite and in [0.0, 5.0]")
+            _fail_validation(f"freq_penalty={freq_penalty} must be finite and in [0.0, 5.0]", raise_on_error=raise_on_error)
     amt_f = float(auto_mint_thresh)
     if (not math.isfinite(amt_f)) or amt_f < 0.0 or amt_f > 2.0:
-        _fail_validation(f"auto_mint_thresh={auto_mint_thresh} must be finite and in [0.0, 2.0]")
+        _fail_validation(f"auto_mint_thresh={auto_mint_thresh} must be finite and in [0.0, 2.0]", raise_on_error=raise_on_error)
     dev_norm = str(device_str).strip().lower()
     if dev_norm != "cpu":
         if dev_norm in ("cuda", "cuda:0") and torch.cuda.is_available():
             pass
         else:
-            _fail_validation(f"device={device_str!r} is unsupported or unavailable")
+            _fail_validation(f"device={device_str!r} is unsupported or unavailable", raise_on_error=raise_on_error)
 
 
 def _is_h780m_checkpoint(raw_ckpt: dict[str, Any], sd: dict[str, Any]) -> bool:
@@ -633,12 +642,50 @@ def _v140_decode_until_eos(
     return "".join(parts)
 
 
+_WARM_MODEL_CACHE: dict[tuple[str, int, int], dict[str, Any]] = {}
+_WARM_CODEC_CACHE: dict[str, StageEPlainChatCodec] = {}
+
+
+def _get_warm_codec(tok_path: Path = DEFAULT_TOK_PATH) -> StageEPlainChatCodec:
+    resolved = resolve_tok_path(tok_path).resolve()
+    key = str(resolved)
+    if key not in _WARM_CODEC_CACHE:
+        _WARM_CODEC_CACHE[key] = StageEPlainChatCodec(resolved)
+    return _WARM_CODEC_CACHE[key]
+
+
+def _enrich_minted_token_entry(
+    e: dict[str, Any],
+    idx: int,
+    codec: StageEPlainChatCodec,
+) -> dict[str, Any]:
+    token_id = int(e["token_id"])
+    piece = str(e["piece"])
+    g_score = float(e.get("g_birth_score", 1.0))
+    bpe_cnt = int(e.get("bpe_subword_count", len(codec.encode(piece))))
+    slot = (
+        int(e["e_ext_slot"])
+        if "e_ext_slot" in e
+        else (token_id - int(VOCAB_SIZE_V140) if token_id >= int(VOCAB_SIZE_V140) else int(idx))
+    )
+    return {
+        "token_id": token_id,
+        "piece": piece,
+        "g_birth_score": g_score,
+        "surface_span": str(e.get("surface_span", piece)),
+        "bpe_subword_count": bpe_cnt,
+        "e_ext_slot": slot,
+        "z_birth_prob": round(g_score, 4),
+    }
+
+
 @torch.no_grad()
 def mint_v140_token_with_birth_head(
     model: Any,
     state_bundle: dict[str, Any],
     term: str,
     ext_vocab: dict[str, Any] | None = None,
+    codec: StageEPlainChatCodec | None = None,
 ) -> dict[str, Any]:
     """Zero-crutch g_birth(t) * BirthHead minting from [booth_readout_last; h_last]."""
     clean_term = str(term).strip()
@@ -675,17 +722,41 @@ def mint_v140_token_with_birth_head(
         vec = model.norm_shell(vec)
     vec = vec.reshape(1, -1).contiguous()
 
+    use_codec = codec if codec is not None else (_get_warm_codec(DEFAULT_TOK_PATH) if DEFAULT_TOK_PATH.exists() else None)
+    bpe_cnt = int(len(use_codec.encode(clean_term))) if use_codec is not None else 1
     if ext_vocab is None or not ext_vocab.get("piece_map"):
         next_id = int(model.vocab_size)
+        slot_idx = next_id - int(VOCAB_SIZE_V140) if next_id >= int(VOCAB_SIZE_V140) else 0
         return {
-            "piece_map": [{"token_id": next_id, "piece": clean_term, "g_birth_score": g_score}],
+            "piece_map": [
+                {
+                    "token_id": next_id,
+                    "piece": clean_term,
+                    "g_birth_score": g_score,
+                    "surface_span": clean_term,
+                    "bpe_subword_count": bpe_cnt,
+                    "e_ext_slot": slot_idx,
+                    "z_birth_prob": round(g_score, 4),
+                }
+            ],
             "ext_emb": vec,
         }
     for entry in ext_vocab["piece_map"]:
         if str(entry["piece"]) == clean_term:
             return ext_vocab
     next_id = int(model.vocab_size) + len(ext_vocab["piece_map"])
-    new_map = list(ext_vocab["piece_map"]) + [{"token_id": next_id, "piece": clean_term, "g_birth_score": g_score}]
+    slot_idx = next_id - int(VOCAB_SIZE_V140) if next_id >= int(VOCAB_SIZE_V140) else len(ext_vocab["piece_map"])
+    new_map = list(ext_vocab["piece_map"]) + [
+        {
+            "token_id": next_id,
+            "piece": clean_term,
+            "g_birth_score": g_score,
+            "surface_span": clean_term,
+            "bpe_subword_count": bpe_cnt,
+            "e_ext_slot": slot_idx,
+            "z_birth_prob": round(g_score, 4),
+        }
+    ]
     old_emb = ext_vocab["ext_emb"].to(device=vec.device, dtype=vec.dtype)
     new_emb = torch.cat([old_emb, vec], dim=0).contiguous()
     return {"piece_map": new_map, "ext_emb": new_emb}
@@ -840,6 +911,7 @@ def _pure_causal_span_mint_2logit(
         g_score = float(g_birth_scores[idx])
         if ext_vocab is None or not ext_vocab.get("piece_map"):
             next_id = base_vocab
+            slot_idx = next_id - int(VOCAB_SIZE_V140) if next_id >= int(VOCAB_SIZE_V140) else 0
             ext_vocab = {
                 "piece_map": [
                     {
@@ -847,18 +919,27 @@ def _pure_causal_span_mint_2logit(
                         "piece": piece,
                         "sub_ids": list(cur_span),
                         "g_birth_score": g_score,
+                        "surface_span": piece,
+                        "bpe_subword_count": int(len(cur_span)),
+                        "e_ext_slot": slot_idx,
+                        "z_birth_prob": round(g_score, 4),
                     }
                 ],
                 "ext_emb": vec,
             }
         else:
             next_id = base_vocab + len(ext_vocab["piece_map"])
+            slot_idx = next_id - int(VOCAB_SIZE_V140) if next_id >= int(VOCAB_SIZE_V140) else len(ext_vocab["piece_map"])
             new_map = list(ext_vocab["piece_map"]) + [
                 {
                     "token_id": next_id,
                     "piece": piece,
                     "sub_ids": list(cur_span),
                     "g_birth_score": g_score,
+                    "surface_span": piece,
+                    "bpe_subword_count": int(len(cur_span)),
+                    "e_ext_slot": slot_idx,
+                    "z_birth_prob": round(g_score, 4),
                 }
             ]
             old_emb = ext_vocab["ext_emb"].to(device=vec.device, dtype=vec.dtype)
@@ -916,14 +997,36 @@ def _mint_single_token_1logit(
         vec = vec.reshape(1, -1).contiguous()
         if ext_vocab is None or not ext_vocab.get("piece_map"):
             next_id = base_vocab
+            slot_idx = next_id - int(VOCAB_SIZE_V140) if next_id >= int(VOCAB_SIZE_V140) else 0
             ext_vocab = {
-                "piece_map": [{"token_id": next_id, "piece": piece, "sub_ids": [tid], "g_birth_score": g_score}],
+                "piece_map": [
+                    {
+                        "token_id": next_id,
+                        "piece": piece,
+                        "sub_ids": [tid],
+                        "g_birth_score": g_score,
+                        "surface_span": piece,
+                        "bpe_subword_count": 1,
+                        "e_ext_slot": slot_idx,
+                        "z_birth_prob": round(g_score, 4),
+                    }
+                ],
                 "ext_emb": vec,
             }
         else:
             next_id = base_vocab + len(ext_vocab["piece_map"])
+            slot_idx = next_id - int(VOCAB_SIZE_V140) if next_id >= int(VOCAB_SIZE_V140) else len(ext_vocab["piece_map"])
             new_map = list(ext_vocab["piece_map"]) + [
-                {"token_id": next_id, "piece": piece, "sub_ids": [tid], "g_birth_score": g_score}
+                {
+                    "token_id": next_id,
+                    "piece": piece,
+                    "sub_ids": [tid],
+                    "g_birth_score": g_score,
+                    "surface_span": piece,
+                    "bpe_subword_count": 1,
+                    "e_ext_slot": slot_idx,
+                    "z_birth_prob": round(g_score, 4),
+                }
             ]
             old_emb = ext_vocab["ext_emb"].to(device=vec.device, dtype=vec.dtype)
             ext_vocab = {"piece_map": new_map, "ext_emb": torch.cat([old_emb, vec], dim=0).contiguous()}
@@ -1044,6 +1147,11 @@ def _run_v140_chat_turn(
         l0_norm_before = 0.0
 
     is_two_logit = int(getattr(model, "n_birth_gate_logits", 1)) >= 2
+    prev_minted_count = (
+        int(len(ext_vocab["piece_map"]))
+        if (ext_vocab is not None and isinstance(ext_vocab.get("piece_map"), list))
+        else 0
+    )
     ext_emb = ext_vocab["ext_emb"].to(device=dev) if (ext_vocab and ext_vocab.get("ext_emb") is not None) else None
 
     l0_wipe_used = False
@@ -1141,7 +1249,9 @@ def _run_v140_chat_turn(
                         ext_emb = ext_vocab["ext_emb"].to(device=dev)
 
     if mint_term.strip():
-        ext_vocab = mint_v140_token_with_birth_head(model, cur_bundle, mint_term, ext_vocab=ext_vocab)
+        ext_vocab = mint_v140_token_with_birth_head(
+            model, cur_bundle, mint_term, ext_vocab=ext_vocab, codec=codec
+        )
         ext_emb = ext_vocab["ext_emb"].to(device=dev)
 
     gen = torch.Generator(device=dev)
@@ -1216,17 +1326,11 @@ def _run_v140_chat_turn(
     _save_v140_session(model, cur_bundle, sess_file, ext_vocab=ext_vocab)
 
     minted_tokens = (
-        [
-            {
-                "token_id": int(e["token_id"]),
-                "piece": str(e["piece"]),
-                "g_birth_score": float(e.get("g_birth_score", 1.0)),
-            }
-            for e in ext_vocab["piece_map"]
-        ]
+        [_enrich_minted_token_entry(e, idx, codec) for idx, e in enumerate(ext_vocab["piece_map"])]
         if ext_vocab is not None
         else []
     )
+    turn_newly_minted_tokens = list(minted_tokens[prev_minted_count:])
     elapsed_ms = float((time.perf_counter() - t0) * 1000.0)
     return {
         "schema": "imm_v1_38_chat_reply_v1",
@@ -1253,6 +1357,7 @@ def _run_v140_chat_turn(
         "tier": tier or str(getattr(model, "tier_name", "")),
         "sft_schema_version": sft_schema_version,
         "minted_tokens": minted_tokens,
+        "turn_newly_minted_tokens": turn_newly_minted_tokens,
         "total_minted_tokens": int(len(minted_tokens)),
         "signed_by_model": SIGNED_BY_MODEL,
     }
@@ -1279,6 +1384,9 @@ def run_chat_cli_turn(
     wipe_l0_recover: bool = False,
     device_str: str = "cpu",
     mint_term: str = "",
+    preloaded_model_ctx: dict[str, Any] | None = None,
+    preloaded_codec: StageEPlainChatCodec | None = None,
+    raise_on_validation_error: bool = False,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
     validate_cli_inputs(
@@ -1294,14 +1402,19 @@ def run_chat_cli_turn(
         repetition_penalty=repetition_penalty,
         freq_penalty=freq_penalty,
         auto_mint_thresh=auto_mint_thresh,
+        raise_on_error=raise_on_validation_error,
     )
     enforce_strict_fp32()
     dev = torch.device(device_str)
     sessions_dir.mkdir(parents=True, exist_ok=True)
     sess_file = sessions_dir / f"{session_id}.pt"
 
-    codec = StageEPlainChatCodec(tok_path)
-    loaded = load_chat_checkpoint(ckpt_path, fallback_base_ckpt, dev)
+    codec = preloaded_codec if preloaded_codec is not None else StageEPlainChatCodec(tok_path)
+    loaded = (
+        preloaded_model_ctx
+        if preloaded_model_ctx is not None
+        else load_chat_checkpoint(ckpt_path, fallback_base_ckpt, dev)
+    )
     model = loaded["model"]
     tier = str(loaded.get("tier", ""))
     model_stage = loaded["model_stage"]
@@ -1343,6 +1456,7 @@ def run_chat_cli_turn(
                 "tier": tier,
                 "sft_schema_version": sft_schema_version,
                 "minted_tokens": [],
+                "turn_newly_minted_tokens": [],
                 "total_minted_tokens": 0,
                 "signed_by_model": SIGNED_BY_MODEL,
             }
@@ -1416,6 +1530,7 @@ def run_chat_cli_turn(
             )
             f13_recovery_applied = bool(stat_l0 is not None or stat_srot is not None)
 
+        prev_legacy_minted = len(ext_vocab["piece_map"]) if ext_vocab is not None else 0
         clean_user_msg = message.strip()
         if cur_bundle is None:
             prompt_ids = (
@@ -1524,7 +1639,7 @@ def run_chat_cli_turn(
         save_session(active_model, cur_bundle, sess_file, ext_vocab=ext_vocab)
 
     minted_tokens = (
-        [{"token_id": int(e["token_id"]), "piece": str(e["piece"])} for e in ext_vocab["piece_map"]]
+        [_enrich_minted_token_entry(e, idx, codec) for idx, e in enumerate(ext_vocab["piece_map"])]
         if ext_vocab is not None
         else []
     )
@@ -1554,14 +1669,127 @@ def run_chat_cli_turn(
         "tier": tier,
         "sft_schema_version": sft_schema_version,
         "minted_tokens": minted_tokens,
+        "turn_newly_minted_tokens": minted_tokens[prev_legacy_minted:],
         "total_minted_tokens": int(len(minted_tokens)),
         "signed_by_model": SIGNED_BY_MODEL,
     }
 
 
+def _get_warm_model_ctx(
+    ckpt_path: Path,
+    fallback_base_ckpt: Path | None,
+    dev: torch.device,
+) -> tuple[dict[str, Any], str]:
+    """Maintain a 1-entry resident CPU model cache keyed by (resolved_path, mtime_ns, size)."""
+    effective_path = ckpt_path
+    if not effective_path.exists():
+        if fallback_base_ckpt is not None and fallback_base_ckpt.exists():
+            effective_path = fallback_base_ckpt
+        else:
+            raise FileNotFoundError(
+                f"Neither ckpt_path ({ckpt_path}) nor fallback_base_ckpt ({fallback_base_ckpt}) exists"
+            )
+    resolved = effective_path.resolve()
+    st = resolved.stat()
+    cache_key = (str(resolved), int(st.st_mtime_ns), int(st.st_size))
+    if cache_key not in _WARM_MODEL_CACHE:
+        _WARM_MODEL_CACHE.clear()
+        gc.collect()
+        loaded = load_chat_checkpoint(ckpt_path, fallback_base_ckpt, dev)
+        _WARM_MODEL_CACHE[cache_key] = loaded
+    return _WARM_MODEL_CACHE[cache_key], str(resolved)
+
+
+def serve_jsonl_daemon(
+    *,
+    default_ckpt_path: Path = DEFAULT_CKPT_PATH,
+    default_fallback_base_ckpt: Path | None = DEFAULT_FALLBACK_BASE_CKPT,
+    default_tok_path: Path = DEFAULT_TOK_PATH,
+    default_sessions_dir: Path = DEFAULT_SESSIONS_DIR,
+) -> None:
+    """Persistent Zero-CUDA CPU JSONL chat daemon reading requests on stdin and writing replies on stdout."""
+    env_threads_raw = os.environ.get("OMP_NUM_THREADS", "").strip()
+    try:
+        target_threads = int(env_threads_raw) if env_threads_raw else min(4, os.cpu_count() or 4)
+    except ValueError:
+        target_threads = min(4, os.cpu_count() or 4)
+    torch.set_num_threads(max(1, min(target_threads, os.cpu_count() or 4)))
+    enforce_strict_fp32()
+    dev = torch.device("cpu")
+
+    while True:
+        raw_line = sys.stdin.readline()
+        if not raw_line:
+            break
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+            if not isinstance(req, dict):
+                raise ValueError("JSONL request must be a JSON object")
+            op = str(req.get("op", "chat")).strip().lower()
+            if op == "ping":
+                cached_ckpt = next(iter(_WARM_MODEL_CACHE.keys()))[0] if _WARM_MODEL_CACHE else None
+                resp: dict[str, Any] = {
+                    "ok": True,
+                    "pong": True,
+                    "cached_ckpt": cached_ckpt,
+                    "device": "cpu",
+                }
+            elif op == "chat":
+                p = req["params"] if isinstance(req.get("params"), dict) else req
+                raw_ckpt = p.get("ckpt_path", p.get("checkpoint", p.get("ckpt")))
+                ckpt_p = Path(raw_ckpt) if raw_ckpt else Path(default_ckpt_path)
+                if "fallback_base_ckpt" in p:
+                    fb_raw = p["fallback_base_ckpt"]
+                    fb_p = Path(fb_raw) if fb_raw else None
+                else:
+                    fb_p = default_fallback_base_ckpt if raw_ckpt is None else None
+                tok_p = Path(p.get("tok_path") or default_tok_path)
+                sess_dir = Path(p.get("sessions_dir") or default_sessions_dir)
+                codec = _get_warm_codec(tok_p)
+                loaded_ctx, _ = _get_warm_model_ctx(ckpt_p, fb_p, dev)
+                out = run_chat_cli_turn(
+                    session_id=str(p.get("session_id", "")),
+                    message=str(p.get("message", "")),
+                    ckpt_path=ckpt_p,
+                    fallback_base_ckpt=fb_p,
+                    tok_path=tok_p,
+                    sessions_dir=sess_dir,
+                    max_new_tokens=int(96 if p.get("max_new_tokens") is None else p["max_new_tokens"]),
+                    temperature=float(0.7 if p.get("temperature") is None else p["temperature"]),
+                    top_p=float(0.9 if p.get("top_p") is None else p["top_p"]),
+                    top_k=int(40 if p.get("top_k") is None else p["top_k"]),
+                    repetition_penalty=float(1.2 if p.get("repetition_penalty") is None else p["repetition_penalty"]),
+                    freq_penalty=(
+                        None if p.get("freq_penalty") is None else float(p["freq_penalty"])
+                    ),
+                    block_4gram=bool(True if p.get("block_4gram") is None else p["block_4gram"]),
+                    auto_mint_thresh=float(0.50 if p.get("auto_mint_thresh") is None else p["auto_mint_thresh"]),
+                    seed=int(101 if p.get("seed") is None else p["seed"]),
+                    reset=bool(p.get("reset", False)),
+                    wipe_l0_recover=bool(p.get("wipe_l0_recover", False)),
+                    device_str="cpu",
+                    mint_term=str(p.get("mint_term", "")),
+                    preloaded_model_ctx=loaded_ctx,
+                    preloaded_codec=codec,
+                    raise_on_validation_error=True,
+                )
+                resp = {"ok": True, "result": out}
+            else:
+                raise ValueError(f"Unsupported op {op!r}; expected 'ping' or 'chat'")
+        except ValueError as exc:
+            resp = {"ok": False, "error": str(exc), "status_code": 400}
+        except Exception as exc:
+            resp = {"ok": False, "error": str(exc)}
+        sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+
+
 def _build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Stage E/v1.40/v1.43 IMM-PureLM Stateful Chat CLI")
-    p.add_argument("--session-id", required=True, help="Session ID matching ^[A-Za-z0-9_-]{1,64}$")
+    p.add_argument("--session-id", default="", help="Session ID matching ^[A-Za-z0-9_-]{1,64}$")
     p.add_argument("--message", default="", help="User message (max 512 chars, non-empty unless --reset)")
     p.add_argument("--ckpt-path", "--checkpoint", "--ckpt", dest="ckpt_path", type=Path, default=DEFAULT_CKPT_PATH)
     p.add_argument("--fallback-base-ckpt", type=Path, default=DEFAULT_FALLBACK_BASE_CKPT)
@@ -1590,11 +1818,27 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--reset", action="store_true")
     p.add_argument("--wipe-l0-recover", action="store_true")
     p.add_argument("--mint-term", default="", help="Optional novel term to mint via BirthHead (v1.40)")
+    p.add_argument(
+        "--serve-jsonl",
+        action="store_true",
+        help="Run persistent warm Zero-CUDA CPU JSONL worker on stdin/stdout",
+    )
     return p
 
 
 def main(argv: list[str] | None = None) -> None:
-    args = _build_arg_parser().parse_args(argv)
+    parser = _build_arg_parser()
+    args = parser.parse_args(argv)
+    if args.serve_jsonl:
+        serve_jsonl_daemon(
+            default_ckpt_path=Path(args.ckpt_path),
+            default_fallback_base_ckpt=Path(args.fallback_base_ckpt) if args.fallback_base_ckpt else None,
+            default_tok_path=Path(args.tok_path),
+            default_sessions_dir=Path(args.sessions_dir),
+        )
+        return
+    if not str(args.session_id).strip():
+        parser.error("--session-id is required unless --serve-jsonl is set")
     try:
         out = run_chat_cli_turn(
             session_id=str(args.session_id),

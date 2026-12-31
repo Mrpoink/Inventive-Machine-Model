@@ -20,7 +20,7 @@ import math
 import re
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 try:
     from imm_v1_42_overnight.ast_zero_crutch_v142 import (
@@ -544,6 +544,105 @@ def audit_v143_hypothesis_gpu_budget(
     }
 
 
+HELD_OUT_EVAL_TERMS_V143: tuple[str, ...] = (
+    "brandon",
+    "6_7",
+    "looks-maxxing",
+    "naenae",
+    "skibidi-core",
+    "rizz_quota",
+    "yeet-drive",
+    "delulu_arc",
+    "vibecheck-v2",
+    "glaze_factor",
+    "aura-stack",
+    "bussin_tier",
+    "nocap-index",
+    "goated_ops",
+    "sigma-drift",
+    "cringe_gate",
+    "lowkey-mesh",
+)
+
+_EVAL_GATE_SCOPE_EXACT: tuple[str, ...] = (
+    "seed_baseline_champion",
+    "compute_promotion_composite",
+    "promote_milestone_atomically",
+    "run_five_part_promotion_gates",
+)
+
+
+def _is_eval_allowlisted_scope(name: str) -> bool:
+    return (
+        name.startswith("_gate2")
+        or name.startswith("evaluate_")
+        or name.startswith("test_")
+        or name in _EVAL_GATE_SCOPE_EXACT
+    )
+
+
+def check_texts_disjoint_from_eval(
+    texts: Iterable[str],
+    *,
+    forbidden_terms: tuple[str, ...] = HELD_OUT_EVAL_TERMS_V143,
+) -> list[str]:
+    """Return any held-out evaluation terms found (case-insensitive) in `texts`."""
+    low_terms = [(str(t), str(t).lower()) for t in forbidden_terms if str(t).strip()]
+    matched: list[str] = []
+    seen: set[str] = set()
+    for text in texts:
+        low_text = str(text).lower()
+        for orig_t, low_t in low_terms:
+            if low_t in low_text and orig_t not in seen:
+                seen.add(orig_t)
+                matched.append(orig_t)
+    return matched
+
+
+def audit_eval_term_disjointness_v143(
+    path: Path,
+    *,
+    forbidden_terms: tuple[str, ...] = HELD_OUT_EVAL_TERMS_V143,
+) -> list[dict[str, Any]]:
+    """Audit Python AST of `path` for held-out eval terms in non-eval/training/SFT/CLI scopes."""
+    path = Path(path)
+    if path.name == "ast_zero_crutch_v143.py":
+        return []
+    src = path.read_text(encoding="utf-8")
+    tree = ast.parse(src, filename=str(path))
+    low_terms = [(str(t), str(t).lower()) for t in forbidden_terms if str(t).strip()]
+    violations: list[dict[str, Any]] = []
+
+    def _visit(node: ast.AST, scope_name: str) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if _is_eval_allowlisted_scope(node.name):
+                return
+            next_scope = node.name
+            for child in ast.iter_child_nodes(node):
+                _visit(child, next_scope)
+            return
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            low_val = node.value.lower()
+            for orig_t, low_t in low_terms:
+                if low_t in low_val:
+                    violations.append(
+                        {
+                            "file": path.name,
+                            "line": getattr(node, "lineno", 0),
+                            "scope": scope_name,
+                            "term": orig_t,
+                            "rule": "eval_term_disjointness",
+                            "detail": node.value[:120],
+                        }
+                    )
+            return
+        for child in ast.iter_child_nodes(node):
+            _visit(child, scope_name)
+
+    _visit(tree, "<module>")
+    return violations
+
+
 def scan_python_file_v143(path: Path) -> list[dict[str, Any]]:
     return scan_python_file_v142(path)
 
@@ -577,7 +676,7 @@ if __name__ == "__main__":
             "violations_count": len(all_v),
             "violations": all_v,
             "passed": len(all_v) == 0,
-            "signed_by_model": "Gemini 4 Neon (gemini-4-neon-high)",
+            "signed_by_model": "Gemini 4 Flash",
         }
     print(json.dumps(res, indent=2))
     raise SystemExit(0 if res["passed"] else 1)
