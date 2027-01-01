@@ -1,0 +1,52 @@
+{
+  "schema": "verify_v1_40_stage_g2_v1",
+  "gate": "Gate V1 (Re-Audit R3)",
+  "audit_type": "contextual_adversarial_audit_cpu_only",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-24T03:55:40Z",
+  "zero_cuda_verified": true,
+  "home_path_leaks": 0,
+  "active_run_integrity": {
+    "service": "imm-v140-holiday-queue.service (systemd --user)",
+    "active_state": "active",
+    "sub_state": "running",
+    "main_pid": 2249302,
+    "active_enter_timestamp": "Wed 2026-12-23 15:28:39 EST",
+    "gpu0_pid_2300457_vram_mib": 8206,
+    "gpu1_pid_2249420_vram_mib": 2060,
+    "untouched": true
+  },
+  "blockers": [],
+  "resolved_blockers": [
+    {
+      "id": "B1",
+      "status": "RESOLVED_VERIFIED",
+      "evidence": "Live http://127.0.0.1:8799/api/gpu-dashboard/snapshot returns status=READY from /data/imm_v1_40_stage_g2_remediation_out/stage_g2_remediation_report.json (14 transcripts, 6/6 replay_checks, 0 /home/ leaks); live Node v24 render outputs READY, 6 / 6 replay gates, PASS · Zero 4-Gram Loops, 14 rows, 0 NaN/undefined/[object Object]/onclick=//home/. pytest -k stage_g2: 1 passed."
+    },
+    {
+      "id": "B2",
+      "status": "RESOLVED_VERIFIED",
+      "evidence": "SPD8CabinetL1BlockV140.forward now computes masked mean peak booth routing weight r_write.amax(dim=-1) inside torch.no_grad(). Verified on XS_250k: AST violations=0; dynamic across seeds (1,2,3) [0.201159, 0.201121, 0.195010] (spread 0.006149); encode_prefix wg1=0.228727 vs wg2=0.220704 (diff 0.008023); all-pad=0.0 finite; requires_grad=False; clean state_dict; test_j PASS."
+    },
+    {
+      "id": "B3",
+      "status": "RESOLVED_VERIFIED",
+      "evidence": "docs/V1_40_STAGE_G2_REMEDIATION_AND_COUNTERFACTUAL_PROOF.md reports exact 14,437 B, removes premature Pro/Neon signoff, honestly distinguishes CLI fixes vs pre-G2 checkpoint residuals, and has 0 /home/ or generic worker-tag leaks."
+    }
+  ],
+  "non_blocking_notes": [
+    "In 16-step XS_250k synthetic replay check, g_birth rose +0.010007 (novel) vs +0.007983 (background); monitor selectivity during full XXL_30M/H_150M SFT.",
+    "raw _ast_check_file flags 78 items in napkin_150m_and_kernels.py solely from .float64/min/max/round reference/report helpers; 0 banned crutch ops across all 10 files.",
+    "Actual linux-aide worktree name is gpu-queue-experiment-dashboard."
+  ],
+  "test_counts": {
+    "test_stage_e_chat_sft.py": "9/9 PASS (R1) + test_j PASS (R3)",
+    "test_v_1_40_zero_crutch.py": "13/13 PASS (R1)",
+    "test_stage_g_chat_autopsy.py": "4/4 PASS (R1)",
+    "test_gpu_queue_dashboard.py": "44/44 PASS (R1) + -k stage_g2 1/1 PASS (R2)",
+    "queued_sft_argparse_compat": "7/7 PASS (R1)"
+  }
+}

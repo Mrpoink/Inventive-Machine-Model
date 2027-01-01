@@ -1,0 +1,69 @@
+{
+  "schema": "imm_v1_40_gate_v2_blinded_receipt_v1",
+  "gate": "Gate V2 r2 (Clean-Room Blinded — Re-Audit After Doc Fixes)",
+  "target": "IMM v1.40 Stage G Behavioral & Mechanistic Chat Autopsy (Probes G1..G6) + Friday Interactive Viewer",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-23T21:49:00Z",
+  "execution_env": {
+    "cuda_visible_devices": "",
+    "omp_num_threads": 4,
+    "gpu_used": false,
+    "production_files_modified": false
+  },
+  "test_results": {
+    "test_stage_g_chat_autopsy": "3/3 PASS",
+    "pytest_test_gpu_queue_dashboard": "43/43 PASS (2 deprecation warnings)",
+    "node_v24_real_json_e2e_and_xss": "PASS (6/6 probes + exec strip + 8/8 G4 forks, 0 [object Object]/NaN/undefined/fallback, strict SVG tag/attr allowlist on serializer & createElementNS DOM paths, strict XSS escaping)",
+    "doc_vs_json_reaudit": "33/33 PASS (0 stale values)"
+  },
+  "checks_passed": {
+    "g1_friday_default_pt_and_special_tokens": true,
+    "g2_stage_d_and_stage_e_raw_corpus_counts_exact": true,
+    "g2_location_entropy_bits_exact": 3.5951,
+    "g3_o1_state_bytes_verified": {
+      "v139": 83624,
+      "v140": 88232,
+      "delta": 4608,
+      "ckpt_keys": 119,
+      "stripped": 3,
+      "transferred": 116
+    },
+    "g4_dla_vs_forward_lm_max_abs_diff": 7.629e-06,
+    "g4_max_additivity_abs_err": 4.94e-06,
+    "g4_zero_residual_backfill": true,
+    "g4_l0_delta_o_proj_column_isolation_exact": true,
+    "g5_t19_exact_prefix_boundary": ["ĠBr", "and"],
+    "g5_t19_rep_pen_1_2_and_s_delta_math_verified": true,
+    "g6_cli_hardcoded_mean_write_gate_zero_confirmed": true,
+    "g6_actual_l1_write_gate_range": [0.4266, 0.6245],
+    "g6_b_open_mean": 0.9483,
+    "g6_tr_sigma_range": [6.4897, 8.0501],
+    "g6_g_birth_range": [0.095686, 0.187706],
+    "g6_causal_rescue_t9_verified": true,
+    "live_snapshot_api_clean": true,
+    "zero_home_leaks_report_json": true,
+    "zero_home_leaks_full_json": true,
+    "zero_home_leaks_doc_md": true,
+    "zero_home_leaks_live_snapshot": true,
+    "zero_worker_hash_aliases": true,
+    "zero_torch_imports_in_linux_aide_dashboard": true,
+    "zero_onclick_in_gpu_dashboard_html": true,
+    "ast_zero_crutch_stage_g_script": true,
+    "pub_json_equals_full_json": true,
+    "full_json_bytes": 250907
+  },
+  "resolved_defects": [
+    "DOC-T1.1-STALE-NUMBERS (line 49 updated to SwiGLU_FFN +4.234, L0_delta +1.589, L1_SPD8 -0.754, ln_f_bias +0.174)",
+    "DOC-G3-KEY-COUNT-WORDING (line 41 updated to 116 of 119 v1.39 keys transferred after stripping 3 F13 buffers)",
+    "DOC-FULL-JSON-BYTES-STALE (line 4 updated to 250,907 B)"
+  ],
+  "blocking_defects": [],
+  "non_blocking_notes": [
+    "ui/web/gpu_dashboard.html line 5775 hardcodes 'CLI 0.0000 BUG · Actual ~0.43–0.62' instead of formatting l1Range dynamically (accurate for current T1 [0.4266, 0.6245], brittle on future runs).",
+    "python/imm_v1_40_zero_crutch/napkin_150m_and_kernels.py (pre-existing reference module, untouched by Stage G) has 78 AST .float64 hits; stage_g_chat_autopsy.py and all other modules in imm_v1_40_zero_crutch/ have 0 AST violations.",
+    "stage_g_chat_autopsy.py contains 2 docstring/comment mentions of the home prefix string; zero leaks exist in serialized JSON, doc .md, or live snapshot."
+  ]
+}

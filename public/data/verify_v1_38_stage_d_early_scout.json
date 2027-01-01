@@ -1,0 +1,85 @@
+{
+  "schema": "imm_v1_38_stage_d_early_scout_verification_v1",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "builder_model": "Gemini 4 Flash",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-15T21:23:00Z",
+  "execution_mode": "CPU_ONLY (CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=4 nice -n 10, 0 MiB VRAM)",
+  "services": {
+    "imm-v138-multiday.service": "active",
+    "imm-v138-stage-d-waiter.service": "active"
+  },
+  "early_scout_results": {
+    "path": "/data/imm_v1_38_stage_d_early_scout/early_scout_results.json",
+    "tier_scope": "EARLY_SCOUT_NON_CONFIRMATORY",
+    "stageb_dir_readonly": "/data/imm_v1_38_stageb_run",
+    "stageb_unmodified_verified": true,
+    "non_finite_count": 0,
+    "strict_load_count": 39,
+    "strict_load_all_true": true,
+    "max_peak_vram_mib": 1107.478515625,
+    "vram_cap_mib": 1450.0,
+    "scouts": {
+      "scout_1": {
+        "d4a_count": 12,
+        "max_reload_logit_diff": 0.0,
+        "max_o1_byte_diff": 0,
+        "max_generate_parity_diff": 2.86102294921875e-06,
+        "cpu_repro_s250k_reload_diff": 0.0,
+        "cpu_repro_s250k_o1_diff": 0,
+        "cpu_repro_s250k_parity_diff": 9.537e-07,
+        "peak_vram_mib": 0.0
+      },
+      "scout_2": {
+        "finite_after_init_fix": true,
+        "native_p1_mean_acc": 0.030555555555555558,
+        "velocity_graft_p1_mean_acc": 0.011111111111111112,
+        "static_graft_p1_mean_acc": 0.011111111111111112,
+        "cpu_graft_fwd_bwd_nonfinite_params": 0,
+        "cpu_graft_fwd_bwd_nonfinite_grads": 0,
+        "peak_vram_mib": 108.8251953125
+      },
+      "scout_3": {
+        "o1_byte_diff": 0,
+        "yielded": true,
+        "yield_reason": "free_vram_mib=4864 < 5500",
+        "adapt_steps_done": 512,
+        "peak_vram_mib": 1107.478515625
+      },
+      "scout_4": {
+        "zero_grad_enforced": true,
+        "non_verbatim_leakage_count": 0,
+        "completed_arm_tiers": 3,
+        "recorded_arm_tiers": 4,
+        "yielded": true,
+        "yield_reason": "free_vram_mib=1358 < 5500",
+        "peak_vram_mib": 1045.111328125
+      },
+      "scout_5": {
+        "proposal_id": "prop_692a3fc9d81d",
+        "experiment_id": "D2_chat_sft_pilot_m1m",
+        "held_job_id": "stage_d__D2_chat_pilot_m1m",
+        "held_status": "HOLD_ALTERING",
+        "immutable_confirmatory_untouched": true,
+        "peak_vram_mib": 574.08349609375
+      }
+    }
+  },
+  "code_and_dashboard_audit": {
+    "cpa_worktree": "cursor/v1.38-stage-d-chat-code-kinematics",
+    "ast_scaffold_violations": 0,
+    "frozen_models_1_38_sha256_match": true,
+    "imm_gpu_queue_unittest": "14/14 OK",
+    "linux_aide_worktree": "cursor/gpu-queue-experiment-dashboard",
+    "torch_imports_in_dashboard": 0,
+    "inline_onclick_xss_vectors": 0,
+    "pytest_test_gpu_queue_dashboard": "10/10 passed",
+    "gpu_dashboard_once_verified": true,
+    "worker_placeholder_strings": 0
+  },
+  "schema_observations": [
+    "early_scout_results.json records stageb_dir_readonly as the path string '/data/imm_v1_38_stageb_run' (matching phase_d0_equalizer.py) rather than boolean true; /data/imm_v1_38_stageb_run S/M/L/XL checkpoints were verified unmodified by timestamp."
+  ]
+}

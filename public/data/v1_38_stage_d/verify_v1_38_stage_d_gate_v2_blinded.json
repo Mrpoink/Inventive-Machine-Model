@@ -1,0 +1,101 @@
+{
+  "schema": "imm_v1_38_stage_d_gate_v2_blinded_v1",
+  "gate": "Gate V2 (Clean-Room Blinded Adversarial Verification + Delta Re-Verification)",
+  "GATE_V2_VERDICT": "APPROVED_CLEAN",
+  "verifier_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model": "Gemini 4 Flash",
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-15T02:49:00Z",
+  "blocker_count": 0,
+  "warning_count": 1,
+  "blockers": [],
+  "resolved_blockers": [
+    {
+      "id": "BLK-SANDBOX-01",
+      "status": "FIXED_AND_VERIFIED",
+      "verification": "gi_frame/cr_frame/ag_frame/tb_frame blocked in AST & _safe_getattr; nonce moved to post-exec os.pipe(); fd 1/2 redirected to /dev/null; privileged harness globals scrubbed; fd1 spoof & frame-escape attacks all failed with passed=False."
+    },
+    {
+      "id": "BLK-SANDBOX-02",
+      "status": "FIXED_AND_VERIFIED",
+      "verification": "operator.attrgetter & operator.methodcaller blocked in AST, from-import, _safe_import, and stripped from safe operator module; @dataclasses.dataclass and collections.namedtuple both pass cleanly while injection attempts fail."
+    },
+    {
+      "id": "BLK-QUEUE-01",
+      "status": "FIXED_AND_VERIFIED",
+      "verification": "register_experiment() raises ImmutableExperimentError on IMMUTABLE_CONFIRMATORY -> ADAPTIVE_WAVE downgrade, SQL ON CONFLICT CASE preserves IMMUTABLE_CONFIRMATORY, CLI exits 1, same-mode idempotent re-registration succeeds."
+    }
+  ],
+  "resolved_warnings": [
+    {
+      "id": "WARN-DASH-01",
+      "status": "FIXED_AND_VERIFIED",
+      "verification": "_synthesize_stage_c requires >=3 seeds across IMM, GDN, and CausalTF; 3 IMM + 1 GDN + 1 CausalTF returns IN-FLIGHT, and 3/3/3 returns MIXED."
+    }
+  ],
+  "warnings": [
+    {
+      "id": "WARN-CORPUS-01",
+      "component": "data/imm_v1_38_stage_d_code_corpus",
+      "title": "Upstream MBPP near-duplicate pair mbpp_train_928 vs mbpp_test_427",
+      "detail": "Exact ast_sha256, prompt_sha256, solution, and tests overlaps are 0 across train/val/test; upstream mbpp_train_928 has an extra unreachable return statement creating a distinct AST hash for the same change_date_format task as mbpp_test_427."
+    }
+  ],
+  "checks": {
+    "zero_cuda_dashboard": {
+      "passed": true,
+      "pytest_passed": 8,
+      "pytest_total": 8,
+      "torch_in_sys_modules_api": false,
+      "torch_in_sys_modules_cli": false,
+      "live_stage_c_job_pct": 60.0,
+      "live_stage_c_flop_pct": 3.02,
+      "protected_lock_403_variants_passed": 4,
+      "xss_escaped_and_no_inline_onclick": true,
+      "partial_tier_3_arm_parity_enforced": true
+    },
+    "queue_v2_security": {
+      "passed": true,
+      "unittest_passed": 11,
+      "unittest_total": 11,
+      "worker_role_blocked_cases": 10,
+      "forged_hmac_blocked_cases": 7,
+      "direct_immutable_propose_blocked": true,
+      "register_experiment_downgrade_blocked_api_and_cli": true,
+      "adaptive_hold_and_unrelated_isolation": true,
+      "valid_hmac_revision_and_audit_receipt": true
+    },
+    "code_sandbox_redteam": {
+      "passed": true,
+      "verify_suite_passed": true,
+      "frame_and_methodcaller_attacks_blocked": true,
+      "dataclass_and_namedtuple_functional": true,
+      "dataclass_namedtuple_injections_blocked": true,
+      "timeout_and_oom_handled": true
+    },
+    "stage_d_math_parity_corpora": {
+      "passed": true,
+      "verify_v1_38_stage_d_suite_passed": true,
+      "verify_failures": 0,
+      "allow_tf32": false,
+      "ddof": 1,
+      "ast_zero_scaffold_passed": true,
+      "models_1_38_sha256": "fe72aa65cd52df109beb51fe45dada8cedc9912ac82ba39e829191a5e3256ef5",
+      "tokenizer_1_19_sha256": "89b4e26d95f48a3ada7fffac2b08b32da76188b6766f23cb7d72dcd01714e82a",
+      "precursor_frozen_hashes_untouched": "19/20 (1/20 tools/imm_gpu_queue.py intentionally upgraded for Queue v2)",
+      "mup_1_mff_fix_verified_tiers": ["S_250k", "M_1M", "L_4M"],
+      "session_reload_logit_diff_max": 0.0,
+      "cross_session_generate_parity_diff_max": 1.907e-06,
+      "future_turn_peek_max": 0.0,
+      "o1_byte_diff": 0,
+      "xxl_30m_o1_bytes": 111272,
+      "l0_wipe_preserves_l1": true,
+      "tokenizer_roundtrip_passed": true,
+      "smoke_wall_s": 62.02,
+      "smoke_resume_loss_diff": 0.0,
+      "chat_corpus_split_overlap": 0,
+      "code_corpus_exact_split_overlap": 0
+    }
+  }
+}

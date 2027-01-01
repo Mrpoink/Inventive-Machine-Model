@@ -1,0 +1,89 @@
+{
+  "schema": "imm_v1_41_gate_g_a3_receipt_v1",
+  "signed_by_model": "Gemini 4 Flash",
+  "timestamp_utc": "2026-12-28T00:12:05Z",
+  "mode": "all",
+  "device": "cuda:0",
+  "smoke": false,
+  "parity_and_stress": {
+    "max_fwd_abs_err": 1.7e-06,
+    "max_bwd_abs_err": 1.53e-05,
+    "max_abs_err": 1.53e-05,
+    "parity_passed": true,
+    "stress_steps": 10000,
+    "nan_faults": 0,
+    "non_pd_faults": 0,
+    "stress_passed": true
+  },
+  "bench_h150m": {
+    "device": "cuda:0",
+    "smoke": false,
+    "k2_shape": {
+      "batch": 4,
+      "seq_len": 1024,
+      "H_L1": 6,
+      "n_booths": 16
+    },
+    "baseline_k2_tok_s": 317456.5,
+    "tensorcore_k2_tok_s": 260978.97,
+    "k2_speedup_x": 0.822,
+    "e2e_tier": "H_150M",
+    "e2e_shape": {
+      "batch": 8,
+      "seq_len": 512,
+      "use_grad_ckpt": true,
+      "grad_ckpt_every": 2
+    },
+    "baseline_h150m_tok_s": 11069.07,
+    "baseline_peak_vram_gib": 3.376,
+    "h150m_tok_per_s": 10255.57,
+    "peak_vram_gib": 3.356,
+    "h150m_speedup_x": 0.927,
+    "bench_passed": false
+  },
+  "wsd_proxy": {
+    "milestones": [
+      {
+        "step": 16,
+        "tokens_seen": 4096,
+        "epochs_consumed": 2e-05,
+        "val_bpb": 12.59231,
+        "val_ppl": 6175.3868,
+        "lr_mult_plateau": 1.0,
+        "lr_mult_decay_end": 0.1
+      },
+      {
+        "step": 32,
+        "tokens_seen": 8192,
+        "epochs_consumed": 3.9e-05,
+        "val_bpb": 12.1149,
+        "val_ppl": 4435.5613,
+        "lr_mult_plateau": 1.0,
+        "lr_mult_decay_end": 0.1
+      },
+      {
+        "step": 48,
+        "tokens_seen": 12288,
+        "epochs_consumed": 5.9e-05,
+        "val_bpb": 11.86253,
+        "val_ppl": 3723.7216,
+        "lr_mult_plateau": 1.0,
+        "lr_mult_decay_end": 0.1
+      }
+    ],
+    "unique_tokens_yielded": 12288,
+    "duplicates_skipped": 0,
+    "epochs_consumed": 5.9e-05,
+    "epochs_le_1_0": true,
+    "monotonic_val_bpb": true,
+    "wsd_passed": true
+  },
+  "gate_g_a3_criteria": {
+    "parity_max_abs_err_le_1e_3": true,
+    "stress_0_faults_10k_steps": true,
+    "h150m_speedup_ge_1_20x_and_tok_s_gt_10500": false,
+    "wsd_epochs_le_1_0_and_monotonic_val_bpb": true
+  },
+  "gate_g_a3_passed": false,
+  "wall_s": 24.348
+}

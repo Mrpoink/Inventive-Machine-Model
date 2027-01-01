@@ -1,0 +1,141 @@
+{
+  "schema": "imm_v1_40_verify_v2_blinded_cert_v1",
+  "gate": "Gate V2 r3 (Clean-Room Blinded Adversarial Verification)",
+  "signed_by_model": "Gemini 4 Pro",
+  "timestamp_utc": "2026-12-22T14:55:00Z",
+  "verdict": "APPROVED_CLEAN",
+  "device_enforced": "cpu (CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=4 nice -n 10)",
+  "gpu_touched": false,
+  "protected_paths_untouched": true,
+  "runtime_versions": {
+    "triton": "3.9.0",
+    "node": "v24.21.0"
+  },
+  "blockers": [],
+  "non_blocking_observations": [
+    "run_v140_mint_cli booth-attribution telemetry passes final h_ln into last_l1.ln1; minted embedding vec itself is unaffected and correctly uses g_birth * born_emb.",
+    "_redact_home_path_str matches all user-home-prefixed paths in dict keys and values; a bare trailing-slash home root literal without a username component is left as-is (non-path edge case).",
+    "GPU CUDA kernel execution remains PENDING_IDLE_GPU (task-6636 occupies GPU 0/1); Triton CUDA kernel math for all K1/K2/K3 fwd and bwd kernels was verified via exact line-by-line FP64 CPU replicas (<= 6.82e-13 max abs error)."
+  ],
+  "checks": {
+    "triton_static_and_math_audit": {
+      "passed": true,
+      "kernels_verified": "9/9",
+      "kernel_names": [
+        "_k1_rot_fwd_kernel",
+        "_k1_rot_bwd_kernel",
+        "_k1_delta_fwd_kernel",
+        "_k1_delta_bwd_kernel",
+        "_k2_spd8_fwd_with_matckpt_kernel",
+        "_k2_spd8_bwd_kernel",
+        "_k3_online_lse_fwd_kernel",
+        "_k3_bwd_dh_kernel",
+        "_k3_bwd_de_kernel"
+      ],
+      "pow2_tl_arange": true,
+      "k2_ej_broadcast_nbooths_8": true,
+      "k3_neginf_guards_fwd_bwd": true,
+      "tl_logsigmoid_overflow_safe_neg1000": {
+        "passed": true,
+        "max_err": 2.98e-08
+      },
+      "k1_aligned_use_bf16_dot": true,
+      "contiguous_before_stride_all_9_launches": true,
+      "c64_boundary_rematerialization": true,
+      "k1_rot_replica_vs_fp64": {
+        "fwd_max_abs_err": 1.86e-15,
+        "bwd_max_abs_err": 2.71e-14
+      },
+      "k1_delta_replica_vs_fp64": {
+        "fwd_max_abs_err": 1.11e-15,
+        "bwd_max_abs_err": 2.84e-14
+      },
+      "k2_spd8_replica_vs_fp64": {
+        "nb8_fwd_max_abs_err": 1.78e-15,
+        "nb8_bwd_max_abs_err": 6.82e-13,
+        "nb16_fwd_max_abs_err": 1.78e-15,
+        "nb16_bwd_max_abs_err": 9.95e-14
+      },
+      "k3_replica_vs_fp64_D64_384_768": {
+        "max_lse_err": 4.94e-07,
+        "min_dh_de_cos_sim": 1.0,
+        "neg1e35_finite": true
+      },
+      "seam_causality_c64_T77_T256_max_future_leak": 0.0,
+      "generate_and_stream_parity": {
+        "greedy_token_exact": true,
+        "stream_max_logit_diff": 1.55e-06,
+        "advance_session_diff": 0.0
+      },
+      "o1_state_byte_invariance": {
+        "M_1M_T16_T128_T512": 140288,
+        "H_150M_napkin": 2515968,
+        "diff": 0
+      },
+      "spd8_500_step_min_eig_napkin": 0.08854599297046661,
+      "k3_max_exp_neg_L_span_napkin": 0.36602261662483215,
+      "k3_zero_interior_double_counting": true
+    },
+    "zero_crutch_and_gradient_flow": {
+      "passed": true,
+      "banned_crutch_word_hits": 0,
+      "float64_in_hot_path": 0,
+      "worker_hash_strings": 0,
+      "birth_head_and_g_birth_grad_norms": {
+        "birth_head_w_down": 0.5465,
+        "birth_head_w_up": 0.8842,
+        "birth_gate_proj_weight": 0.1449,
+        "birth_gate_proj_bias": 0.01342
+      },
+      "g_birth_evaluated_in_v1_v3_p3_mint_cli": {
+        "v3_ungated_g_birth_mean": 0.120336,
+        "v1_emission_g_birth_mean": 0.10654,
+        "p3_soren_clara_g_birth_mean": 0.120647,
+        "mint_cli_g_birth_score_present": true
+      },
+      "sft_smoke_ro": {
+        "ge_2_tracked": 8,
+        "f13_stationary_mean_nll": null,
+        "home_path_leaks": 0
+      },
+      "cert_smoke_ro": {
+        "status": "CPU_SMOKE_ONLY_PENDING_GPU",
+        "peak_vram_gib": null,
+        "vram_gate_pass": null,
+        "gates_passed": null,
+        "checkpoint_reload_diff": 0.0,
+        "sigkill_resume_diff": 0.0,
+        "home_path_leaks": 0
+      },
+      "cli_injection_rejection_rc2": {
+        "chat_session_cli_and_mint_cli": [
+          "<EOS>bad",
+          "User: evil",
+          "Human: evil",
+          "human:x"
+        ],
+        "all_rc_2": true
+      }
+    },
+    "friday_ui_redaction_and_suites": {
+      "passed": true,
+      "zero_torch_imports": true,
+      "zero_inline_onclick": true,
+      "special_tokens_aligned_11_of_11": true,
+      "strip_home_paths_v140_keys_and_values": true,
+      "mint_api_400_on_eos_user_human_assistant_system": true,
+      "missing_v140_ckpt_returns_409": true,
+      "exact_ckpt_paths_aligned": {
+        "v1_40_xl10m_zero_crutch": "/data/imm_v1_40_zero_crutch_sft/xl10m_v140_zero_crutch_chat.pt",
+        "v1_40_h150m_zero_crutch": "/data/imm_v1_40_h150m_chat_sft/h150m_v140_zero_crutch_chat.pt"
+      },
+      "node24_ab_control_false_renders_minting_and_control_pending": true,
+      "node24_cpu_peak_vram_none_neutral_badge": true,
+      "suites": {
+        "pytest_test_gpu_queue_dashboard": "37/37 PASSED",
+        "test_v_1_40_zero_crutch_isolated": "4/4 PASSED",
+        "test_stage_e_chat_sft_isolated": "4/4 PASSED"
+      }
+    }
+  }
+}

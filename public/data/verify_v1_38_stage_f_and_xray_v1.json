@@ -1,0 +1,130 @@
+{
+  "schema_version": "imm_v1_38_gate_v1_audit_receipt_v1",
+  "audit_round": 3,
+  "audit_target": "IMM-Only Queue Isolation + Stage F White-Box Tomography (F1..F8) + Friday IMM X-Ray Dashboard",
+  "verdict": "APPROVED_CLEAN",
+  "checks_passed": 18,
+  "checks_total": 18,
+  "verifier_tier_rank": 3,
+  "builder_tier_rank": 1,
+  "signed_by_model": "Gemini 4 Pro",
+  "zero_cuda_enforced": true,
+  "code_edits_made": 0,
+  "resolved_blockers": ["B1", "B2", "B3", "B4", "B5"],
+  "checks": {
+    "imm_only_queue_isolation": {
+      "status": "PASS",
+      "live_counts": {
+        "CANCELLED": 1,
+        "DONE": 174,
+        "HOLD_COMPARATIVES": 8,
+        "QUEUED": 1,
+        "RUNNING": 2
+      },
+      "rival_or_non_imm_active": 0,
+      "hold_comparatives_count": 8
+    },
+    "realignment_receipt_sanitization": {
+      "status": "PASS",
+      "home_path_leaks": 0,
+      "zero_rival_flops_enforced": true,
+      "orchestrator_hmac_sha256_format_valid": true
+    },
+    "stage_f_unit_tests": {
+      "status": "PASS",
+      "result": "ALL STAGE F TOMOGRAPHY TESTS PASSED"
+    },
+    "stage_f_f1_causal_additivity": {
+      "status": "PASS",
+      "max_additivity_err": 2.861e-06,
+      "kl_to_final": 0.0,
+      "threshold": 1e-05
+    },
+    "stage_f_f2_zero_state_leakage": {
+      "status": "PASS",
+      "leak_violations": 0
+    },
+    "stage_f_f3_sequence_grouped_cv": {
+      "status": "PASS",
+      "cv_grouping": "by_sequence_id",
+      "zero_seq_leakage_verified": true,
+      "n_sequences_smoke": 10,
+      "insufficient_groups_guard_verified": true,
+      "fold_group_disjointness_verified": true,
+      "smoke_l1_mu_cv_acc": {
+        "entity_var_id": 0.944,
+        "syntax_indent_depth": 0.869,
+        "recency_lag_bucket": 0.944,
+        "evicted_vs_retained": 1.0
+      }
+    },
+    "stage_f_f4_cholesky_spd": {
+      "status": "PASS",
+      "bad_chol_count": 0
+    },
+    "stage_f_zero_grad_and_no_mocks": {
+      "status": "PASS",
+      "zero_grad_enforced": true,
+      "param_sha256_unchanged": true,
+      "stage_f_summary_home_path_leaks": 0
+    },
+    "linux_aide_pytest_and_zero_cuda_xss": {
+      "status": "PASS",
+      "pytest_result": "22 passed in 7.36s",
+      "torch_or_cuda_imports": 0,
+      "inline_event_handlers": 0
+    },
+    "delta_1_nul_byte_prompt_400": {
+      "status": "PASS",
+      "http_status": 400,
+      "detail": "Field 'prompt' must not contain NUL bytes."
+    },
+    "delta_2_f6_overflow_dtrace_sigma_label": {
+      "status": "PASS",
+      "key_present": "overflow_dtrace_sigma",
+      "legacy_key_absent": "overflow_dlogdet"
+    },
+    "delta_3_xray_parallel_telescoping_dom": {
+      "status": "PASS",
+      "kl_to_final": 0.0,
+      "node_dom_render_pass": true,
+      "xray_keys_unchanged": true
+    },
+    "zero_worker_hash_strings": {
+      "status": "PASS",
+      "matches": 0
+    },
+    "b1_schema_xray_prob_summary": {
+      "status": "PASS",
+      "verified_via": "Node 24 live DOM execution on real xray_trace JSON"
+    },
+    "b2_schema_xray_logit_lens": {
+      "status": "PASS",
+      "verified_via": "Node 24 live DOM execution on real xray_trace JSON (kl_to_final, top_*_tok)"
+    },
+    "b3_schema_xray_booth_inspector": {
+      "status": "PASS",
+      "verified_via": "Node 24 live DOM execution (8 booths, scores, 512 sigma-cells)"
+    },
+    "b4_schema_stage_f_summary_cards": {
+      "status": "PASS",
+      "verified_via": "Live smoke stage_f_pass1_summary.json -> build_dashboard_snapshot (8 exact F1..F8 titles, scalar-only metrics, 0 dict repr, 0 [object Object], all verdicts GOOD)"
+    },
+    "b5_security_xray_argparse_dash_prompt": {
+      "status": "PASS",
+      "verified_prompts_http_200": [
+        "--help --mode=l0_only",
+        "--mode=l0_only",
+        "-h",
+        "--checkpoint-id=stage_c_M_1M",
+        "def f(x): return x + 1"
+      ],
+      "js_xss_escape_checks_passed": "16/16"
+    }
+  },
+  "blockers": [],
+  "non_blocking_notes": [
+    "gpu_queue_dashboard.py:4892 returns raw subprocess stderr tail on HTTP 502; consider redacting host paths before wider exposure.",
+    "stage_e_XL_10M_200M CPU latency vs IMM_XRAY_TIMEOUT_S=7.5s was not benchmarked."
+  ]
+}

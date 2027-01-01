@@ -1,0 +1,177 @@
+{
+  "schema": "imm_v1_39_gate_v2_blinded_cert_v1",
+  "gate": "Gate V2 (Clean-Room Blinded Adversarial Verifier)",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model_audited": "Gemini 4 Flash",
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-21T17:28:30Z",
+  "device": "cpu",
+  "cuda_visible_devices": "",
+  "verdict": "APPROVED_CLEAN",
+  "blockers": [],
+  "advisories": [
+    {
+      "id": "ADV-1",
+      "severity": "low",
+      "location": "python/imm_v1_39_delta_mixer/models_1_39.py:306-314,402-410",
+      "summary": "exp(cs[i]-cs[j]) never overflows float32 because log_a <= 0 forces all exponents <= 0 (upper triangle masked to 0 prior to exp), and uniform tiny alpha down to alpha_logit=-1e4 matches recurrent/fp64 to <= 9.54e-7 with finite grads. However, float32 cumsum cancellation appears when extreme negative and positive alpha_logits coexist inside one C=32 chunk: [-15,+5] dy=4.96e-5, [-20,+4] dy=6.53e-5, [-50,+4] dy=1.73e-4, [-1e4,+4] dy=2.70e-2 (rotary [-20,+4] dy=2.83e-5). Recommend optional fp64 accumulation for cs/diff if extreme bimodal resets arise during long runs."
+    },
+    {
+      "id": "ADV-2",
+      "severity": "info",
+      "location": "public/data/v1_39_delta_mixer/stage_e_v1_39_smoke_summary.json",
+      "summary": "Saved smoke summary predates the latest models_1_39.py edit (step_losses [9.805587, 10.139262] vs fresh isolated --smoke [9.805756, 10.132240]). Fresh isolated --smoke passed all checks (o1_byte_diff=0, zero_grad_verified=true, SIGKILL resume_loss_diff=0.0)."
+    },
+    {
+      "id": "ADV-3",
+      "severity": "info",
+      "location": "public/data/v1_39_delta_mixer/napkin_probes_1_39.json:163-181",
+      "summary": "In N5_f13_stationary_mean_recovery, cold_wipe_shock_nll=0.0557 (<= 0.5 threshold), so shock_rescued_pct is null, and nll_reset_stationary_mean (8.8265) is slightly worse than nll_cold_zero_l0 (8.7049), though within the +0.5 safety bound. F13 distribution-shift rescue itself was not triggered after 60 LM steps."
+    },
+    {
+      "id": "ADV-4",
+      "severity": "info",
+      "location": "python/imm_v1_39_delta_mixer/run_stage_e_v1_39.py:288",
+      "summary": "model.use_grad_ckpt is set on XL_10M/XXL_30M but unused inside _run_l1 and IMMDualSpeedTokenLayerV138 (identical dead attribute in v1.38 run_stage_e_general_lm.py)."
+    }
+  ],
+  "checks": {
+    "strict_causality": {
+      "passed": true,
+      "cut_points_T77": [1, 15, 30, 31, 32, 33, 47, 62, 63, 64, 65, 75, 76],
+      "full_model_chunked_T77_max_diff": 0.0,
+      "full_model_eager_T32_max_diff": 0.0,
+      "l0_chunked_T77_Sinit_nonzero_max_diff": 0.0,
+      "l0_recurrent_T77_Sinit_nonzero_max_diff": 0.0,
+      "l0_backward_grad_leak_max_abs": 0.0
+    },
+    "padding_valid_tok_masking": {
+      "passed": true,
+      "l0_pad_insertion_chunked_s_rot_diff": 5.960464477539063e-07,
+      "l0_pad_insertion_chunked_s_delta_diff": 1.1920928955078125e-07,
+      "l0_pad_insertion_chunked_y_valid_diff": 7.152557373046875e-07,
+      "l0_pad_insertion_chunked_y_pad_max": 0.0,
+      "l0_pad_insertion_recurrent_s_rot_diff": 0.0,
+      "l0_pad_insertion_recurrent_s_delta_diff": 5.960464477539063e-08,
+      "l0_all_pad_state_and_out_diff_chunked": 0.0,
+      "l0_all_pad_state_and_out_diff_recurrent": 0.0,
+      "l1_pad_insertion_all_10_tensors_max_diff": 0.0,
+      "l1_all_pad_all_10_tensors_max_diff": 0.0,
+      "full_trailing_pad_s_rot_diff": 0.0,
+      "full_trailing_pad_s_delta_diff": 1.4901161193847656e-08,
+      "full_trailing_pad_l1_diff": 0.0,
+      "full_all_pad_logits_finite": true,
+      "full_all_pad_logits_max_abs": 0.0,
+      "pad_training_non_finite_grads": []
+    },
+    "numerical_stability_exp_and_solve": {
+      "passed": true,
+      "overflow_possible": false,
+      "uniform_tiny_alpha_0_01_beta_1_5_dy": 4.17e-07,
+      "uniform_tiny_alpha_1e_4_beta_1_95_dy": 9.54e-07,
+      "uniform_tiny_alpha_1e_6_beta_1_99_dy": 4.77e-07,
+      "uniform_extreme_al_minus_1e4_beta_1_99_dy": 4.77e-07,
+      "uniform_rotary_gl_minus_1e4_dy": 2.38e-07,
+      "parallel_k_beta_2_0_alpha_0_9999_cond_L": 1655.0,
+      "parallel_k_beta_2_0_alpha_0_9999_dy": 7.01e-05,
+      "parallel_k_beta_2_0_alpha_0_9999_ds": 1.14e-04,
+      "mixed_al_minus_15_plus_5_T77_dy": 4.959e-05,
+      "mixed_al_minus_20_plus_4_T77_dy": 6.533e-05,
+      "mixed_al_minus_50_plus_4_T32_dy": 1.731e-04,
+      "mixed_al_minus_200_plus_4_T32_dy": 5.324e-04,
+      "mixed_al_minus_1000_plus_4_T32_dy": 2.157e-03,
+      "full_l0_alpha_minus_4_6_beta_1_95_max_grad_rel_err_vs_fp64": 1.19e-05,
+      "full_l0_alpha_minus_4_6_beta_1_95_grad_chk_vs_rec": 1.199e-05,
+      "all_tested_fwd_and_bwd_finite": true
+    },
+    "chunked_vs_recurrent_and_grads": {
+      "passed": true,
+      "config": "alpha=0.1, beta=1.95, S_rot_init!=0, S_delta_init!=0",
+      "max_diff_by_T": {
+        "1": 0.0,
+        "2": 3.576e-07,
+        "31": 9.537e-07,
+        "32": 1.073e-06,
+        "33": 4.530e-06,
+        "63": 1.729e-06,
+        "64": 2.384e-06,
+        "65": 1.788e-06,
+        "77": 2.235e-06
+      },
+      "grad_chk_vs_rec_T77_max_rel_err": 5.399e-06,
+      "threshold_fwd": 5e-05,
+      "threshold_grad": 1e-04
+    },
+    "generate_and_session_parity": {
+      "passed": true,
+      "generate_max_logit_diff_by_prompt_len": {
+        "1": 1.371e-06,
+        "15": 1.431e-06,
+        "31": 1.460e-06,
+        "32": 1.431e-06,
+        "33": 1.431e-06,
+        "48": 1.907e-06,
+        "63": 1.311e-06,
+        "64": 1.848e-06,
+        "65": 1.326e-06,
+        "pad_in_prompt": 1.371e-06
+      },
+      "advance_session_max_logit_diff_by_splits": {
+        "(17,23,37)": 1.788e-06,
+        "(32,1,31,13)": 1.311e-06,
+        "(31,33,13)": 1.311e-06,
+        "(1,1,30,1,31,13)": 1.669e-06
+      },
+      "save_load_session_diff": 0.0,
+      "tier_mismatch_guard_raises_value_error": true,
+      "threshold": 1e-05
+    },
+    "fairness_and_stage_e_parity": {
+      "passed": true,
+      "param_counts_vs_v1_38": {
+        "S_250k": {"v1_38": 250054, "v1_39": 249992, "ratio": 0.999752},
+        "M_1M": {"v1_38": 999942, "v1_39": 999916, "ratio": 0.999974},
+        "XL_10M": {"v1_38": 10000198, "v1_39": 9999064, "ratio": 0.999887},
+        "XXL_30M": {"v1_38": 30000134, "v1_39": 29999136, "ratio": 0.999967}
+      },
+      "shared_param_lr_wd_mismatches": {
+        "M_1M": 0,
+        "XL_10M": 0,
+        "XXL_30M": 0
+      },
+      "n4_identical_data_rng_lr_steps_wd_clip": true,
+      "stage_e_job_schedules_match_exact": true,
+      "stage_e_job_count": 8,
+      "stage_e_scheduler_max_lr_diff_2442_and_24415": 0.0,
+      "stage_e_sample_train_batch_identical": true,
+      "stage_e_allow_tf32_false_and_deterministic": true,
+      "stage_e_aux_mse_and_beta_sparsity_match": true,
+      "isolated_cpu_smoke": {
+        "passed": true,
+        "wall_s": 30.5397747294046,
+        "non_emb_params": 249992,
+        "o1_state_bytes": 24234,
+        "o1_byte_diff": 0,
+        "zero_grad_verified": true,
+        "blimp_paradigms": 67,
+        "sigkill_killed_at_step": 1,
+        "sigkill_resumed_to_step": 2,
+        "sigkill_resume_loss_diff": 0.0
+      }
+    },
+    "zero_scaffold_readonly_sanitization": {
+      "passed": true,
+      "ast_banned_ops_violations": 0,
+      "extended_ast_hits_benign_only": [".where (masking)", ".item (EMA step==0 scalar)"],
+      "no_o_t_attention_or_kv_cache": true,
+      "imm_v1_38_precursor_and_stage_e_unmodified": true,
+      "napkin_probes_home_leak": false,
+      "napkin_probes_worker_string": false,
+      "smoke_summary_home_leak": false,
+      "smoke_summary_worker_string": false,
+      "cert_home_leak": false,
+      "cert_worker_string": false
+    }
+  }
+}

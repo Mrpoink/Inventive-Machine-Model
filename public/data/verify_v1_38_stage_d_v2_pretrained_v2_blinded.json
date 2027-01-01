@@ -1,0 +1,71 @@
+{
+  "schema": "imm_v1_38_stage_d_v2_pretrained_verification_v3",
+  "gate": "Gate V2 (Clean-Room Blinded Final Verification)",
+  "signed_by_model": "Gemini 4 Pro",
+  "timestamp_utc": "2026-12-17T12:28:30Z",
+  "verdict": "APPROVED_CLEAN",
+  "approved": true,
+  "blocker_count": 0,
+  "blockers": [],
+  "verified_fixes": {
+    "code_sandbox_escape": {
+      "path": "python/imm_v1_38_stage_d/code_sandbox.py",
+      "sha256": "78b43bdb8972eb3e7632e22c7e53ba4a824067f3e7beecc39e82d7ba01eee424",
+      "status": "VERIFIED_FIXED",
+      "checks": "21/21 adversarial payloads (incl. string.Formatter, str.format split f_back/tb_frame, typing.io, dataclasses.make_dataclass, os.fork, grandchild stdout spoof) blocked (passed=False); valid string/dataclass/namedtuple code passed."
+    },
+    "evaluate_python_syntax_ast": {
+      "path": "python/imm_v1_38_stage_d/phase_d5_code.py",
+      "sha256": "d7d76722b35bf0793d3b16c834ba6b481bc2de291ad6fca36e17862c75689124",
+      "status": "VERIFIED_FIXED",
+      "checks": "21/21 adversarial AST cases matched: '', whitespace, '# comment', 'pass', '0', docstring, 'x', '...', 'import os', 'def f(x):\\n    pass', 'def f(x):\\n    x', 'if True:\\n    x', 'class C:\\n    pass', 'x + 1' all rejected (substantive_ast_valid=False); 'def f(x):\\n    return x + 1\\n', 'def f(x):\\n    print(x)\\n', 'def f(x):\\n    yield x\\n' accepted."
+    },
+    "wipe_l0_state_non_mutation": {
+      "path": "python/imm_v1_38_stage_d/session_persistence.py",
+      "status": "VERIFIED_FIXED",
+      "checks": "wipe_l0_state returns fresh dict (bw is not b0), zeroes s_rot/conv_ring/h_l0_last/h_stem_last, preserves original bundle and L1 layer_states bit-identically."
+    },
+    "pretrained_loader_and_legacy_cli": {
+      "paths": [
+        "python/imm_v1_38_stage_d/pretrained_loader.py",
+        "python/imm_v1_38_stage_d/run_stage_d_suite.py"
+      ],
+      "status": "VERIFIED_FIXED",
+      "checks": "Missing stageb_dir, missing ckpt, corrupt bytes, strict=True key mismatches, and >5% PG-19 PPL mismatch all raise PretrainedCheckpointRequiredError; CLI D1_v2|D2_v2|D5_v2|D6_v2 and legacy D1|D2|D5|D6 --require-pretrained without --stageb-dir all raise PretrainedCheckpointRequiredError; D6 prioritizes stage_b_readonly_ckpt over d2_ckpt; 9/9 real Stage-C M_1M/XL_10M/XXL_30M loads verified strict=True."
+    }
+  },
+  "immutable_files_verified": {
+    "IMMUTABLE_STAGE_D_INVARIANTS.json": {
+      "path": "public/data/v1_38_stage_d/IMMUTABLE_STAGE_D_INVARIANTS.json",
+      "git_diff_clean": true,
+      "sha256": "ed89ba25a528d78ba68fc9565a806d78a6440d2881aabb4cca59af8b55e06b40"
+    },
+    "models_1_38.py": {
+      "path": "python/imm_v1_38_precursor/models_1_38.py",
+      "git_diff_clean": true,
+      "sha256": "fe72aa65cd52df109beb51fe45dada8cedc9912ac82ba39e829191a5e3256ef5"
+    }
+  },
+  "cpa_and_dashboard_checks": {
+    "test_stage_d_v2_pretrained": "6/6 PASS",
+    "test_stage_d_sft_fixes": "7/7 PASS",
+    "verify_v1_38_stage_d_suite": "PASS (0 failures, 0 AST violations)",
+    "d3_v2_64_turn_16k_tokens": {
+      "estimated_tokens": 16383,
+      "runtime_mean_context_tokens": 16405.0,
+      "within_17000_cap": true,
+      "o1_byte_diff": 0
+    },
+    "d4_v2_16_session_512tok": {
+      "max_reload_logit_diff": 0.0,
+      "cross_session_generate_parity_diff": 4.76837158203125e-07,
+      "o1_byte_diff": 0,
+      "used_chat_corpus_distractors": true
+    },
+    "m1m_generate_parity_all_arms_max_diff": 1.669e-06,
+    "align_code_prompt_signature_body_leaks": 0,
+    "pytest_test_gpu_queue_dashboard": "16/16 PASS",
+    "gpu_dashboard_once": "PASS (0 torch imports, 0 inline onclick= XSS, PRETRAINED_CONFIRMATORY vs FRESH_INIT_BASELINE separated, exact D1_v2..D6_v2 schema alignment)"
+  },
+  "zero_cuda_verified": true
+}

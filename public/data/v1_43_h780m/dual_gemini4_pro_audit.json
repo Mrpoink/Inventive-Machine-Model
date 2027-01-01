@@ -1,0 +1,32 @@
+{
+  "schema": "imm_dual_gemini4_pro_audit_v1",
+  "scope": "IMM v1.42-overnight closeout + IMM v1.43 H_780M launch (CPA PR #176 + linux-aide PR #19)",
+  "overall_status": "APPROVED_CLEAN",
+  "timestamp_utc": "2026-12-29T00:56:34Z",
+  "signed_by_model": "Gemini 4 Pro",
+  "auditors": {
+    "gate_v1_contextual": {
+      "model": "Gemini 4 Pro",
+      "verdict": "APPROVED_CLEAN",
+      "verified": [
+        "ast_zero_crutch_v142 0/7 violations; ast_zero_crutch_v143 0/6 violations",
+        "14/14 real preflight_math JSONs valid; NaN/Inf/bool/negative/VRAM>9800/tau<=0 rejected",
+        "verify_structural_ast_diff rejects scalar/cosmetic/alpha-rename/dummy-assign tweaks",
+        "N3 4-layer sandbox: 7/7 benign pass, R5 escapes & stdout spoofs blocked via os.pipe()",
+        "CPA CPU suites PASS (n1 6/6, n2 5/5, n3 7/7, n4 7/7, trunk 5/5, loop_k 10/10, loop_m 5/5, promoter 5/5)",
+        "linux-aide pytest 52/52 PASS, 0 torch imports, live :8799 HTTP 200 with 0 /home/ leaks",
+        "queue.db <=2 runs/track & hypothesis budget passed; origin/main & origin/master untouched"
+      ]
+    },
+    "gate_v2_cleanroom_blinded_r3": {
+      "model": "Gemini 4 Pro",
+      "verdict": "APPROVED_CLEAN",
+      "verified": [
+        "N3 4-layer sandbox: 36/36 R3-R6 attacks blocked (0 bypasses, 0 pwn dirs); Layer-2 CPython audit hook blocks open/os/setprofile/_getframe/import even if AST bypassed",
+        "8/8 benign stdlib tests pass (math, re, Counter, Optional[List[int]], class self._v, {:.2f}.format, Decimal/Fraction, statistics); FD count 74->74",
+        "AST 0/0; 14/14 real preflight_math JSONs pass; 14/14 invalid mutations rejected",
+        "queue.db compliant; :8799 HTTP 200 (0 /home/ leaks); origin/main & origin/master untouched"
+      ]
+    }
+  }
+}

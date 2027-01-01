@@ -1,0 +1,142 @@
+{
+  "schema": "imm_v1_40_stage_g2_verification_v1",
+  "gate": "Gate V2 r2 (Clean-Room Blinded Adversarial)",
+  "verdict": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-24T03:59:30Z",
+  "execution_env": {
+    "cuda_visible_devices": "",
+    "omp_num_threads": 4,
+    "nice": 10,
+    "gpu_vram_allocated_mib": 0
+  },
+  "checks": {
+    "active_run_isolation": {
+      "passed": true,
+      "service_scope": "systemd --user",
+      "service_name": "imm-v140-holiday-queue.service",
+      "active_state": "active",
+      "sub_state": "running",
+      "main_pid": 2249302,
+      "active_enter_timestamp": "Wed 2026-12-23 15:28:39 EST",
+      "gpu_0_pid_alive": 2300457,
+      "gpu_0_vram_mib": 8206,
+      "gpu_1_pid_alive": 2249420,
+      "gpu_1_vram_mib": 2060,
+      "queued_sft_commands_parsed": 7,
+      "queued_sft_commands_failed": 0,
+      "p_l0_reset_all": 0.25
+    },
+    "native_and_warm_telemetry": {
+      "passed": true,
+      "models_1_40_diff_lines": "7 insertions(+)",
+      "last_a_mean_in_state_dict": false,
+      "last_a_mean_in_params_or_buffers": false,
+      "last_a_mean_requires_grad": false,
+      "native_xs250k_prefix_gate": 0.214934,
+      "native_xs250k_1tok_gate": 0.213169,
+      "warm_xl10m_prefix_gate": 0.486145,
+      "warm_xl10m_1tok_gate": 0.392097,
+      "xl10m_t1_1_repro_exact": true,
+      "xl10m_t1_1_mean_write_gate": 0.487163,
+      "xl10m_t1_1_mean_trace_sigma": 6.874202,
+      "xl10m_t1_1_max_g_birth": 0.123674,
+      "xl10m_t1_1_eos_stopped": true,
+      "xl10m_t1_1_zero_lenin": true
+    },
+    "decoding_and_ast_zero_crutch": {
+      "passed": true,
+      "sample_v140_token_accepts_user_ids": false,
+      "andon_subword_tid": 7503,
+      "andon_user_only_protected": true,
+      "andon_assistant_repeat_penalized": true,
+      "fourgram_block_verified": true,
+      "fourgram_all_inf_fallback_verified": true,
+      "ast_files_checked": 10,
+      "ast_violations": 0,
+      "napkin_exclusion_only_fp64_min_max_round": true
+    },
+    "sft_corpus_and_birth_gate": {
+      "passed": true,
+      "sft_schema_version": "v1_40_stage_g_clean",
+      "total_episodes": 1140,
+      "val_episodes": 64,
+      "persona_name_recall_pct": 24.561,
+      "beta_protocol_pct": 1.93,
+      "refactored_code_pct": 1.754,
+      "refactored_all_fenced": true,
+      "slot_entropy_location_bits": 7.5069,
+      "slot_entropy_value_bits": 7.3219,
+      "n_unique_names": 240,
+      "n_unique_locations_values": 386,
+      "p_l0_reset": 0.25,
+      "cold_start_dialogue_pct": 100.0,
+      "birth_gate_novel_grad_positive": true,
+      "birth_gate_delta_16steps": 0.011235,
+      "non_blocking_observations": [
+        "ep[955] (conversational_dolly_multiturn) contains prose word 'refactored' with no code block; all 20/20 code_refactor episodes are 100% fenced.",
+        "ep[755] (conversational_dolly_multiturn) starts with '<BOS>User:' (cold-start) and contains natural Dolly context substring 'System:'."
+      ]
+    },
+    "live_dashboard_node24_and_security": {
+      "passed": true,
+      "endpoint_http_status": 200,
+      "snapshot_bytes": 1510555,
+      "snapshot_home_leaks": 0,
+      "snapshot_generic_worker_tags": 0,
+      "stage_g_remediation_status": "READY",
+      "stage_g_remediation_matches_report_json": true,
+      "node_version": "v24.21.0",
+      "replay_pill_text": "6 / 6 replay gates",
+      "transcript_tbody_rows": 14,
+      "sft_kpi_count": 10,
+      "rendered_bad_token_checks": {
+        "object_object": 0,
+        "nan": 0,
+        "undefined": 0,
+        "onclick_attr": 0,
+        "script_tag": 0,
+        "onerror_attr": 0,
+        "torch": 0,
+        "home_leaks": 0,
+        "generic_worker_tags": 0
+      },
+      "html_static_torch_note": "Single static badge copy '0 MiB VRAM · 0 torch' at line 1149; no JS torch import or reference.",
+      "xss_payloads_escaped": true,
+      "auth_401_endpoints_verified": [
+        "POST /api/gpu-dashboard/imm-chat",
+        "POST /api/gpu-dashboard/imm-xray",
+        "POST /api/gpu-dashboard/imm-polarity-xray",
+        "POST /api/gpu-dashboard/imm-mint-token",
+        "POST /api/gpu-dashboard/queue/pause",
+        "POST /api/gpu-dashboard/queue/drain",
+        "POST /api/gpu-dashboard/queue/resume",
+        "POST /api/gpu-dashboard/queue/hold",
+        "POST /api/gpu-dashboard/protected-daemon/stop"
+      ],
+      "all_mutating_endpoints_401_unauth": true
+    },
+    "doc_to_json_exactness": {
+      "passed": true,
+      "report_json_path": "public/data/v1_40_zero_crutch/stage_g2_remediation_report.json",
+      "report_json_bytes": 14437,
+      "data_copy_byte_identical": true,
+      "doc_path": "docs/V1_40_STAGE_G2_REMEDIATION_AND_COUNTERFACTUAL_PROOF.md",
+      "turn_doc_to_json_mismatches": 0,
+      "home_leaks_report_and_doc": 0,
+      "generic_worker_tags_report_and_doc": 0
+    }
+  },
+  "tests": {
+    "test_stage_e_chat_sft.py": "10/10 PASS (incl. test_g and test_j)",
+    "test_1_ast_zero_crutch_all_v140_files": "1/1 PASS (10 files, 0 violations)",
+    "test_stage_g_chat_autopsy.py": "4/4 PASS",
+    "pytest_tests_test_gpu_queue_dashboard.py": "44/44 PASS"
+  },
+  "path_leaks_in_receipt": 0,
+  "model_signatures": {
+    "gate_v2_r2_verifier": "Gemini 4 Pro"
+  }
+}

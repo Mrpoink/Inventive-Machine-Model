@@ -1,0 +1,113 @@
+{
+  "schema": "imm_v1_38_d5_v3_stage_e_gate_v2_blinded_v1",
+  "gate": "Gate V2 (Clean-Room Blinded Adversarial Audit)",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "timestamp_utc": "2026-12-17T23:57:10Z",
+  "verdict": "APPROVED_CLEAN",
+  "blindness_protocol_respected": true,
+  "zero_cuda_enforced": true,
+  "checks_summary": {
+    "passed_checks": 23,
+    "failed_checks": 0,
+    "total_checks": 23
+  },
+  "area_1_strict_arm_fairness": {
+    "passed": true,
+    "d5_v3_fairness": {
+      "file": "python/imm_v1_38_stage_d/phase_d5_v3_multiepoch.py",
+      "step_budgets": [384, 1536, 3072],
+      "max_gen_tokens": 320,
+      "eval_code_n": 64,
+      "sft_lr_mult": 0.14,
+      "pg19_replay_mix": 0.35,
+      "lambda_anchor": 0.001,
+      "eos_loss_weight": 4.0,
+      "seeds": [101, 102, 103],
+      "arm_specific_shortcuts": false
+    },
+    "stage_e_fairness": {
+      "files": [
+        "python/imm_v1_38_stage_e/run_stage_e_general_lm.py",
+        "python/imm_v1_38_stage_e/run_stage_e2_readout.py"
+      ],
+      "m1m_steps": 2442,
+      "xl10m_steps": 24415,
+      "chinchilla_tok_per_param": 20,
+      "queue_priorities_equal_across_arms": {
+        "E1_anchor_20x": 50,
+        "E1_confirm_20x": 40
+      },
+      "full_3arm_mode_fair": true
+    }
+  },
+  "area_2_zero_filtration_and_contamination": {
+    "passed": true,
+    "unfiltered_test_eval_verified": true,
+    "stub_rejection_red_team_passed": "6/6",
+    "sandbox_escape_red_team_blocked": "5/5",
+    "code_contamination_audit_independent_rerun": {
+      "source": "public/data/v1_38_stage_e/stage_e_preflight_contamination_audit.json",
+      "test_problems_checked": 582,
+      "tokens_scanned": 212005597,
+      "token_12gram_probe_hits": 0,
+      "exact_or_13gram_contamination_hits": 0,
+      "passed": true
+    },
+    "e2_decontam_audit": {
+      "windows_checked": 2471,
+      "contamination_hits": 0,
+      "passed": true
+    }
+  },
+  "area_3_mup_milestones_and_hold": {
+    "passed": true,
+    "preflight_tests_passed": "5/5",
+    "verify_v1_38_stage_e_skip_smoke": {
+      "PASS": true,
+      "failures": 0,
+      "ast_violations": 0,
+      "generate_vs_forward_parity_max_diff_16k": 1.296401023864746e-06,
+      "o1_byte_diff_16k": 0,
+      "mup_l0_ff2_lr_m1m_diff": 0.0
+    },
+    "nonblocking_milestones_verified": [
+      "ckpt_50M.pt",
+      "ckpt_100M.pt"
+    ],
+    "stage_e2_16k_vocab_verified": true,
+    "queue_db_hold_after_stage_d": {
+      "E1_anchor_20x": "15/15 HOLD_AFTER_STAGE_D",
+      "E1_confirm_20x": "9/9 HOLD_AFTER_STAGE_D",
+      "E2_zeroshot_general_eval": "1/1 HOLD_AFTER_STAGE_D"
+    }
+  },
+  "area_4_atlas_and_dashboard_integrity": {
+    "passed": true,
+    "atlas_audit": {
+      "file": "docs/V1_38_STAGE_C_AND_D_FINAL_ATLAS.md",
+      "home_path_leaks": 0,
+      "worker_hash_strings": 0,
+      "disk_provenance_verified": true,
+      "strict_load_counts": {
+        "D1_G1": "27/27",
+        "D1_G2": "27/27",
+        "D2": "27/27",
+        "D5_v2": "27/27",
+        "D6": "27/27"
+      }
+    },
+    "linux_aide_dashboard": {
+      "file": "linux-aide/src/linux_aide/gpu_queue_dashboard.py",
+      "pytest_test_gpu_queue_dashboard": "18/18 passed",
+      "torch_imports": 0,
+      "onclick_xss": 0,
+      "d5_v3_summary_schema_alignment": true,
+      "d5_v3_summary_ddof1_3level_alignment": true,
+      "stage_e2_schema_alignment": true,
+      "stage_e2_50m_vs_200m_milestone_isolation": true,
+      "cli_gpu_dashboard_once_verified": true
+    }
+  },
+  "blockers": []
+}

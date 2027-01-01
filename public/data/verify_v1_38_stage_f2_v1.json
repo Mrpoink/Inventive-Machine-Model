@@ -1,0 +1,64 @@
+{
+  "schema": "imm_v1_38_gate_v1_verification_report",
+  "audit_target": "IMM v1.38 Stage F2 Deep Internal Tomography (Probes F9..F13) + Friday Polarity & Depth X-Ray",
+  "revision": "final_clean_post_d1_d2",
+  "verdict": "APPROVED_CLEAN",
+  "checks_passed": 15,
+  "checks_total": 15,
+  "verifier_tier_rank": 3,
+  "builder_tier_rank": 1,
+  "signed_by_model": "Gemini 4 Pro",
+  "cpu_only_enforced": true,
+  "cuda_visible_devices": "",
+  "blockers": [],
+  "resolved_prior_blockers": [
+    "B1_STAGE_F2_DASHBOARD_SCHEMA_MISMATCH",
+    "B2_LIVE_POLARITY_XRAY_MISSING_BOOTHS_DETAIL",
+    "D1_F10_SILENT_CROSS_HEAD_SINK_BOOTH_MISMATCH",
+    "D2_F11_ROLLUP_VERDICT_STUCK_AT_OBSERVED"
+  ],
+  "verified_cards": {
+    "F9": {
+      "verdict": "GOOD",
+      "lopo_analogy_acc": 0.5551075268817204,
+      "same_booth_rate": 0.5967741935483871,
+      "split_booth_rate": 0.4865591397849462,
+      "zero_position_confound_verified": true
+    },
+    "F10": {
+      "verdict": "MIXED",
+      "sink_booth": "s101:B5, s102:B7, s103:B5",
+      "sink_share": 0.5045572916666666,
+      "classification": "20x SINK / 2x ANCHOR / 2x BALANCED"
+    },
+    "F11": {
+      "verdict": "GOOD",
+      "top_scope_head": "s101:L0H4, s102:L0H0, s103:L0H1",
+      "top_recall_head": "s101:L0H5, s102:L0H6, s103:L0H6"
+    },
+    "F12": {
+      "verdict": "GOOD",
+      "eff_rank_occ": 5.396504169753673,
+      "eff_rank_empty": 7.999999999996402
+    },
+    "F13": {
+      "verdict": "MIXED",
+      "best_tau": 0.1,
+      "tau_recall_gain": 0.6310918822588114,
+      "val_mixed_ppl_delta_pct": 80.46812573460217,
+      "frac_writes_zeroed": 0.9927398989898991
+    }
+  },
+  "checks": {
+    "d1_f10_head5_alignment": true,
+    "d2_f11_rollup_verdict_good": true,
+    "f9_counterbalanced_and_zero_confound": true,
+    "f13_recommended_tau_mixed_verdict": true,
+    "discrete_categoricals_no_float_avg": true,
+    "test_stage_f2_deep_geometry_passed": true,
+    "linux_aide_pytest_passed": 27
+  },
+  "non_blocking_notes": [
+    "In F9 Space 3, cross_order_transfer_acc (0.230 +/- 0.090) confirms strong slot-order sensitivity even while counterbalanced LOOCV is 0.555 +/- 0.019; both are honestly reported."
+  ]
+}

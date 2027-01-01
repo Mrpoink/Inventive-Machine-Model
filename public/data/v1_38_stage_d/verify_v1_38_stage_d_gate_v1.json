@@ -1,0 +1,108 @@
+{
+  "schema": "imm_v1_38_stage_d_gate_v1_audit_v1",
+  "audit_round": "Gate V1 Final Delta Verification",
+  "GATE_V1_VERDICT": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "builder_model": "Gemini 4 Flash",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "rank_check": "verifier_rank: 3 > builder_rank: 1",
+  "timestamp_utc": "2026-12-15T02:36:30Z",
+  "worktrees_audited": {
+    "cpa": "/home/mrpoink/Projects/CPA/.worktrees/v1.38-stage-d-chat-code-kinematics",
+    "linux_aide": "/home/mrpoink/Projects/linux-aide/.worktrees/gpu-queue-experiment-dashboard"
+  },
+  "critical_blocking_defects": [],
+  "non_blocking_defects": [],
+  "all_remediations_verified_clean": [
+    {
+      "id": "GATE_V1_DEFECT_01_AND_DELTA_01",
+      "file": "python/imm_v1_38_stage_d/code_sandbox.py",
+      "status": "APPROVED_CLEAN",
+      "details": "5-layer sandbox (AST allowlist + safe module proxies + attrgetter block + _safe_getattr/import + sys.addaudithook + StringIO stdout/stderr isolation + secrets.token_hex(16) nonce + returncode==0 check + except BaseException + RLIMIT_AS/CPU/FSIZE/NPROC=0). 15/15 red-team escape & verdict-spoofing attacks blocked (posix_spawn, symlink, mkfifo, sqlite3, _ctypes, _posixsubprocess, socket, open_read, infinite_loop, KeyboardInterrupt/GeneratorExit/BaseException stdout spoof, operator.attrgetter -> _os._exit/globals); 45/45 corpus regression samples & legit stdlib/class tests pass."
+    },
+    {
+      "id": "GATE_V1_DEFECT_02",
+      "file": "src/linux_aide/gpu_queue_dashboard.py",
+      "status": "APPROVED_CLEAN",
+      "details": "_synthesize_stage_c partial-baseline _fmt_opt + IN-FLIGHT guards verified across imm3_gdn3_ctf0, imm3_gdn0_ctf3, imm3_gdn0_ctf0."
+    },
+    {
+      "id": "GATE_V1_DEFECT_03",
+      "file": "ui/web/gpu_dashboard.html",
+      "status": "APPROVED_CLEAN",
+      "details": "data-job-id + delegated click listener replaces inline onclick."
+    },
+    {
+      "id": "GATE_V1_DEFECT_04",
+      "file": "tools/imm_gpu_queue.py & python/imm_v1_38_stage_d/run_stage_d_suite.py",
+      "status": "APPROVED_CLEAN",
+      "details": "Custom --db isolates gpu_queue_status.json to db_path.parent; --enqueue --db <tmp_db> sets absolute PYTHONPATH, --tier M_1M on D2, and leaves tracked public/data/v1_38_precursor/gpu_queue_status.json clean."
+    },
+    {
+      "id": "GATE_V1_DEFECT_05",
+      "file": "python/imm_v1_38_stage_d/phase_d2_d3_d4_chat.py",
+      "status": "APPROVED_CLEAN",
+      "details": "_rotate_and_save_checkpoint atomic rotation + (ckpt_latest, ckpt_prev) fallback verified."
+    }
+  ],
+  "track_1_receipts": {
+    "pytest_linux_aide": "8 passed in 3.94s (tests/test_gpu_queue_dashboard.py)",
+    "pytest_imm_gpu_queue": "11 passed in 3.84s (tools/test_imm_gpu_queue.py)",
+    "live_stageb_readonly_snapshot": {
+      "torch_in_sys_modules": false,
+      "cuda_vram_bytes": 0,
+      "gpus_detected": 2,
+      "completed_jobs": 36,
+      "total_jobs": 60,
+      "job_progress_pct": 60.0,
+      "flop_progress_pct": 2.71,
+      "eta_h": 132.14,
+      "supervisor_eta_h": 61.75
+    },
+    "hmac_and_role_separation": {
+      "worker_approve_blocked": "WorkerApprovalForbiddenError",
+      "admin_approve_blocked": "WorkerApprovalForbiddenError",
+      "forged_hmac_blocked": "PermissionError",
+      "immutable_confirmatory_mutation_blocked": "ImmutableExperimentError"
+    },
+    "protected_daemon_stop_403_verified": true,
+    "stage_d_enqueue_ingestion": {
+      "jobs_enqueued": 6,
+      "all_gpu_pref_both_idle": true,
+      "dashboard_synthesized_experiments": 6
+    }
+  },
+  "track_2_receipts": {
+    "verify_v1_38_stage_d_suite": "STAGE_D_VERIFY PASS=True failures=0",
+    "fresh_cpu_smoke_suite": {
+      "wall_s": 76.39062307099812,
+      "budget_s": 90.0,
+      "resume_loss_diff": 0.0,
+      "sigkill_killed_returncode": -9,
+      "phases_completed": ["D0", "D1", "D2", "D3", "D4", "D5"]
+    },
+    "frozen_precursor_integrity": {
+      "models_1_38_sha256_match": true,
+      "tokenizer_1_19_sha256_match": true,
+      "stage_d_invariants_sha256_match": true,
+      "frozen_code_sha256_matches": "19/20 exact match (tools/imm_gpu_queue.py intentionally upgraded to queue.db v2)"
+    },
+    "mup_1_mff_optimizer_verified_tiers": ["S_250k", "M_1M", "L_4M", "XL_10M", "XXL_30M"],
+    "session_persistence_boundary_parity": {
+      "boundary_pairs_tested": [[1, 1], [15, 16], [16, 17], [17, 13], [64, 65]],
+      "arms_verified": ["IMM-PureLM", "GatedDeltaNet-Fair-LM", "CausalTF-RoPE-Fair-LM"],
+      "max_reload_logit_diff": 0.0,
+      "max_generate_parity_diff": "<= 1e-5",
+      "future_turn_peek_max": 0.0,
+      "o1_byte_diff": 0,
+      "xxl_imm_o1_bytes": 111272
+    },
+    "corpora_verification": {
+      "chat_splits": {"train": 800, "val": 120, "test": 120, "overlap": 0},
+      "code_splits": {"train": 395, "val": 98, "test": 582, "code_p3_long_eval": 24, "pytrace_tokenlm_eval": 32, "overlap": 0}
+    },
+    "sandbox_redteam_blocked": "15/15 escape & protocol-spoofing vectors blocked, 45/45 corpus samples pass",
+    "zero_placeholder_strings": true
+  }
+}

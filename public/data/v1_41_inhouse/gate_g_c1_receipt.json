@@ -1,0 +1,122 @@
+{
+  "gate": "G-C1",
+  "track": "Track C1 (Mahalanobis Surprise Filtering, Directional SPD8 Downdates & Top-2 Routing)",
+  "tier": "XL_10M",
+  "smoke": false,
+  "param_counts": {
+    "total": 16512327,
+    "emb": 6291456,
+    "non_emb": 10220871
+  },
+  "o1_state_bytes": 692992,
+  "train_stats": {
+    "steps": 600,
+    "final_loss": 3.769575595855713,
+    "final_query_ce": 3.6677982807159424,
+    "final_query_acc": 0.0,
+    "elapsed_sec": 3481.8996306350455,
+    "telemetry": {
+      "mean_d_m2": 41.049978613853455,
+      "mean_alpha_t": 0.21291351046723625,
+      "mean_tr_sigma": 1.7092043558756511,
+      "mean_logdet_sigma": -12.555257797241211,
+      "offdiag_router_cos": 0.00392083292050908
+    }
+  },
+  "multi_needle_overwrite_sweep": {
+    "1000": {
+      "horizon_tokens": 1000,
+      "actual_tokens": 1016,
+      "n_entities": 16,
+      "v3_recall_pct": 6.25,
+      "stale_intrusion_pct": 0.0,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    },
+    "4000": {
+      "horizon_tokens": 4000,
+      "actual_tokens": 4016,
+      "n_entities": 16,
+      "v3_recall_pct": 0.0,
+      "stale_intrusion_pct": 0.0,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    },
+    "16000": {
+      "horizon_tokens": 16000,
+      "actual_tokens": 16016,
+      "n_entities": 16,
+      "v3_recall_pct": 0.0,
+      "stale_intrusion_pct": 12.5,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    },
+    "32000": {
+      "horizon_tokens": 32000,
+      "actual_tokens": 32016,
+      "n_entities": 16,
+      "v3_recall_pct": 0.0,
+      "stale_intrusion_pct": 6.25,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    },
+    "64000": {
+      "horizon_tokens": 64000,
+      "actual_tokens": 64016,
+      "n_entities": 16,
+      "v3_recall_pct": 6.25,
+      "stale_intrusion_pct": 6.25,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    }
+  },
+  "ablation_uniform_decay_control": {
+    "1000": {
+      "horizon_tokens": 1000,
+      "actual_tokens": 1016,
+      "n_entities": 16,
+      "v3_recall_pct": 0.0,
+      "stale_intrusion_pct": 6.25,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    },
+    "32000": {
+      "horizon_tokens": 32000,
+      "actual_tokens": 32016,
+      "n_entities": 16,
+      "v3_recall_pct": 0.0,
+      "stale_intrusion_pct": 6.25,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    },
+    "64000": {
+      "horizon_tokens": 64000,
+      "actual_tokens": 64016,
+      "n_entities": 16,
+      "v3_recall_pct": 0.0,
+      "stale_intrusion_pct": 6.25,
+      "cholesky_faults": 0,
+      "nan_faults": 0
+    }
+  },
+  "order_invariance_audit": {
+    "n_facts": 20,
+    "n_permutations": 10,
+    "n_pairs": 45,
+    "mean_pairwise_jsd_nats": 0.088761,
+    "offdiag_router_cos": 0.003969,
+    "jsd_pass": false,
+    "router_cos_pass": true
+  },
+  "gate_checks": {
+    "recall_32k_ge_85": false,
+    "recall_64k_ge_75": false,
+    "stale_intrusion_le_5": false,
+    "zero_cholesky_nan_faults": true,
+    "ablation_outperformed": true,
+    "order_jsd_le_0_05": false,
+    "router_cos_le_0_15": true
+  },
+  "gate_passed": false,
+  "signed_by_model": "Gemini 4 Flash"
+}

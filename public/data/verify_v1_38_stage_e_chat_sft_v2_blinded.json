@@ -1,0 +1,107 @@
+{
+  "schema": "verify_v1_38_stage_e_chat_sft_v2_blinded_v1",
+  "gate": "Gate V2 r3 (Clean-Room Blinded Adversarial Audit)",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model": "Gemini 4 Flash",
+  "timestamp_utc": "2026-12-21T13:40:30Z",
+  "device": "cpu (CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=4 nice -n 10)",
+  "verdict": "APPROVED_CLEAN",
+  "blockers": [],
+  "non_blocking_observations": [
+    "JS isFiniteNum([]) returns true so fmtNum([]) returns '0.00' (mitigated server-side because _f2_num rejects lists as None).",
+    "JS renderStageEChatSft computes (Number(eos) * 100).toFixed(1) without re-checking finiteness after *100 (overflows only for extreme values like 1e308; Infinity/NaN/''/'abc' correctly return '—').",
+    "FastAPI Body(...) returns HTTP 422 on bare JSON literal null; explicit null for temperature/top_p/max_new_tokens/session_id/reset/wipe_l0_recover/message and empty session_id all return HTTP 400.",
+    "Per-session_id lock runs inside the 2-slot _IMM_CHAT_SEMAPHORE, so 2 concurrent requests to the same session_id serialize safely without collision while temporarily occupying both semaphore slots."
+  ],
+  "checks": {
+    "cpa_suite_4_of_4": {
+      "passed": true,
+      "command": "python -m imm_v1_38_stage_e.test_stage_e_chat_sft",
+      "suites": [
+        "test_a_codec_eos_and_assistant_loss_mask",
+        "test_b_smoke_chat_sft_end_to_end",
+        "test_c_chat_session_cli_persistence_recovery_and_validation",
+        "test_d_concurrent_save_session_atomic"
+      ]
+    },
+    "tokenizer_and_mask_invariants": {
+      "passed": true,
+      "vocab_size": 16384,
+      "pad_id": 0,
+      "bos_id": 1,
+      "eos_id": 2,
+      "unk_id": 3,
+      "special_tokens_count": 11,
+      "eos_in_assistant_loss_mask": true,
+      "bos_drops_at_seq_cap_512": 0,
+      "special_token_neutralization_0_to_10": true,
+      "adversarial_nested_token_attacks_neutralized": true
+    },
+    "mup_and_training_integrity": {
+      "passed": true,
+      "l0_ff2_mup_scaling_verified": true,
+      "xl10m_fan_in": 7190.0,
+      "base_s250k_ff_rot": 659.0,
+      "lr_base": 0.000336,
+      "l0_ff2_lr": 3.07961057023644e-05,
+      "scale_ratio": 0.09165507649513215,
+      "strict_load": true,
+      "zero_grad_enforced": true,
+      "banned_ast_ops_cpa": 0,
+      "cli_nan_inf_rejection_rc": 2
+    },
+    "f13_and_persistence_invariants": {
+      "passed": true,
+      "session_persistence_exact_diff": 0.0,
+      "o1_state_bytes": 83624,
+      "f13_cold_zero_l0_nll": 23.968929290771484,
+      "f13_stationary_mean_l0_nll": 9.084535598754883,
+      "f13_stationary_mean_srot_nll": 8.440780639648438,
+      "f13_stationary_mean_srot_plus_l0_nll": 8.261643409729004,
+      "f13_intact_nll": 8.912595748901367,
+      "f13_recovery_nats": 14.884393692016602,
+      "stationary_mean_l0_rescues": true
+    },
+    "cross_repo_contract_and_live_concurrency": {
+      "passed": true,
+      "smoke_dir": "/tmp/v138_chat_sft_smoke",
+      "build_dashboard_snapshot_available": true,
+      "sample_transcripts_populated": 6,
+      "concurrent_same_session_turns": [1, 2],
+      "concurrent_file_not_found_errors": 0,
+      "leftover_tmp_files": 0,
+      "live_wipe_l0_recover_applied": true,
+      "live_l0_norm_before": 23.976259231567383,
+      "live_l0_norm_after": 30.663803100585938,
+      "live_help_flag_message_echo": "--help",
+      "torch_imported_in_linux_aide": false
+    },
+    "anti_spoofing_js_validation_and_dom": {
+      "passed": true,
+      "node_version": "v24.21.0",
+      "f2_num_rejects_empty_bool_nonfinite": true,
+      "http_400_explicit_null_and_empty_session_id": true,
+      "http_400_nonfinite_and_huge_ints": true,
+      "js_rejects_nan_infinity_abc_without_fetch": true,
+      "fmt_num_bad_values_dash": true,
+      "no_spoofed_plus_zero_pct_nan_pct_or_dash_arrow_dash": true,
+      "no_undefined_or_object_object": true,
+      "rendered_transcripts_count": 6,
+      "inline_event_handlers_count": 0,
+      "strict_xss_escaping_verified": true,
+      "linux_aide_banned_ast_or_shell_true": 0
+    },
+    "linux_aide_pytest": {
+      "passed": true,
+      "command": "pytest tests/test_gpu_queue_dashboard.py -v",
+      "passed_count": 30,
+      "total_count": 30
+    },
+    "path_sanitization": {
+      "passed": true,
+      "home_prefix_in_chat_sft_report_json": false,
+      "home_prefix_in_cert_json": false
+    }
+  }
+}

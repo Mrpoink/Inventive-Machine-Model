@@ -1,0 +1,80 @@
+{
+  "schema": "imm_v1_38_stage_d_sft_fix_verification_v1",
+  "gate": "Gate V1",
+  "verdict": "APPROVED_CLEAN",
+  "passed": true,
+  "signed_by_model": "Gemini 4 Pro",
+  "builder_model": "Gemini 4 Flash",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "timestamp_utc": "2026-12-15T23:24:00Z",
+  "execution_mode": "CPU_ONLY (CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=4 nice -n 10, 0 MiB VRAM)",
+  "services": {
+    "imm-v138-multiday.service": "active",
+    "imm-v138-stage-d-waiter.service": "active"
+  },
+  "blockers": [],
+  "notes_non_blocking": [
+    "gpu_queue_dashboard.py _ingest_early_scout_readonly reads watchdog_telemetry.max_pid_vram_mib=1670, while _attach_live_pid_watchdog resets early_scout_pid_max_mib to 0 when 0 live Early-Scout PIDs remain on NVML.",
+    "docs/V1_38_STAGE_D_AND_DASHBOARD_LOG.md still contains earlier intermediate 22:47:37Z log parameters prior to final 0.50 polish."
+  ],
+  "queue_db_audit": {
+    "db_path": "/tmp/imm_lab_queue/queue.db",
+    "prop_692a3fc9d81d_status": "REJECTED",
+    "prop_692a3fc9d81d_rationale": "Scalar bump masks structural EOS=0.000 plumbing failure and 701% catastrophic SFT overwrite.",
+    "prop_692a3fc9d81d_signed_by": "Gemini 4 Neon",
+    "prop_692a3fc9d81d_hmac_verified": 1,
+    "prop_6117a9f1e226_status": "PENDING_ORCHESTRATOR",
+    "held_job_id": "stage_d__D2_chat_pilot_m1m",
+    "held_job_status": "HOLD_ALTERING",
+    "immutable_confirmatory_untouched": true,
+    "test_imm_gpu_queue": "14/14 OK"
+  },
+  "stage_d_code_and_scout_audit": {
+    "eos_id": 3,
+    "pad_id": 0,
+    "tokenizer_parity_and_decode_until_eos": "PASS",
+    "stratified_7_cat_round_robin": "PASS (30 each x 7 categories = 210)",
+    "sft_lr_mult": 0.15,
+    "pg19_replay_mix": 0.5,
+    "lambda_anchor": 0.003,
+    "beta_sparsity_mult": 3.0,
+    "align_code_prompt_signature_body_leaks": 0,
+    "code_train_test_exact_overlap": 0,
+    "code_max_gen_tokens": 160,
+    "watchdog_pid_vram_cap_mib": 2048,
+    "watchdog_yield_min_free_mib": 5500,
+    "early_scout_results": {
+      "path": "/data/imm_v1_38_stage_d_early_scout/early_scout_results.json",
+      "nan_inf_count": 0,
+      "ckpt_meta_strict_load_ok": "37/37",
+      "max_pid_vram_mib": 1670,
+      "lowest_free_vram_mib": 8584,
+      "scout_5_pg19_forgetting_pct": {
+        "IMM-PureLM": 7.144321784380294,
+        "GatedDeltaNet-Fair-LM": 11.85781467697458,
+        "CausalTF-RoPE-Fair-LM": 13.597539793222127
+      },
+      "scout_5_imm_eos_rate": 1.0,
+      "scout_5_imm_code_ast_valid_rate": 0.1875,
+      "scout_5_code_pass_at_1_all_arms": 0.0,
+      "max_reload_logit_diff": 0.0,
+      "max_generate_parity_diff": 3.0994415283203125e-06,
+      "max_o1_byte_diff": 0
+    },
+    "test_stage_d_sft_fixes": "7/7 PASS",
+    "verify_v1_38_stage_d_suite": "PASS (failures=0)",
+    "ast_scaffold_violations_core_and_scout": 0
+  },
+  "linux_aide_dashboard_audit": {
+    "worktree_branch": "cursor/gpu-queue-experiment-dashboard",
+    "quirk_a_d6_smoke_suppressed": true,
+    "quirk_b_nvml_pid_classification_and_cap": true,
+    "quirk_c_queue_status_ordering": true,
+    "quirk_d_causaltf_ot_kv_cache": true,
+    "pytest_test_gpu_queue_dashboard": "14/14 passed",
+    "torch_imports": 0,
+    "inline_onclick_xss": 0,
+    "gpu_dashboard_once": "PASS (0 MiB VRAM)"
+  }
+}

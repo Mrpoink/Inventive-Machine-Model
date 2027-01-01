@@ -1,0 +1,139 @@
+{
+  "schema": "imm_v1_39_gate_v1_cert_v1",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_rank": 1,
+  "verdict": "APPROVED_CLEAN",
+  "blockers": [],
+  "observations": [
+    "N5b (val.bin, 60 steps) had cold_wipe_shock_nll=0.0557 <= 0.5 (shock_rescued_pct=null, no_cold_explosion_verified=true); nll_reset_stationary_mean (8.8265) exceeded nll_cold_zero_l0 (8.7049) and nll_intact (8.6492) on the under-trained probe. Re-verify F13 stationary-mean reload on a trained Stage-E checkpoint where cold_wipe_shock_nll > 0.5 before production reliance. (N5a MQAR ablation delta_nll=+3.1587 with l1_preserved_max_diff=0.0 passed cleanly.)",
+    "On-disk public/data/v1_39_delta_mixer/stage_e_v1_39_smoke_summary.json predates the latest edit to models_1_39.py (11:30 vs 12:05 local); independent CPU --smoke re-run on current code into isolated tmp dir passed (o1_byte_diff=0, zero_grad_verified=true, sigkill_resume_loss_diff=0.0, wall_s=29.33s).",
+    "run_stage_e_v1_39.py calls model.load_state_dict(ck['model']) using PyTorch default strict=True (matching run_stage_e_general_lm.py); explicit strict=True keyword is optional hardening. Runner retains CPA_VENV_PYTHON fallback path constant matching v1.38; zero absolute home-dir path leaks exist in any JSON artifact.",
+    "Unrelated pre-existing working-tree edits exist under python/imm_v1_38_stage_f/; python/imm_v1_38_precursor/ and python/imm_v1_38_stage_e/ have zero git modifications."
+  ],
+  "checks": {
+    "zero_scaffold_and_ast_audit": {
+      "passed": true,
+      "models_1_39_banned_hits": 0,
+      "run_stage_e_v1_39_banned_hits": 0,
+      "init_banned_hits": 0,
+      "napkin_probes_test_only_hits": ["max", ".argmax", ".detach"],
+      "zero_attention_or_softmax_over_T": true,
+      "zero_external_pretrained_models": true,
+      "v1_38_precursor_and_stage_e_unmodified": true
+    },
+    "delta_wy_math_and_lyapunov": {
+      "passed": true,
+      "tested_lengths_and_masks": ["T1", "T7_interior", "T31_tail", "T32_lead", "T33_interior", "T77_mixed_pad", "T128_allpad_chunk"],
+      "max_chunked_vs_recurrent_fp32": 4.649162292480469e-06,
+      "max_chunked_fp32_vs_naive_fp64": 4.502719772370156e-06,
+      "max_chunked_fp64_vs_naive_fp64": 1.4210854715202004e-14,
+      "max_lyapunov_spectral_norm": 1.0,
+      "max_k_l2_norm": 1.0000001192092896,
+      "extreme_collinear_householder_beta_1_99999": {
+        "max_abs_y": 54.06863604261414,
+        "fp64_chk_vs_rec": 2.9487523534044158e-12,
+        "fp32_chk_vs_fp64_rec": 0.00031731480996199934,
+        "fp32_rec_vs_fp64_rec": 0.00013359572687932086,
+        "fp32_chk_vs_fp32_rec": 0.000392913818359375,
+        "finite": true
+      },
+      "extreme_alpha_neg30_diff": 4.76837158203125e-07,
+      "extreme_alpha_pos30_diff": 0.000171661376953125,
+      "rot_branch_mixed_pad_T77_diff": 1.1920928955078125e-06,
+      "all_pad_zero_finite": true
+    },
+    "causality_and_padding_isolation": {
+      "passed": true,
+      "chunked_T80_future_peek_max_diff": 0.0,
+      "eager_T32_future_peek_max_diff": 0.0,
+      "pad_garbage_1e4_isolation_diff": 0.0,
+      "trailing_pad_logit_diff": 3.5762786865234375e-07
+    },
+    "parity_session_and_o1_bytes": {
+      "passed": true,
+      "advance_session_max_split_diff": 1.8775463104248047e-06,
+      "multi_turn_advance_diff": 1.6689300537109375e-06,
+      "generate_vs_forward_lm_diff": 1.5497207641601562e-06,
+      "generate_repeat_diff": 0.0,
+      "generate_tokens_eq": true,
+      "session_save_load_diff": 0.0,
+      "session_bytes_M1M_T80": 88944,
+      "session_tier_mismatch_rejected": true,
+      "tiers": {
+        "M_1M": {
+          "v1_39_non_emb": 999916,
+          "v1_38_non_emb": 999942,
+          "param_ratio": 0.9999739984919125,
+          "o1_state_bytes": 40276,
+          "lengths_checked": [64, 512, 2048, 4096],
+          "o1_constant": true
+        },
+        "XL_10M": {
+          "v1_39_non_emb": 9999064,
+          "v1_38_non_emb": 10000198,
+          "param_ratio": 0.9998866022452756,
+          "o1_state_bytes": 83624,
+          "lengths_checked": [64, 512],
+          "o1_constant": true
+        },
+        "XXL_30M": {
+          "v1_39_non_emb": 29999136,
+          "v1_38_non_emb": 30000134,
+          "param_ratio": 0.9999667334819238,
+          "o1_state_bytes": 103080,
+          "lengths_checked": [64, 512],
+          "o1_constant": true
+        }
+      }
+    },
+    "napkin_probes_and_mup": {
+      "passed": true,
+      "json_all_passed": true,
+      "json_zero_home_leaks": true,
+      "n2_t77_cpu_reverify_diff": 9.5367431640625e-07,
+      "fp64_fp32_grad_T40_padded_max_rel_err": 1.4471930357818774e-05,
+      "n3_reported_max_spread_pct": 12.051643310589128,
+      "mup_lr_ratios": {
+        "l0_ff2_XL_expected": 9.847826086956522,
+        "l0_ff2_XL_actual": 9.84782608695652,
+        "l0_ff2_XXL_expected": 24.67608695652174,
+        "l0_ff2_XXL_actual": 24.67608695652174,
+        "delta_w_beta_XL_expected": 6.0,
+        "delta_w_beta_XL_actual": 6.0,
+        "o_proj_XXL_expected": 8.0,
+        "o_proj_XXL_actual": 8.0,
+        "all_trainable_params_assigned": true,
+        "no_duplicate_params": true
+      },
+      "n4_fairness_verified": true,
+      "n4_delta_overwrite_pts": 32.03125,
+      "n4_delta_recall_pts": 1.5625,
+      "n4_step_time_ratio": 0.9815600654473714,
+      "n5a_mqar_l0_ablation_delta_nll": 3.158708304166794
+    },
+    "stage_e_runner_ab_parity_and_smoke": {
+      "passed": true,
+      "corpus_dir": "/data/imm_v1_38_stage_e_general_corpus",
+      "tokenizer": "tokenizer_1_38_bpe16k.json",
+      "run_dir_default": "/data/imm_v1_39_stage_e_run",
+      "m_1m_steps_tokens": [2442, 20004864],
+      "xl_10m_steps_tokens": [24415, 200007680],
+      "batch_lr_cosine_identical_to_v1_38": true,
+      "e2_suite_zero_grad_identical": true,
+      "val_mixed_maps_to_val_bin": true,
+      "zero_eval_leakage": true,
+      "strict_load_default_true": true,
+      "cpu_smoke_isolated_tmp": {
+        "passed": true,
+        "wall_s": 29.334556372836232,
+        "non_emb_params": 249992,
+        "o1_state_bytes": 24234,
+        "o1_byte_diff": 0,
+        "zero_grad_verified": true,
+        "blimp_paradigms": 67,
+        "sigkill_resume_loss_diff": 0.0
+      }
+    }
+  }
+}

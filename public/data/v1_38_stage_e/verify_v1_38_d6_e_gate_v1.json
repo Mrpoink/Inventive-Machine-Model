@@ -1,0 +1,110 @@
+{
+  "schema": "imm_v1_38_d6_e_gate_v1_audit_v1",
+  "audit_round": "Gate V1 Final Delta Verification (100% CPU-ONLY)",
+  "GATE_V1_VERDICT": "APPROVED_CLEAN",
+  "signed_by_model": "Gemini 4 Pro",
+  "verifier_model": "Gemini 4 Pro",
+  "verifier_rank": 3,
+  "builder_model": "Gemini 4 Flash",
+  "builder_rank": 1,
+  "rank_check": "verifier_rank: 3 > builder_rank: 1",
+  "timestamp_utc": "2026-12-15T15:28:51Z",
+  "execution_mode": "100% CPU-ONLY (CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=4 nice -n 10); 0 CUDA VRAM allocated; imm-v138-multiday.service & /data/imm_v1_38_stageb_run strictly untouched/read-only",
+  "worktrees_audited": {
+    "cpa": "/home/mrpoink/Projects/CPA/.worktrees/v1.38-stage-d-chat-code-kinematics",
+    "linux_aide": "/home/mrpoink/Projects/linux-aide/.worktrees/gpu-queue-experiment-dashboard"
+  },
+  "blocker_count": 0,
+  "warning_count": 2,
+  "critical_blocking_defects": [],
+  "resolved_blockers": [
+    {
+      "id": "BLK-E-AST-01",
+      "status": "FIXED_AND_VERIFIED",
+      "file": "python/imm_v1_38_stage_e/run_stage_e_general_lm.py",
+      "line": 814,
+      "verification": "Replaced round(...) with int(... + 0.5); python/verify_v1_38_stage_e.py now exits 0 with PASS=True, failures=0, 0 AST scaffold violations."
+    },
+    {
+      "id": "BLK-E-CMD-01",
+      "status": "FIXED_AND_VERIFIED",
+      "file": "python/imm_v1_38_stage_e/run_stage_e_general_lm.py",
+      "lines": [62, 69, 231, 258, 287, 882, 978],
+      "verification": "Verified 24/24 Stage-E plan commands and E2 summary command invoke /home/mrpoink/Projects/CPA/.venv/bin/python with PYTHONPATH and --device auto (resolve_device('auto') -> cpu under CUDA_VISIBLE_DEVICES=\"\", cuda:0 when CUDA available)."
+    },
+    {
+      "id": "BLK-D6-ZEROGRAD-01",
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "python/imm_v1_38_stage_d/phase_d6_general_viability.py",
+        "python/imm_v1_38_stage_e/e2_evaluators.py"
+      ],
+      "verification": "Live-verified BOTH D6 ZeroGradEvalGuard and E2 assert_zero_grad_eval block torch.Tensor.backward, torch.autograd.backward, torch.autograd.grad, torch.optim.AdamW.step, and torch.optim.SGD.step even under torch.enable_grad(), raising RuntimeError('ZERO_GRAD_VIOLATION...') and cleanly restoring handlers on exit."
+    },
+    {
+      "id": "BLK-DASH-D6-SCHEMA",
+      "status": "FIXED_AND_VERIFIED",
+      "file": "/home/mrpoink/Projects/linux-aide/.worktrees/gpu-queue-experiment-dashboard/src/linux_aide/gpu_queue_dashboard.py",
+      "lines": [983, 1020],
+      "verification": "Live-tested FastAPI /api/gpu-dashboard/snapshot against real phase_d6_report.json schema (mqar_grid + top-level o1_byte_diff + o1_state_bytes): D6b card emits GOOD with k4_acc=1.0, k128_acc=0.75, o1_byte_diff=0, o1_state_bytes=32426; torch not in sys.modules."
+    },
+    {
+      "id": "BLK-QUEUE-AUTH-01",
+      "status": "FIXED_AND_VERIFIED",
+      "files": [
+        "tools/imm_gpu_queue.py",
+        "/home/mrpoink/Projects/linux-aide/.worktrees/gpu-queue-experiment-dashboard/src/linux_aide/gpu_queue_dashboard.py"
+      ],
+      "verification": "Live-verified release_stage_e(actor_role='worker') and hold_stage_e(actor_role='worker') raise WorkerApprovalForbiddenError; CLI --actor-role worker exits 1; FastAPI POST /api/gpu-dashboard/stage-e/release & /hold with actor_role='worker' return HTTP 403; CLI orchestrator release-stage-e refreshes gpu_queue_status.json immediately (QUEUED=25, HOLD_AFTER_STAGE_D=0)."
+    }
+  ],
+  "non_blocking_warnings": [
+    {
+      "id": "WARN-QUEUE-VRAM-01",
+      "severity": "MEDIUM",
+      "detail": "Jobs D0/D3/D4/D5/D6 and E1 XL_10M set vram_mib=9500 (req_free=11548 MiB), which defers jobs when idle GPU free VRAM dips below 11548 MiB (e.g., RTX 3060 idle ~10534 MiB, RTX 5070 idle ~11562 MiB)."
+    },
+    {
+      "id": "WARN-GIT-DIRTY-01",
+      "severity": "LOW",
+      "detail": "Tracked precursor file public/data/v1_38_precursor/gpu_queue_status.json remains modified in git working tree."
+    }
+  ],
+  "delta_verification_suites": {
+    "verify_v1_38_stage_e": {
+      "PASS": true,
+      "failures": 0,
+      "smoke_wall_s": 40.80,
+      "sigkill_resume_loss_diff": 0.0,
+      "generate_vs_forward_parity_16k": {
+        "IMM-PureLM": 4.76837158203125e-07,
+        "GatedDeltaNet-Fair-LM": 1.1920928955078125e-06,
+        "CausalTF-RoPE-Fair-LM": 1.296401023864746e-06
+      },
+      "o1_byte_diff_16k": 0,
+      "mup_l0_ff2_lr_diff": 0.0,
+      "e2_benchmarks": {
+        "blimp": 67000,
+        "lambada": 5153,
+        "piqa": 1838,
+        "arc_easy": 2376
+      }
+    },
+    "verify_v1_38_stage_d_suite": {
+      "passed": true,
+      "failure_count": 0,
+      "smoke_wall_s": 67.76,
+      "smoke_resume_loss_diff": 0.0,
+      "phases_completed": ["D0", "D1", "D2", "D3", "D4", "D5", "D6"],
+      "xxl_imm_o1_bytes": 111272
+    },
+    "test_imm_gpu_queue": {
+      "unittest": "14/14 OK (10.65s)",
+      "pytest": "14 passed in 9.87s"
+    },
+    "test_gpu_queue_dashboard": {
+      "pytest": "9 passed in 4.01s",
+      "torch_in_sys_modules": false
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "schema": "imm_v1_40_1_holiday_gate_v2_blinded_cert_v1",
+  "gate": "Gate V2 r3 (Clean-Room Blinded Adversarial)",
+  "signed_by_model": "Gemini 4 Pro",
+  "timestamp_utc": "2026-12-23T16:09:10Z",
+  "verdict": "APPROVED_CLEAN",
+  "zero_cuda_enforced": true,
+  "blockers": [],
+  "advisory_notes": [
+    "Redaction regex leaves a bare trailing home-prefix literal without a username segment unchanged (live DB snapshot has 0 occurrences).",
+    "V140ZeroCrutchWarmV139 leaves legacy v1.38 L1 params uninitialized until load_v139_state_dict() is called; production SFT builder always loads immediately.",
+    "V140ZeroCrutchWarmV139.encode_prefix/advance_session rely on no-grad FP32 inference without an explicit autocast(enabled=False) wrapper (forward_lm is explicitly guarded).",
+    "chat_session_cli.mint_v140_token_with_birth_head falls back to g_score=1.0 if L1 telemetry caches are absent; normal post-forward minting uses learned birth_gate_proj.",
+    "run_zero_crutch_v_plus_1_sft.py writes str(milestone_tag) into active_milestone.json if tokens_pretrained is passed without milestone_tag."
+  ],
+  "checks": {
+    "linux_aide_live_snapshot_zero_home_leaks": {
+      "passed": true,
+      "snapshot_bytes": 1357079,
+      "http_snapshot_bytes": 1265678,
+      "queue_jobs_checked": 203,
+      "experiments_progress_job_cmds_checked": 203,
+      "pythonpath_cmds_checked": 402,
+      "colon_separated_pythonpath_cmds_checked": 22,
+      "home_substrings_found": 0
+    },
+    "linux_aide_auth_surrogate_rate_limit": {
+      "passed": true,
+      "openapi_mutating_endpoints": 15,
+      "non_auth_post_401_verified": 13,
+      "non_ascii_and_lone_surrogate_401_zero_500": true,
+      "latin1_header_safe": true,
+      "rate_limit_429_retry_after_verified_incl_logout": true,
+      "cookie_httponly_samesite_lax": true,
+      "protected_daemon_403_without_phrase_and_dry_run_ok": true
+    },
+    "linux_aide_bind_token_html_hygiene": {
+      "passed": true,
+      "unsafe_hosts_refused_and_cli_exit_2": true,
+      "loopback_plus_tailscale_100_97_5_77_accepted": true,
+      "token_perms_0o600_temp_and_live": true,
+      "localstorage_sessionstorage_onclick_eval_hits": 0,
+      "torch_imports_in_linux_aide": 0,
+      "active_milestone_dual_key_ckpt_path_and_checkpoint_path": true
+    },
+    "cpa_zero_crutch_and_warm_transfer": {
+      "passed": true,
+      "hidden_crutch_hits": 0,
+      "v140_warm_v139_step0_max_diff_vs_real_xl10m": 6.198883e-06,
+      "v140_warm_v139_step0_mean_diff_vs_real_xl10m": 5.170564e-07,
+      "stripped_crutch_keys": [
+        "_stationary_ema_steps",
+        "stationary_mean_l0",
+        "stationary_mean_srot"
+      ],
+      "autocast_enabled_false_fp32_verified_stem_l0_l1": true
+    },
+    "cpa_k1_k3_cuda_init_paths_hierarchy": {
+      "passed": true,
+      "k1_d_head_ge_32_pow2_guard": true,
+      "k3_1000_trial_len3_scale2_5_max_exp_neg_loss": 0.98290914,
+      "k3_1000_trial_len3_scale2_5_pos_dg_count": 0,
+      "k3_1000_trial_len3_scale2_5_max_dg": -1.54120623e-17,
+      "run_stage_e_line_678_set_device_before_reset_peak_stats": true,
+      "queue_plan_and_milestone_hook_resolve_abs_paths": true,
+      "hierarchy_m1m_enc_diff": 4.472905,
+      "hierarchy_m1m_dec_diff": 4.627417,
+      "hierarchy_xl10m_enc_end_mid_end": [2, 5]
+    },
+    "cpa_o1_invariance_and_generate_parity": {
+      "passed": true,
+      "imm_v140_xs250k_o1_bytes_t16_t128_formula": 37376,
+      "imm_v140_xs250k_advance_max_err": 1.431e-06,
+      "imm_v140_xs250k_greedy_generate_exact": true,
+      "warm_v139_xl10m_o1_bytes_t16_t128_formula": 88232,
+      "warm_v139_xl10m_advance_max_err": 8.583069e-06,
+      "warm_v139_xl10m_ext_emb_advance_max_err": 8.583069e-06,
+      "warm_v139_xl10m_greedy_generate_exact": true
+    },
+    "test_suites_and_node24_svg_xss": {
+      "passed": true,
+      "test_v_1_40_zero_crutch": "7/7",
+      "test_stage_e_chat_sft": "4/4",
+      "pytest_test_gpu_queue_dashboard": "41/41",
+      "node_version": "v24.21.0",
+      "node24_svg_xss_dom_targets_checked": 9,
+      "node24_svg_xss_disallowed_tags_or_attr_breakouts": 0
+    }
+  }
+}

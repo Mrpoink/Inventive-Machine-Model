@@ -1,0 +1,178 @@
+{
+  "schema": "imm_v1_41_gate_g_a1_receipt_v1",
+  "signed_by_model": "Gemini 4 Flash",
+  "timestamp_utc": "2026-12-28T01:56:04Z",
+  "tier": "XL_10M",
+  "device": "cuda:0",
+  "smoke": false,
+  "replay_mix": 0.0,
+  "steps_per_task": 128,
+  "cal_tokens": 200000,
+  "init_ckpt_meta": {
+    "format": "warm_transfer_v1_39",
+    "strict_load": false,
+    "ckpt_path": "/data/imm_v1_39_stage_e_run/jobs/e1_v139_XL10M_s101/ckpts/ckpt_latest.pt",
+    "ckpt_sha256": "f877012991853663e1fc5b25e5be6982a8dd9706beb260942962ac39d752df86",
+    "transferred_keys": 116,
+    "stripped_crutch_keys": [
+      "_stationary_ema_steps",
+      "stationary_mean_l0",
+      "stationary_mean_srot"
+    ],
+    "missing_keys_count": 0,
+    "unexpected_keys_count": 0,
+    "unmapped_l1_keys_count": 0
+  },
+  "arms": {
+    "a1_full": {
+      "arm": "a1_full",
+      "replay_mix": 0.0,
+      "base_val_mixed_ppl": 52.1171,
+      "final_val_mixed_ppl": 54.779,
+      "val_mixed_ppl_deg_pct": 5.1075,
+      "task_a_after_a_validity": 100.0,
+      "task_a_retained_validity": 100.0,
+      "p3_overwrite_acc_pct": 100.0,
+      "p3_mean_margin_nats": 10.1578,
+      "mean_train_loss": {
+        "task_a": 0.4205,
+        "task_b": 0.7213,
+        "task_c": 0.657
+      },
+      "calibration": {
+        "null_space_pretrain": {
+          "calibrated_projections": 8,
+          "block_size": 64,
+          "gamma": 0.0003,
+          "tokens_calibrated": 200064,
+          "accumulated": false
+        },
+        "fisher_pretrain": {
+          "source": "empirical_fisher_calibration",
+          "anchored_tensors": 113,
+          "excluded_birth_params": [
+            "birth_gate_proj.weight",
+            "birth_gate_proj.bias",
+            "birth_head.log_scale",
+            "birth_head.w_down.weight",
+            "birth_head.w_up.weight",
+            "birth_head.out_ln.weight",
+            "birth_head.out_ln.bias"
+          ],
+          "lambda_fisher": 5.0
+        },
+        "orthogonality_ratio": 0.000173,
+        "null_space_after_task_a": {
+          "calibrated_projections": 8,
+          "block_size": 64,
+          "gamma": 0.0003,
+          "tokens_calibrated": 1408,
+          "accumulated": true
+        },
+        "fisher_after_task_a": {
+          "accumulated_tensors": 113,
+          "task_weight": 6.0
+        },
+        "null_space_after_task_b": {
+          "calibrated_projections": 8,
+          "block_size": 64,
+          "gamma": 0.0003,
+          "tokens_calibrated": 1024,
+          "accumulated": true
+        },
+        "fisher_after_task_b": {
+          "accumulated_tensors": 113,
+          "task_weight": 1.5
+        }
+      }
+    },
+    "unconstrained_adamw": {
+      "arm": "unconstrained_adamw",
+      "replay_mix": 0.0,
+      "base_val_mixed_ppl": 52.1171,
+      "final_val_mixed_ppl": 67.7896,
+      "val_mixed_ppl_deg_pct": 30.0716,
+      "task_a_after_a_validity": 100.0,
+      "task_a_retained_validity": 0.0,
+      "p3_overwrite_acc_pct": 100.0,
+      "p3_mean_margin_nats": 12.0841,
+      "mean_train_loss": {
+        "task_a": 0.1606,
+        "task_b": 0.2708,
+        "task_c": 0.2624
+      },
+      "calibration": {}
+    },
+    "permuted_falsification": {
+      "arm": "permuted_falsification",
+      "replay_mix": 0.0,
+      "base_val_mixed_ppl": 52.1171,
+      "final_val_mixed_ppl": 56.5176,
+      "val_mixed_ppl_deg_pct": 8.4434,
+      "task_a_after_a_validity": 100.0,
+      "task_a_retained_validity": 91.67,
+      "p3_overwrite_acc_pct": 100.0,
+      "p3_mean_margin_nats": 10.7301,
+      "mean_train_loss": {
+        "task_a": 0.4089,
+        "task_b": 0.6873,
+        "task_c": 0.5905
+      },
+      "calibration": {
+        "null_space_pretrain": {
+          "calibrated_projections": 8,
+          "block_size": 64,
+          "gamma": 0.0003,
+          "tokens_calibrated": 200064,
+          "accumulated": false
+        },
+        "fisher_pretrain": {
+          "source": "empirical_fisher_calibration",
+          "anchored_tensors": 113,
+          "excluded_birth_params": [
+            "birth_gate_proj.weight",
+            "birth_gate_proj.bias",
+            "birth_head.log_scale",
+            "birth_head.w_down.weight",
+            "birth_head.w_up.weight",
+            "birth_head.out_ln.weight",
+            "birth_head.out_ln.bias"
+          ],
+          "lambda_fisher": 5.0
+        },
+        "orthogonality_ratio": 0.000173,
+        "null_space_after_task_a": {
+          "calibrated_projections": 8,
+          "block_size": 64,
+          "gamma": 0.0003,
+          "tokens_calibrated": 1408,
+          "accumulated": true
+        },
+        "fisher_after_task_a": {
+          "accumulated_tensors": 113,
+          "task_weight": 6.0
+        },
+        "null_space_after_task_b": {
+          "calibrated_projections": 8,
+          "block_size": 64,
+          "gamma": 0.0003,
+          "tokens_calibrated": 1024,
+          "accumulated": true
+        },
+        "fisher_after_task_b": {
+          "accumulated_tensors": 113,
+          "task_weight": 1.5
+        }
+      }
+    }
+  },
+  "gate_g_a1_criteria": {
+    "val_mixed_ppl_deg_le_3pct_and_3x_lower_forgetting": false,
+    "forgetting_reduction_ratio": 5.888,
+    "task_a_json_validity_ge_92pct": true,
+    "p3_entity_overwrite_ge_85pct": true,
+    "permuted_falsification_degrades_ge_5pct": true
+  },
+  "gate_g_a1_passed": false,
+  "wall_s": 296.051
+}
