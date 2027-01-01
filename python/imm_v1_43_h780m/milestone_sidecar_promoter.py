@@ -737,7 +737,14 @@ def _load_model_for_promotion(
     raw = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     if not isinstance(raw, dict):
         raise RuntimeError(f"Invalid checkpoint payload in {ckpt_path}")
-    sd = raw.get("model_state_dict", raw.get("model", raw))
+    sd: dict[str, Any] | None = None
+    for sd_key in ("model_state_dict", "model_state", "model"):
+        cand = raw.get(sd_key)
+        if isinstance(cand, dict):
+            sd = cand
+            break
+    if sd is None:
+        sd = raw
     if not isinstance(sd, dict):
         raise RuntimeError(f"Missing model state_dict in {ckpt_path}")
 
@@ -1908,6 +1915,26 @@ def run_zero_crutch_sft_v143(
     if final_leaked:
         raise AssertionError(f"Held-out eval term leakage detected in final train_eps: {final_leaked}")
 
+    detemplated_sample_prob = 0.40
+    tool_sample_prob = 0.10
+    chat_sample_prob = 0.50
+    pool_specs: list[tuple[str, list[dict[str, Any]], float]] = [
+        ("detemplated", detemplated_eps, detemplated_sample_prob),
+        ("tool", tool_eps, tool_sample_prob),
+        ("chat", chat_eps, chat_sample_prob),
+    ]
+    active_pools = [(name, eps, w) for name, eps, w in pool_specs if eps]
+    total_pool_w = sum(w for _, _, w in active_pools)
+    if total_pool_w > 0.0:
+        active_pool_probs = np.array([w / total_pool_w for _, _, w in active_pools], dtype=np.float64)
+    else:
+        active_pool_probs = np.full((len(active_pools),), 1.0 / float(len(active_pools)), dtype=np.float64)
+    effective_probs = {
+        name: float(prob)
+        for (name, _, _), prob in zip(active_pools, active_pool_probs.tolist())
+    }
+    draw_counts = {"detemplated": 0, "tool": 0, "chat": 0}
+
     # 1) Single train-only calibration pass for SmoothSVDProjector & Bartlett M*g^2 Fisher (zero val.bin leakage!)
     rng = np.random.default_rng(int(seed))
     cal_batches = _sample_replay_batch(
@@ -1986,8 +2013,13 @@ def run_zero_crutch_sft_v143(
             loss = ce_r + info_r["mdl_loss"] + align_r
             tokens_done += int(inp_r.numel())
         else:
-            idxs = rng.integers(0, len(train_eps), size=int(batch_size))
-            b_eps = [train_eps[int(i)] for i in idxs]
+            b_eps: list[dict[str, Any]] = []
+            for _ in range(int(batch_size)):
+                pool_i = int(rng.choice(len(active_pools), p=active_pool_probs))
+                pool_name, pool_eps, _ = active_pools[pool_i]
+                ep_i = int(rng.integers(0, len(pool_eps)))
+                b_eps.append(pool_eps[ep_i])
+                draw_counts[pool_name] += 1
             pack = _prepare_sft_batch_with_birth_dropout(
                 model,
                 b_eps,
@@ -2104,6 +2136,12 @@ def run_zero_crutch_sft_v143(
         "chat_episodes": int(len(chat_eps)),
         "tool_episodes": int(len(tool_eps)),
         "detemplated_episodes": int(len(detemplated_eps)),
+        "detemplated_sample_prob": float(effective_probs.get("detemplated", 0.0)),
+        "tool_sample_prob": float(effective_probs.get("tool", 0.0)),
+        "chat_sample_prob": float(effective_probs.get("chat", 0.0)),
+        "sampled_detemplated_draws": int(draw_counts["detemplated"]),
+        "sampled_tool_draws": int(draw_counts["tool"]),
+        "sampled_chat_draws": int(draw_counts["chat"]),
         "eval_leak_filtered_count": int(eval_leak_filtered_count),
         "svd_calibration": svd_cal,
         "fisher_calibration": fisher_cal,

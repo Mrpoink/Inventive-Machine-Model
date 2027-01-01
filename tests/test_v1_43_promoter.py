@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -68,18 +69,20 @@ from imm_v1_43_h780m.milestone_sidecar_promoter import (
 )
 
 PROMOTER_PATH = PYTHON_ROOT / "imm_v1_43_h780m" / "milestone_sidecar_promoter.py"
+EVAL_ZS_PATH = PYTHON_ROOT / "imm_v1_43_h780m" / "eval_h780m_zero_shot_accuracy.py"
 
 
 def test_ast_zero_crutch_v143() -> None:
-    for target in (PROMOTER_PATH, Path(__file__).resolve()):
+    for target in (PROMOTER_PATH, EVAL_ZS_PATH, Path(__file__).resolve()):
         violations = scan_python_file_v143(target)
         assert violations == [], f"AST violations in {target.name}: {violations}"
 
-    tree = ast.parse(PROMOTER_PATH.read_text(encoding="utf-8"))
     forbidden_attrs = {"clamp", "clamp_", "masked_fill", "masked_fill_", "logdet", "slogdet", "detach"}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute):
-            assert node.attr not in forbidden_attrs, f"Forbidden tensor scaffold attr {node.attr}"
+    for check_p in (PROMOTER_PATH, EVAL_ZS_PATH):
+        tree = ast.parse(check_p.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute):
+                assert node.attr not in forbidden_attrs, f"Forbidden tensor scaffold attr {node.attr} in {check_p.name}"
 
 
 def test_preflight_math_promoter() -> None:
@@ -1012,6 +1015,212 @@ def test_chat_cli_enriched_minting_and_serve_jsonl() -> None:
             assert rc == 0
 
 
+def test_stratified_detemplated_sft_sampling() -> None:
+    codec = StageEPlainChatCodec(DEFAULT_TOK_PATH)
+    with tempfile.TemporaryDirectory(prefix="imm_v143_stratified_sft_") as td:
+        root = Path(td)
+        corp_dir = root / "corp"
+        chat_dir = root / "chat"
+        corp_dir.mkdir(parents=True, exist_ok=True)
+        chat_dir.mkdir(parents=True, exist_ok=True)
+        mini = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+        sft_rep = run_zero_crutch_sft_v143(
+            mini,
+            codec,
+            corpus_dir=corp_dir,
+            chat_corpus_dir=chat_dir,
+            steps=25,
+            batch_size=1,
+            seq_len=32,
+            lr_base=0.0001,
+            replay_mix=0.0,
+            device=torch.device("cpu"),
+            seed=14355,
+            smoke=True,
+        )
+        assert sft_rep["detemplated_sample_prob"] == 0.40
+        assert sft_rep["tool_sample_prob"] == 0.10
+        assert sft_rep["chat_sample_prob"] == 0.50
+        det_draws = int(sft_rep["sampled_detemplated_draws"])
+        tool_draws = int(sft_rep["sampled_tool_draws"])
+        chat_draws = int(sft_rep["sampled_chat_draws"])
+        total_draws = det_draws + tool_draws + chat_draws
+        assert total_draws == 25
+        assert det_draws >= 4 and chat_draws >= 5
+
+
+def test_eval_h780m_zero_shot_accuracy_smoke() -> None:
+    from imm_v1_43_h780m.eval_h780m_zero_shot_accuracy import run_h780m_zero_shot_eval
+
+    with tempfile.TemporaryDirectory(prefix="imm_v143_eval_zs_") as td:
+        root = Path(td)
+        corp_dir = root / "corp"
+        e2_dir = root / "e2"
+        corp_dir.mkdir(parents=True, exist_ok=True)
+        e2_dir.mkdir(parents=True, exist_ok=True)
+
+        # Synthetic E2 JSONLs for isolated offline CPU test
+        blimp_rows = [
+            {"paradigm": "anaphor_gender_agreement", "sentence_good": "The cat sees itself.", "sentence_bad": "The cat sees herself."},
+            {"paradigm": "anaphor_gender_agreement", "sentence_good": "The dog likes its toy.", "sentence_bad": "The dog likes their toy."},
+            {"paradigm": "determiner_noun_agreement_1", "sentence_good": "This book is red.", "sentence_bad": "This books is red."},
+            {"paradigm": "determiner_noun_agreement_1", "sentence_good": "These books are red.", "sentence_bad": "These book are red."},
+        ]
+        (e2_dir / "blimp.jsonl").write_text("\n".join(json.dumps(r) for r in blimp_rows) + "\n", encoding="utf-8")
+
+        piqa_rows = [
+            {"goal": "Boil water", "sol1": "Heat it in a kettle.", "sol2": "Put it in a freezer.", "label": 0},
+            {"goal": "Keep paper dry", "sol1": "Submerge in lake.", "sol2": "Store in sealed folder.", "label": 1},
+            {"goal": "Light a dark room", "sol1": "Turn on the lamp.", "sol2": "Close the curtains.", "label": 0},
+            {"goal": "Open a locked door", "sol1": "Use the key.", "sol2": "Paint the wall.", "label": 0},
+        ]
+        (e2_dir / "piqa.jsonl").write_text("\n".join(json.dumps(r) for r in piqa_rows) + "\n", encoding="utf-8")
+
+        arc_rows = [
+            {"question": "What orbits the Earth?", "choice_labels": ["A", "B"], "choice_texts": ["The Moon", "Mars"], "answer_key": "A"},
+            {"question": "Ice melts into what?", "choice_labels": ["A", "B"], "choice_texts": ["Sand", "Water"], "answer_key": "B"},
+            {"question": "Plants need light for what?", "choice_labels": ["A", "B"], "choice_texts": ["Photosynthesis", "Rusting"], "answer_key": "A"},
+            {"question": "Which is a metal?", "choice_labels": ["A", "B"], "choice_texts": ["Oxygen", "Iron"], "answer_key": "B"},
+        ]
+        (e2_dir / "arc_easy.jsonl").write_text("\n".join(json.dumps(r) for r in arc_rows) + "\n", encoding="utf-8")
+
+        lambada_rows = [
+            {"text": "She walked into the room and turned on the light"},
+            {"text": "He opened the book and began to read"},
+            {"text": "The sun rose brightly in the morning sky"},
+            {"text": "They waited at the station for the train"},
+        ]
+        (e2_dir / "lambada.jsonl").write_text("\n".join(json.dumps(r) for r in lambada_rows) + "\n", encoding="utf-8")
+
+        mini = H780MWSDTrunkLM(SMOKE_CPU_CONFIG)
+        ckpt_p = root / "h780m_smoke.pt"
+        with torch.no_grad():
+            bf16_sd = {
+                k: (v.cpu().to(dtype=torch.bfloat16) if v.is_floating_point() else v.cpu())
+                for k, v in mini.state_dict().items()
+            }
+        torch.save(
+            {
+                "arch": ARCH_H780M_TRUNK,
+                "config": dict(mini.config),
+                "o1_state_bytes": int(mini.o1_state_bytes(1)),
+                "tokens_m": 500,
+                "model_state_dict": bf16_sd,
+            },
+            ckpt_p,
+        )
+
+        out_json = root / "out_eval.json"
+        public_json = root / "public_eval.json"
+        res = run_h780m_zero_shot_eval(
+            ckpt_path=ckpt_p,
+            device_str="cpu",
+            batch_size=2,
+            corpus_dir=corp_dir,
+            e2_dir=e2_dir,
+            tok_path=DEFAULT_TOK_PATH,
+            out_json=out_json,
+            public_json=public_json,
+            smoke=True,
+        )
+        assert res["signed_by_model"] == "Gemini 4 Flash"
+        assert res["zero_grad_verified"] is True
+        assert isinstance(res["param_sha256"], str) and len(res["param_sha256"]) == 64
+        assert res["ckpt_sha256"] == _sha256_file(ckpt_p)
+        summary = res["macro_accuracy_summary"]
+        for k in (
+            "blimp_macro_acc_pct",
+            "piqa_acc_norm_pct",
+            "arc_easy_acc_norm_pct",
+            "lambada_em_pct",
+            "lambada_final_word_ppl",
+            "val_ppl",
+            "val_bpb",
+            "mean_4bench_acc_pct",
+        ):
+            assert isinstance(summary[k], (int, float))
+            assert math.isfinite(float(summary[k]))
+
+        pub_text = public_json.read_text(encoding="utf-8")
+        assert "/home/" not in pub_text
+        pub_obj = json.loads(pub_text)
+        assert pub_obj["ckpt_path"] == "h780m_smoke.pt"
+
+        # Also exercise CLI invocation with --smoke
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(PYTHON_ROOT)
+        env["CUDA_VISIBLE_DEVICES"] = ""
+        cli_pub = root / "cli_public.json"
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "imm_v1_43_h780m.eval_h780m_zero_shot_accuracy",
+                "--ckpt",
+                str(ckpt_p),
+                "--device",
+                "cpu",
+                "--batch-size",
+                "2",
+                "--corpus-dir",
+                str(corp_dir),
+                "--e2-dir",
+                str(e2_dir),
+                "--tok-path",
+                str(DEFAULT_TOK_PATH),
+                "--public-json",
+                str(cli_pub),
+                "--smoke",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert "/home/" not in cli_pub.read_text(encoding="utf-8")
+
+        # Hardening check (a): smoke=False with empty corpus_dir (missing val.bin) raises FileNotFoundError
+        raised_missing_val = False
+        try:
+            run_h780m_zero_shot_eval(
+                ckpt_path=ckpt_p,
+                device_str="cpu",
+                batch_size=2,
+                corpus_dir=corp_dir,
+                e2_dir=e2_dir,
+                tok_path=DEFAULT_TOK_PATH,
+                smoke=False,
+            )
+        except FileNotFoundError as exc:
+            raised_missing_val = "val.bin" in str(exc)
+        assert raised_missing_val, "Expected FileNotFoundError for missing val.bin when smoke=False"
+
+        # Hardening check (b): cooldown_*M.pt style ckpt (schema v2, model_state only, no arch/config) loads strictly
+        cd_style_ckpt = root / "cooldown_000500M.pt"
+        torch.save(
+            {
+                "schema": "imm_v1_43_h780m_cooldown_ckpt_v2",
+                "tokens_m": 500,
+                "model_state": bf16_sd,
+            },
+            cd_style_ckpt,
+        )
+        loaded_cd, _, loaded_cd_toks = _load_model_for_promotion(cd_style_ckpt, device=torch.device("cpu"))
+        assert isinstance(loaded_cd, H780MWSDTrunkLM)
+        assert loaded_cd_toks == 500.0
+        assert loaded_cd.o1_state_bytes(1) == int(mini.o1_state_bytes(1))
+        cd_res = run_h780m_zero_shot_eval(
+            ckpt_path=cd_style_ckpt,
+            device_str="cpu",
+            batch_size=2,
+            corpus_dir=corp_dir,
+            e2_dir=e2_dir,
+            tok_path=DEFAULT_TOK_PATH,
+            smoke=True,
+        )
+        assert cd_res["zero_grad_verified"] is True
+
+
 def main() -> int:
     tests = [
         ("test_ast_zero_crutch_v143", test_ast_zero_crutch_v143),
@@ -1026,6 +1235,8 @@ def main() -> int:
         ("test_gate2b_oov_slang_and_role_sep", test_gate2b_oov_slang_and_role_sep),
         ("test_warm_from_cooldown_ckpt_cli_and_pipeline", test_warm_from_cooldown_ckpt_cli_and_pipeline),
         ("test_chat_cli_enriched_minting_and_serve_jsonl", test_chat_cli_enriched_minting_and_serve_jsonl),
+        ("test_stratified_detemplated_sft_sampling", test_stratified_detemplated_sft_sampling),
+        ("test_eval_h780m_zero_shot_accuracy_smoke", test_eval_h780m_zero_shot_accuracy_smoke),
     ]
     for name, fn in tests:
         t0 = time.perf_counter()
